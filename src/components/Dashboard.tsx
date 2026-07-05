@@ -75,13 +75,11 @@ export default function Dashboard({ onNavigate }: Props) {
     let isMounted = true;
 
     async function loadTrainerName() {
-      console.log('loading trainer profile');
       setTrainerName('');
       setTrainerNameLoading(true);
 
       try {
         const profile = await getTrainerProfile();
-        console.log('profile result', profile);
         if (!isMounted) return;
 
         if (!profile) {
@@ -89,10 +87,9 @@ export default function Dashboard({ onNavigate }: Props) {
           return;
         }
 
-        const fullName = `${profile.first_name} ${profile.last_name}`.trim();
-        setTrainerName(fullName);
+        setTrainerName(profile.first_name.trim());
       } catch (err) {
-        console.error('trainer profile error', err);
+        console.error('Load trainer profile error:', err);
         if (isMounted) setTrainerName('');
       } finally {
         if (isMounted) setTrainerNameLoading(false);

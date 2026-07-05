@@ -13,7 +13,8 @@ import SubscriptionScreen from './components/SubscriptionScreen';
 import NotificationsScreen from './components/NotificationsScreen';
 import TemplatesScreen from './components/TemplatesScreen';
 import BottomNav from './components/BottomNav';
-import { initializeTrainerSession, onTrainerAuthStateChange } from './lib/supabase';
+import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange } from './lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
 
 type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
 type RouteState = { screen: Screen; data: NavData };
@@ -106,36 +107,45 @@ const withNavigationContext = (next: Screen, data: NavData | undefined, current:
 };
 
 export default function App() {
+  const queryClient = useQueryClient();
   const [screen, setScreen] = useState<Screen>('login');
   const [navData, setNavData] = useState<NavData>({});
   const [tabMemory, setTabMemory] = useState<TabMemory>(() => createInitialTabMemory());
   const [workoutDrafts, setWorkoutDrafts] = useState<Record<string, WorkoutBuilderDraft>>({});
   const [authReady, setAuthReady] = useState(false);
+  const [activeTrainerId, setActiveTrainerId] = useState('');
 
   useEffect(() => {
     let mounted = true;
 
     initializeTrainerSession().then(isAuthenticated => {
       if (!mounted) return;
+      setActiveTrainerId(isAuthenticated ? getTrainerId() : '');
       setScreen(isAuthenticated ? 'dashboard' : 'login');
       setAuthReady(true);
     });
 
-    const unsubscribe = onTrainerAuthStateChange(isAuthenticated => {
+    const unsubscribe = onTrainerAuthStateChange((isAuthenticated, trainerId) => {
       if (!mounted || !authReady) return;
-      if (isAuthenticated) return;
 
-      setScreen('login');
+      const nextTrainerId = isAuthenticated ? trainerId : '';
+      const trainerChanged = nextTrainerId !== activeTrainerId;
+      if (trainerChanged) queryClient.clear();
+
+      setActiveTrainerId(nextTrainerId);
+      if (isAuthenticated && !trainerChanged) return;
+
       setNavData({});
       setTabMemory(createInitialTabMemory());
       setWorkoutDrafts({});
+      setScreen(isAuthenticated ? 'dashboard' : 'login');
     });
 
     return () => {
       mounted = false;
       unsubscribe();
     };
-  }, [authReady]);
+  }, [activeTrainerId, authReady, queryClient]);
 
   const navigate = useCallback((next: Screen, data?: Record<string, string>) => {
     const nextData = withNavigationContext(next, data as NavData | undefined, screen, navData);
@@ -250,7 +260,7 @@ export default function App() {
   }
 
   return (
-    <div className="max-w-lg mx-auto min-h-screen bg-gray-50">
+    <div key={activeTrainerId || 'anonymous'} className="max-w-lg mx-auto min-h-screen bg-gray-50">
       {renderScreen()}
       {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
     </div>

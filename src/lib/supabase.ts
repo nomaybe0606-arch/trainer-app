@@ -84,6 +84,14 @@ const clearLegacyProfileStorage = () => {
   sessionStorage.removeItem(LEGACY_PROFILE_KEY);
 };
 
+const clearLegacyTrainerStorage = () => {
+  clearLegacyProfileStorage();
+  localStorage.removeItem(LEGACY_SESSION_KEY);
+  localStorage.removeItem(LEGACY_TRAINER_MAP_KEY);
+  sessionStorage.removeItem(LEGACY_SESSION_KEY);
+  sessionStorage.removeItem(LEGACY_TRAINER_MAP_KEY);
+};
+
 const applyAuthSession = (session: Session | null) => {
   currentTrainerSession = session?.user
     ? {
@@ -104,16 +112,16 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 });
 
 export async function initializeTrainerSession() {
-  clearLegacyProfileStorage();
+  clearLegacyTrainerStorage();
   const { data } = await supabase.auth.getSession();
   applyAuthSession(data.session);
   return Boolean(data.session);
 }
 
-export function onTrainerAuthStateChange(callback: (isAuthenticated: boolean) => void) {
+export function onTrainerAuthStateChange(callback: (isAuthenticated: boolean, trainerId: string) => void) {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     applyAuthSession(session);
-    callback(Boolean(session));
+    callback(Boolean(session), session?.user.id ?? '');
   });
 
   return () => data.subscription.unsubscribe();
@@ -121,8 +129,9 @@ export function onTrainerAuthStateChange(callback: (isAuthenticated: boolean) =>
 
 export async function signInTrainer(email: string, password: string, rememberMe: boolean) {
   setRememberTrainerSession(rememberMe);
-  clearLegacyProfileStorage();
+  clearLegacyTrainerStorage();
   clearStoredAuthSession();
+  currentTrainerSession = null;
 
   const { data, error } = await supabase.auth.signInWithPassword({
     email: normalizeEmail(email),
@@ -138,8 +147,9 @@ export async function signInTrainer(email: string, password: string, rememberMe:
 
 export async function registerTrainer(email: string, password: string, firstName: string, lastName: string) {
   setRememberTrainerSession(true);
-  clearLegacyProfileStorage();
+  clearLegacyTrainerStorage();
   clearStoredAuthSession();
+  currentTrainerSession = null;
 
   const trimmedFirstName = firstName.trim();
   const trimmedLastName = lastName.trim();
@@ -239,7 +249,7 @@ const metadataFullNameParts = (metadata: Record<string, unknown>) => {
 };
 
 export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}) {
-  clearLegacyProfileStorage();
+  clearLegacyTrainerStorage();
 
   const { data: sessionData } = await supabase.auth.getSession();
   const user = sessionData.session?.user;
@@ -311,7 +321,7 @@ export async function getTrainerProfile() {
 }
 
 export async function updateTrainerProfile(profile: TrainerProfileInput) {
-  clearLegacyProfileStorage();
+  clearLegacyTrainerStorage();
 
   const { data: sessionData } = await supabase.auth.getSession();
   const user = sessionData.session?.user;
@@ -324,22 +334,38 @@ export async function updateTrainerProfile(profile: TrainerProfileInput) {
   const email = profile.email.trim();
   const fullName = fullNameFor(firstName, lastName);
 
-  const { data, error } = await supabase
-    .from('trainer_profiles')
-    .upsert({
-      id: user.id,
-      email,
-      first_name: firstName,
-      last_name: lastName,
-      full_name: fullName,
-      phone: profile.phone.trim(),
-      city: profile.city.trim(),
-      bio: profile.bio.trim(),
-    })
-    .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
-    .single();
+  const updatePayload = {
+    email,
+    first_name: firstName,
+    last_name: lastName,
+    full_name: fullName,
+    phone: profile.phone.trim(),
+    city: profile.city.trim(),
+    bio: profile.bio.trim(),
+  };
 
-  if (error) throw error;
+  const { data: updatedProfile, error: updateError } = await supabase
+    .from('trainer_profiles')
+    .update(updatePayload)
+    .eq('id', user.id)
+    .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
+    .maybeSingle();
+
+  if (updateError) throw updateError;
+
+  const profileRow = updatedProfile ?? await (async () => {
+    const { data, error } = await supabase
+      .from('trainer_profiles')
+      .insert({
+        id: user.id,
+        ...updatePayload,
+      })
+      .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
+      .single();
+
+    if (error) throw error;
+    return data;
+  })();
 
   const { error: authUpdateError } = await supabase.auth.updateUser({
     data: {
@@ -351,15 +377,12 @@ export async function updateTrainerProfile(profile: TrainerProfileInput) {
 
   if (authUpdateError) throw authUpdateError;
 
-  return normalizeTrainerProfile(data);
+  return normalizeTrainerProfile(profileRow);
 }
 
 export async function clearTrainerSession() {
   await supabase.auth.signOut();
   currentTrainerSession = null;
-  localStorage.removeItem(LEGACY_SESSION_KEY);
-  localStorage.removeItem(LEGACY_TRAINER_MAP_KEY);
-  clearLegacyProfileStorage();
-  sessionStorage.removeItem(LEGACY_SESSION_KEY);
+  clearLegacyTrainerStorage();
   clearStoredAuthSession();
 }

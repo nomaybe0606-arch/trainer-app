@@ -23,6 +23,12 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
     async function loadProfile() {
       setLoading(true);
       setError('');
+      setName('');
+      setLastName('');
+      setEmail('');
+      setPhone('');
+      setCity('');
+      setBio('');
 
       try {
         const profile = await getTrainerProfile();
