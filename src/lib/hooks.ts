@@ -1,0 +1,236 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase, getTrainerId } from './supabase';
+import type { Client, Exercise, WorkoutExercise, WorkoutSet, WorkoutTemplate, ProgressionSuggestion } from './types';
+import { useQuery } from '@tanstack/react-query';
+
+export function useClients() {
+  const trainerId = getTrainerId();
+  const { data = [], isLoading, refetch } = useQuery({
+    queryKey: ['clients', trainerId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('clients')
+        .select('*')
+        .eq('trainer_id', trainerId)
+        .eq('is_active', true)
+        .order('created_at');
+
+      return data ?? [];
+    },
+  });
+
+  return {
+    clients: data,
+    loading: isLoading,
+    reload: refetch,
+  };
+}
+
+export function useClient(clientId: string | null) {
+  const trainerId = getTrainerId();
+  const [client, setClient] = useState<Client | null>(null);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    if (!clientId) {
+      setClient(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const { data } = await supabase
+      .from('clients')
+      .select('*')
+      .eq('id', clientId)
+      .eq('trainer_id', trainerId)
+      .maybeSingle();
+    setClient(data);
+    setLoading(false);
+  }, [clientId, trainerId]);
+  useEffect(() => { load(); }, [load]);
+  return { client, loading, reload: load };
+}
+
+export function useClientWorkouts(clientId: string | null) {
+  const trainerId = getTrainerId();
+  const { data = [], isLoading } = useQuery({
+    queryKey: ['client-workouts', trainerId, clientId],
+    enabled: !!clientId,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('workouts')
+        .select('*')
+        .eq('client_id', clientId!)
+        .eq('trainer_id', trainerId)
+        .order('scheduled_date', { ascending: false })
+        .limit(10);
+
+      return data ?? [];
+    },
+  });
+
+  return {
+    workouts: data,
+    loading: isLoading,
+  };
+}
+
+export function useRecentWorkouts() {
+  const trainerId = getTrainerId();
+  return useQuery({
+    queryKey: ['workouts', trainerId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('workouts')
+        .select('*, client:clients(first_name, last_name)')
+        .eq('trainer_id', trainerId)
+        .order('created_at', { ascending: false })
+        .limit(8);
+
+      return data ?? [];
+    },
+  });
+}
+
+export function useExercises() {
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('exercise_library').select('*')
+      .or(`trainer_id.eq.${getTrainerId()},is_custom.eq.false`).order('name');
+    setExercises(((data as Exercise[]) ?? []).map(exercise => ({
+      ...exercise,
+      muscle_group: exercise.muscle_group === 'Rear Delts' ? 'Плечи' : exercise.muscle_group,
+    })));
+    setLoading(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { exercises, loading, reload: load };
+}
+
+export function useTemplates() {
+  const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    const { data: trainerTpls } = await supabase.from('workout_templates').select('*')
+      .eq('trainer_id', getTrainerId()).order('name');
+    const { data: globalTpls } = await supabase.from('workout_templates').select('*')
+      .or('is_global.eq.true,category.eq.global').order('name');
+
+    const all = [...(trainerTpls ?? []), ...(globalTpls ?? [])];
+    const seen = new Set<string>();
+    const deduped = all.filter(t => { if (seen.has(t.id)) return false; seen.add(t.id); return true; });
+    setTemplates(deduped);
+    setLoading(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { templates, loading, reload: load };
+}
+
+export function useWorkoutExercises(workoutId: string | null) {
+  const [exercises, setExercises] = useState<WorkoutExercise[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!workoutId) { setExercises([]); setLoading(false); return; }
+    supabase.from('workout_exercises').select('*, exercise:exercise_library(*)')
+      .eq('workout_id', workoutId).order('order_index')
+      .then(({ data }) => { setExercises((data as any) ?? []); setLoading(false); });
+  }, [workoutId]);
+  return { exercises, loading };
+}
+
+export function useWorkoutSets(workoutExerciseId: string | null) {
+  const [sets, setSets] = useState<WorkoutSet[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!workoutExerciseId) { setSets([]); setLoading(false); return; }
+    supabase.from('workout_exercise_sets').select('*')
+      .eq('workout_exercise_id', workoutExerciseId).order('set_number')
+      .then(({ data }) => { setSets(data ?? []); setLoading(false); });
+  }, [workoutExerciseId]);
+  return { sets, loading };
+}
+
+// PROGRESSION ENGINE: "AI that learns your coaching style, but never replaces your decisions"
+// Uses: RAG (past data retrieval) + trainer model (statistics) + rules guardrails
+
+const TRAINER_MODEL = {
+  typical_weight_jump: 2.5,
+  preferred_rep_ranges: { Compound: [5, 12], Isolation: [8, 15] } as Record<string, [number, number]>,
+  rpe_style: true,
+};
+
+export async function getProgressionSuggestions(
+  clientId: string,
+  exerciseIds: string[]
+): Promise<ProgressionSuggestion[]> {
+  const model = TRAINER_MODEL;
+  const suggestions: ProgressionSuggestion[] = [];
+
+  const { data: completedWorkouts } = await supabase.from('workouts').select('id')
+    .eq('client_id', clientId).eq('trainer_id', getTrainerId()).eq('status', 'completed');
+  if (!completedWorkouts?.length) return suggestions;
+
+  const workoutIds = completedWorkouts.map(w => w.id);
+
+  for (const exerciseId of exerciseIds) {
+    const { data: lastExercises } = await supabase.from('workout_exercises').select('id')
+      .eq('exercise_id', exerciseId).in('workout_id', workoutIds)
+      .limit(1);
+    if (!lastExercises?.length) continue;
+
+    const { data: lastSets } = await supabase.from('workout_exercise_sets').select('weight, reps, rpe')
+      .eq('workout_exercise_id', lastExercises[0]!.id).order('set_number');
+    if (!lastSets?.length) continue;
+
+    const avgWeight = lastSets.reduce((s, v) => s + Number(v.weight), 0) / lastSets.length;
+    const avgReps = lastSets.reduce((s, v) => s + v.reps, 0) / lastSets.length;
+    const rpes = lastSets.filter(s => s.rpe);
+    const avgRpe = rpes.length ? rpes.reduce((s, v) => s + Number(v.rpe), 0) / rpes.length : 0;
+
+    const { data: exData } = await supabase.from('exercise_library').select('name, category')
+      .eq('id', exerciseId).maybeSingle();
+    if (!exData) continue;
+
+    const category = exData.category as string;
+    const repRange = model.preferred_rep_ranges[category] ?? [6, 12];
+    const maxJump = model.typical_weight_jump;
+
+    let suggestedWeight = avgWeight;
+    let suggestedReps = Math.round(avgReps);
+    let reasoning = '';
+    let confidence: 'high' | 'medium' | 'low' = 'medium';
+
+    if (avgRpe <= 7) {
+      suggestedWeight = avgWeight + maxJump;
+      reasoning = `Manageable session (avg RPE ${avgRpe.toFixed(1)}). Typical step: +${maxJump}kg.`;
+      confidence = 'high';
+    } else if (avgRpe <= 8.5) {
+      if (avgReps >= repRange[1]!) {
+        suggestedWeight = avgWeight + maxJump;
+        suggestedReps = repRange[0]!;
+        reasoning = `Hit top of rep range at RPE ${avgRpe.toFixed(1)}. Add weight, drop reps.`;
+        confidence = 'high';
+      } else {
+        suggestedReps = Math.min(Math.round(avgReps) + 1, repRange[1]!);
+        reasoning = `RPE ${avgRpe.toFixed(1)} in range. Same weight, push for more reps.`;
+      }
+    } else {
+      reasoning = `High effort (RPE ${avgRpe.toFixed(1)}). Hold weight, prioritize quality.`;
+      confidence = 'low';
+    }
+
+    // Guardrail: cap jumps
+    if (suggestedWeight > avgWeight + maxJump * 2) {
+      suggestedWeight = avgWeight + maxJump;
+      reasoning += ' [Safety cap applied]';
+    }
+
+    suggestions.push({
+      exerciseId, exerciseName: exData.name,
+      lastWeight: Math.round(avgWeight * 10) / 10, lastReps: Math.round(avgReps),
+      suggestedWeight: Math.round(suggestedWeight * 10) / 10, suggestedReps,
+      reasoning, confidence,
+    });
+  }
+  return suggestions;
+}

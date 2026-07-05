@@ -1,0 +1,574 @@
+import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, ChevronDown, ChevronUp, PlusCircle } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { supabase, getTrainerId } from '../lib/supabase';
+import { useExercises } from '../lib/hooks';
+import type { Exercise as LibraryExercise, Screen } from '../lib/types';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  addWorkoutSet,
+  addWorkoutExerciseToPlan,
+  deleteWorkoutSet,
+  deleteWorkoutExercise,
+  finishWorkout as finishWorkoutService,
+  reorderWorkoutExercises,
+  saveWorkoutSets,
+  updateWorkoutSetValue,
+  type WorkoutSetMutableField,
+} from '../lib/workoutService';
+
+interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
+
+interface ExerciseSet {
+  id: string;
+  set_number: number;
+  weight: number;
+  reps: number;
+  rpe: number | null;
+  completed: boolean;
+  baseWeight?: number;
+  baseReps?: number;
+}
+
+interface Exercise {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  muscleGroup: string;
+  sets: ExerciseSet[];
+}
+
+export default function ProgressionView({ workoutId, clientId, returnTo, onNavigate }: Props) {
+  const [name, setName] = useState('');
+  const [status, setStatus] = useState('');
+  const [scheduledDate, setScheduledDate] = useState<string | null>(null);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [showFinishConfirm, setShowFinishConfirm] = useState(false);
+  const [showDateSearch, setShowDateSearch] = useState(false);
+  const [searchDate, setSearchDate] = useState('');
+  const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; name: string; scheduled_date: string }[]>([]);
+  const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
+  const [showExercisePicker, setShowExercisePicker] = useState(false);
+  const [exerciseSearch, setExerciseSearch] = useState('');
+  const [muscleFilter, setMuscleFilter] = useState('all');
+  const { exercises: libraryExercises } = useExercises();
+  const queryClient = useQueryClient();
+  const backScreen = returnTo ?? 'client';
+  const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId } : undefined);
+
+  const muscleGroups = useMemo(() => {
+    const groups = new Set(libraryExercises.map(e => e.muscle_group));
+    return ['all', ...Array.from(groups).sort()];
+  }, [libraryExercises]);
+
+  const filteredExercises = useMemo(() => libraryExercises.filter(exercise => {
+    const query = exerciseSearch.toLowerCase();
+    const matchesSearch = !query ||
+      exercise.name.toLowerCase().includes(query) ||
+      exercise.muscle_group.toLowerCase().includes(query);
+    const matchesMuscle = muscleFilter === 'all' || exercise.muscle_group === muscleFilter;
+    return matchesSearch && matchesMuscle;
+  }), [libraryExercises, exerciseSearch, muscleFilter]);
+
+  useEffect(() => {
+    async function load() {
+      const { data: w } = await supabase
+        .from('workouts')
+        .select('name, status, scheduled_date')
+        .eq('id', workoutId)
+        .eq('trainer_id', getTrainerId())
+        .maybeSingle();
+      if (w) {
+        setName(w.name);
+        setStatus(w.status);
+        setScheduledDate(w.scheduled_date);
+      }
+
+      const { data: exs } = await supabase.from('workout_exercises')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
+        .eq('workout_id', workoutId).order('order_index');
+      if (!exs) { setLoading(false); return; }
+
+      const results: Exercise[] = [];
+      for (const ex of exs as any) {
+        const { data: sets } = await supabase.from('workout_exercise_sets').select('*')
+          .eq('workout_exercise_id', ex.id).order('set_number');
+
+        const { data: done } = await supabase.from('workouts').select('id')
+          .eq('client_id', clientId).eq('trainer_id', getTrainerId()).eq('status', 'completed').neq('id', workoutId);
+
+        let baseWeight = 0;
+        let baseReps = ex.prescribed_reps;
+        if (done?.length) {
+          const { data: pwe } = await supabase.from('workout_exercises').select('id')
+            .eq('exercise_id', ex.exercise_id).in('workout_id', done.map(w => w.id))
+            .limit(1);
+          if (pwe?.length) {
+            const { data: ps } = await supabase.from('workout_exercise_sets').select('weight, reps')
+              .eq('workout_exercise_id', pwe[0]!.id).order('set_number');
+            if (ps && ps.length > 0) {
+              baseWeight = Math.round(ps.reduce((s, v) => s + Number(v.weight), 0) / ps.length * 10) / 10;
+              baseReps = Math.round(ps.reduce((s, v) => s + v.reps, 0) / ps.length);
+            }
+          }
+        }
+
+        results.push({
+          id: ex.id,
+          exerciseId: ex.exercise_id,
+          exerciseName: ex.exercise?.name ?? 'Неизвестно',
+          muscleGroup: ex.exercise?.muscle_group ?? '',
+          sets: (sets ?? []).map((s: any) => ({
+            id: s.id,
+            set_number: s.set_number,
+            weight: Number(s.weight) || 0,
+            reps: s.reps || 0,
+            rpe: s.rpe,
+            completed: s.completed,
+            baseWeight: baseWeight || undefined,
+            baseReps: baseReps || undefined,
+          })),
+        });
+      }
+      setExercises(results);
+      setLoading(false);
+    }
+    load();
+  }, [workoutId, clientId]);
+
+  const updateSet = async (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | null) => {
+    setExercises(prev => prev.map(ex =>
+      ex.id === exerciseId
+        ? { ...ex, sets: ex.sets.map(s => s.id === setId ? { ...s, [field]: value } : s) }
+        : ex
+    ));
+    setAutosaveStatus('saving');
+    try {
+      await updateWorkoutSetValue(setId, field, value);
+      setAutosaveStatus('saved');
+    } catch (err) {
+      console.error('Autosave set error:', err);
+      setAutosaveStatus('error');
+    }
+  };
+
+  const toggleComplete = async (exerciseId: string, setId: string, completed: boolean) => {
+    await updateSet(exerciseId, setId, 'completed', completed);
+  };
+
+  const moveExercise = async (exerciseId: string, dir: 'up' | 'down') => {
+    const currentIndex = exercises.findIndex(ex => ex.id === exerciseId);
+    const nextIndex = dir === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= exercises.length) return;
+
+    const next = [...exercises];
+    const current = next[currentIndex]!;
+    next[currentIndex] = next[nextIndex]!;
+    next[nextIndex] = current;
+    setExercises(next);
+
+    setAutosaveStatus('saving');
+    try {
+      await reorderWorkoutExercises(next.map(ex => ex.id));
+      setAutosaveStatus('saved');
+    } catch (err) {
+      console.error('Reorder exercise error:', err);
+      setAutosaveStatus('error');
+    }
+  };
+
+  const addExerciseToWorkout = async (exercise: LibraryExercise) => {
+    setAutosaveStatus('saving');
+    const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercises.length);
+    if (!workoutExercise) {
+      setAutosaveStatus('error');
+      return;
+    }
+
+    setExercises(prev => [...prev, {
+      id: workoutExercise.id,
+      exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      muscleGroup: exercise.muscle_group,
+      sets: workoutExercise.sets.map(set => ({
+        id: set.id,
+        set_number: set.set_number,
+        weight: Number(set.weight) || 0,
+        reps: set.reps,
+        rpe: set.rpe,
+        completed: set.completed,
+      })),
+    }]);
+    setExpandedExercise(workoutExercise.id);
+    setShowExercisePicker(false);
+    setExerciseSearch('');
+    setAutosaveStatus('saved');
+  };
+
+  const saveAll = async (finish = false) => {
+    setSaving(true);
+    try {
+      const sets = exercises.flatMap(ex => ex.sets);
+      if (finish && status !== 'completed') {
+        await finishWorkoutService(workoutId, sets);
+        setStatus('completed');
+        await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+        await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+        goBack();
+      } else {
+        await saveWorkoutSets(sets);
+      }
+    } catch (err) {
+      console.error('Save error:', err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const autosaveText = autosaveStatus === 'saving'
+    ? 'Сохраняем...'
+    : autosaveStatus === 'error'
+      ? 'Не сохранено'
+      : 'Сохранено';
+
+  const autosaveClass = autosaveStatus === 'error'
+    ? 'text-red-500'
+    : autosaveStatus === 'saving'
+      ? 'text-amber-500'
+      : 'text-emerald-600';
+
+  const finishWorkout = async () => {
+    setShowFinishConfirm(false);
+    await saveAll(true);
+  };
+
+  const calcPercentage = (current: number, base: number) => {
+    if (!base || base === 0) return null;
+    return Math.round((current / base) * 100);
+  };
+
+  const searchByDate = async () => {
+    if (!searchDate) return;
+    const { data } = await supabase.from('workouts')
+      .select('id, name, scheduled_date')
+      .eq('client_id', clientId)
+      .eq('trainer_id', getTrainerId())
+      .eq('scheduled_date', searchDate)
+      .neq('id', workoutId);
+    setFoundWorkouts((data as any) ?? []);
+  };
+
+  return (
+    <div className="pb-20 min-h-screen bg-gray-50">
+      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
+        <div className="px-3 py-3 flex items-center gap-2">
+          <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-bold text-gray-900">{status === 'completed' ? 'Результаты' : 'Тренировка'}</h1>
+            <p className="text-xs text-gray-400 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
+            <p className={`text-[10px] font-medium ${autosaveClass}`}>{autosaveText}</p>
+          </div>
+          <button onClick={() => setShowDateSearch(true)} className="btn-ghost p-2 shrink-0" title="Поиск по дате">
+            <Search className="w-4 h-4 text-gray-400" />
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="px-4 pt-6 space-y-3">{[1,2,3].map(i => <div key={i} className="card p-4 animate-pulse h-24" />)}</div>
+      ) : exercises.length === 0 ? (
+        <div className="px-4 pt-12 text-center">
+          <Dumbbell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+          <p className="text-sm text-gray-400">Упражнений нет</p>
+          <button onClick={() => setShowExercisePicker(true)} className="btn-secondary gap-2 text-sm mt-4 mx-auto">
+            <Plus className="w-4 h-4" />
+            Добавить упражнение
+          </button>
+        </div>
+      ) : (
+        <div className="px-4 pt-4 space-y-3">
+          {status === 'completed' && (
+            <div className="card p-4 bg-emerald-50 border-emerald-100">
+              <div className="flex items-center gap-2"><Check className="w-5 h-5 text-emerald-600" /><h2 className="text-sm font-bold text-emerald-700">Тренировка завершена</h2></div>
+              <p className="text-xs text-emerald-600 mt-1">Все результаты сохранены</p>
+            </div>
+          )}
+
+          {exercises.map((ex, idx) => {
+            const avgWeight = ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length;
+            const baseW = ex.sets[0]?.baseWeight;
+            const baseR = ex.sets[0]?.baseReps;
+            const weightPct = baseW ? calcPercentage(avgWeight, baseW) : null;
+            const isExpanded = expandedExercise === null || expandedExercise === ex.id;
+
+            return (
+              <div key={ex.id} className="card overflow-hidden">
+                <div
+                  className="p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
+                  onClick={() => setExpandedExercise(isExpanded ? '' : ex.id)}
+                >
+                  <GripVertical className="w-4 h-4 text-gray-300 mt-0.5 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 truncate">{ex.exerciseName}</p>
+                    <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
+                    {(baseW || baseR) && (
+                      <div className="flex gap-3 mt-2 text-xs">
+                        {(baseW ?? 0) > 0 && <span className="text-gray-400">База: {baseW}кг</span>}
+                        {(baseR ?? 0) > 0 && <span className="text-gray-400">x {baseR}</span>}
+                      </div>
+                    )}
+                    {weightPct && (
+                      <div className={`mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+                        weightPct >= 100 ? 'bg-emerald-100 text-emerald-700' :
+                        weightPct >= 90 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        <TrendingUp className="w-3 h-3" />
+                        {weightPct}% от базы
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0" onClick={event => event.stopPropagation()}>
+                    <button onClick={() => moveExercise(ex.id, 'up')} disabled={idx === 0} className="btn-ghost p-1">
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => moveExercise(ex.id, 'down')} disabled={idx === exercises.length - 1} className="btn-ghost p-1">
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={async () => {
+                        const nextExercises = exercises.filter(e => e.id !== ex.id);
+                        setAutosaveStatus('saving');
+                        try {
+                          await deleteWorkoutExercise(ex.id, nextExercises.map(nextExercise => nextExercise.id));
+                          setExercises(nextExercises);
+                          setAutosaveStatus('saved');
+                        } catch (err) {
+                          console.error('Delete exercise error:', err);
+                          setAutosaveStatus('error');
+                        }
+                      }}
+                      className="btn-ghost p-1 text-gray-300 hover:text-red-500 active:text-red-600"
+                      aria-label="Удалить упражнение"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                {isExpanded && <div className="p-3 space-y-2">
+                  {ex.sets.map(set => {
+                    const pct = set.baseWeight ? calcPercentage(set.weight, set.baseWeight) : null;
+                    return (
+                      <div key={set.id} className={`flex items-center gap-2 p-2 rounded-lg ${set.completed ? 'bg-emerald-50' : 'bg-gray-50'}`}>
+                        <button
+                          onClick={() => toggleComplete(ex.id, set.id, !set.completed)}
+                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            set.completed ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-400'
+                          } hover:bg-emerald-400`}
+                        >
+                          {set.completed && <Check className="w-3.5 h-3.5" />}
+                        </button>
+                        <span className="text-xs text-gray-500 w-12">Подх {set.set_number}</span>
+                        <div className="flex-1 flex gap-2">
+                          <input
+                            type="number"
+                            value={set.weight}
+                            onChange={e => updateSet(ex.id, set.id, 'weight', parseFloat(e.target.value) || 0)}
+                            className="input-field w-16 text-center text-xs py-1"
+                            step="0.5"
+                            placeholder="Вес"
+                          />
+                          <span className="text-xs text-gray-400 self-center">кг x</span>
+                          <input
+                            type="number"
+                            value={set.reps}
+                            onChange={e => updateSet(ex.id, set.id, 'reps', parseInt(e.target.value) || 0)}
+                            className="input-field w-14 text-center text-xs py-1"
+                            placeholder="Повт"
+                          />
+                          {pct && <span className={`text-xs self-center font-medium ${pct >= 100 ? 'text-emerald-600' : pct >= 90 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
+                        </div>
+                        <button
+                      onClick={async () => {
+                        const nextSets = ex.sets.filter(s => s.id !== set.id);
+                        setAutosaveStatus('saving');
+                        try {
+                          await deleteWorkoutSet(set.id, ex.id, nextSets.length);
+                          setExercises(exercises.map(e => e.id === ex.id ? {...e, sets: nextSets} : e));
+                          setAutosaveStatus('saved');
+                        } catch (err) {
+                          console.error('Delete set error:', err);
+                          setAutosaveStatus('error');
+                        }
+                      }}
+                          className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          aria-label="Удалить подход"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>}
+                <button
+                  onClick={async () => {
+                    const newSetNumber = (ex.sets[ex.sets.length - 1]?.set_number || 0) + 1;
+                    setAutosaveStatus('saving');
+                    const newSet = await addWorkoutSet(ex.id, newSetNumber, ex.sets.length + 1);
+                    if (newSet) {
+                      const nextSets = [...ex.sets, {id: newSet.id, set_number: newSetNumber, weight: 0, reps: 0, rpe: null, completed: false}];
+                      setExercises(exercises.map(e => e.id === ex.id ? {...e, sets: nextSets} : e));
+                      setAutosaveStatus('saved');
+                    } else {
+                      setAutosaveStatus('error');
+                    }
+                  }}
+                  className="w-full p-3 flex items-center gap-2 justify-center text-xs text-primary-600 hover:bg-primary-50 border-t border-gray-100 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Добавить подход
+                </button>
+              </div>
+            );
+          })}
+
+          <button
+            onClick={() => setShowExercisePicker(true)}
+            className="btn-secondary w-full gap-2 text-sm border-dashed border-gray-300"
+          >
+            <Plus className="w-4 h-4" />
+            Добавить упражнение
+          </button>
+
+          {status !== 'completed' && (
+            <button
+              onClick={() => setShowFinishConfirm(true)}
+              disabled={saving || exercises.length === 0}
+              className="btn-primary w-full py-3 gap-2"
+            >
+              {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-4 h-4" />}
+              Завершить тренировку
+            </button>
+          )}
+
+        </div>
+      )}
+
+      {showExercisePicker && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[85vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2>
+                <button onClick={() => setShowExercisePicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="relative">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={exerciseSearch}
+                  onChange={event => setExerciseSearch(event.target.value)}
+                  placeholder="Поиск упражнений..."
+                  className="input-field pl-9"
+                  autoFocus
+                />
+              </div>
+              <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
+                {muscleGroups.map(group => (
+                  <button
+                    key={group}
+                    onClick={() => setMuscleFilter(group)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                      muscleFilter === group ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    {group === 'all' ? 'Все' : group}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {filteredExercises.map(exercise => (
+                <button
+                  key={exercise.id}
+                  onClick={() => addExerciseToWorkout(exercise)}
+                  className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                    <Dumbbell className="w-4 h-4 text-gray-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900">{exercise.name}</p>
+                    <p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.category} &middot; {exercise.equipment}</p>
+                  </div>
+                  <PlusCircle className="w-4 h-4 text-primary-400" />
+                </button>
+              ))}
+              {filteredExercises.length === 0 && (
+          <p className="text-sm text-gray-400">Упражнений нет</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {showFinishConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
+            <h3 className="text-base font-bold text-gray-900 mb-2">Завершить тренировку?</h3>
+            <p className="text-sm text-gray-500 mb-4">После подтверждения тренировка будет перенесена в завершенные.</p>
+            <div className="flex gap-2">
+              <button onClick={() => setShowFinishConfirm(false)} className="btn-secondary flex-1">Отмена</button>
+              <button onClick={finishWorkout} disabled={saving} className="btn-primary flex-1">
+                {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" /> : 'Завершить'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Date Search Modal */}
+      {showDateSearch && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-base font-bold text-gray-900">Поиск по дате</h2>
+              <button onClick={() => setShowDateSearch(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-4 space-y-4">
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата тренировки</label>
+                <input
+                  type="date"
+                  value={searchDate}
+                  onChange={e => setSearchDate(e.target.value)}
+                  className="input-field mt-0.5 w-full"
+                />
+              </div>
+              <button onClick={searchByDate} disabled={!searchDate} className="btn-primary w-full py-3">
+                <Search className="w-4 h-4" />Найти
+              </button>
+              {foundWorkouts.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs text-gray-500">Найдено: {foundWorkouts.length}</p>
+                  {foundWorkouts.map(w => (
+                    <button
+                      key={w.id}
+                      onClick={() => { setShowDateSearch(false); onNavigate('progression', { workoutId: w.id, clientId, ...(returnTo ? { returnTo } : {}) }); }}
+                      className="card p-3 w-full text-left hover:border-gray-200"
+                    >
+                      <p className="text-sm font-medium text-gray-900">{w.name}</p>
+                      <p className="text-xs text-gray-400">{w.scheduled_date}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {foundWorkouts.length === 0 && searchDate && (
+                <p className="text-xs text-gray-400 text-center">Тренировок не найдено</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

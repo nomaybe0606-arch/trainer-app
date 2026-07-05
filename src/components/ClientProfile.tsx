@@ -1,0 +1,1060 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Copy, Sparkles, CreditCard as Edit2, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
+import { useClient, useClientWorkouts, useTemplates } from '../lib/hooks';
+import { supabase, getTrainerId } from '../lib/supabase';
+import type { Screen } from '../lib/types';
+import { useQueryClient } from '@tanstack/react-query';
+import { deleteWorkoutTemplate } from '../lib/templateService';
+import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
+import {
+  loadClientMeasurements,
+  saveClientData as saveClientDataService,
+  saveClientMeasurement,
+  type ClientMeasurement,
+} from '../lib/clientProgressService';
+
+interface Props { clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
+
+type MeasurementField = 'weight' | 'chest' | 'waist' | 'hips' | 'biceps' | 'thigh' | 'calf';
+
+const measurementFields: { key: MeasurementField; label: string; unit: string; placeholder: string }[] = [
+  { key: 'weight', label: 'Вес', unit: 'кг', placeholder: '' },
+  { key: 'chest', label: 'Грудь', unit: 'см', placeholder: '' },
+  { key: 'waist', label: 'Талия', unit: 'см', placeholder: '' },
+  { key: 'hips', label: 'Ягодицы', unit: 'см', placeholder: '' },
+  { key: 'biceps', label: 'Бицепс', unit: 'см', placeholder: '' },
+  { key: 'thigh', label: 'Бедро', unit: 'см', placeholder: '' },
+  { key: 'calf', label: 'Икры', unit: 'см', placeholder: '' },
+];
+
+const emptyMeasurementDraft = () => ({
+  measured_at: new Date().toISOString().split('T')[0],
+  weight: '',
+  chest: '',
+  waist: '',
+  hips: '',
+  biceps: '',
+  thigh: '',
+  calf: '',
+  notes: '',
+});
+
+const parseGoalMode = (goal?: string | null) => {
+  const value = (goal ?? '').toLowerCase();
+  if (/(набор|рост)/i.test(value)) return 'increase';
+  if (/(снижение|похудение)/i.test(value)) return 'decrease';
+  return 'neutral';
+};
+
+const clientExtraKey = (clientId: string) => `coachflowClientExtra:${clientId}`;
+
+const loadClientExtra = (clientId: string) => {
+  try {
+    const raw = localStorage.getItem(clientExtraKey(clientId));
+    return raw ? JSON.parse(raw) as { email?: string; phone?: string } : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveClientExtra = (clientId: string, extra: { email?: string; phone?: string }) => {
+  localStorage.setItem(clientExtraKey(clientId), JSON.stringify(extra));
+};
+
+export default function ClientProfile({ clientId, returnTo, onNavigate }: Props) {
+  const { client, loading: cLoading, reload: reloadClient } = useClient(clientId);
+  const queryClient = useQueryClient();
+  const { workouts } = useClientWorkouts(clientId);
+  const { templates, reload: reloadTemplates } = useTemplates();
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showEditData, setShowEditData] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
+  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [showDateSearch, setShowDateSearch] = useState(false);
+  const [searchDate, setSearchDate] = useState('');
+  const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; name: string; scheduled_date: string }[]>([]);
+  const [showCompletedModal, setShowCompletedModal] = useState(false);
+  const [showMeasurementsModal, setShowMeasurementsModal] = useState(false);
+  const [measurements, setMeasurements] = useState<ClientMeasurement[]>([]);
+  const [editingMeasurementId, setEditingMeasurementId] = useState<string | null>(null);
+  const [expandedMeasurementId, setExpandedMeasurementId] = useState<string | null>(null);
+  const [measurementDraft, setMeasurementDraft] = useState(emptyMeasurementDraft);
+
+  // Profile edit
+  const [editFirstName, setEditFirstName] = useState('');
+  const [editLastName, setEditLastName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+
+  // Data edit
+  const [editWeight, setEditWeight] = useState('');
+  const [editGoal, setEditGoal] = useState('');
+  const [editLimitations, setEditLimitations] = useState('');
+
+  const [saving, setSaving] = useState(false);
+  const [applying] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const backScreen = returnTo === 'dashboard' ? 'dashboard' : 'clients';
+  const goBack = () => onNavigate(backScreen);
+
+  const sb: Record<string, string> = { completed: 'badge-green', scheduled: 'badge-blue', draft: 'badge-gray', skipped: 'badge-red' };
+  const statusRu: Record<string, string> = { completed: 'Завершена', scheduled: 'Запланировано', draft: 'Черновик', skipped: 'Пропущена' };
+  const goalMode = useMemo(() => parseGoalMode(client?.goal), [client?.goal]);
+
+  const loadMeasurements = useCallback(async () => {
+    try {
+      setMeasurements(await loadClientMeasurements(clientId));
+    } catch (err) {
+      console.error('Load measurements error:', err);
+      setMeasurements([]);
+    }
+  }, [clientId]);
+
+  useEffect(() => {
+    loadMeasurements();
+  }, [loadMeasurements]);
+
+  const latestMeasurement = measurements[0];
+  const clientExtra = useMemo(() => loadClientExtra(clientId), [clientId, client]);
+
+  const measurementDeltaClass = (delta: number | null) => {
+    if (delta == null || delta === 0 || goalMode === 'neutral') return 'text-gray-400 bg-gray-50';
+    const good = goalMode === 'increase' ? delta > 0 : delta < 0;
+    return good ? 'text-emerald-700 bg-emerald-50' : 'text-red-600 bg-red-50';
+  };
+
+  const measurementDeltaText = (current: number | null | undefined, previous: number | null | undefined, unit: string) => {
+    if (current == null || previous == null) return null;
+    const delta = Math.round((current - previous) * 10) / 10;
+    if (delta === 0) return { delta, text: `0 ${unit}` };
+    return { delta, text: `${delta > 0 ? '+' : ''}${delta} ${unit}` };
+  };
+
+  const previousMeasurementValue = (field: MeasurementField, startIndex = 0) => {
+    for (let i = startIndex; i < measurements.length; i += 1) {
+      const value = measurements[i]?.[field];
+      if (value != null) return value;
+    }
+    return null;
+  };
+
+  const resetMeasurementForm = () => {
+    setEditingMeasurementId(null);
+    setMeasurementDraft(emptyMeasurementDraft());
+  };
+
+  const editMeasurement = (measurement: ClientMeasurement) => {
+    setEditingMeasurementId(measurement.id);
+    setMeasurementDraft({
+      measured_at: measurement.measured_at,
+      weight: measurement.weight?.toString() ?? '',
+      chest: measurement.chest?.toString() ?? '',
+      waist: measurement.waist?.toString() ?? '',
+      hips: measurement.hips?.toString() ?? '',
+      biceps: measurement.biceps?.toString() ?? '',
+      thigh: measurement.thigh?.toString() ?? '',
+      calf: measurement.calf?.toString() ?? '',
+      notes: measurement.notes ?? '',
+    });
+  };
+
+  const draftNumber = (key: MeasurementField) => {
+    const value = measurementDraft[key];
+    return value === '' ? null : parseFloat(value.replace(',', '.'));
+  };
+
+  const saveMeasurement = async () => {
+    setSaving(true);
+    try {
+      const payloadValue = (field: MeasurementField) => {
+        const value = draftNumber(field);
+        return editingMeasurementId ? value : value ?? previousMeasurementValue(field);
+      };
+      const payload = {
+        measured_at: measurementDraft.measured_at,
+        weight: payloadValue('weight'),
+        chest: payloadValue('chest'),
+        waist: payloadValue('waist'),
+        hips: payloadValue('hips'),
+        biceps: payloadValue('biceps'),
+        thigh: payloadValue('thigh'),
+        calf: payloadValue('calf'),
+        notes: measurementDraft.notes.trim(),
+      };
+
+      await saveClientMeasurement(clientId, payload, editingMeasurementId);
+      await loadMeasurements();
+      await reloadClient();
+      resetMeasurementForm();
+    } catch (err) {
+      console.error('Save measurement error:', err);
+      alert('Не удалось сохранить замер. Проверьте подключение и миграции базы.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openEditProfile = () => {
+    if (client) {
+      setEditFirstName(client.first_name);
+      setEditLastName(client.last_name);
+      setEditPhone(clientExtra.phone || client.phone || '');
+      setEditEmail(clientExtra.email || client.email || '');
+      setShowEditProfile(true);
+    }
+  };
+
+  const openEditData = () => {
+    if (client) {
+      setEditWeight(client.weight?.toString() || '');
+      setEditGoal(client.goal || '');
+      setEditLimitations(client.limitations || '');
+      setShowEditData(true);
+    }
+  };
+
+  const saveProfile = async () => {
+    setSaving(true);
+    try {
+      saveClientExtra(clientId, { email: editEmail.trim(), phone: editPhone.trim() });
+      const { error } = await supabase.from('clients').update({
+        first_name: editFirstName.trim(),
+        last_name: editLastName.trim(),
+      }).eq('id', clientId).eq('trainer_id', getTrainerId());
+      if (error) throw error;
+      setShowEditProfile(false);
+      await reloadClient();
+    } catch (err) {
+      console.error('Save profile error:', err);
+      alert('Не удалось сохранить профиль клиента.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveClientData = async () => {
+    setSaving(true);
+    try {
+      await saveClientDataService(clientId, {
+        weight: editWeight ? parseFloat(editWeight.replace(',', '.')) : null,
+        goal: editGoal.trim(),
+        limitations: editLimitations.trim(),
+      }, latestMeasurement ?? null);
+      setShowEditData(false);
+      await loadMeasurements();
+      await reloadClient();
+    } catch (err) {
+      console.error('Save client data error:', err);
+      alert('Не удалось сохранить данные клиента.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteClient = async () => {
+    setDeleting(true);
+    const { data: clientWorkouts } = await supabase
+      .from('workouts')
+      .select('id')
+      .eq('client_id', clientId)
+      .eq('trainer_id', getTrainerId());
+    for (const workout of clientWorkouts ?? []) {
+      await deleteWorkoutCompletely(workout.id);
+    }
+    await supabase.from('clients').delete().eq('id', clientId).eq('trainer_id', getTrainerId());
+    onNavigate('clients');
+  };
+
+  const deleteTemplate = async (id: string) => {
+    await deleteWorkoutTemplate(id);
+    setDeleteTemplateId(null);
+    await reloadTemplates();
+  };
+
+ const deleteWorkout = async (id: string) => {
+  await deleteWorkoutCompletely(id);
+
+  setDeleteTemplateId(null);
+
+await queryClient.invalidateQueries({
+  queryKey: ['workouts'],
+});
+
+await queryClient.invalidateQueries({
+  queryKey: ['client-workouts'],
+});
+};
+
+  const scheduledWorkouts = workouts.filter(w => w.status === 'scheduled');
+  const completedWorkouts = workouts.filter(w => w.status === 'completed');
+  const nextWorkout = scheduledWorkouts[0];
+
+  const updateWorkoutDate = async (workoutId: string, newDate: string) => {
+    await rescheduleWorkout(workoutId, newDate);
+    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+  };
+
+  const searchByDate = async () => {
+    if (!searchDate) return;
+    const { data } = await supabase.from('workouts')
+      .select('id, name, scheduled_date')
+      .eq('client_id', clientId)
+      .eq('trainer_id', getTrainerId())
+      .eq('scheduled_date', searchDate);
+    setFoundWorkouts((data as any) ?? []);
+  };
+
+  const applyTemplate = (templateId: string) => {
+    setShowTemplatePicker(false);
+    onNavigate('workout-builder', { clientId, templateId, returnTo: 'client' });
+  };
+  if (cLoading) return <div className="pb-20"><div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100 px-4 py-4"><div className="animate-pulse h-5 bg-gray-200 rounded w-32" /></div></div>;
+  if (!client) return (
+    <div className="pb-20">
+      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100 px-4 py-4">
+        <button onClick={goBack} className="btn-ghost gap-1.5 text-sm px-2"><ArrowLeft className="w-4 h-4" />Назад</button>
+      </div>
+      <div className="px-4 pt-12 text-center"><p className="text-gray-400 text-sm">Клиент не найден</p></div>
+    </div>
+  );
+
+  const lastWorkout = workouts.find(w => w.status === 'completed');
+  const historyWorkouts = workouts.filter(w => w.id !== nextWorkout?.id);
+  const pendingDeleteIsWorkout = deleteTemplateId ? workouts.some(w => w.id === deleteTemplateId) : false;
+
+  return (
+    <div className="pb-20 min-h-screen bg-gray-50">
+      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
+        <div className="px-4 py-4 flex items-center gap-3">
+          <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="text-lg font-bold text-gray-900 flex-1">{client.first_name} {client.last_name}</h1>
+          <button onClick={openEditProfile} className="btn-ghost px-2 py-1.5"><Edit2 className="w-4 h-4 text-gray-400" /></button>
+        </div>
+      </div>
+
+      <div className="px-4 pt-4 space-y-4">
+        <div className="card p-5">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-lg font-bold shrink-0">
+              {client.first_name[0]}{client.last_name[0]}
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-lg font-bold text-gray-900">{client.first_name} {client.last_name}</h2>
+              {client.goal && <div className="flex items-center gap-1.5 mt-1"><TrendingUp className="w-3.5 h-3.5 text-primary-500" /><p className="text-sm text-gray-600">{client.goal}</p></div>}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 mt-5">
+            <button onClick={() => setShowCompletedModal(true)} className="bg-gray-50 rounded-lg p-3 text-center hover:bg-gray-100 transition-colors">
+              <p className="text-lg font-bold text-gray-900">{completedWorkouts.length}</p>
+              <span className="inline-flex items-center justify-center gap-0.5 text-[10px] text-gray-500 uppercase tracking-wider">
+                Готово <ChevronRight className="w-3 h-3" />
+              </span>
+            </button>
+            <button onClick={() => setShowPlanModal(true)} className="bg-gray-50 rounded-lg p-3 text-center hover:bg-gray-100 transition-colors">
+              <p className="text-lg font-bold text-gray-900">{scheduledWorkouts.length}</p>
+              <span className="inline-flex items-center justify-center gap-0.5 text-[10px] text-gray-500 uppercase tracking-wider">
+                План <ChevronRight className="w-3 h-3" />
+              </span>
+            </button>
+            <div className="rounded-lg p-3 text-center bg-emerald-50/50">
+              <p className="text-lg font-bold text-emerald-600">{workouts.length > 0 ? Math.round((completedWorkouts.length / workouts.length) * 100) : 0}%</p>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider">Выполнение</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => onNavigate('workout-builder', { clientId: client.id })} className="btn-primary w-full gap-2 py-3 text-sm">
+            <Plus className="w-4 h-4" />Новая тренировка
+          </button>
+          <button onClick={() => setShowTemplatePicker(true)} className="btn-secondary w-full gap-2 py-3 text-sm">
+            <Copy className="w-4 h-4" />Из шаблона
+          </button>
+        </div>
+
+        {/* Client Data */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest">Данные клиента</h3>
+            <button onClick={openEditData} className="text-xs text-primary-600 font-medium hover:text-primary-700">Редактировать</button>
+          </div>
+          <div className="card divide-y divide-gray-50">
+            {(latestMeasurement?.weight ?? client.weight) != null ? (
+              <button
+                onClick={() => setShowMeasurementsModal(true)}
+                className="p-3.5 flex items-center gap-3 w-full text-left hover:bg-gray-50 transition-colors"
+              >
+                <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center shrink-0"><Weight className="w-4 h-4 text-primary-500" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{latestMeasurement?.weight ?? client.weight} кг</p><p className="text-xs text-gray-400">Последний вес</p></div>
+                <span className="text-xs font-medium text-primary-600 bg-primary-50 px-2 py-1 rounded-full">Замеры</span>
+                <ChevronRight className="w-4 h-4 text-gray-300" />
+              </button>
+            ) : (
+              <button
+                onClick={() => setShowMeasurementsModal(true)}
+                className="p-3.5 flex items-center gap-3 w-full text-left hover:bg-gray-50 transition-colors"
+              >
+                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Ruler className="w-4 h-4 text-gray-400" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-gray-400">Замеры</p><p className="text-xs text-gray-400">Добавить</p></div>
+                <ChevronRight className="w-4 h-4 text-gray-300" />
+              </button>
+            )}
+            {client.goal && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><TrendingUp className="w-4 h-4 text-emerald-500" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{client.goal}</p><p className="text-xs text-gray-400">Цель</p></div>
+              </div>
+            )}
+            {client.limitations && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center shrink-0"><AlertTriangle className="w-4 h-4 text-amber-500" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-amber-800">{client.limitations}</p><p className="text-xs text-gray-400">Ограничения</p></div>
+              </div>
+            )}
+            {client.measurement_notes && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-blue-500" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{client.measurement_notes}</p><p className="text-xs text-gray-400">Замеры и комментарии</p></div>
+              </div>
+            )}
+            {client.notes && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-gray-500" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{client.notes}</p><p className="text-xs text-gray-400">Заметки</p></div>
+              </div>
+            )}
+            {!client.weight && !client.goal && !client.limitations && !client.measurement_notes && !client.notes && (
+              <div className="p-6 text-center"><p className="text-xs text-gray-400">Данные не заполнены</p></div>
+            )}
+          </div>
+        </div>
+
+        {/* Next Workout - Primary Focus */}
+        {nextWorkout ? (
+          <div>
+            <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Следующая тренировка</h3>
+            <div className="card p-4 w-full text-left hover:border-gray-200 transition-colors border-primary-100 bg-primary-50/30">
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => onNavigate('progression', { workoutId: nextWorkout.id, clientId: client.id })}
+                  className="flex-1 min-w-0"
+                >
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-primary-500 shrink-0" />
+                    <p className="text-sm font-semibold text-gray-900 truncate">{nextWorkout.name}</p>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1.5 text-xs text-gray-400">
+                    <span>{nextWorkout.scheduled_date ?? 'Без даты'}</span>
+                    <span className="badge-blue">{statusRu[nextWorkout.status] ?? nextWorkout.status}</span>
+                  </div>
+                </button>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    defaultValue={nextWorkout.scheduled_date || ''}
+                    onChange={(e) => e.target.value && updateWorkoutDate(nextWorkout.id, e.target.value)}
+                    className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    title={nextWorkout.scheduled_date ? 'Изменить дату' : 'Установить дату'}
+                  />
+                  <button
+                    onClick={() => onNavigate('workout-builder', { clientId: client.id, workoutId: nextWorkout.id })}
+                    className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                    title="Умное заполнение"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Следующая тренировка</h3>
+            <div className="card p-6 text-center">
+              <Dumbbell className="w-6 h-6 text-gray-300 mx-auto mb-2" />
+              <p className="text-sm text-gray-400">Тренировка не запланирована</p>
+              <button onClick={() => onNavigate('workout-builder', { clientId: client.id })} className="btn-primary mt-3 gap-1.5 text-xs px-3 py-2">
+                <Plus className="w-3 h-3" />Создать
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Last Workout - Secondary */}
+        {lastWorkout && lastWorkout.id !== nextWorkout?.id && (
+          <div>
+            <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Предыдущая тренировка</h3>
+            <button onClick={() => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id })}
+              className="card p-4 w-full text-left hover:border-gray-200 active:bg-gray-50 transition-colors">
+              <div className="flex items-center justify-between">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Dumbbell className="w-4 h-4 text-gray-400 shrink-0" />
+                    <p className="text-sm font-semibold text-gray-900 truncate">{lastWorkout.name}</p>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1.5 text-xs text-gray-400">
+                    <Calendar className="w-3 h-3" />
+                    <span>{lastWorkout.scheduled_date ?? 'Без даты'}</span>
+                    <span className="badge-green">{statusRu[lastWorkout.status] ?? lastWorkout.status}</span>
+                  </div>
+                </div>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* History - Collapsible */}
+        {workouts.length > 0 && (
+          <div>
+            {showHistory && (
+              <>
+                <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">История тренировок</h3>
+                <div className="card divide-y divide-gray-50">
+                  {historyWorkouts.map(w => (
+                    <button key={w.id} onClick={() => onNavigate('progression', { workoutId: w.id, clientId: client.id })}
+                      className="w-full text-left p-3.5 hover:bg-gray-50 transition-colors">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-gray-900">{w.name}</p>
+                        <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <Calendar className="w-3 h-3 text-gray-300" />
+                        <p className="text-xs text-gray-400">{w.scheduled_date ?? 'Без даты'}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <button
+              onClick={() => setShowHistory(!showHistory)}
+              className="w-full mt-2 text-xs text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1 py-2"
+            >
+              {showHistory ? (
+                <>Свернуть историю <ChevronUp className="w-3 h-3" /></>
+              ) : (
+                <>Показать историю ({historyWorkouts.length}) <ChevronDown className="w-3 h-3" /></>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Template Picker Modal with Tabs */}
+      {showTemplatePicker && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[70vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">Выбрать шаблон</h2>
+                <button onClick={() => setShowTemplatePicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex gap-1 border-b border-gray-100 px-4 overflow-x-auto">
+              {[
+                { id: 'ready', label: 'Готовые' },
+                { id: 'my', label: 'Мои' },
+                { id: 'clients', label: 'Клиенты' },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setTplTab(tab.id as any)}
+                  className={`px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors relative ${
+                    tplTab === tab.id
+                      ? 'text-primary-600'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {tab.label}
+                  {tplTab === tab.id && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600" />}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 overflow-y-auto">
+              {tplTab === 'ready' && (
+                <>
+                  {templates.filter(t => t.category === 'global').length > 0 ? (
+                    templates.filter(t => t.category === 'global').map(t => (
+                      <button key={t.id} onClick={() => applyTemplate(t.id)} disabled={applying} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
+                        <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center"><p className="text-sm text-gray-400">Готовых шаблонов нет</p></div>
+                  )}
+                </>
+              )}
+
+              {tplTab === 'my' && (
+                <>
+                  {templates.filter(t => t.category === 'trainer').length > 0 ? (
+                    templates.filter(t => t.category === 'trainer').map(t => (
+                      <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
+                        <button onClick={() => applyTemplate(t.id)} disabled={applying} className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
+                        </button>
+                        <button
+                          onClick={() => setDeleteTemplateId(t.id)}
+                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          aria-label="Удалить шаблон"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center"><p className="text-sm text-gray-400">Ваших шаблонов нет</p></div>
+                  )}
+                </>
+              )}
+
+              {tplTab === 'clients' && (
+                <>
+                  {templates.filter(t => t.category === 'client' && t.client_id === clientId).length > 0 ? (
+                    templates.filter(t => t.category === 'client' && t.client_id === clientId).map(t => (
+                      <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
+                        <button onClick={() => applyTemplate(t.id)} disabled={applying} className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
+                        </button>
+                        <button
+                          onClick={() => setDeleteTemplateId(t.id)}
+                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          aria-label="Удалить шаблон"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center"><p className="text-sm text-gray-400">Шаблонов для этого клиента нет</p></div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Template/Workout Confirmation */}
+      {deleteTemplateId && (
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
+            <h3 className="text-base font-bold text-gray-900 mb-2">
+              {pendingDeleteIsWorkout ? 'Удалить тренировку?' : 'Удалить шаблон?'}
+            </h3>
+            <p className="text-sm text-gray-500 mb-4">
+              {pendingDeleteIsWorkout
+                ? 'Тренировка будет удалена полностью вместе с упражнениями и результатами.'
+                : 'Шаблон будет удален, уже созданные по нему тренировки не изменятся.'}
+            </p>
+            <div className="flex gap-2">
+              <button onClick={() => setDeleteTemplateId(null)} className="btn-secondary flex-1">Отмена</button>
+              <button
+                onClick={() => {
+                  if (pendingDeleteIsWorkout) deleteWorkout(deleteTemplateId);
+                  else deleteTemplate(deleteTemplateId);
+                }}
+                className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1"
+              >
+                {pendingDeleteIsWorkout ? 'Удалить тренировку' : 'Удалить шаблон'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Profile Modal */}
+      {showEditProfile && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full rounded-t-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">Редактировать профиль</h2>
+                <button onClick={() => setShowEditProfile(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex justify-center">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-2xl font-bold">
+                  {editFirstName[0]}{editLastName[0]}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] text-gray-400 uppercase tracking-wider">Имя</label>
+                  <input type="text" value={editFirstName} onChange={e => setEditFirstName(e.target.value)} className="input-field mt-0.5" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-gray-400 uppercase tracking-wider">Фамилия</label>
+                  <input type="text" value={editLastName} onChange={e => setEditLastName(e.target.value)} className="input-field mt-0.5" />
+                </div>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Телефон</label>
+                <input type="tel" value={editPhone} onChange={e => setEditPhone(e.target.value)} placeholder="+7 (999) 123-45-67" className="input-field mt-0.5" />
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Email</label>
+                <input type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="client@email.com" className="input-field mt-0.5" />
+              </div>
+            </div>
+            <div className="p-4 border-t border-gray-100 space-y-2">
+              <button onClick={saveProfile} disabled={saving} className="btn-primary w-full py-3">
+                {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Сохранить'}
+              </button>
+              <button onClick={() => setShowDeleteConfirm(true)} className="w-full py-2.5 text-red-500 text-sm font-medium hover:text-red-600 flex items-center justify-center gap-2">
+                <Trash2 className="w-4 h-4" />Удалить клиента
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Client Confirmation */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
+            <h3 className="text-base font-bold text-gray-900 mb-2">Удалить клиента?</h3>
+            <p className="text-sm text-gray-500 mb-4">Все тренировки клиента будут также удалены. Это действие нельзя отменить.</p>
+            <div className="flex gap-2">
+              <button onClick={() => setShowDeleteConfirm(false)} className="btn-secondary flex-1">Отмена</button>
+              <button onClick={deleteClient} disabled={deleting} className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1">
+                {deleting ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Удалить'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Client Data Modal */}
+      {showEditData && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">Редактировать данные</h2>
+                <button onClick={() => setShowEditData(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Вес (кг)</label>
+                <input type="number" value={editWeight} onChange={e => setEditWeight(e.target.value)} placeholder="70" className="input-field mt-0.5" step="0.1" />
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Цель</label>
+                <input type="text" value={editGoal} onChange={e => setEditGoal(e.target.value)} placeholder="Набор массы, похудение..." className="input-field mt-0.5" />
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Ограничения</label>
+                <textarea value={editLimitations} onChange={e => setEditLimitations(e.target.value)} placeholder="Травмы, ограничения по здоровью..." className="input-field mt-0.5 resize-none" rows={3} />
+              </div>
+            </div>
+            <div className="p-4 border-t border-gray-100">
+              <button onClick={saveClientData} disabled={saving} className="btn-primary w-full py-3">
+                {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Сохранить изменения'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Plan Modal */}
+      {showPlanModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[70vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">Запланированные тренировки</h2>
+                <button onClick={() => setShowPlanModal(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <button onClick={() => setShowDateSearch(true)} className="btn-secondary w-full gap-2 mb-2">
+                <Search className="w-4 h-4" />Поиск по дате
+              </button>
+              {scheduledWorkouts.length === 0 ? (
+                <div className="text-center py-8">
+                  <Calendar className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-gray-400">Нет запланированных тренировок</p>
+                </div>
+              ) : (
+                scheduledWorkouts.map(w => (
+                  <div key={w.id} className="card p-3 flex items-center gap-2 group">
+                    <button
+                      onClick={() => { setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); }}
+                      className="flex-1 text-left"
+                    >
+                      <p className="text-sm font-medium text-gray-900">{w.name}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{w.scheduled_date ?? 'Без даты'}</p>
+                    </button>
+                    <input
+                      type="date"
+                      defaultValue={w.scheduled_date || ''}
+                      onChange={(e) => e.target.value && updateWorkoutDate(w.id, e.target.value)}
+                      className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500 w-32"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                    <button
+                      onClick={() => setDeleteTemplateId(w.id)}
+                      className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                      aria-label="Удалить тренировку"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Date Search Modal */}
+      {showDateSearch && (
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-end">
+          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-base font-bold text-gray-900">Поиск по дате</h2>
+              <button onClick={() => setShowDateSearch(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-4 space-y-4">
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата тренировки</label>
+                <input
+                  type="date"
+                  value={searchDate}
+                  onChange={e => setSearchDate(e.target.value)}
+                  className="input-field mt-0.5 w-full"
+                />
+              </div>
+              <button onClick={searchByDate} disabled={!searchDate} className="btn-primary w-full py-3 flex items-center justify-center gap-2">
+                <Search className="w-4 h-4" />Найти
+              </button>
+              {foundWorkouts.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs text-gray-500">Найдено: {foundWorkouts.length}</p>
+                  {foundWorkouts.map(w => (
+                    <button
+                      key={w.id}
+                      onClick={() => { setShowDateSearch(false); setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); }}
+                      className="card p-3 w-full text-left hover:border-gray-200"
+                    >
+                      <p className="text-sm font-medium text-gray-900">{w.name}</p>
+                      <p className="text-xs text-gray-400">{w.scheduled_date}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {foundWorkouts.length === 0 && searchDate && (
+                <p className="text-xs text-gray-400 text-center">Тренировок не найдено</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Completed Workouts Modal */}
+      {showCompletedModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[70vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">Завершенные тренировки</h2>
+                <button onClick={() => setShowCompletedModal(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {completedWorkouts.length === 0 ? (
+                <div className="text-center py-8">
+                  <TrendingUp className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-gray-400">Нет завершенных тренировок</p>
+                </div>
+              ) : (
+                completedWorkouts.map(w => (
+                  <div key={w.id} className="card p-3 flex items-center gap-2 group">
+                    <button
+                      onClick={() => { setShowCompletedModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); }}
+                      className="flex-1 text-left"
+                    >
+                      <p className="text-sm font-medium text-gray-900">{w.name}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{w.scheduled_date ?? 'Без даты'}</p>
+                    </button>
+                    <button
+                      onClick={() => setDeleteTemplateId(w.id)}
+                      className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                      aria-label="Удалить тренировку"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Measurements Modal */}
+      {showMeasurementsModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[88vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">{editingMeasurementId ? 'Редактировать замер' : 'Замеры'}</h2>
+                <button onClick={() => { setShowMeasurementsModal(false); resetMeasurementForm(); }} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата замера</label>
+                <input
+                  type="date"
+                  value={measurementDraft.measured_at}
+                  onChange={e => setMeasurementDraft(prev => ({ ...prev, measured_at: e.target.value }))}
+                  className="input-field mt-0.5 w-full"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {measurementFields.map(field => {
+                  const editingIndex = editingMeasurementId
+                    ? measurements.findIndex(measurement => measurement.id === editingMeasurementId)
+                    : -1;
+                  const compareValue = editingMeasurementId
+                    ? previousMeasurementValue(field.key, editingIndex + 1)
+                    : previousMeasurementValue(field.key);
+                  const currentValue = draftNumber(field.key);
+                  const delta = measurementDeltaText(currentValue, compareValue, field.unit);
+
+                  return (
+                    <div key={field.key}>
+                      <label className="text-[10px] text-gray-400 uppercase tracking-wider">{field.label} ({field.unit})</label>
+                      <input
+                        type="number"
+                        value={measurementDraft[field.key]}
+                        onChange={e => setMeasurementDraft(prev => ({ ...prev, [field.key]: e.target.value }))}
+                        className="input-field mt-0.5 w-full"
+                        placeholder={field.placeholder}
+                        step="0.1"
+                      />
+                      {delta && (
+                        <span className={`inline-flex mt-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${measurementDeltaClass(delta.delta)}`}>
+                          {delta.text}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Комментарии</label>
+                <textarea
+                  value={measurementDraft.notes}
+                  onChange={e => setMeasurementDraft(prev => ({ ...prev, notes: e.target.value }))}
+                  className="input-field mt-0.5 w-full resize-none"
+                  rows={3}
+                  placeholder="Заметки о прогрессе..."
+                />
+              </div>
+              <div className="flex gap-2">
+                {editingMeasurementId && (
+                  <button onClick={resetMeasurementForm} className="btn-secondary flex-1">Отменить редактирование</button>
+                )}
+                <button onClick={saveMeasurement} disabled={saving} className="btn-primary flex-1 py-3">
+                  {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Сохранить'}
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest">История</h3>
+                {measurements.length === 0 ? (
+                  <div className="rounded-lg bg-gray-50 p-4 text-center">
+                    <p className="text-sm text-gray-400">Замеров пока нет</p>
+                  </div>
+                ) : (
+                  measurements.map((measurement, index) => {
+                    const isExpanded = expandedMeasurementId === measurement.id;
+                    const weightDelta = measurementDeltaText(
+                      measurement.weight,
+                      previousMeasurementValue('weight', index + 1),
+                      'кг'
+                    );
+                    return (
+                      <div
+                        key={measurement.id}
+                        className="card overflow-hidden"
+                      >
+                        <div className="flex items-center gap-2 p-3">
+                          <button
+                            onClick={() => setExpandedMeasurementId(isExpanded ? null : measurement.id)}
+                            className="flex-1 text-left min-w-0"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-sm font-semibold text-gray-900">{measurement.measured_at}</p>
+                              <ChevronDown className={`w-4 h-4 text-gray-300 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                            </div>
+                            <div className="mt-1 flex items-center gap-2">
+                              <span className="text-xs text-gray-400">Вес</span>
+                              <span className="text-sm font-medium text-gray-900">
+                                {measurement.weight != null ? `${measurement.weight} кг` : 'не указан'}
+                              </span>
+                              {weightDelta && (
+                                <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${measurementDeltaClass(weightDelta.delta)}`}>
+                                  {weightDelta.text}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                          <button
+                            onClick={() => editMeasurement(measurement)}
+                            className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500"
+                            aria-label="Редактировать замер"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        {isExpanded && (
+                          <div className="border-t border-gray-50 p-3 pt-2">
+                            <div className="grid grid-cols-2 gap-2">
+                              {measurementFields.map(field => {
+                                const value = measurement[field.key];
+                                if (value == null) return null;
+                                const delta = measurementDeltaText(value, previousMeasurementValue(field.key, index + 1), field.unit);
+                                return (
+                                  <div key={field.key} className="rounded-md bg-gray-50 px-2 py-1.5">
+                                    <p className="text-[10px] text-gray-400">{field.label}</p>
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-xs font-medium text-gray-800">{value} {field.unit}</span>
+                                      {delta && <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${measurementDeltaClass(delta.delta)}`}>{delta.text}</span>}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {measurement.notes && <p className="text-xs text-gray-500 mt-2">{measurement.notes}</p>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

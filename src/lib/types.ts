@@ -1,0 +1,103 @@
+export type Screen = 'login' | 'register' | 'dashboard' | 'clients' | 'client' | 'workout-builder' | 'progression' | 'settings' | 'trainer-profile' | 'subscription' | 'notifications' | 'templates';
+
+export interface NavData {
+  clientId?: string;
+  workoutId?: string;
+  templateId?: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
+  returnTo?: Screen;
+  clientReturnTo?: Screen;
+}
+
+export interface Client {
+  id: string;
+  trainer_id: string;
+  first_name: string;
+  last_name: string;
+  phone?: string | null;
+  email?: string | null;
+  photo_url: string | null;
+  goal: string;
+  notes: string;
+  limitations: string;
+  weight: number | null;
+  measurement_notes: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Exercise {
+  id: string;
+  trainer_id: string;
+  name: string;
+  muscle_group: string;
+  category: string;
+  equipment: string;
+  pattern: string;
+  goal: string;
+  notes: string;
+  is_custom: boolean;
+  created_at: string;
+}
+
+export interface WorkoutTemplate {
+  id: string;
+  trainer_id: string;
+  name: string;
+  description: string;
+  category: string;
+  client_id: string | null;
+  is_global: boolean;
+  created_at: string;
+}
+
+export interface Workout {
+  id: string;
+  client_id: string;
+  trainer_id: string;
+  template_id: string | null;
+  name: string;
+  scheduled_date: string | null;
+  status: string;
+  notes: string;
+  completed_at: string | null;
+  created_at: string;
+  client?: { first_name: string; last_name: string } | null;
+}
+
+export interface WorkoutExercise {
+  id: string;
+  workout_id: string;
+  exercise_id: string;
+  order_index: number;
+  prescribed_sets: number;
+  prescribed_reps: number;
+  prescribed_rpe: number | null;
+  rest_seconds: number;
+  notes: string;
+  is_substitution: boolean;
+  original_exercise_id: string | null;
+  exercise?: Exercise | null;
+}
+
+export interface WorkoutSet {
+  id: string;
+  workout_exercise_id: string;
+  set_number: number;
+  weight: number;
+  reps: number;
+  rpe: number | null;
+  completed: boolean;
+}
+
+export interface ProgressionSuggestion {
+  exerciseId: string;
+  exerciseName: string;
+  lastWeight: number;
+  lastReps: number;
+  suggestedWeight: number;
+  suggestedReps: number;
+  reasoning: string;
+  confidence: 'high' | 'medium' | 'low';
+}

@@ -1,0 +1,967 @@
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, ChevronDown, ChevronUp, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History } from 'lucide-react';
+import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
+import { getProgressionSuggestions } from '../lib/hooks';
+import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
+import type { Exercise, WorkoutTemplate, ProgressionSuggestion } from '../lib/types';
+import type { Screen } from '../lib/types';
+import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
+import { saveWorkoutPlan } from '../lib/workoutService';
+
+export interface WorkoutEntry {
+  tempId: string;
+  workoutExerciseId?: string;
+  exercise: Exercise;
+  sets: number;
+  reps: number;
+  rpe: number | null;
+  rest: number;
+  weight: number | null;
+  suggestion?: ProgressionSuggestion;
+}
+
+interface ExerciseHistoryItem {
+  workoutName: string;
+  date: string | null;
+  setCount: number;
+  avgWeight: number;
+  repsRange: string;
+  notes: string | null;
+}
+
+export interface WorkoutBuilderDraft {
+  selectedClientId: string;
+  workoutName: string;
+  workoutDate: string;
+  workoutTime: string;
+  entries: WorkoutEntry[];
+  templateName: string;
+  dirty: boolean;
+  expanded: string | null;
+}
+
+interface Props {
+  clientId?: string;
+  workoutId?: string;
+  templateId?: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
+  returnTo?: Screen;
+  initialDraft?: WorkoutBuilderDraft;
+  onDraftChange?: (draft: WorkoutBuilderDraft) => void;
+  onDraftClear?: () => void;
+  onNavigate: (screen: Screen, data?: Record<string, string>) => void;
+}
+
+const PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'вращение', 'перенос груза'];
+const GOALS = ['Сила', 'Гипертрофия', 'Реабилитация', 'Техника'];
+
+export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
+  const restoredDraft = useRef(Boolean(initialDraft));
+  const [selectedClientId, setSelectedClientId] = useState(initialDraft?.selectedClientId ?? clientId ?? '');
+  const activeClientId = clientId ?? (selectedClientId || undefined);
+  const { client } = useClient(activeClientId ?? null);
+  const { clients } = useClients();
+  const { exercises, reload: reloadExercises } = useExercises();
+  const { templates, reload: reloadTemplates } = useTemplates();
+  const [workoutName, setWorkoutName] = useState(initialDraft?.workoutName ?? '');
+  const [workoutDate, setWorkoutDate] = useState(initialDraft?.workoutDate ?? scheduledDate ?? '');
+  const [workoutTime, setWorkoutTime] = useState(initialDraft?.workoutTime ?? (scheduledTime ? scheduledTime.substring(0, 5) : ''));
+  const [entries, setEntries] = useState<WorkoutEntry[]>(initialDraft?.entries ?? []);
+  const [showExPicker, setShowExPicker] = useState(false);
+  const [showTplPicker, setShowTplPicker] = useState(false);
+  const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
+  const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
+  const [showNewExercise, setShowNewExercise] = useState(false);
+  const [search, setSearch] = useState('');
+  const [muscleFilter, setMuscleFilter] = useState('all');
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(initialDraft?.expanded ?? null);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [showSaveAsTemplate, setShowSaveAsTemplate] = useState(false);
+  const [templateName, setTemplateName] = useState(initialDraft?.templateName ?? '');
+  const [templateNameError, setTemplateNameError] = useState('');
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
+  const [historyByExercise, setHistoryByExercise] = useState<Record<string, ExerciseHistoryItem[]>>({});
+
+  // New exercise form
+  const [newExName, setNewExName] = useState('');
+  const [newExCategory, setNewExCategory] = useState('');
+  const [newExPattern, setNewExPattern] = useState('');
+  const [newExGoal, setNewExGoal] = useState('');
+  const [newExNotes, setNewExNotes] = useState('');
+  const [addingEx, setAddingEx] = useState(false);
+  const backScreen = returnTo ?? (activeClientId ? 'client' : 'workout-builder');
+  const showBackButton = Boolean(returnTo || clientId || workoutId || templateId);
+  const markDirty = () => setDirty(true);
+
+  const resetBuilderDraft = () => {
+    onDraftClear?.();
+    setEntries([]);
+    setWorkoutName('');
+    setWorkoutDate(scheduledDate ?? '');
+    setWorkoutTime(scheduledTime ? scheduledTime.substring(0, 5) : '');
+    setTemplateName('');
+    setTemplateNameError('');
+    setShowSaveAsTemplate(false);
+    setDirty(false);
+    setExpanded(null);
+  };
+
+  useEffect(() => {
+    if (restoredDraft.current) return;
+    setSelectedClientId(clientId ?? '');
+  }, [clientId]);
+
+  useEffect(() => {
+    const hasDraftContent = Boolean(
+      workoutName ||
+      workoutDate ||
+      workoutTime ||
+      entries.length > 0 ||
+      templateName ||
+      dirty ||
+      (!clientId && selectedClientId)
+    );
+
+    if (!hasDraftContent) {
+      onDraftClear?.();
+      return;
+    }
+
+    onDraftChange?.({
+      selectedClientId,
+      workoutName,
+      workoutDate,
+      workoutTime,
+      entries,
+      templateName,
+      dirty,
+      expanded,
+    });
+  }, [clientId, dirty, entries, expanded, onDraftChange, onDraftClear, selectedClientId, templateName, workoutDate, workoutName, workoutTime]);
+
+  const muscleGroups = useMemo(() => {
+    const groups = new Set(exercises.map(e => e.muscle_group));
+    return ['all', ...Array.from(groups).sort()];
+  }, [exercises]);
+
+  const exerciseCategoryOptions = useMemo(
+    () => muscleGroups.filter(group => group !== 'all'),
+    [muscleGroups]
+  );
+
+  const filtered = useMemo(() => exercises.filter(e => {
+    const ms = !search || e.name.toLowerCase().includes(search.toLowerCase()) || e.muscle_group.toLowerCase().includes(search.toLowerCase());
+    const mg = muscleFilter === 'all' || e.muscle_group === muscleFilter;
+    return ms && mg;
+  }), [exercises, search, muscleFilter]);
+
+  const exerciseHistoryKey = useMemo(
+    () => Array.from(new Set(entries.map(entry => entry.exercise.id))).sort().join('|'),
+    [entries]
+  );
+
+  useEffect(() => {
+    if (!activeClientId || !exerciseHistoryKey) {
+      setHistoryByExercise({});
+      return;
+    }
+
+    let cancelled = false;
+    async function loadExerciseHistory() {
+      const exerciseIds = exerciseHistoryKey.split('|').filter(Boolean);
+      const { data: completedWorkouts } = await supabase
+        .from('workouts')
+        .select('id, name, scheduled_date, completed_at')
+        .eq('client_id', activeClientId)
+        .eq('status', 'completed')
+        .order('completed_at', { ascending: false });
+
+      if (!completedWorkouts?.length) {
+        if (!cancelled) setHistoryByExercise({});
+        return;
+      }
+
+      const workoutIds = completedWorkouts.map(workout => workout.id);
+      const workoutMeta = new Map(completedWorkouts.map(workout => [workout.id, workout]));
+      const nextHistory: Record<string, ExerciseHistoryItem[]> = {};
+
+      for (const exerciseId of exerciseIds) {
+        const { data: previousExercises } = await supabase
+          .from('workout_exercises')
+          .select('id, workout_id')
+          .eq('exercise_id', exerciseId)
+          .in('workout_id', workoutIds);
+
+        const orderedExercises = ((previousExercises as any[]) ?? [])
+          .sort((a, b) => {
+            const aDate = workoutMeta.get(a.workout_id)?.completed_at ?? workoutMeta.get(a.workout_id)?.scheduled_date ?? '';
+            const bDate = workoutMeta.get(b.workout_id)?.completed_at ?? workoutMeta.get(b.workout_id)?.scheduled_date ?? '';
+            return bDate.localeCompare(aDate);
+          })
+          .slice(0, 3);
+
+        const items: ExerciseHistoryItem[] = [];
+        for (const previousExercise of orderedExercises) {
+          const { data: sets } = await supabase
+            .from('workout_exercise_sets')
+            .select('weight, reps')
+            .eq('workout_exercise_id', previousExercise.id)
+            .order('set_number');
+
+          const previousSets = (sets ?? []).map(set => ({
+            weight: Number(set.weight) || 0,
+            reps: Number(set.reps) || 0,
+          }));
+          const weights = previousSets.map(set => set.weight).filter(weight => weight > 0);
+          const reps = previousSets.map(set => set.reps).filter(rep => rep > 0);
+          const workout = workoutMeta.get(previousExercise.workout_id);
+
+          items.push({
+            workoutName: workout?.name ?? 'Тренировка',
+            date: workout?.scheduled_date ?? workout?.completed_at?.slice(0, 10) ?? null,
+            setCount: previousSets.length,
+            avgWeight: weights.length ? Math.round((weights.reduce((sum, weight) => sum + weight, 0) / weights.length) * 10) / 10 : 0,
+            repsRange: reps.length ? `${Math.min(...reps)}-${Math.max(...reps)}` : '-',
+            notes: null,
+          });
+        }
+
+        nextHistory[exerciseId] = items;
+      }
+
+      if (!cancelled) setHistoryByExercise(nextHistory);
+    }
+
+    loadExerciseHistory();
+    return () => { cancelled = true; };
+  }, [activeClientId, exerciseHistoryKey]);
+
+  // Load existing workout if workoutId provided
+  useEffect(() => {
+    if (restoredDraft.current) return;
+    setEntries([]);
+    setWorkoutName('');
+    setWorkoutDate(scheduledDate ?? '');
+    setWorkoutTime(scheduledTime ? scheduledTime.substring(0, 5) : '');
+    setTemplateName('');
+    setTemplateNameError('');
+    setDirty(false);
+
+    if (!workoutId) return;
+    async function loadWorkout() {
+      const { data: w } = await supabase
+        .from('workouts')
+        .select('name, scheduled_date, scheduled_time')
+        .eq('id', workoutId)
+        .eq('trainer_id', getTrainerId())
+        .maybeSingle();
+      if (w) {
+        setWorkoutName(w.name);
+        if (scheduledDate === undefined) setWorkoutDate(w.scheduled_date ?? '');
+        if (scheduledTime === undefined) setWorkoutTime(w.scheduled_time?.substring(0, 5) ?? '');
+      }
+
+      const { data: exs } = await supabase.from('workout_exercises')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library(*)')
+        .eq('workout_id', workoutId).order('order_index');
+      if (exs && (exs as any).length > 0) {
+        setEntries((exs as any).map((ex: any) => ({
+          tempId: crypto.randomUUID(),
+          workoutExerciseId: ex.id,
+          exercise: ex.exercise,
+          sets: ex.prescribed_sets,
+          reps: ex.prescribed_reps,
+          rpe: ex.prescribed_rpe,
+          rest: ex.rest_seconds,
+          weight: null,
+        })));
+      }
+    }
+    loadWorkout();
+  }, [workoutId, scheduledDate, scheduledTime]);
+
+  const addExercise = (exercise: Exercise) => {
+    setEntries(prev => [...prev, { tempId: crypto.randomUUID(), exercise, sets: 3, reps: 10, rpe: null, rest: 90, weight: null }]);
+    markDirty();
+    setShowExPicker(false);
+    setSearch('');
+  };
+
+  const removeEntry = (tempId: string) => {
+    markDirty();
+    setEntries(prev => prev.filter(e => e.tempId !== tempId));
+  };
+
+  const moveEntry = (tempId: string, dir: 'up' | 'down') => setEntries(prev => {
+    const idx = prev.findIndex(e => e.tempId === tempId);
+    if (idx < 0) return prev;
+    const ni = dir === 'up' ? idx - 1 : idx + 1;
+    if (ni < 0 || ni >= prev.length) return prev;
+    markDirty();
+    const copy = [...prev];
+    const a = copy[idx]!;
+    const b = copy[ni]!;
+    copy[idx] = b;
+    copy[ni] = a;
+    return copy;
+  });
+
+  const updateEntry = (tempId: string, field: keyof WorkoutEntry, value: WorkoutEntry[keyof WorkoutEntry]) => {
+    markDirty();
+    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, [field]: value } : e));
+  };
+
+  const applyTemplate = async (template: WorkoutTemplate) => {
+    const { data: te } = await supabase.from('workout_template_exercises')
+      .select('*, exercise:exercise_library(*)').eq('template_id', template.id).order('order_index');
+    if (te) {
+      setEntries((te as any).map((t: any) => ({
+        tempId: crypto.randomUUID(), exercise: t.exercise, sets: 0, reps: 0, rpe: null, rest: 0, weight: null,
+      })));
+      setWorkoutName(template.name);
+      setTemplateName('');
+      setTemplateNameError('');
+      setDirty(false);
+    }
+    setShowTplPicker(false);
+  };
+
+  useEffect(() => {
+    if (restoredDraft.current) return;
+    if (!templateId || templates.length === 0 || entries.length > 0) return;
+    const template = templates.find(t => t.id === templateId);
+    if (template) {
+      applyTemplate(template);
+    }
+  }, [templateId, templates, entries.length]);
+
+  const handleBack = () => {
+    if (dirty && !window.confirm('Выйти без сохранения тренировки? Изменения будут потеряны.')) return;
+    onDraftClear?.();
+
+    if (!activeClientId && !returnTo) {
+      resetBuilderDraft();
+      return;
+    }
+
+    onNavigate(backScreen, backScreen === 'client' && activeClientId ? { clientId: activeClientId } : undefined);
+  };
+
+  const deleteTemplate = async (id: string) => {
+    await deleteWorkoutTemplate(id);
+    setDeleteTemplateId(null);
+    await reloadTemplates();
+  };
+
+  const fetchSuggestions = async () => {
+    if (!activeClientId || entries.length === 0) return;
+    setLoadingSuggestions(true);
+    const sugs = await getProgressionSuggestions(activeClientId, entries.map(e => e.exercise.id));
+    setEntries(prev => prev.map(entry => {
+      const s = sugs.find(s => s.exerciseId === entry.exercise.id);
+      return s ? { ...entry, sets: 3, reps: s.suggestedReps, rpe: 7.5, suggestion: s } : entry;
+    }));
+    setLoadingSuggestions(false);
+  };
+
+  const acceptSuggestion = (tempId: string, suggestion: ProgressionSuggestion) => {
+    updateEntry(tempId, 'reps', suggestion.suggestedReps);
+    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, suggestion: undefined } : e));
+  };
+
+  const dismissSuggestion = (tempId: string) =>
+    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, suggestion: undefined } : e));
+
+  const saveNewExercise = async () => {
+    if (!newExName.trim() || !newExCategory || !newExPattern || !newExGoal) return;
+    setAddingEx(true);
+    try {
+      await ensureTrainerProfile();
+      const { data, error } = await supabase.from('exercise_library').insert({
+        trainer_id: getTrainerId(),
+        name: newExName.trim(),
+        category: newExCategory,
+        pattern: newExPattern,
+        goal: newExGoal,
+        notes: newExNotes.trim(),
+        muscle_group: newExCategory,
+        equipment: 'Другое',
+        is_custom: true,
+      }).select().maybeSingle();
+      if (error) throw error;
+      if (data) {
+        addExercise(data);
+        reloadExercises();
+      }
+      setNewExName(''); setNewExCategory(''); setNewExPattern(''); setNewExGoal(''); setNewExNotes('');
+      setShowNewExercise(false);
+    } catch (err) {
+      console.error('Save exercise error:', err);
+      alert('Не удалось создать упражнение.');
+    } finally {
+      setAddingEx(false);
+    }
+  };
+
+  const saveWorkout = async (saveTemplate = false) => {
+    if (entries.length === 0) return;
+    if (entries.some(entry => entry.sets <= 0 || entry.reps <= 0)) {
+      alert('Заполните количество подходов и повторений перед сохранением.');
+      return;
+    }
+    if (activeClientId && saveTemplate && templateName.trim()) {
+      if (await clientTemplateNameExists(activeClientId, templateName.trim())) {
+        const message = 'Такое название шаблона уже есть. Пожалуйста, выберите другое.';
+        setTemplateNameError(message);
+        alert(message);
+        return;
+      }
+    }
+    setSaving(true);
+    try {
+      if (activeClientId) {
+        const finalWorkoutId = await saveWorkoutPlan({
+          workoutId,
+          clientId: activeClientId,
+          name: workoutName || 'Новая тренировка',
+          scheduledDate: workoutDate || null,
+          scheduledTime: workoutTime || null,
+          entries,
+        });
+
+        if (finalWorkoutId) {
+          onDraftClear?.();
+          // Save as CLIENT template if requested (from client profile context)
+          if (saveTemplate && templateName.trim()) {
+            const savedTemplate = await saveTemplateEntries(templateName.trim(), 'client', activeClientId);
+            if (!savedTemplate) return;
+            setShowSaveAsTemplate(false);
+            setTemplateName('');
+          }
+
+          setDirty(false);
+          const targetScreen = returnTo ?? 'client';
+          onNavigate(targetScreen, targetScreen === 'client' ? { clientId: activeClientId } : undefined);
+        }
+      } else if (saveTemplate && templateName.trim()) {
+        const savedTemplate = await saveTemplateEntries(templateName.trim(), 'trainer');
+        if (!savedTemplate) return;
+        resetBuilderDraft();
+      }
+    } catch (err) { console.error('Save error:', err); }
+    finally { setSaving(false); }
+  };
+
+  const saveTemplateEntries = async (name: string, category: 'trainer' | 'client', cid?: string) => {
+    const result = await createWorkoutTemplate(name, category, entries, cid);
+    if (!result.ok) {
+      if (result.reason === 'duplicate-name') {
+        const message = 'Такое название шаблона уже есть. Пожалуйста, выберите другое.';
+        setTemplateNameError(message);
+        alert(message);
+      }
+      return false;
+    }
+
+    await reloadTemplates();
+    return true;
+  };
+
+  const saveAsTrainerTemplate = async () => {
+    if (!templateName.trim() || entries.length === 0) return;
+    setSavingTemplate(true);
+    try {
+      const savedTemplate = await saveTemplateEntries(templateName.trim(), 'trainer');
+      if (!savedTemplate) return;
+      resetBuilderDraft();
+    } catch (err) { console.error('Save template error:', err); }
+    finally { setSavingTemplate(false); }
+  };
+
+  const saveAsClientTemplate = async () => {
+    if (!activeClientId || !templateName.trim() || entries.length === 0) return;
+    setSavingTemplate(true);
+    try {
+      if (await clientTemplateNameExists(activeClientId, templateName.trim())) {
+        const message = 'Такое название шаблона уже есть. Пожалуйста, выберите другое.';
+        setTemplateNameError(message);
+        alert(message);
+        return;
+      }
+      const savedTemplate = await saveTemplateEntries(templateName.trim(), 'client', activeClientId);
+      if (!savedTemplate) return;
+      setShowSaveAsTemplate(false);
+      setTemplateName('');
+      setTemplateNameError('');
+    } catch (err) { console.error('Save client template error:', err); }
+    finally { setSavingTemplate(false); }
+  };
+
+  const confColor: Record<string, string> = { high: 'text-emerald-600 bg-emerald-50', medium: 'text-amber-600 bg-amber-50', low: 'text-gray-500 bg-gray-50' };
+  const confRu: Record<string, string> = { high: 'Точно', medium: 'Возможно', low: 'Неуверенно' };
+
+  return (
+    <div className="pb-20 min-h-screen bg-gray-50">
+      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
+        <div className="px-4 py-4 flex items-center gap-3">
+          {showBackButton && (
+            <button onClick={handleBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
+          )}
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-bold text-gray-900">Конструктор</h1>
+            {client && <p className="text-xs text-gray-400 truncate">Для {client.first_name} {client.last_name}</p>}
+          </div>
+          <button
+            onClick={() => {
+              if (activeClientId) saveWorkout(false);
+              else {
+                setTemplateName(prev => prev || workoutName);
+                setShowSaveAsTemplate(true);
+              }
+            }}
+            disabled={saving || entries.length === 0}
+            className="btn-primary gap-1.5 text-sm px-3.5 py-2"
+          >
+            {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
+            {activeClientId ? 'Сохранить' : 'Сохранить шаблон'}
+          </button>
+        </div>
+      </div>
+
+      <div className="px-4 pt-4">
+        <input
+          type="text"
+          value={workoutName}
+          onChange={e => { setWorkoutName(e.target.value); markDirty(); }}
+          placeholder="Название тренировки (напр., Верх тяга)"
+          className="input-field text-base font-medium"
+        />
+      </div>
+
+      {!clientId && (
+        <div className="px-4 mt-3">
+          <label className="text-[10px] text-gray-400 uppercase tracking-wider">Клиент</label>
+          <select
+            value={selectedClientId}
+            onChange={e => { setSelectedClientId(e.target.value); markDirty(); }}
+            className="input-field mt-0.5 w-full"
+          >
+            <option value="">Без клиента - сохранить как шаблон</option>
+            {clients.map(c => (
+              <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div className="px-4 mt-3 grid grid-cols-2 gap-2">
+        <div>
+          <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
+          <input
+            type="date"
+            value={workoutDate}
+            onChange={e => { setWorkoutDate(e.target.value); markDirty(); }}
+            className="input-field mt-0.5"
+          />
+        </div>
+        <div>
+          <label className="text-[10px] text-gray-400 uppercase tracking-wider">Время</label>
+          <input
+            type="time"
+            value={workoutTime}
+            onChange={e => { setWorkoutTime(e.target.value); markDirty(); }}
+            className="input-field mt-0.5"
+          />
+        </div>
+      </div>
+
+      <div className="px-4 mt-3 grid grid-cols-2 gap-2">
+        <button onClick={() => setShowTplPicker(true)} className="btn-secondary gap-1.5 text-sm w-full"><Copy className="w-4 h-4" />Шаблон</button>
+        <button onClick={fetchSuggestions} disabled={loadingSuggestions || entries.length === 0 || !activeClientId} className="btn-primary gap-1.5 text-sm w-full">
+          {loadingSuggestions ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Sparkles className="w-4 h-4" />}Умное заполнение
+        </button>
+      </div>
+
+      {activeClientId && entries.length > 0 && (
+        <div className="px-4 mt-2">
+          <button
+            onClick={() => {
+              setTemplateName(prev => prev || workoutName);
+              setTemplateNameError('');
+              setShowSaveAsTemplate(true);
+            }}
+            className="btn-secondary w-full gap-2 text-sm"
+          >
+            <Copy className="w-4 h-4" />
+            Сохранить как шаблон
+          </button>
+        </div>
+      )}
+
+      <div className="px-4 mt-4 space-y-2">
+        {entries.map((entry, idx) => {
+          const isExp = expanded === entry.tempId;
+          const s = entry.suggestion;
+          return (
+            <div key={entry.tempId} className="card overflow-hidden">
+              <div className="p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
+                <div className="text-gray-300"><GripVertical className="w-4 h-4" /></div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
+                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>
+                </div>
+                <div className="flex items-center gap-0.5">
+                  <button onClick={e => { e.stopPropagation(); moveEntry(entry.tempId, 'up'); }} className="btn-ghost p-1" disabled={idx === 0}><ChevronUp className="w-3.5 h-3.5" /></button>
+                  <button onClick={e => { e.stopPropagation(); moveEntry(entry.tempId, 'down'); }} className="btn-ghost p-1" disabled={idx === entries.length - 1}><ChevronDown className="w-3.5 h-3.5" /></button>
+                  <button
+                    onClick={e => { e.stopPropagation(); removeEntry(entry.tempId); }}
+                    className="btn-ghost p-1 text-gray-300 hover:text-red-500 active:text-red-600"
+                    aria-label="Удалить упражнение"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              {isExp && (
+                <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
+                  <div className="grid grid-cols-5 gap-2">
+                    {[
+                      { label: 'Вес(кг)', val: entry.weight ?? '', field: 'weight' },
+                      { label: 'Подходы', val: entry.sets || '', field: 'sets' },
+                      { label: 'Повторы', val: entry.reps || '', field: 'reps' },
+                      { label: 'RPE', val: entry.rpe ?? '', field: 'rpe' },
+                      { label: 'Отдых(с)', val: entry.rest || '', field: 'rest' },
+                    ].map(col => (
+                      <div key={col.field}>
+                        <label className="text-[10px] text-gray-400 uppercase tracking-wider">{col.label}</label>
+                        <input type="number" value={col.val}
+                          onChange={e => updateEntry(entry.tempId, col.field as keyof WorkoutEntry,
+                            col.field === 'rpe' || col.field === 'weight' ? (e.target.value ? parseFloat(e.target.value) : null) : (parseInt(e.target.value) || 0))}
+                          className="input-field text-center mt-0.5 text-sm" min={0} max={col.field === 'rpe' ? 10 : undefined} step={col.field === 'rpe' || col.field === 'weight' ? 0.5 : 1} placeholder={col.field === 'rpe' || col.field === 'weight' ? '-' : undefined} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <History className="w-3.5 h-3.5 text-gray-400" />
+                      <span className="text-xs font-semibold text-gray-700">История клиента</span>
+                    </div>
+                    {(historyByExercise[entry.exercise.id] ?? []).length > 0 ? (
+                      <div className="space-y-2">
+                        {historyByExercise[entry.exercise.id]!.map((item, historyIndex) => (
+                          <div key={`${item.workoutName}-${item.date}-${historyIndex}`} className="rounded-md bg-white px-2.5 py-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-medium text-gray-800 truncate">{item.workoutName}</p>
+                              <span className="text-[10px] text-gray-400 shrink-0">{item.date ?? 'Без даты'}</span>
+                            </div>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {item.setCount} подх. · {item.avgWeight ? `${item.avgWeight} кг ср.` : 'вес не указан'} · повт. {item.repsRange}
+                            </p>
+                            {item.notes && <p className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-400">Предыдущих показателей по упражнению пока нет.</p>
+                    )}
+                  </div>
+                  {s && (
+                    <div className="p-3 bg-primary-50 rounded-lg border border-primary-100">
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <Sparkles className="w-3.5 h-3.5 text-primary-500" />
+                        <span className="text-xs font-semibold text-primary-700">Подсказка</span>
+                        <span className={`badge ${confColor[s.confidence]}`}>{confRu[s.confidence]}</span>
+                      </div>
+                      <p className="text-xs text-primary-700 mb-2">{s.reasoning}</p>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="text-gray-500">Было: {s.lastWeight}кг x {s.lastReps}</span>
+                        <span className="text-primary-600 font-medium">Предлагаю: {s.suggestedWeight}кг x {s.suggestedReps}</span>
+                      </div>
+                      <div className="flex gap-2 mt-2">
+                        <button onClick={() => acceptSuggestion(entry.tempId, s)} className="btn-primary text-xs px-3 py-1.5 gap-1"><Sparkles className="w-3 h-3" />Применить</button>
+                        <button onClick={() => dismissSuggestion(entry.tempId)} className="btn-secondary text-xs px-3 py-1.5">Отклонить</button>
+                      </div>
+                    </div>
+                  )}
+                  {client?.limitations && entry.exercise.muscle_group === 'Ноги' && (
+                    <div className="flex items-center gap-1.5 p-2 bg-amber-50 rounded-lg border border-amber-100">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-500" /><p className="text-xs text-amber-700">Ограничение клиента: {client.limitations}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="px-4 mt-3">
+        <button onClick={() => setShowExPicker(true)} className="btn-secondary w-full gap-2 text-sm border-dashed border-gray-300"><Plus className="w-4 h-4" />Добавить упражнение</button>
+      </div>
+
+      {entries.length > 0 && (
+        <div className="px-4 mt-4"><div className="card p-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2"><Dumbbell className="w-4 h-4 text-gray-400" /><span className="text-sm text-gray-600">{entries.length} упр.</span></div>
+          <div className="flex items-center gap-2"><Clock className="w-4 h-4 text-gray-400" /><span className="text-sm text-gray-600">~{entries.reduce((s, e) => s + e.sets, 0)} подходов</span></div>
+        </div></div>
+      )}
+
+      {entries.length === 0 && (
+        <div className="px-4 mt-8 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3"><Dumbbell className="w-7 h-7 text-gray-300" /></div>
+          <p className="text-sm font-medium text-gray-600">Начните создавать тренировку</p>
+          <p className="text-xs text-gray-400 mt-1">Добавьте упражнения или выберите шаблон</p>
+        </div>
+      )}
+
+      {/* Exercise Picker Modal */}
+      {showExPicker && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[85vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
+              <div className="relative"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>
+              <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
+                {muscleGroups.map(g => (<button key={g} onClick={() => setMuscleFilter(g)} className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${muscleFilter === g ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{g === 'all' ? 'Все' : g}</button>))}
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {filtered.map(ex => (<button key={ex.id} onClick={() => addExercise(ex)} className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50">
+                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
+                <div className="flex-1 min-w-0"><p className="text-sm font-medium text-gray-900">{ex.name}</p><p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p></div>
+                <Plus className="w-4 h-4 text-primary-400" />
+              </button>))}
+              {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
+            </div>
+            <div className="p-3 border-t border-gray-100">
+              <button onClick={() => { setShowExPicker(false); setShowNewExercise(true); }} className="btn-primary w-full gap-2 text-sm"><PlusCircle className="w-4 h-4" />Создать своё упражнение</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Exercise Modal */}
+      {showNewExercise && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[90vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between"><h2 className="text-base font-bold text-gray-900">Создать упражнение</h2><button onClick={() => setShowNewExercise(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Название упражнения</label>
+                <input type="text" value={newExName} onChange={e => setNewExName(e.target.value)} placeholder="Например: Жим гантелей сидя" className="input-field mt-0.5" autoFocus />
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Категория</label>
+                <select value={newExCategory} onChange={e => setNewExCategory(e.target.value)} className="input-field mt-0.5">
+                  <option value="">Выберите категорию</option>
+                  {exerciseCategoryOptions.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Основной паттерн</label>
+                <select value={newExPattern} onChange={e => setNewExPattern(e.target.value)} className="input-field mt-0.5">
+                  <option value="">Выберите паттерн</option>
+                  {PATTERNS.map(p => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Цель</label>
+                <select value={newExGoal} onChange={e => setNewExGoal(e.target.value)} className="input-field mt-0.5">
+                  <option value="">Выберите цель</option>
+                  {GOALS.map(g => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительные заметки <span className="text-gray-300">(необязательно)</span></label>
+                <textarea value={newExNotes} onChange={e => setNewExNotes(e.target.value)} placeholder="Техника выполнения, особенности..." className="input-field mt-0.5 resize-none" rows={3} />
+              </div>
+            </div>
+            <div className="p-3 border-t border-gray-100">
+              <button onClick={saveNewExercise} disabled={!newExName.trim() || !newExCategory || !newExPattern || !newExGoal || addingEx} className="btn-primary w-full py-3">
+                {addingEx ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Создать и добавить'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Template Picker Modal with Tabs */}
+      {showTplPicker && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full max-h-[70vh] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">Выбрать шаблон</h2>
+                <button onClick={() => setShowTplPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              </div>
+              <p className="text-xs text-gray-400 mt-1">Текущие упражнения будут заменены</p>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex gap-1 border-b border-gray-100 px-4 overflow-x-auto">
+              {[
+                { id: 'ready', label: 'Готовые' },
+                { id: 'my', label: 'Мои' },
+                { id: 'clients', label: 'Клиенты' },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setTplTab(tab.id as 'ready' | 'my' | 'clients')}
+                  className={`px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors relative ${
+                    tplTab === tab.id
+                      ? 'text-primary-600'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {tab.label}
+                  {tplTab === tab.id && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600" />}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 overflow-y-auto">
+              {tplTab === 'ready' && (
+                <>
+                  {templates.filter(t => t.category === 'global').length > 0 ? (
+                    templates.filter(t => t.category === 'global').map(t => (
+                      <button key={t.id} onClick={() => applyTemplate(t)} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
+                        <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center"><p className="text-sm text-gray-400">Готовых шаблонов нет</p></div>
+                  )}
+                </>
+              )}
+
+              {tplTab === 'my' && (
+                <>
+                  {templates.filter(t => t.category === 'trainer').length > 0 ? (
+                    templates.filter(t => t.category === 'trainer').map(t => (
+                      <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
+                        <button onClick={() => applyTemplate(t)} className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
+                        </button>
+                        <button
+                          onClick={() => setDeleteTemplateId(t.id)}
+                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          aria-label="Удалить шаблон"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center"><p className="text-sm text-gray-400">Ваших шаблонов нет</p></div>
+                  )}
+                </>
+              )}
+
+              {tplTab === 'clients' && (
+                <>
+                  {!clientId && (
+                    <div className="p-4 border-b border-gray-50">
+                      <label className="text-[10px] text-gray-400 uppercase tracking-wider">Клиент</label>
+                      <select
+                        value={selectedClientId}
+                        onChange={e => setSelectedClientId(e.target.value)}
+                        className="input-field mt-0.5 w-full"
+                      >
+                        <option value="">Выберите клиента</option>
+                        {clients.map(c => (
+                          <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {templates.filter(t => t.category === 'client' && t.client_id === activeClientId).length > 0 ? (
+                    templates.filter(t => t.category === 'client' && t.client_id === activeClientId).map(t => (
+                      <button key={t.id} onClick={() => applyTemplate(t)} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
+                        <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center"><p className="text-sm text-gray-400">Шаблонов для этого клиента нет</p></div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Template Confirmation */}
+      {deleteTemplateId && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
+            <h3 className="text-base font-bold text-gray-900 mb-2">Удалить шаблон?</h3>
+            <p className="text-sm text-gray-500 mb-4">Это действие нельзя отменить.</p>
+            <div className="flex gap-2">
+              <button onClick={() => setDeleteTemplateId(null)} className="btn-secondary flex-1">Отмена</button>
+              <button onClick={() => deleteTemplate(deleteTemplateId)} className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1">Удалить</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Save Modal — context-aware */}
+      {showSaveAsTemplate && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
+            {activeClientId ? (
+              <>
+                <h3 className="text-base font-bold text-gray-900 mb-1">Сохранить как шаблон</h3>
+                <p className="text-sm text-gray-500 mb-4">Шаблон будет доступен в шаблонах этого клиента и не заменит сохранение самой тренировки.</p>
+                <input
+                  type="text"
+                  value={templateName}
+                  onChange={e => { setTemplateName(e.target.value); setTemplateNameError(''); }}
+                  placeholder="Название шаблона (необязательно)"
+                  className="input-field w-full mb-4"
+                />
+                {templateNameError && <p className="text-xs text-red-500 -mt-2 mb-3">{templateNameError}</p>}
+                <div className="flex gap-2">
+                  <button onClick={() => { setShowSaveAsTemplate(false); setTemplateName(''); setTemplateNameError(''); }} className="btn-secondary flex-1">
+                    Отмена
+                  </button>
+                  <button onClick={saveAsClientTemplate} disabled={savingTemplate || !templateName.trim()} className="btn-primary flex-1">
+                    {savingTemplate ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" /> : 'Сохранить шаблон'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="text-base font-bold text-gray-900 mb-1">Сохранить шаблон</h3>
+                <p className="text-sm text-gray-500 mb-4">Шаблон будет доступен в разделе "Мои шаблоны".</p>
+                <input
+                  type="text"
+                  value={templateName}
+                  onChange={e => { setTemplateName(e.target.value); setTemplateNameError(''); }}
+                  placeholder="Название шаблона"
+                  className="input-field w-full mb-4"
+                  autoFocus
+                />
+                <div className="flex gap-2">
+                  <button onClick={() => { setShowSaveAsTemplate(false); setTemplateName(''); }} className="btn-secondary flex-1">
+                    Отмена
+                  </button>
+                  <button onClick={saveAsTrainerTemplate} disabled={savingTemplate || !templateName.trim()} className="btn-primary flex-1">
+                    {savingTemplate ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" /> : 'Сохранить'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

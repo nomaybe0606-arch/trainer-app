@@ -1,0 +1,258 @@
+import { useState, useCallback, useEffect } from 'react';
+import type { NavData, Screen } from './lib/types';
+import LoginScreen from './components/LoginScreen';
+import RegisterScreen from './components/RegisterScreen';
+import Dashboard from './components/Dashboard';
+import ClientsScreen from './components/ClientsScreen';
+import ClientProfile from './components/ClientProfile';
+import WorkoutBuilder, { type WorkoutBuilderDraft } from './components/WorkoutBuilder';
+import ProgressionView from './components/ProgressionView';
+import SettingsScreen from './components/SettingsScreen';
+import TrainerProfile from './components/TrainerProfile';
+import SubscriptionScreen from './components/SubscriptionScreen';
+import NotificationsScreen from './components/NotificationsScreen';
+import TemplatesScreen from './components/TemplatesScreen';
+import BottomNav from './components/BottomNav';
+import { initializeTrainerSession, onTrainerAuthStateChange } from './lib/supabase';
+
+type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
+type RouteState = { screen: Screen; data: NavData };
+type TabMemory = Record<TabScreen, RouteState>;
+
+const tabScreens: TabScreen[] = ['dashboard', 'clients', 'workout-builder', 'settings'];
+const authScreens: Screen[] = ['login', 'register'];
+
+const rootRouteForTab = (tab: TabScreen): RouteState => ({ screen: tab, data: {} });
+
+const routeKeyFor = (screen: Screen, data: NavData) => [
+  screen,
+  data.clientId ?? '',
+  data.workoutId ?? '',
+  data.templateId ?? '',
+  data.scheduledDate ?? '',
+  data.scheduledTime ?? '',
+  data.returnTo ?? '',
+  data.clientReturnTo ?? '',
+].join(':');
+
+const createInitialTabMemory = (): TabMemory => ({
+  dashboard: rootRouteForTab('dashboard'),
+  clients: rootRouteForTab('clients'),
+  'workout-builder': rootRouteForTab('workout-builder'),
+  settings: rootRouteForTab('settings'),
+});
+
+const isTabScreen = (screen: Screen): screen is TabScreen =>
+  tabScreens.includes(screen as TabScreen);
+
+const isAuthScreen = (screen: Screen) => authScreens.includes(screen);
+
+const tabForReturnTo = (returnTo: string | undefined, data: NavData): TabScreen | undefined => {
+  if (returnTo === 'dashboard') return 'dashboard';
+  if (returnTo === 'clients') return 'clients';
+  if (returnTo === 'settings') return 'settings';
+  if (returnTo === 'workout-builder') return 'workout-builder';
+  if (returnTo === 'client') return data.clientReturnTo === 'dashboard' ? 'dashboard' : 'clients';
+  return undefined;
+};
+
+const getTabForScreen = (screen: Screen, data: NavData): TabScreen => {
+  if (screen === 'workout-builder') {
+    const returnTab = tabForReturnTo(data.returnTo, data);
+    if (returnTab) return returnTab;
+    if (data.clientId) return 'clients';
+    return 'workout-builder';
+  }
+  if (isTabScreen(screen)) return screen;
+  if (screen === 'trainer-profile' || screen === 'subscription' || screen === 'notifications') {
+    return tabForReturnTo(data.returnTo, data) ?? 'settings';
+  }
+  if (screen === 'client') return tabForReturnTo(data.returnTo, data) ?? 'clients';
+  if (screen === 'progression') return tabForReturnTo(data.returnTo, data) ?? 'clients';
+  if (screen === 'templates') return tabForReturnTo(data.returnTo, data) ?? 'workout-builder';
+  return 'dashboard';
+};
+
+const defaultReturnTo = (current: Screen, currentData: NavData, next: Screen): Screen | undefined => {
+  if (isAuthScreen(next) || (isTabScreen(next) && next !== 'workout-builder')) return undefined;
+  if (next === 'client') {
+    if (current === 'dashboard' || current === 'clients') return current;
+    if (current === 'workout-builder' || current === 'progression') {
+      return currentData.clientReturnTo === 'dashboard' ? 'dashboard' : 'clients';
+    }
+    return 'clients';
+  }
+  return current;
+};
+
+const withNavigationContext = (next: Screen, data: NavData | undefined, current: Screen, currentData: NavData): NavData => {
+  if (isAuthScreen(next) || (isTabScreen(next) && data === undefined)) return {};
+
+  const nextData = { ...(data ?? {}) };
+  if (!nextData.returnTo) {
+    const returnTo = defaultReturnTo(current, currentData, next);
+    if (returnTo) nextData.returnTo = returnTo;
+  }
+
+  if (
+    (next === 'workout-builder' || next === 'progression') &&
+    nextData.returnTo === 'client' &&
+    !nextData.clientReturnTo
+  ) {
+    nextData.clientReturnTo = currentData.returnTo === 'dashboard' ? 'dashboard' : 'clients';
+  }
+
+  return nextData;
+};
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>('login');
+  const [navData, setNavData] = useState<NavData>({});
+  const [tabMemory, setTabMemory] = useState<TabMemory>(() => createInitialTabMemory());
+  const [workoutDrafts, setWorkoutDrafts] = useState<Record<string, WorkoutBuilderDraft>>({});
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    initializeTrainerSession().then(isAuthenticated => {
+      if (!mounted) return;
+      setScreen(isAuthenticated ? 'dashboard' : 'login');
+      setAuthReady(true);
+    });
+
+    const unsubscribe = onTrainerAuthStateChange(isAuthenticated => {
+      if (!mounted || !authReady) return;
+      if (isAuthenticated) return;
+
+      setScreen('login');
+      setNavData({});
+      setTabMemory(createInitialTabMemory());
+      setWorkoutDrafts({});
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [authReady]);
+
+  const navigate = useCallback((next: Screen, data?: Record<string, string>) => {
+    const nextData = withNavigationContext(next, data as NavData | undefined, screen, navData);
+    setNavData(nextData);
+    setScreen(next);
+
+    if (isAuthScreen(next)) {
+      setTabMemory(createInitialTabMemory());
+      setWorkoutDrafts({});
+      return;
+    }
+
+    const nextTab = getTabForScreen(next, nextData);
+    setTabMemory(prev => ({
+      ...prev,
+      [nextTab]: { screen: next, data: nextData },
+    }));
+  }, [navData, screen]);
+
+  const handleBottomNavigate = useCallback((tab: Screen) => {
+    if (!isTabScreen(tab)) return;
+
+    const activeTab = getTabForScreen(screen, navData);
+    const route = activeTab === tab
+      ? rootRouteForTab(tab)
+      : tabMemory[tab] ?? rootRouteForTab(tab);
+
+    setScreen(route.screen);
+    setNavData(route.data);
+
+    if (activeTab === tab) {
+      const currentKey = routeKeyFor(screen, navData);
+      const resetKey = routeKeyFor(route.screen, route.data);
+      setWorkoutDrafts(prev => {
+        if (!prev[currentKey] && !prev[resetKey]) return prev;
+        const next = { ...prev };
+        delete next[currentKey];
+        delete next[resetKey];
+        return next;
+      });
+      setTabMemory(prev => ({
+        ...prev,
+        [tab]: route,
+      }));
+    }
+  }, [navData, screen, tabMemory]);
+
+  const updateWorkoutDraft = useCallback((key: string, draft: WorkoutBuilderDraft) => {
+    setWorkoutDrafts(prev => ({ ...prev, [key]: draft }));
+  }, []);
+
+  const clearWorkoutDraft = useCallback((key: string) => {
+    setWorkoutDrafts(prev => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
+  const currentRouteKey = routeKeyFor(screen, navData);
+  const handleWorkoutDraftChange = useCallback((draft: WorkoutBuilderDraft) => {
+    updateWorkoutDraft(currentRouteKey, draft);
+  }, [currentRouteKey, updateWorkoutDraft]);
+
+  const handleWorkoutDraftClear = useCallback(() => {
+    clearWorkoutDraft(currentRouteKey);
+  }, [clearWorkoutDraft, currentRouteKey]);
+
+  const renderScreen = () => {
+    const routeKey = currentRouteKey;
+
+    switch (screen) {
+      case 'login': return <LoginScreen onNavigate={navigate} />;
+      case 'register': return <RegisterScreen onNavigate={navigate} />;
+      case 'clients': return <ClientsScreen onNavigate={navigate} />;
+      case 'client': return <ClientProfile key={routeKey} clientId={navData.clientId ?? ''} returnTo={navData.returnTo} onNavigate={navigate} />;
+      case 'workout-builder': return (
+        <WorkoutBuilder
+          key={routeKey}
+          clientId={navData.clientId}
+          workoutId={navData.workoutId}
+          templateId={navData.templateId}
+          scheduledDate={navData.scheduledDate}
+          scheduledTime={navData.scheduledTime}
+          returnTo={navData.returnTo}
+          initialDraft={workoutDrafts[routeKey]}
+          onDraftChange={handleWorkoutDraftChange}
+          onDraftClear={handleWorkoutDraftClear}
+          onNavigate={navigate}
+        />
+      );
+      case 'progression': return <ProgressionView key={routeKey} workoutId={navData.workoutId ?? ''} clientId={navData.clientId ?? ''} returnTo={navData.returnTo} onNavigate={navigate} />;
+      case 'settings': return <SettingsScreen onNavigate={navigate} />;
+      case 'trainer-profile': return <TrainerProfile returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
+      case 'subscription': return <SubscriptionScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
+      case 'notifications': return <NotificationsScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
+      case 'templates': return <TemplatesScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
+      default: return <Dashboard onNavigate={navigate} />;
+    }
+  };
+
+  const showBottomNav = screen !== 'login' && screen !== 'register';
+  const activeTab = getTabForScreen(screen, navData);
+
+  if (!authReady) {
+    return (
+      <div className="max-w-lg mx-auto min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-lg mx-auto min-h-screen bg-gray-50">
+      {renderScreen()}
+      {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
+    </div>
+  );
+}
