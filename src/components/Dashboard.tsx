@@ -62,6 +62,7 @@ export default function Dashboard({ onNavigate }: Props) {
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
   const [trainerName, setTrainerName] = useState('');
+  const [trainerNameLoading, setTrainerNameLoading] = useState(true);
 
   const todayDate = toDateValue(new Date());
   const selectedDateObj = fromDateValue(selectedDate);
@@ -74,15 +75,27 @@ export default function Dashboard({ onNavigate }: Props) {
     let isMounted = true;
 
     async function loadTrainerName() {
+      console.log('loading trainer profile');
+      setTrainerName('');
+      setTrainerNameLoading(true);
+
       try {
         const profile = await getTrainerProfile();
-        if (!profile || !isMounted) return;
+        console.log('profile result', profile);
+        if (!isMounted) return;
+
+        if (!profile) {
+          setTrainerName('');
+          return;
+        }
 
         const fullName = `${profile.first_name} ${profile.last_name}`.trim();
         setTrainerName(fullName);
       } catch (err) {
-        console.error('Load trainer profile error:', err);
+        console.error('trainer profile error', err);
         if (isMounted) setTrainerName('');
+      } finally {
+        if (isMounted) setTrainerNameLoading(false);
       }
     }
 
@@ -189,7 +202,7 @@ export default function Dashboard({ onNavigate }: Props) {
         <div className="px-4 py-4 flex items-center justify-between">
           <div>
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">{headerDateLabel}</p>
-            <h1 className="text-xl font-bold text-gray-900 mt-0.5">Доброе утро{trainerName ? `, ${trainerName}` : ''}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mt-0.5">Доброе утро{!trainerNameLoading && trainerName ? `, ${trainerName}` : ''}</h1>
           </div>
           <button
             onClick={() => onNavigate('subscription')}

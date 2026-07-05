@@ -49,6 +49,7 @@ const LEGACY_DEMO_PROFILE = {
   email: ['alex', 'ey@example.com'].join(''),
   phone: ['+7 (', String.fromCharCode(57, 57, 57), ') 123-45-67'].join(''),
   city: legacyDemoValue([1052, 1086, 1089, 1082, 1074, 1072]),
+  bioPrefix: legacyDemoValue([1055, 1077, 1088, 1089, 1086, 1085, 1072, 1083, 1100, 1085, 1099, 1081, 32, 1090, 1088, 1077, 1085, 1077, 1088]),
 };
 
 const rememberTrainerSession = () =>
@@ -209,16 +210,32 @@ const normalizeTrainerProfile = (profile: TrainerProfileRow): TrainerProfileData
   bio: profile.bio ?? '',
 });
 
-const isLegacyDemoProfile = (profile: TrainerProfileRow) =>
+const hasLegacyDemoIdentity = (profile: TrainerProfileRow) =>
   sameText(profile.first_name, LEGACY_DEMO_PROFILE.firstName) ||
   sameText(profile.last_name, LEGACY_DEMO_PROFILE.lastName) ||
-  sameText(profile.email, LEGACY_DEMO_PROFILE.email) ||
+  sameText(profile.email, LEGACY_DEMO_PROFILE.email);
+
+const hasLegacyDemoContact = (profile: TrainerProfileRow) =>
   sameText(profile.phone, LEGACY_DEMO_PROFILE.phone) ||
-  sameText(profile.city, LEGACY_DEMO_PROFILE.city);
+  sameText(profile.city, LEGACY_DEMO_PROFILE.city) ||
+  (profile.bio ?? '').trim().startsWith(LEGACY_DEMO_PROFILE.bioPrefix);
 
 const metadataName = (value: unknown, legacyValue: string) => {
   const normalized = metadataString(value);
   return sameText(normalized, legacyValue) ? '' : normalized;
+};
+
+const metadataFullNameParts = (metadata: Record<string, unknown>) => {
+  const fullName = metadataString(metadata.full_name) || metadataString(metadata.name);
+  if (!fullName || sameText(fullName, `${LEGACY_DEMO_PROFILE.firstName} ${LEGACY_DEMO_PROFILE.lastName}`)) {
+    return { firstName: '', lastName: '' };
+  }
+
+  const [firstName = '', ...lastNameParts] = fullName.split(/\s+/);
+  return {
+    firstName,
+    lastName: lastNameParts.join(' '),
+  };
 };
 
 export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}) {
@@ -239,10 +256,15 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
   if (selectError) throw selectError;
 
   const metadata = user.user_metadata ?? {};
-  const profileWasLegacyDemo = existingProfile ? isLegacyDemoProfile(existingProfile) : false;
-  const firstName = input.firstName?.trim() || metadataName(metadata.first_name, LEGACY_DEMO_PROFILE.firstName) || (profileWasLegacyDemo ? '' : existingProfile?.first_name) || '';
-  const lastName = input.lastName?.trim() || metadataName(metadata.last_name, LEGACY_DEMO_PROFILE.lastName) || (profileWasLegacyDemo ? '' : existingProfile?.last_name) || '';
-  const email = input.email?.trim() || user.email || (profileWasLegacyDemo ? '' : existingProfile?.email) || '';
+  const metadataParts = metadataFullNameParts(metadata);
+  const profileHasLegacyIdentity = existingProfile ? hasLegacyDemoIdentity(existingProfile) : false;
+  const profileHasLegacyContact = existingProfile ? hasLegacyDemoContact(existingProfile) : false;
+  const shouldClearPhone = Boolean(existingProfile && sameText(existingProfile.phone, LEGACY_DEMO_PROFILE.phone));
+  const shouldClearCity = Boolean(existingProfile && sameText(existingProfile.city, LEGACY_DEMO_PROFILE.city));
+  const shouldClearBio = Boolean(existingProfile?.bio?.trim().startsWith(LEGACY_DEMO_PROFILE.bioPrefix));
+  const firstName = input.firstName?.trim() || metadataName(metadata.first_name, LEGACY_DEMO_PROFILE.firstName) || metadataParts.firstName || (profileHasLegacyIdentity ? '' : existingProfile?.first_name) || '';
+  const lastName = input.lastName?.trim() || metadataName(metadata.last_name, LEGACY_DEMO_PROFILE.lastName) || metadataParts.lastName || (profileHasLegacyIdentity ? '' : existingProfile?.last_name) || '';
+  const email = input.email?.trim() || user.email || (profileHasLegacyIdentity ? '' : existingProfile?.email) || '';
   const fullName = fullNameFor(firstName, lastName);
 
   if (existingProfile) {
@@ -253,7 +275,9 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
         first_name: firstName,
         last_name: lastName,
         full_name: fullName,
-        ...(profileWasLegacyDemo ? { phone: '', city: '', bio: '' } : {}),
+        ...(profileHasLegacyContact && shouldClearPhone ? { phone: '' } : {}),
+        ...(profileHasLegacyContact && shouldClearCity ? { city: '' } : {}),
+        ...(profileHasLegacyContact && shouldClearBio ? { bio: '' } : {}),
       })
       .eq('id', user.id)
       .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
