@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS trainer_profiles (
   last_name text DEFAULT '',
   full_name text DEFAULT '',
   avatar_url text,
-  phone text,
+  phone text DEFAULT '',
+  city text DEFAULT '',
   bio text DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()

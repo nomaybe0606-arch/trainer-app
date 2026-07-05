@@ -1,7 +1,7 @@
 import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Check } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useClients } from '../lib/hooks';
-import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
+import { supabase, ensureTrainerProfile, getTrainerId, getTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { rescheduleWorkout, unscheduleWorkout } from '../lib/workoutService';
@@ -61,7 +61,7 @@ export default function Dashboard({ onNavigate }: Props) {
   const [editingTimeValue, setEditingTimeValue] = useState('');
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
-  const [trainerName, setTrainerName] = useState('Алексей');
+  const [trainerName, setTrainerName] = useState('');
 
   const todayDate = toDateValue(new Date());
   const selectedDateObj = fromDateValue(selectedDate);
@@ -71,11 +71,23 @@ export default function Dashboard({ onNavigate }: Props) {
     : selectedDateObj.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
 
   useEffect(() => {
-    const saved = localStorage.getItem('trainerProfile');
-    if (saved) {
-      const profile = JSON.parse(saved);
-      setTrainerName(profile.name);
+    let isMounted = true;
+
+    async function loadTrainerName() {
+      try {
+        const profile = await getTrainerProfile();
+        if (!profile || !isMounted) return;
+
+        const fullName = `${profile.first_name} ${profile.last_name}`.trim();
+        setTrainerName(fullName);
+      } catch (err) {
+        console.error('Load trainer profile error:', err);
+        if (isMounted) setTrainerName('');
+      }
     }
+
+    loadTrainerName();
+    return () => { isMounted = false; };
   }, []);
 
   const loadToday = useCallback(async () => {
@@ -177,7 +189,7 @@ export default function Dashboard({ onNavigate }: Props) {
         <div className="px-4 py-4 flex items-center justify-between">
           <div>
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">{headerDateLabel}</p>
-            <h1 className="text-xl font-bold text-gray-900 mt-0.5">Доброе утро, {trainerName}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mt-0.5">Доброе утро{trainerName ? `, ${trainerName}` : ''}</h1>
           </div>
           <button
             onClick={() => onNavigate('subscription')}

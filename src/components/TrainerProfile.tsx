@@ -1,39 +1,78 @@
 import { ArrowLeft, Camera, Mail, Phone, MapPin, Save, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { getTrainerProfile, updateTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 
 interface Props { returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function TrainerProfile({ returnTo, onNavigate }: Props) {
-  const [name, setName] = useState('Алексей');
-  const [lastName, setLastName] = useState('Петров');
-  const [email, setEmail] = useState('alexey@example.com');
-  const [phone, setPhone] = useState('+7 (999) 123-45-67');
-  const [city, setCity] = useState('Москва');
-  const [bio, setBio] = useState('Персональный тренер с 5-летним опытом. Специализация: силовые тренировки, реабилитация.');
+  const [name, setName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [bio, setBio] = useState('');
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const backScreen = returnTo ?? 'settings';
 
   useEffect(() => {
-    const saved = localStorage.getItem('trainerProfile');
-    if (saved) {
-      const profile = JSON.parse(saved);
-      setName(profile.name);
-      setLastName(profile.lastName);
-      setEmail(profile.email);
-      setPhone(profile.phone);
-      setCity(profile.city);
-      setBio(profile.bio);
+    let isMounted = true;
+
+    async function loadProfile() {
+      setLoading(true);
+      setError('');
+
+      try {
+        const profile = await getTrainerProfile();
+        if (!profile || !isMounted) return;
+
+        setName(profile.first_name);
+        setLastName(profile.last_name);
+        setEmail(profile.email);
+        setPhone(profile.phone);
+        setCity(profile.city);
+        setBio(profile.bio);
+      } catch (err) {
+        console.error('Load trainer profile error:', err);
+        if (isMounted) setError('Не удалось загрузить профиль');
+      } finally {
+        if (isMounted) setLoading(false);
+      }
     }
+
+    loadProfile();
+    return () => { isMounted = false; };
   }, []);
 
   const save = async () => {
     setSaving(true);
-    const profile = { name, lastName, email, phone, city, bio };
-    localStorage.setItem('trainerProfile', JSON.stringify(profile));
-    await new Promise(r => setTimeout(r, 500));
-    setSaving(false);
-    onNavigate(backScreen);
+    setError('');
+
+    try {
+      const profile = await updateTrainerProfile({
+        firstName: name,
+        lastName,
+        email,
+        phone,
+        city,
+        bio,
+      });
+
+      setName(profile.first_name);
+      setLastName(profile.last_name);
+      setEmail(profile.email);
+      setPhone(profile.phone);
+      setCity(profile.city);
+      setBio(profile.bio);
+      onNavigate(backScreen);
+    } catch (err) {
+      console.error('Save trainer profile error:', err);
+      setError('Не удалось сохранить профиль');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -42,7 +81,7 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
         <div className="px-4 py-4 flex items-center gap-3">
           <button onClick={() => onNavigate(backScreen)} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="text-lg font-bold text-gray-900 flex-1">Профиль тренера</h1>
-          <button onClick={save} disabled={saving} className="btn-primary gap-1.5 text-sm px-3.5 py-2">
+          <button onClick={save} disabled={saving || loading} className="btn-primary gap-1.5 text-sm px-3.5 py-2">
             {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
             Сохранить
           </button>
@@ -50,7 +89,6 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
       </div>
 
       <div className="px-4 pt-6">
-        {/* Avatar */}
         <div className="flex flex-col items-center mb-6">
           <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
             <User className="w-12 h-12 text-white" />
@@ -60,7 +98,12 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
           </button>
         </div>
 
-        {/* Form */}
+        {error && (
+          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200">
+            <p className="text-sm text-red-600">{error}</p>
+          </div>
+        )}
+
         <div className="card divide-y divide-gray-50">
           <div className="p-4">
             <label className="text-[10px] text-gray-400 uppercase tracking-wider">Имя</label>
@@ -68,6 +111,7 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
+              disabled={loading}
               className="input-field mt-0.5 w-full"
               placeholder="Имя"
             />
@@ -78,6 +122,7 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
               type="text"
               value={lastName}
               onChange={e => setLastName(e.target.value)}
+              disabled={loading}
               className="input-field mt-0.5 w-full"
               placeholder="Фамилия"
             />
@@ -88,6 +133,7 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
+              disabled={loading}
               className="input-field mt-0.5 w-full"
               placeholder="email@example.com"
             />
@@ -98,8 +144,9 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
               type="tel"
               value={phone}
               onChange={e => setPhone(e.target.value)}
+              disabled={loading}
               className="input-field mt-0.5 w-full"
-              placeholder="+7 (999) 123-45-67"
+              placeholder=""
             />
           </div>
           <div className="p-4">
@@ -108,8 +155,9 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
               type="text"
               value={city}
               onChange={e => setCity(e.target.value)}
+              disabled={loading}
               className="input-field mt-0.5 w-full"
-              placeholder="Город"
+              placeholder=""
             />
           </div>
           <div className="p-4">
@@ -117,9 +165,10 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
             <textarea
               value={bio}
               onChange={e => setBio(e.target.value)}
+              disabled={loading}
               className="input-field mt-0.5 w-full resize-none"
               rows={3}
-              placeholder="Расскажите о себе..."
+              placeholder=""
             />
           </div>
         </div>

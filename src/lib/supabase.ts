@@ -15,9 +15,32 @@ interface TrainerSession {
   trainerId: string;
 }
 
+export interface TrainerProfileData {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  avatar_url: string | null;
+  phone: string;
+  city: string;
+  bio: string;
+}
+
+export interface TrainerProfileInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  city: string;
+  bio: string;
+}
+
 let currentTrainerSession: TrainerSession | null = null;
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
+const fullNameFor = (firstName: string, lastName: string) => `${firstName.trim()} ${lastName.trim()}`.trim();
+const metadataString = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
 const rememberTrainerSession = () =>
   localStorage.getItem(REMEMBER_SESSION_KEY) !== 'false';
@@ -100,14 +123,18 @@ export async function registerTrainer(email: string, password: string, firstName
   setRememberTrainerSession(true);
   clearStoredAuthSession();
 
+  const trimmedFirstName = firstName.trim();
+  const trimmedLastName = lastName.trim();
+  const normalizedEmail = normalizeEmail(email);
+
   const { data, error } = await supabase.auth.signUp({
-    email: normalizeEmail(email),
+    email: normalizedEmail,
     password,
     options: {
       data: {
-        first_name: firstName.trim(),
-        last_name: lastName.trim(),
-        full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        first_name: trimmedFirstName,
+        last_name: trimmedLastName,
+        full_name: fullNameFor(trimmedFirstName, trimmedLastName),
       },
     },
   });
@@ -115,7 +142,13 @@ export async function registerTrainer(email: string, password: string, firstName
   if (error) throw error;
 
   applyAuthSession(data.session);
-  if (data.session) await ensureTrainerProfile();
+  if (data.session) {
+    await ensureTrainerProfile({
+      firstName: trimmedFirstName,
+      lastName: trimmedLastName,
+      email: normalizedEmail,
+    });
+  }
 
   return {
     user: data.user,
@@ -134,11 +167,131 @@ export function getTrainerId() {
   return getTrainerSession().trainerId;
 }
 
-export async function ensureTrainerProfile() {
-  // Domain rows are isolated by trainer_id/auth.uid(). Trainer profile columns
-  // have varied between database snapshots, so profile upsert belongs in a
-  // dedicated migration once that schema is finalized.
-  return Promise.resolve();
+type EnsureTrainerProfileInput = Partial<Pick<TrainerProfileInput, 'firstName' | 'lastName' | 'email'>>;
+
+const normalizeTrainerProfile = (profile: {
+  id: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  phone: string | null;
+  city: string | null;
+  bio: string | null;
+}): TrainerProfileData => ({
+  id: profile.id,
+  email: profile.email ?? '',
+  first_name: profile.first_name ?? '',
+  last_name: profile.last_name ?? '',
+  full_name: profile.full_name ?? fullNameFor(profile.first_name ?? '', profile.last_name ?? ''),
+  avatar_url: profile.avatar_url,
+  phone: profile.phone ?? '',
+  city: profile.city ?? '',
+  bio: profile.bio ?? '',
+});
+
+export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return null;
+
+  applyAuthSession(sessionData.session);
+
+  const { data: existingProfile, error: selectError } = await supabase
+    .from('trainer_profiles')
+    .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (selectError) throw selectError;
+
+  const metadata = user.user_metadata ?? {};
+  const firstName = input.firstName?.trim() || existingProfile?.first_name || metadataString(metadata.first_name);
+  const lastName = input.lastName?.trim() || existingProfile?.last_name || metadataString(metadata.last_name);
+  const email = input.email?.trim() || existingProfile?.email || user.email || '';
+  const fullName = fullNameFor(firstName, lastName);
+
+  if (existingProfile) {
+    const { data, error } = await supabase
+      .from('trainer_profiles')
+      .update({
+        email,
+        first_name: firstName,
+        last_name: lastName,
+        full_name: fullName,
+      })
+      .eq('id', user.id)
+      .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
+      .single();
+
+    if (error) throw error;
+    return normalizeTrainerProfile(data);
+  }
+
+  const { data, error } = await supabase
+    .from('trainer_profiles')
+    .insert({
+      id: user.id,
+      email,
+      first_name: firstName,
+      last_name: lastName,
+      full_name: fullName,
+      phone: '',
+      city: '',
+      bio: '',
+    })
+    .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
+    .single();
+
+  if (error) throw error;
+  return normalizeTrainerProfile(data);
+}
+
+export async function getTrainerProfile() {
+  return ensureTrainerProfile();
+}
+
+export async function updateTrainerProfile(profile: TrainerProfileInput) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) throw new Error('Trainer is not authenticated');
+
+  applyAuthSession(sessionData.session);
+
+  const firstName = profile.firstName.trim();
+  const lastName = profile.lastName.trim();
+  const email = profile.email.trim();
+  const fullName = fullNameFor(firstName, lastName);
+
+  const { data, error } = await supabase
+    .from('trainer_profiles')
+    .upsert({
+      id: user.id,
+      email,
+      first_name: firstName,
+      last_name: lastName,
+      full_name: fullName,
+      phone: profile.phone.trim(),
+      city: profile.city.trim(),
+      bio: profile.bio.trim(),
+    })
+    .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
+    .single();
+
+  if (error) throw error;
+
+  const { error: authUpdateError } = await supabase.auth.updateUser({
+    data: {
+      first_name: firstName,
+      last_name: lastName,
+      full_name: fullName,
+    },
+  });
+
+  if (authUpdateError) throw authUpdateError;
+
+  return normalizeTrainerProfile(data);
 }
 
 export async function clearTrainerSession() {

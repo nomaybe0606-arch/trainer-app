@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS trainer_profiles (
   last_name text DEFAULT '',
   full_name text DEFAULT '',
   avatar_url text,
-  phone text,
+  phone text DEFAULT '',
+  city text DEFAULT '',
   bio text DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -263,11 +264,11 @@ ON CONFLICT (id) DO NOTHING;
 
   1. Modified Tables
     - `clients`
-      - `weight` (numeric, nullable) вЂ” client's current body weight in kg
-      - `measurement_notes` (text, default '') вЂ” notes for body measurements and tracking
+      - `weight` (numeric, nullable) — client's current body weight in kg
+      - `measurement_notes` (text, default '') — notes for body measurements and tracking
 
   2. Security
-    - No RLS changes needed вЂ” existing policies cover these columns
+    - No RLS changes needed — existing policies cover these columns
 */
 
 DO $$
@@ -362,9 +363,9 @@ CREATE POLICY "Anon can delete workout sets" ON workout_exercise_sets FOR DELETE
 
   1. Modified Tables
     - `exercise_library`
-      - `pattern` (text, default '') вЂ” movement pattern (Р¶РёРј, РЅР°РєР»РѕРЅ, РїСЂРёСЃРµРґ, С‚СЏРіР°, СЂР°Р·РіРёР±Р°РЅРёРµ, СЃРіРёР±Р°РЅРёРµ)
-      - `goal` (text, default '') вЂ” exercise goal (СЃРёР»Р°, РіРёРїРµСЂС‚СЂРѕС„РёСЏ, СЂРµР°Р±РёР»РёС‚Р°С†РёСЏ, С‚РµС…РЅРёРєР°)
-      - `notes` (text, default '') вЂ” additional notes
+      - `pattern` (text, default '') — movement pattern (жим, наклон, присед, тяга, разгибание, сгибание)
+      - `goal` (text, default '') — exercise goal (сила, гипертрофия, реабилитация, техника)
+      - `notes` (text, default '') — additional notes
 
   2. Data Updates
     - Update all exercise names to Russian
@@ -398,57 +399,57 @@ END $$;
 -- Update existing exercises to Russian
 UPDATE exercise_library SET 
   name = CASE name
-    WHEN 'Bench Press' THEN 'Р–РёРј Р»С‘Р¶Р°'
-    WHEN 'Incline Bench Press' THEN 'Р–РёРј РЅР° РЅР°РєР»РѕРЅРЅРѕР№ СЃРєР°РјСЊРµ'
-    WHEN 'Dumbbell Bench Press' THEN 'Р–РёРј РіР°РЅС‚РµР»РµР№ Р»С‘Р¶Р°'
-    WHEN 'Overhead Press' THEN 'РђСЂРјРµР№СЃРєРёР№ Р¶РёРј'
-    WHEN 'Dumbbell Shoulder Press' THEN 'Р–РёРј РіР°РЅС‚РµР»РµР№ СЃРёРґСЏ'
-    WHEN 'Lateral Raises' THEN 'РњР°С…Рё РіР°РЅС‚РµР»РµР№ РІ СЃС‚РѕСЂРѕРЅС‹'
-    WHEN 'Tricep Pushdown' THEN 'Р Р°Р·РіРёР±Р°РЅРёСЏ РЅР° Р±Р»РѕРєРµ'
-    WHEN 'Skull Crushers' THEN 'Р¤СЂР°РЅС†СѓР·СЃРєРёР№ Р¶РёРј Р»С‘Р¶Р°'
-    WHEN 'Squat' THEN 'РџСЂРёСЃРµРґР°РЅРёСЏ СЃРѕ С€С‚Р°РЅРіРѕР№'
-    WHEN 'Front Squat' THEN 'Р¤СЂРѕРЅС‚Р°Р»СЊРЅС‹Рµ РїСЂРёСЃРµРґР°РЅРёСЏ'
-    WHEN 'Leg Press' THEN 'Р–РёРј РЅРѕРіР°РјРё'
-    WHEN 'Romanian Deadlift' THEN 'Р СѓРјС‹РЅСЃРєР°СЏ С‚СЏРіР°'
-    WHEN 'Leg Curls' THEN 'РЎРіРёР±Р°РЅРёСЏ РЅРѕРі'
-    WHEN 'Leg Extensions' THEN 'Р Р°Р·РіРёР±Р°РЅРёСЏ РЅРѕРі'
-    WHEN 'Calf Raises' THEN 'РџРѕРґСЉС‘РјС‹ РЅР° РЅРѕСЃРєРё'
-    WHEN 'Deadlift' THEN 'РЎС‚Р°РЅРѕРІР°СЏ С‚СЏРіР°'
-    WHEN 'Barbell Rows' THEN 'РўСЏРіР° С€С‚Р°РЅРіРё РІ РЅР°РєР»РѕРЅРµ'
-    WHEN 'Lat Pulldown' THEN 'Р’РµСЂС‚РёРєР°Р»СЊРЅР°СЏ С‚СЏРіР°'
-    WHEN 'Seated Cable Row' THEN 'Р“РѕСЂРёР·РѕРЅС‚Р°Р»СЊРЅР°СЏ С‚СЏРіР°'
-    WHEN 'Pull-ups' THEN 'РџРѕРґС‚СЏРіРёРІР°РЅРёСЏ'
-    WHEN 'Bicep Curls' THEN 'РЎРіРёР±Р°РЅРёСЏ СЂСѓРє СЃРѕ С€С‚Р°РЅРіРѕР№'
-    WHEN 'Hammer Curls' THEN 'РњРѕР»РѕС‚РєРё'
+    WHEN 'Bench Press' THEN 'Жим лёжа'
+    WHEN 'Incline Bench Press' THEN 'Жим на наклонной скамье'
+    WHEN 'Dumbbell Bench Press' THEN 'Жим гантелей лёжа'
+    WHEN 'Overhead Press' THEN 'Армейский жим'
+    WHEN 'Dumbbell Shoulder Press' THEN 'Жим гантелей сидя'
+    WHEN 'Lateral Raises' THEN 'Махи гантелей в стороны'
+    WHEN 'Tricep Pushdown' THEN 'Разгибания на блоке'
+    WHEN 'Skull Crushers' THEN 'Французский жим лёжа'
+    WHEN 'Squat' THEN 'Приседания со штангой'
+    WHEN 'Front Squat' THEN 'Фронтальные приседания'
+    WHEN 'Leg Press' THEN 'Жим ногами'
+    WHEN 'Romanian Deadlift' THEN 'Румынская тяга'
+    WHEN 'Leg Curls' THEN 'Сгибания ног'
+    WHEN 'Leg Extensions' THEN 'Разгибания ног'
+    WHEN 'Calf Raises' THEN 'Подъёмы на носки'
+    WHEN 'Deadlift' THEN 'Становая тяга'
+    WHEN 'Barbell Rows' THEN 'Тяга штанги в наклоне'
+    WHEN 'Lat Pulldown' THEN 'Вертикальная тяга'
+    WHEN 'Seated Cable Row' THEN 'Горизонтальная тяга'
+    WHEN 'Pull-ups' THEN 'Подтягивания'
+    WHEN 'Bicep Curls' THEN 'Сгибания рук со штангой'
+    WHEN 'Hammer Curls' THEN 'Молотки'
     ELSE name
   END,
   muscle_group = CASE muscle_group
-    WHEN 'Chest' THEN 'Р“СЂСѓРґСЊ'
-    WHEN 'Shoulders' THEN 'РџР»РµС‡Рё'
-    WHEN 'Triceps' THEN 'РўСЂРёС†РµРїСЃ'
-    WHEN 'Back' THEN 'РЎРїРёРЅР°'
-    WHEN 'Biceps' THEN 'Р‘РёС†РµРїСЃ'
-    WHEN 'Quads' THEN 'РљРІР°РґСЂРёС†РµРїСЃ'
-    WHEN 'Hamstrings' THEN 'Р‘РёС†РµРїСЃ Р±РµРґСЂР°'
-    WHEN 'Glutes' THEN 'РЇРіРѕРґРёС†С‹'
-    WHEN 'Calves' THEN 'РРєСЂС‹'
-    WHEN 'Core' THEN 'РџСЂРµСЃСЃ'
-    WHEN 'Legs' THEN 'РќРѕРіРё'
+    WHEN 'Chest' THEN 'Грудь'
+    WHEN 'Shoulders' THEN 'Плечи'
+    WHEN 'Triceps' THEN 'Трицепс'
+    WHEN 'Back' THEN 'Спина'
+    WHEN 'Biceps' THEN 'Бицепс'
+    WHEN 'Quads' THEN 'Квадрицепс'
+    WHEN 'Hamstrings' THEN 'Бицепс бедра'
+    WHEN 'Glutes' THEN 'Ягодицы'
+    WHEN 'Calves' THEN 'Икры'
+    WHEN 'Core' THEN 'Пресс'
+    WHEN 'Legs' THEN 'Ноги'
     ELSE muscle_group
   END,
   category = CASE category
-    WHEN 'Push' THEN 'Р–РёРј'
-    WHEN 'Pull' THEN 'РўСЏРіР°'
-    WHEN 'Squat' THEN 'РџСЂРёСЃРµРґ'
-    WHEN 'Hinge' THEN 'РќР°РєР»РѕРЅ'
+    WHEN 'Push' THEN 'Жим'
+    WHEN 'Pull' THEN 'Тяга'
+    WHEN 'Squat' THEN 'Присед'
+    WHEN 'Hinge' THEN 'Наклон'
     ELSE category
   END,
   equipment = CASE equipment
-    WHEN 'Barbell' THEN 'РЁС‚Р°РЅРіР°'
-    WHEN 'Dumbbell' THEN 'Р“Р°РЅС‚РµР»Рё'
-    WHEN 'Cable' THEN 'Р‘Р»РѕРє'
-    WHEN 'Machine' THEN 'РўСЂРµРЅР°Р¶С‘СЂ'
-    WHEN 'Bodyweight' THEN 'РЎРІРѕР№ РІРµСЃ'
+    WHEN 'Barbell' THEN 'Штанга'
+    WHEN 'Dumbbell' THEN 'Гантели'
+    WHEN 'Cable' THEN 'Блок'
+    WHEN 'Machine' THEN 'Тренажёр'
+    WHEN 'Bodyweight' THEN 'Свой вес'
     ELSE equipment
   END;
 
@@ -459,17 +460,17 @@ DELETE FROM workout_templates;
 -- Insert new templates
 INSERT INTO workout_templates (id, trainer_id, name, description, category, is_global) VALUES
 -- Fullbody
-('11111111-1111-1111-1111-111111111101', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Fullbody', 'РџРѕР»РЅР°СЏ С‚СЂРµРЅРёСЂРѕРІРєР° РІСЃРµРіРѕ С‚РµР»Р°. РРґРµР°Р»СЊРЅРѕ РґР»СЏ РЅР°С‡РёРЅР°СЋС‰РёС… Рё РїРѕРґРґРµСЂР¶Р°РЅРёСЏ С„РѕСЂРјС‹.', 'Fullbody', true),
+('11111111-1111-1111-1111-111111111101', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Fullbody', 'Полная тренировка всего тела. Идеально для начинающих и поддержания формы.', 'Fullbody', true),
 -- Split variants
-('11111111-1111-1111-1111-111111111102', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 1', 'РЎРїР»РёС‚-СЃРёСЃС‚РµРјР° РІР°СЂРёР°РЅС‚ 1: Р“СЂСѓРґСЊ + РўСЂРёС†РµРїСЃ + РџР»РµС‡Рё', 'Split', true),
-('11111111-1111-1111-1111-111111111103', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 2', 'РЎРїР»РёС‚-СЃРёСЃС‚РµРјР° РІР°СЂРёР°РЅС‚ 2: РЎРїРёРЅР° + Р‘РёС†РµРїСЃ', 'Split', true),
-('11111111-1111-1111-1111-111111111104', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 3', 'РЎРїР»РёС‚-СЃРёСЃС‚РµРјР° РІР°СЂРёР°РЅС‚ 3: РќРѕРіРё + РџСЂРµСЃСЃ', 'Split', true),
+('11111111-1111-1111-1111-111111111102', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 1', 'Сплит-система вариант 1: Грудь + Трицепс + Плечи', 'Split', true),
+('11111111-1111-1111-1111-111111111103', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 2', 'Сплит-система вариант 2: Спина + Бицепс', 'Split', true),
+('11111111-1111-1111-1111-111111111104', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 3', 'Сплит-система вариант 3: Ноги + Пресс', 'Split', true),
 -- Upper
-('11111111-1111-1111-1111-111111111105', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Upper', 'Р’РµСЂС… С‚РµР»Р°: Р“СЂСѓРґСЊ, СЃРїРёРЅР°, РїР»РµС‡Рё, СЂСѓРєРё. РћС‚Р»РёС‡РЅРѕ РґР»СЏ СЂР°Р·РІРёС‚РёСЏ С‚РѕСЂСЃР°.', 'Upper', true),
+('11111111-1111-1111-1111-111111111105', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Upper', 'Верх тела: Грудь, спина, плечи, руки. Отлично для развития торса.', 'Upper', true),
 -- Lower
-('11111111-1111-1111-1111-111111111106', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Lower', 'РќРёР· С‚РµР»Р°: РљРІР°РґСЂРёС†РµРїСЃ, Р±РёС†РµРїСЃ Р±РµРґСЂР°, СЏРіРѕРґРёС†С‹, РёРєСЂС‹, РїСЂРµСЃСЃ.', 'Lower', true),
+('11111111-1111-1111-1111-111111111106', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Lower', 'Низ тела: Квадрицепс, бицепс бедра, ягодицы, икры, пресс.', 'Lower', true),
 -- Push Pull Legs
-('11111111-1111-1111-1111-111111111107', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Push Pull Legs', 'РљР»Р°СЃСЃРёС‡РµСЃРєР°СЏ СЃС…РµРјР°: Р”РµРЅСЊ Р¶РёРјРѕРІ, РґРµРЅСЊ С‚СЏРі, РґРµРЅСЊ РЅРѕРі.', 'Push Pull Legs', true);
+('11111111-1111-1111-1111-111111111107', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Push Pull Legs', 'Классическая схема: День жимов, день тяг, день ног.', 'Push Pull Legs', true);
 
 
 -- ============================================================================
@@ -503,7 +504,7 @@ ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS client_id uuid REFERENCES
 UPDATE workout_templates SET category = 'global' WHERE is_global = true;
 
 -- Fix existing trainer templates that were saved with wrong category
-UPDATE workout_templates SET category = 'trainer' WHERE category = 'РњРѕРё С€Р°Р±Р»РѕРЅС‹';
+UPDATE workout_templates SET category = 'trainer' WHERE category = 'Мои шаблоны';
 
 -- RLS policy for the new client_id column (already covered by existing trainer_id policies)
 
@@ -594,7 +595,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workout_exercises_workout_order_idx
 */
 
 UPDATE exercise_library
-SET muscle_group = 'РџР»РµС‡Рё'
+SET muscle_group = 'Плечи'
 WHERE muscle_group = 'Rear Delts';
 
 
@@ -870,4 +871,26 @@ BEGIN
     ownership_check
   );
 END $$;
+
+
+-- ============================================================================
+-- Migration: 20260705130000_add_trainer_profile_contact_fields.sql
+-- ============================================================================
+
+/*
+  # Add trainer profile contact fields
+
+  Keeps optional trainer profile details empty by default while allowing trainers
+  to save phone, city, and bio from the profile screen.
+*/
+
+ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS city text DEFAULT '';
+ALTER TABLE trainer_profiles ALTER COLUMN phone SET DEFAULT '';
+ALTER TABLE trainer_profiles ALTER COLUMN bio SET DEFAULT '';
+
+UPDATE trainer_profiles
+SET
+  phone = COALESCE(phone, ''),
+  city = COALESCE(city, ''),
+  bio = COALESCE(bio, '');
 
