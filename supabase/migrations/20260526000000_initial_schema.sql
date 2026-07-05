@@ -6,7 +6,7 @@
   intentionally limited to the foundational schema and stable seed exercises.
 */
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS trigger
