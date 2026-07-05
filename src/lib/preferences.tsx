@@ -1,17 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-
-export type AppTheme = 'light' | 'dark';
-export type AppLanguage = 'ru' | 'en';
-
-interface PreferencesContextValue {
-  theme: AppTheme;
-  language: AppLanguage;
-  setTheme: (theme: AppTheme) => void;
-  setLanguage: (language: AppLanguage) => void;
-  t: (text: string) => string;
-}
-
-const PreferencesContext = createContext<PreferencesContextValue | null>(null);
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PreferencesContext, type AppLanguage, type AppTheme } from './preferencesContext';
 
 const textDictionary: Record<string, string> = {
   'Настройки': 'Settings',
@@ -265,9 +253,3 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     </PreferencesContext.Provider>
   );
 }
-
-export const usePreferences = () => {
-  const context = useContext(PreferencesContext);
-  if (!context) throw new Error('usePreferences must be used inside PreferencesProvider');
-  return context;
-};

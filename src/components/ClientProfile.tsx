@@ -119,7 +119,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   }, [loadMeasurements]);
 
   const latestMeasurement = measurements[0];
-  const clientExtra = useMemo(() => loadClientExtra(clientId), [clientId, client]);
+  const clientExtra = useMemo(() => loadClientExtra(clientId), [clientId]);
 
   const measurementDeltaClass = (delta: number | null) => {
     if (delta == null || delta === 0 || goalMode === 'neutral') return 'text-gray-400 bg-gray-50';

@@ -1,1 +1,11 @@
 /// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_SUPABASE_URL: string;
+  readonly VITE_SUPABASE_ANON_KEY: string;
+  readonly VITE_USE_CLIENT_MEASUREMENTS_TABLE?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}

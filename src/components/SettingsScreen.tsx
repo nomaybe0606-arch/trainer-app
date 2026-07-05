@@ -2,7 +2,7 @@ import { User, Bell, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle,
 import { useState } from 'react';
 import type { Screen } from '../lib/types';
 import { clearTrainerSession } from '../lib/supabase';
-import { usePreferences } from '../lib/preferences';
+import { usePreferences } from '../lib/preferencesContext';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
