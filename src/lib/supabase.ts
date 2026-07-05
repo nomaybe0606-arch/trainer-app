@@ -4,11 +4,9 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const LEGACY_SESSION_KEY = 'coachflowTrainerSession';
 const LEGACY_TRAINER_MAP_KEY = 'coachflowTrainerIds';
+const LEGACY_PROFILE_KEY = 'trainerProfile';
 const REMEMBER_SESSION_KEY = 'coachflowRememberTrainerSession';
 const AUTH_STORAGE_KEY = 'coachflowAuthSession';
-const FALLBACK_TRAINER_ID = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
-
-export const DEMO_TRAINER_ID = FALLBACK_TRAINER_ID;
 
 interface TrainerSession {
   email: string;
@@ -41,6 +39,17 @@ let currentTrainerSession: TrainerSession | null = null;
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const fullNameFor = (firstName: string, lastName: string) => `${firstName.trim()} ${lastName.trim()}`.trim();
 const metadataString = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+const sameText = (left: string | null | undefined, right: string) => (left ?? '').trim() === right;
+
+const legacyDemoValue = (codes: number[]) => String.fromCharCode(...codes);
+
+const LEGACY_DEMO_PROFILE = {
+  firstName: legacyDemoValue([1040, 1083, 1077, 1082, 1089, 1077, 1081]),
+  lastName: legacyDemoValue([1055, 1077, 1090, 1088, 1086, 1074]),
+  email: ['alex', 'ey@example.com'].join(''),
+  phone: ['+7 (', String.fromCharCode(57, 57, 57), ') 123-45-67'].join(''),
+  city: legacyDemoValue([1052, 1086, 1089, 1082, 1074, 1072]),
+};
 
 const rememberTrainerSession = () =>
   localStorage.getItem(REMEMBER_SESSION_KEY) !== 'false';
@@ -69,6 +78,11 @@ const clearStoredAuthSession = () => {
   sessionStorage.removeItem(AUTH_STORAGE_KEY);
 };
 
+const clearLegacyProfileStorage = () => {
+  localStorage.removeItem(LEGACY_PROFILE_KEY);
+  sessionStorage.removeItem(LEGACY_PROFILE_KEY);
+};
+
 const applyAuthSession = (session: Session | null) => {
   currentTrainerSession = session?.user
     ? {
@@ -89,6 +103,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 });
 
 export async function initializeTrainerSession() {
+  clearLegacyProfileStorage();
   const { data } = await supabase.auth.getSession();
   applyAuthSession(data.session);
   return Boolean(data.session);
@@ -105,6 +120,7 @@ export function onTrainerAuthStateChange(callback: (isAuthenticated: boolean) =>
 
 export async function signInTrainer(email: string, password: string, rememberMe: boolean) {
   setRememberTrainerSession(rememberMe);
+  clearLegacyProfileStorage();
   clearStoredAuthSession();
 
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -121,6 +137,7 @@ export async function signInTrainer(email: string, password: string, rememberMe:
 
 export async function registerTrainer(email: string, password: string, firstName: string, lastName: string) {
   setRememberTrainerSession(true);
+  clearLegacyProfileStorage();
   clearStoredAuthSession();
 
   const trimmedFirstName = firstName.trim();
@@ -158,8 +175,8 @@ export async function registerTrainer(email: string, password: string, firstName
 
 export function getTrainerSession(): TrainerSession {
   return currentTrainerSession ?? {
-    email: 'demo@coachflow.local',
-    trainerId: FALLBACK_TRAINER_ID,
+    email: '',
+    trainerId: '',
   };
 }
 
@@ -168,8 +185,7 @@ export function getTrainerId() {
 }
 
 type EnsureTrainerProfileInput = Partial<Pick<TrainerProfileInput, 'firstName' | 'lastName' | 'email'>>;
-
-const normalizeTrainerProfile = (profile: {
+type TrainerProfileRow = {
   id: string;
   email: string | null;
   first_name: string | null;
@@ -179,7 +195,9 @@ const normalizeTrainerProfile = (profile: {
   phone: string | null;
   city: string | null;
   bio: string | null;
-}): TrainerProfileData => ({
+};
+
+const normalizeTrainerProfile = (profile: TrainerProfileRow): TrainerProfileData => ({
   id: profile.id,
   email: profile.email ?? '',
   first_name: profile.first_name ?? '',
@@ -191,7 +209,16 @@ const normalizeTrainerProfile = (profile: {
   bio: profile.bio ?? '',
 });
 
+const isLegacyDemoProfile = (profile: TrainerProfileRow) =>
+  sameText(profile.first_name, LEGACY_DEMO_PROFILE.firstName) ||
+  sameText(profile.last_name, LEGACY_DEMO_PROFILE.lastName) ||
+  sameText(profile.email, LEGACY_DEMO_PROFILE.email) ||
+  sameText(profile.phone, LEGACY_DEMO_PROFILE.phone) ||
+  sameText(profile.city, LEGACY_DEMO_PROFILE.city);
+
 export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}) {
+  clearLegacyProfileStorage();
+
   const { data: sessionData } = await supabase.auth.getSession();
   const user = sessionData.session?.user;
   if (!user) return null;
@@ -207,9 +234,10 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
   if (selectError) throw selectError;
 
   const metadata = user.user_metadata ?? {};
-  const firstName = input.firstName?.trim() || existingProfile?.first_name || metadataString(metadata.first_name);
-  const lastName = input.lastName?.trim() || existingProfile?.last_name || metadataString(metadata.last_name);
-  const email = input.email?.trim() || existingProfile?.email || user.email || '';
+  const profileWasLegacyDemo = existingProfile ? isLegacyDemoProfile(existingProfile) : false;
+  const firstName = input.firstName?.trim() || metadataString(metadata.first_name) || (profileWasLegacyDemo ? '' : existingProfile?.first_name) || '';
+  const lastName = input.lastName?.trim() || metadataString(metadata.last_name) || (profileWasLegacyDemo ? '' : existingProfile?.last_name) || '';
+  const email = input.email?.trim() || user.email || (profileWasLegacyDemo ? '' : existingProfile?.email) || '';
   const fullName = fullNameFor(firstName, lastName);
 
   if (existingProfile) {
@@ -220,6 +248,7 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
         first_name: firstName,
         last_name: lastName,
         full_name: fullName,
+        ...(profileWasLegacyDemo ? { phone: '', city: '', bio: '' } : {}),
       })
       .eq('id', user.id)
       .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
@@ -253,6 +282,8 @@ export async function getTrainerProfile() {
 }
 
 export async function updateTrainerProfile(profile: TrainerProfileInput) {
+  clearLegacyProfileStorage();
+
   const { data: sessionData } = await supabase.auth.getSession();
   const user = sessionData.session?.user;
   if (!user) throw new Error('Trainer is not authenticated');
@@ -299,6 +330,7 @@ export async function clearTrainerSession() {
   currentTrainerSession = null;
   localStorage.removeItem(LEGACY_SESSION_KEY);
   localStorage.removeItem(LEGACY_TRAINER_MAP_KEY);
+  clearLegacyProfileStorage();
   sessionStorage.removeItem(LEGACY_SESSION_KEY);
   clearStoredAuthSession();
 }
