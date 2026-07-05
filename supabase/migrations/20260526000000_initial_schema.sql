@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS exercise_library (
 
 CREATE TABLE IF NOT EXISTS workout_templates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  trainer_id uuid NOT NULL,
+  trainer_id uuid,
   name text NOT NULL,
   description text NOT NULL DEFAULT '',
   category text NOT NULL DEFAULT 'trainer',

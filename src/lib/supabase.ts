@@ -216,6 +216,11 @@ const isLegacyDemoProfile = (profile: TrainerProfileRow) =>
   sameText(profile.phone, LEGACY_DEMO_PROFILE.phone) ||
   sameText(profile.city, LEGACY_DEMO_PROFILE.city);
 
+const metadataName = (value: unknown, legacyValue: string) => {
+  const normalized = metadataString(value);
+  return sameText(normalized, legacyValue) ? '' : normalized;
+};
+
 export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}) {
   clearLegacyProfileStorage();
 
@@ -235,8 +240,8 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
 
   const metadata = user.user_metadata ?? {};
   const profileWasLegacyDemo = existingProfile ? isLegacyDemoProfile(existingProfile) : false;
-  const firstName = input.firstName?.trim() || metadataString(metadata.first_name) || (profileWasLegacyDemo ? '' : existingProfile?.first_name) || '';
-  const lastName = input.lastName?.trim() || metadataString(metadata.last_name) || (profileWasLegacyDemo ? '' : existingProfile?.last_name) || '';
+  const firstName = input.firstName?.trim() || metadataName(metadata.first_name, LEGACY_DEMO_PROFILE.firstName) || (profileWasLegacyDemo ? '' : existingProfile?.first_name) || '';
+  const lastName = input.lastName?.trim() || metadataName(metadata.last_name, LEGACY_DEMO_PROFILE.lastName) || (profileWasLegacyDemo ? '' : existingProfile?.last_name) || '';
   const email = input.email?.trim() || user.email || (profileWasLegacyDemo ? '' : existingProfile?.email) || '';
   const fullName = fullNameFor(firstName, lastName);
 

@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS exercise_library (
 
 CREATE TABLE IF NOT EXISTS workout_templates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  trainer_id uuid NOT NULL,
+  trainer_id uuid,
   name text NOT NULL,
   description text NOT NULL DEFAULT '',
   category text NOT NULL DEFAULT 'trainer',
@@ -460,17 +460,17 @@ DELETE FROM workout_templates;
 -- Insert new templates
 INSERT INTO workout_templates (id, trainer_id, name, description, category, is_global) VALUES
 -- Fullbody
-('11111111-1111-1111-1111-111111111101', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Fullbody', 'Полная тренировка всего тела. Идеально для начинающих и поддержания формы.', 'Fullbody', true),
+('11111111-1111-1111-1111-111111111101', NULL, 'Fullbody', 'Полная тренировка всего тела. Идеально для начинающих и поддержания формы.', 'Fullbody', true),
 -- Split variants
-('11111111-1111-1111-1111-111111111102', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 1', 'Сплит-система вариант 1: Грудь + Трицепс + Плечи', 'Split', true),
-('11111111-1111-1111-1111-111111111103', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 2', 'Сплит-система вариант 2: Спина + Бицепс', 'Split', true),
-('11111111-1111-1111-1111-111111111104', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Split 3', 'Сплит-система вариант 3: Ноги + Пресс', 'Split', true),
+('11111111-1111-1111-1111-111111111102', NULL, 'Split 1', 'Сплит-система вариант 1: Грудь + Трицепс + Плечи', 'Split', true),
+('11111111-1111-1111-1111-111111111103', NULL, 'Split 2', 'Сплит-система вариант 2: Спина + Бицепс', 'Split', true),
+('11111111-1111-1111-1111-111111111104', NULL, 'Split 3', 'Сплит-система вариант 3: Ноги + Пресс', 'Split', true),
 -- Upper
-('11111111-1111-1111-1111-111111111105', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Upper', 'Верх тела: Грудь, спина, плечи, руки. Отлично для развития торса.', 'Upper', true),
+('11111111-1111-1111-1111-111111111105', NULL, 'Upper', 'Верх тела: Грудь, спина, плечи, руки. Отлично для развития торса.', 'Upper', true),
 -- Lower
-('11111111-1111-1111-1111-111111111106', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Lower', 'Низ тела: Квадрицепс, бицепс бедра, ягодицы, икры, пресс.', 'Lower', true),
+('11111111-1111-1111-1111-111111111106', NULL, 'Lower', 'Низ тела: Квадрицепс, бицепс бедра, ягодицы, икры, пресс.', 'Lower', true),
 -- Push Pull Legs
-('11111111-1111-1111-1111-111111111107', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Push Pull Legs', 'Классическая схема: День жимов, день тяг, день ног.', 'Push Pull Legs', true);
+('11111111-1111-1111-1111-111111111107', NULL, 'Push Pull Legs', 'Классическая схема: День жимов, день тяг, день ног.', 'Push Pull Legs', true);
 
 
 -- ============================================================================
@@ -893,4 +893,208 @@ SET
   phone = COALESCE(phone, ''),
   city = COALESCE(city, ''),
   bio = COALESCE(bio, '');
+
+
+-- ============================================================================
+-- Migration: 20260705143000_enforce_auth_owned_trainer_data.sql
+-- ============================================================================
+
+/*
+  # Enforce auth-owned trainer data
+
+  Binds trainer-owned rows to Supabase Auth users, removes the legacy demo owner
+  from global templates, and repairs existing trainer profile rows that still
+  contain the old demo profile values.
+*/
+
+ALTER TABLE workout_templates ALTER COLUMN trainer_id DROP NOT NULL;
+
+UPDATE workout_templates
+SET trainer_id = NULL
+WHERE is_global = true OR category = 'global';
+
+ALTER TABLE trainer_profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Trainer manages own profile" ON trainer_profiles;
+CREATE POLICY "Trainer manages own profile"
+  ON trainer_profiles
+  FOR ALL
+  TO authenticated
+  USING (id = auth.uid())
+  WITH CHECK (id = auth.uid());
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'trainer_profiles_id_auth_users_fk'
+  ) THEN
+    ALTER TABLE trainer_profiles
+      ADD CONSTRAINT trainer_profiles_id_auth_users_fk
+      FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'clients_trainer_id_auth_users_fk'
+  ) THEN
+    ALTER TABLE clients
+      ADD CONSTRAINT clients_trainer_id_auth_users_fk
+      FOREIGN KEY (trainer_id) REFERENCES auth.users(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'exercise_library_trainer_id_auth_users_fk'
+  ) THEN
+    ALTER TABLE exercise_library
+      ADD CONSTRAINT exercise_library_trainer_id_auth_users_fk
+      FOREIGN KEY (trainer_id) REFERENCES auth.users(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'workout_templates_trainer_id_auth_users_fk'
+  ) THEN
+    ALTER TABLE workout_templates
+      ADD CONSTRAINT workout_templates_trainer_id_auth_users_fk
+      FOREIGN KEY (trainer_id) REFERENCES auth.users(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'workouts_trainer_id_auth_users_fk'
+  ) THEN
+    ALTER TABLE workouts
+      ADD CONSTRAINT workouts_trainer_id_auth_users_fk
+      FOREIGN KEY (trainer_id) REFERENCES auth.users(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+
+INSERT INTO trainer_profiles (
+  id,
+  email,
+  first_name,
+  last_name,
+  full_name,
+  phone,
+  city,
+  bio
+)
+SELECT
+  auth_user.id,
+  COALESCE(auth_user.email, ''),
+  CASE
+    WHEN auth_user.raw_user_meta_data->>'first_name' = 'Алексей' THEN ''
+    ELSE COALESCE(auth_user.raw_user_meta_data->>'first_name', '')
+  END,
+  CASE
+    WHEN auth_user.raw_user_meta_data->>'last_name' = 'Петров' THEN ''
+    ELSE COALESCE(auth_user.raw_user_meta_data->>'last_name', '')
+  END,
+  btrim(concat_ws(
+    ' ',
+    CASE
+      WHEN auth_user.raw_user_meta_data->>'first_name' = 'Алексей' THEN ''
+      ELSE COALESCE(auth_user.raw_user_meta_data->>'first_name', '')
+    END,
+    CASE
+      WHEN auth_user.raw_user_meta_data->>'last_name' = 'Петров' THEN ''
+      ELSE COALESCE(auth_user.raw_user_meta_data->>'last_name', '')
+    END
+  )),
+  '',
+  '',
+  ''
+FROM auth.users AS auth_user
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM trainer_profiles AS profile
+  WHERE profile.id = auth_user.id
+)
+ON CONFLICT DO NOTHING;
+
+UPDATE trainer_profiles AS profile
+SET
+  email = COALESCE(auth_user.email, profile.email, ''),
+  first_name = CASE
+    WHEN profile.first_name = 'Алексей'
+      OR profile.last_name = 'Петров'
+      OR profile.email = 'alexey@example.com'
+    THEN CASE
+      WHEN auth_user.raw_user_meta_data->>'first_name' = 'Алексей' THEN ''
+      ELSE COALESCE(auth_user.raw_user_meta_data->>'first_name', '')
+    END
+    ELSE COALESCE(profile.first_name, '')
+  END,
+  last_name = CASE
+    WHEN profile.first_name = 'Алексей'
+      OR profile.last_name = 'Петров'
+      OR profile.email = 'alexey@example.com'
+    THEN CASE
+      WHEN auth_user.raw_user_meta_data->>'last_name' = 'Петров' THEN ''
+      ELSE COALESCE(auth_user.raw_user_meta_data->>'last_name', '')
+    END
+    ELSE COALESCE(profile.last_name, '')
+  END,
+  full_name = btrim(concat_ws(
+    ' ',
+    CASE
+      WHEN profile.first_name = 'Алексей'
+        OR profile.last_name = 'Петров'
+        OR profile.email = 'alexey@example.com'
+      THEN CASE
+        WHEN auth_user.raw_user_meta_data->>'first_name' = 'Алексей' THEN ''
+        ELSE COALESCE(auth_user.raw_user_meta_data->>'first_name', '')
+      END
+      ELSE COALESCE(profile.first_name, '')
+    END,
+    CASE
+      WHEN profile.first_name = 'Алексей'
+        OR profile.last_name = 'Петров'
+        OR profile.email = 'alexey@example.com'
+      THEN CASE
+        WHEN auth_user.raw_user_meta_data->>'last_name' = 'Петров' THEN ''
+        ELSE COALESCE(auth_user.raw_user_meta_data->>'last_name', '')
+      END
+      ELSE COALESCE(profile.last_name, '')
+    END
+  )),
+  phone = CASE
+    WHEN profile.first_name = 'Алексей'
+      OR profile.last_name = 'Петров'
+      OR profile.email = 'alexey@example.com'
+      OR profile.phone = '+7 (999) 123-45-67'
+    THEN ''
+    ELSE COALESCE(profile.phone, '')
+  END,
+  city = CASE
+    WHEN profile.first_name = 'Алексей'
+      OR profile.last_name = 'Петров'
+      OR profile.email = 'alexey@example.com'
+      OR profile.city = 'Москва'
+    THEN ''
+    ELSE COALESCE(profile.city, '')
+  END,
+  bio = CASE
+    WHEN profile.first_name = 'Алексей'
+      OR profile.last_name = 'Петров'
+      OR profile.email = 'alexey@example.com'
+    THEN ''
+    ELSE COALESCE(profile.bio, '')
+  END
+FROM auth.users AS auth_user
+WHERE profile.id = auth_user.id
+  AND (
+    profile.first_name = 'Алексей'
+    OR profile.last_name = 'Петров'
+    OR profile.email = 'alexey@example.com'
+    OR profile.phone = '+7 (999) 123-45-67'
+    OR profile.city = 'Москва'
+  );
 
