@@ -1,6 +1,6 @@
-import { ArrowLeft, Camera, Mail, Phone, MapPin, Save, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Camera, Mail, Phone, MapPin, Save, Trash2, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { getTrainerProfile, updateTrainerProfile } from '../lib/supabase';
+import { deleteTrainerAccount, getTrainerProfile, updateTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 
 interface Props { returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
@@ -14,6 +14,8 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
   const [bio, setBio] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [error, setError] = useState('');
   const backScreen = returnTo ?? 'settings';
 
@@ -78,6 +80,22 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
       setError('Не удалось сохранить профиль');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDeleting(true);
+    setError('');
+
+    try {
+      await deleteTrainerAccount();
+      onNavigate('login');
+    } catch (err) {
+      console.error('Delete trainer account error:', err);
+      setError('Не удалось удалить аккаунт. Проверьте подключение и миграции Supabase.');
+    } finally {
+      setDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -178,7 +196,48 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
             />
           </div>
         </div>
+
+        <div className="mt-6 rounded-xl border border-red-100 bg-white p-4">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
+              <AlertCircle className="w-4 h-4 text-red-500" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-gray-900">Удаление аккаунта</p>
+              <p className="text-xs text-gray-500 mt-1">Профиль тренера, клиенты, тренировки и шаблоны будут удалены без возможности восстановления.</p>
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={loading || deleting}
+                className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                Удалить аккаунт
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
+
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
+                <Trash2 className="w-5 h-5 text-red-500" />
+              </div>
+              <h3 className="text-base font-bold text-gray-900">Удалить аккаунт?</h3>
+            </div>
+            <p className="text-sm text-gray-500 mb-5">Это действие удалит аккаунт тренера и все связанные данные приложения.</p>
+            <div className="flex gap-2">
+              <button onClick={() => setShowDeleteConfirm(false)} disabled={deleting} className="btn-secondary flex-1">Отмена</button>
+              <button onClick={deleteAccount} disabled={deleting} className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 disabled:opacity-50 flex-1">
+                {deleting ? 'Удаляем...' : 'Удалить'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

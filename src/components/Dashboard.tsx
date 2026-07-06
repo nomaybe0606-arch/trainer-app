@@ -5,6 +5,7 @@ import { supabase, ensureTrainerProfile, getTrainerId, getTrainerProfile } from 
 import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { rescheduleWorkout, unscheduleWorkout } from '../lib/workoutService';
+import TimeWheel from './TimeWheel';
 
 interface TodayWorkout {
   id: string;
@@ -469,14 +470,10 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
   onSuccess: () => void;
 }) {
   const [selectedClient, setSelectedClient] = useState('');
-  const [selectedHour, setSelectedHour] = useState(9);
-  const [selectedMinute, setSelectedMinute] = useState(0);
+  const [selectedTime, setSelectedTime] = useState('09:00');
   const [selectedWorkoutId, setSelectedWorkoutId] = useState('');
   const [clientWorkouts, setClientWorkouts] = useState<{ id: string; name: string; status: string; scheduled_date: string | null }[]>([]);
   const [creating, setCreating] = useState(false);
-
-  const hours = Array.from({ length: 24 }, (_, i) => i);
-  const minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
   useEffect(() => {
     if (selectedClient) {
@@ -499,10 +496,10 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
     setCreating(true);
 
     try {
-      const timeStr = `${selectedHour.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}:00`;
+      const timeStr = `${selectedTime}:00`;
 
       if (selectedWorkoutId) {
-        await rescheduleWorkout(selectedWorkoutId, selectedDate, `${selectedHour.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}`);
+        await rescheduleWorkout(selectedWorkoutId, selectedDate, selectedTime);
       } else {
         await ensureTrainerProfile();
         const { error } = await supabase.from('workouts').insert({
@@ -569,32 +566,7 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
 
           <div>
             <label className="text-[10px] text-gray-400 uppercase tracking-wider mb-2 block">Время</label>
-            <div className="relative flex items-center justify-center gap-2 py-4">
-              <div className="absolute top-1/2 -translate-y-1/2 left-4 right-4 h-11 bg-gray-100 rounded-lg pointer-events-none" />
-              <div className="relative h-44 overflow-y-auto snap-y snap-mandatory scrollbar-hide" style={{ scrollSnapType: 'y mandatory' }}>
-                <div className="h-16" />
-                {hours.map(h => (
-                  <div key={h} className="h-11 flex items-center justify-center snap-center cursor-pointer" onClick={() => setSelectedHour(h)}>
-                    <span className={`text-2xl font-light ${selectedHour === h ? 'text-gray-900 font-medium' : 'text-gray-300'}`}>
-                      {h.toString().padStart(2, '0')}
-                    </span>
-                  </div>
-                ))}
-                <div className="h-16" />
-              </div>
-              <span className="text-2xl text-gray-400">:</span>
-              <div className="relative h-44 overflow-y-auto snap-y snap-mandatory scrollbar-hide" style={{ scrollSnapType: 'y mandatory' }}>
-                <div className="h-16" />
-                {minutes.map(m => (
-                  <div key={m} className="h-11 flex items-center justify-center snap-center cursor-pointer" onClick={() => setSelectedMinute(m)}>
-                    <span className={`text-2xl font-light ${selectedMinute === m ? 'text-gray-900 font-medium' : 'text-gray-300'}`}>
-                      {m.toString().padStart(2, '0')}
-                    </span>
-                  </div>
-                ))}
-                <div className="h-16" />
-              </div>
-            </div>
+            <TimeWheel value={selectedTime} onChange={setSelectedTime} />
           </div>
 
           <button onClick={handleCreate} disabled={!selectedClient || creating} className="btn-primary w-full py-3">

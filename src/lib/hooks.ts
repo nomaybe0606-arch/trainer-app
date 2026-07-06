@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase, getTrainerId } from './supabase';
 import type { Client, Exercise, WorkoutExercise, WorkoutSet, WorkoutTemplate, ProgressionSuggestion } from './types';
 import { useQuery } from '@tanstack/react-query';
+import { repairMojibakeRecord } from './textEncoding';
 
 export function useClients() {
   const trainerId = getTrainerId();
@@ -97,10 +98,13 @@ export function useExercises() {
   const load = useCallback(async () => {
     const { data } = await supabase.from('exercise_library').select('*')
       .or(`trainer_id.eq.${getTrainerId()},is_custom.eq.false`).order('name');
-    setExercises(((data as Exercise[]) ?? []).map(exercise => ({
-      ...exercise,
-      muscle_group: exercise.muscle_group === 'Rear Delts' ? 'Плечи' : exercise.muscle_group,
-    })));
+    setExercises(((data as Exercise[]) ?? []).map(exercise => {
+      const repaired = repairMojibakeRecord(exercise, ['name', 'muscle_group', 'category', 'equipment', 'pattern', 'goal', 'notes']);
+      return {
+        ...repaired,
+        muscle_group: repaired.muscle_group === 'Rear Delts' ? 'Плечи' : repaired.muscle_group,
+      };
+    }));
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -116,7 +120,8 @@ export function useTemplates() {
     const { data: globalTpls } = await supabase.from('workout_templates').select('*')
       .or('is_global.eq.true,category.eq.global').order('name');
 
-    const all = [...(trainerTpls ?? []), ...(globalTpls ?? [])];
+    const all = [...(trainerTpls ?? []), ...(globalTpls ?? [])]
+      .map(template => repairMojibakeRecord(template as WorkoutTemplate, ['name', 'description', 'category']));
     const seen = new Set<string>();
     const deduped = all.filter(t => { if (seen.has(t.id)) return false; seen.add(t.id); return true; });
     setTemplates(deduped);

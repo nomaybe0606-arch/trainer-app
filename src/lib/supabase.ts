@@ -386,3 +386,15 @@ export async function clearTrainerSession() {
   clearLegacyTrainerStorage();
   clearStoredAuthSession();
 }
+
+export async function deleteTrainerAccount() {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session?.user) throw new Error('Trainer is not authenticated');
+
+  const { error } = await supabase.rpc('delete_trainer_account');
+  if (error) throw error;
+
+  currentTrainerSession = null;
+  clearLegacyTrainerStorage();
+  clearStoredAuthSession();
+}
