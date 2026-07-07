@@ -253,10 +253,25 @@ export async function addWorkoutExerciseToPlan(
   orderIndex: number,
   defaults = { sets: 3, reps: 10, rpe: null as number | null, rest: 90 }
 ) {
+  const { data: lastExercise, error: lastExerciseError } = await supabase
+    .from('workout_exercises')
+    .select('order_index')
+    .eq('workout_id', workoutId)
+    .order('order_index', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (lastExerciseError) throw lastExerciseError;
+
+  const nextOrderIndex = Math.max(
+    orderIndex,
+    typeof lastExercise?.order_index === 'number' ? lastExercise.order_index + 1 : 0
+  );
+
   const { data: workoutExercise, error: exerciseError } = await supabase.from('workout_exercises').insert({
     workout_id: workoutId,
     exercise_id: exerciseId,
-    order_index: orderIndex,
+    order_index: nextOrderIndex,
     prescribed_sets: defaults.sets,
     prescribed_reps: defaults.reps,
     prescribed_rpe: defaults.rpe,

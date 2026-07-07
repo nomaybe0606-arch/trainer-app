@@ -135,7 +135,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   }), [libraryExercises, exerciseSearch, muscleFilter]);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function load() {
+      setLoading(true);
+      try {
       const { data: w } = await supabase
         .from('workouts')
         .select('name, status, scheduled_date, scheduled_time, template_id')
@@ -152,7 +156,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const { data: exs } = await supabase.from('workout_exercises')
         .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
         .eq('workout_id', workoutId).order('order_index');
-      if (!exs) { setLoading(false); return; }
+      if (!exs) return;
 
       let workoutExercises = (exs as any[]) ?? [];
 
@@ -202,10 +206,19 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           })),
         });
       }
-      setExercises(results);
-      setLoading(false);
+      if (!cancelled) setExercises(results);
+      } catch (err) {
+        console.error('Load workout progression error:', err);
+        if (!cancelled) {
+          setExercises([]);
+          setAutosaveStatus('error');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
     load();
+    return () => { cancelled = true; };
   }, [workoutId, clientId, libraryExercises]);
 
   const materializeMissingExercises = async (templateId: string | null, workoutName: string) => {
@@ -311,30 +324,37 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const addExerciseToWorkout = async (exercise: LibraryExercise) => {
     setAutosaveStatus('saving');
-    const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercises.length);
-    if (!workoutExercise) {
-      setAutosaveStatus('error');
-      return;
-    }
+    try {
+      const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercises.length);
+      if (!workoutExercise) {
+        throw new Error('Workout exercise was not created');
+      }
 
-    setExercises(prev => [...prev, {
-      id: workoutExercise.id,
-      exerciseId: exercise.id,
-      exerciseName: exercise.name,
-      muscleGroup: exercise.muscle_group,
-      sets: workoutExercise.sets.map(set => ({
-        id: set.id,
-        set_number: set.set_number,
-        weight: Number(set.weight) || 0,
-        reps: set.reps,
-        rpe: set.rpe,
-        completed: set.completed,
-      })),
-    }]);
-    setExpandedExercise(workoutExercise.id);
-    setShowExercisePicker(false);
-    setExerciseSearch('');
-    setAutosaveStatus('saved');
+      setExercises(prev => [...prev, {
+        id: workoutExercise.id,
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+        muscleGroup: exercise.muscle_group,
+        sets: workoutExercise.sets.map(set => ({
+          id: set.id,
+          set_number: set.set_number,
+          weight: Number(set.weight) || 0,
+          reps: set.reps,
+          rpe: set.rpe,
+          completed: set.completed,
+        })),
+      }]);
+      setExpandedExercise(workoutExercise.id);
+      setShowExercisePicker(false);
+      setExerciseSearch('');
+      setAutosaveStatus('saved');
+      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    } catch (err) {
+      console.error('Add exercise to workout error:', err);
+      setAutosaveStatus('error');
+      alert('Не удалось добавить упражнение. Проверьте подключение и попробуйте ещё раз.');
+    }
   };
 
   const saveAll = async (finish = false) => {
@@ -704,7 +724,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   className="input-field mt-0.5 w-full"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="min-w-0">
                   <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
                   <input

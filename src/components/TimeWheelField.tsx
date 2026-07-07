@@ -35,10 +35,10 @@ export default function TimeWheelField({
       <button
         type="button"
         onClick={openPicker}
-        className={`input-field mt-0.5 w-full min-w-0 flex items-center justify-center gap-2 ${className}`}
+        className={`input-field mt-0.5 w-full min-w-0 overflow-hidden flex items-center justify-center gap-2 ${className}`}
       >
-        <Clock className="w-4 h-4 text-gray-400" />
-        <span className={value ? 'text-gray-900' : 'text-gray-400'}>{value || placeholder}</span>
+        <Clock className="w-4 h-4 text-gray-400 shrink-0" />
+        <span className={`${value ? 'text-gray-900' : 'text-gray-400'} min-w-0 truncate`}>{value || placeholder}</span>
       </button>
 
       {open && (

@@ -619,7 +619,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       )}
 
-      <div className="px-4 mt-3 grid grid-cols-2 gap-2">
+      <div className="px-4 mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="min-w-0">
           <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
           <input
