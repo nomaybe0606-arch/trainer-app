@@ -370,27 +370,37 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const applyTemplate = async (template: WorkoutTemplate) => {
-    const { data: te } = await supabase.from('workout_template_exercises')
+    const { data: te, error } = await supabase.from('workout_template_exercises')
       .select('*, exercise:exercise_library(*)').eq('template_id', template.id).order('order_index');
-    if (te) {
-      const templateEntries = (te as any[])
-        .filter(t => t.exercise)
-        .map((t: any) => ({
-          tempId: crypto.randomUUID(),
-          exercise: t.exercise,
-          sets: Number(t.target_sets) || 0,
-          reps: Number(t.target_reps) || 0,
-          rpe: t.target_rpe ?? null,
-          rest: Number(t.rest_seconds) || 0,
-          weight: null,
-        }));
-      setEntries(templateEntries.length > 0 ? templateEntries : createFallbackEntries(template));
-      setWorkoutName(template.name);
-      setSelectedTemplateId(template.id);
-      setTemplateName('');
-      setTemplateNameError('');
-      setDirty(false);
+    if (error) {
+      console.warn('Load template exercises error, using fallback if possible:', error);
     }
+
+    const templateEntries = ((te as any[]) ?? [])
+      .filter(t => t.exercise)
+      .map((t: any) => ({
+        tempId: crypto.randomUUID(),
+        exercise: t.exercise,
+        sets: Number(t.target_sets) || 0,
+        reps: Number(t.target_reps) || 0,
+        rpe: t.target_rpe ?? null,
+        rest: Number(t.rest_seconds) || 0,
+        weight: null,
+      }));
+    const nextEntries = templateEntries.length > 0 ? templateEntries : createFallbackEntries(template);
+
+    if (nextEntries.length === 0) {
+      alert('Не удалось загрузить упражнения шаблона.');
+      setShowTplPicker(false);
+      return;
+    }
+
+    setEntries(nextEntries);
+    setWorkoutName(template.name);
+    setSelectedTemplateId(template.id);
+    setTemplateName('');
+    setTemplateNameError('');
+    setDirty(false);
     setShowTplPicker(false);
   };
 
@@ -401,6 +411,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     if (template) {
       applyTemplate(template);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId, templates, entries.length, exercises.length]);
 
   const handleBack = () => {

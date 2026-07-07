@@ -153,9 +153,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
       }
 
-      const { data: exs } = await supabase.from('workout_exercises')
+      const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
         .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
         .eq('workout_id', workoutId).order('order_index');
+      if (exercisesError) throw exercisesError;
       if (!exs) return;
 
       let workoutExercises = (exs as any[]) ?? [];
@@ -167,21 +168,25 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
       const results: Exercise[] = [];
       for (const ex of workoutExercises) {
-        const { data: sets } = await supabase.from('workout_exercise_sets').select('*')
+        const { data: sets, error: setsError } = await supabase.from('workout_exercise_sets').select('*')
           .eq('workout_exercise_id', ex.id).order('set_number');
+        if (setsError) throw setsError;
 
-        const { data: done } = await supabase.from('workouts').select('id')
+        const { data: done, error: doneError } = await supabase.from('workouts').select('id')
           .eq('client_id', clientId).eq('trainer_id', getTrainerId()).eq('status', 'completed').neq('id', workoutId);
+        if (doneError) throw doneError;
 
         let baseWeight = 0;
         let baseReps = ex.prescribed_reps;
         if (done?.length) {
-          const { data: pwe } = await supabase.from('workout_exercises').select('id')
+          const { data: pwe, error: previousExerciseError } = await supabase.from('workout_exercises').select('id')
             .eq('exercise_id', ex.exercise_id).in('workout_id', done.map(w => w.id))
             .limit(1);
+          if (previousExerciseError) throw previousExerciseError;
           if (pwe?.length) {
-            const { data: ps } = await supabase.from('workout_exercise_sets').select('weight, reps')
+            const { data: ps, error: previousSetError } = await supabase.from('workout_exercise_sets').select('weight, reps')
               .eq('workout_exercise_id', pwe[0]!.id).order('set_number');
+            if (previousSetError) throw previousSetError;
             if (ps && ps.length > 0) {
               baseWeight = Math.round(ps.reduce((s, v) => s + Number(v.weight), 0) / ps.length * 10) / 10;
               baseReps = Math.round(ps.reduce((s, v) => s + v.reps, 0) / ps.length);
@@ -219,17 +224,22 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
     load();
     return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workoutId, clientId, libraryExercises]);
 
   const materializeMissingExercises = async (templateId: string | null, workoutName: string) => {
     if (templateId) {
-      const { data: templateExercises } = await supabase
+      const { data: templateExercises, error: templateError } = await supabase
         .from('workout_template_exercises')
         .select('exercise_id, target_sets, target_reps, target_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
         .eq('template_id', templateId)
         .order('order_index');
 
-      if (templateExercises?.length) {
+      if (templateError) {
+        console.warn('Load template exercises error, using fallback if possible:', templateError);
+      }
+
+      if (!templateError && templateExercises?.length) {
         const created: any[] = [];
         for (const [index, templateExercise] of (templateExercises as any[]).entries()) {
           const row = await addWorkoutExerciseToPlan(workoutId, templateExercise.exercise_id, index, {
@@ -252,14 +262,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
 
     const fallback = READY_TEMPLATE_FALLBACKS[templateId ?? ''] ?? READY_TEMPLATE_FALLBACKS[workoutName.toLowerCase()];
-    if (!fallback || libraryExercises.length === 0) return [];
+    if (!fallback) return [];
 
     const fallbackExercises = fallback.ids
       .map((id, index) => (
         libraryExercises.find(exercise => exercise.id === id) ??
-        libraryExercises.find(exercise => exercise.name.toLowerCase() === fallback.names[index]?.toLowerCase())
-      ))
-      .filter((exercise): exercise is LibraryExercise => Boolean(exercise));
+        libraryExercises.find(exercise => exercise.name.toLowerCase() === fallback.names[index]?.toLowerCase()) ??
+        ({
+          id,
+          name: fallback.names[index] ?? 'Unknown',
+          muscle_group: '',
+        } as LibraryExercise)
+      ));
 
     const created: any[] = [];
     for (const [index, exercise] of fallbackExercises.entries()) {
@@ -595,12 +609,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   onClick={async () => {
                     const newSetNumber = (ex.sets[ex.sets.length - 1]?.set_number || 0) + 1;
                     setAutosaveStatus('saving');
-                    const newSet = await addWorkoutSet(ex.id, newSetNumber, ex.sets.length + 1);
-                    if (newSet) {
-                      const nextSets = [...ex.sets, {id: newSet.id, set_number: newSetNumber, weight: 0, reps: 0, rpe: null, completed: false}];
-                      setExercises(exercises.map(e => e.id === ex.id ? {...e, sets: nextSets} : e));
-                      setAutosaveStatus('saved');
-                    } else {
+                    try {
+                      const newSet = await addWorkoutSet(ex.id, newSetNumber, ex.sets.length + 1);
+                      if (newSet) {
+                        const nextSets = [...ex.sets, {id: newSet.id, set_number: newSetNumber, weight: 0, reps: 0, rpe: null, completed: false}];
+                        setExercises(exercises.map(e => e.id === ex.id ? {...e, sets: nextSets} : e));
+                        setAutosaveStatus('saved');
+                      } else {
+                        setAutosaveStatus('error');
+                      }
+                    } catch (err) {
+                      console.error('Add set error:', err);
                       setAutosaveStatus('error');
                     }
                   }}
