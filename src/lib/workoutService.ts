@@ -13,6 +13,7 @@ export interface WorkoutPlanEntryInput {
 
 export interface WorkoutPlanInput {
   workoutId?: string;
+  templateId?: string | null;
   clientId: string;
   name: string;
   scheduledDate: string | null;
@@ -82,6 +83,7 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput) {
     const { error } = await supabase.from('workouts').update({
       name: input.name || fallbackWorkoutName,
       status: 'scheduled',
+      template_id: input.templateId ?? null,
       scheduled_date: input.scheduledDate,
       scheduled_time: scheduledTime,
     }).eq('id', workoutId);
@@ -92,6 +94,7 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput) {
       trainer_id: getTrainerId(),
       name: input.name || fallbackWorkoutName,
       status: 'scheduled',
+      template_id: input.templateId ?? null,
       scheduled_date: input.scheduledDate,
       scheduled_time: scheduledTime,
     }).select().maybeSingle();
@@ -262,6 +265,13 @@ export async function addWorkoutExerciseToPlan(
 
   if (exerciseError) throw exerciseError;
   if (!workoutExercise) return null;
+
+  if (defaults.sets <= 0) {
+    return {
+      id: workoutExercise.id as string,
+      sets: [],
+    };
+  }
 
   const { data: sets, error: setsError } = await supabase.from('workout_exercise_sets').insert(
     Array.from({ length: defaults.sets }, (_, index) => ({

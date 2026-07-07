@@ -7,6 +7,7 @@ import type { Exercise, WorkoutTemplate, ProgressionSuggestion } from '../lib/ty
 import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
 import { saveWorkoutPlan } from '../lib/workoutService';
+import TimeWheelField from './TimeWheelField';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -55,14 +56,35 @@ interface Props {
 
 const PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'вращение', 'перенос груза'];
 const GOALS = ['Сила', 'Гипертрофия', 'Реабилитация', 'Техника'];
-const READY_TEMPLATE_FALLBACKS: Record<string, string[]> = {
-  fullbody: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой', 'Сгибания ног'],
-  'split 1': ['Жим лёжа', 'Жим гантелей сидя', 'Разгибания на блоке'],
-  'split 2': ['Вертикальная тяга', 'Горизонтальная тяга', 'Сгибания рук со штангой'],
-  'split 3': ['Приседания со штангой', 'Жим ногами', 'Подъёмы на носки'],
-  upper: ['Жим лёжа', 'Вертикальная тяга', 'Жим гантелей сидя', 'Сгибания рук со штангой'],
-  lower: ['Приседания со штангой', 'Жим ногами', 'Сгибания ног', 'Подъёмы на носки'],
-  'push pull legs': ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой'],
+const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
+  fullbody: {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222213'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой', 'Сгибания ног'],
+  },
+  'split 1': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222205', '22222222-2222-2222-2222-222222222207'],
+    names: ['Жим лёжа', 'Жим гантелей сидя', 'Разгибания на блоке'],
+  },
+  'split 2': {
+    ids: ['22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222219', '22222222-2222-2222-2222-222222222221'],
+    names: ['Вертикальная тяга', 'Горизонтальная тяга', 'Сгибания рук со штангой'],
+  },
+  'split 3': {
+    ids: ['22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222211', '22222222-2222-2222-2222-222222222215'],
+    names: ['Приседания со штангой', 'Жим ногами', 'Подъёмы на носки'],
+  },
+  upper: {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222205', '22222222-2222-2222-2222-222222222221'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Жим гантелей сидя', 'Сгибания рук со штангой'],
+  },
+  lower: {
+    ids: ['22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222211', '22222222-2222-2222-2222-222222222213', '22222222-2222-2222-2222-222222222215'],
+    names: ['Приседания со штангой', 'Жим ногами', 'Сгибания ног', 'Подъёмы на носки'],
+  },
+  'push pull legs': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой'],
+  },
 };
 
 export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
@@ -76,6 +98,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [workoutName, setWorkoutName] = useState(initialDraft?.workoutName ?? '');
   const [workoutDate, setWorkoutDate] = useState(initialDraft?.workoutDate ?? scheduledDate ?? '');
   const [workoutTime, setWorkoutTime] = useState(initialDraft?.workoutTime ?? (scheduledTime ? scheduledTime.substring(0, 5) : ''));
+  const [selectedTemplateId, setSelectedTemplateId] = useState(templateId ?? '');
   const [entries, setEntries] = useState<WorkoutEntry[]>(initialDraft?.entries ?? []);
   const [showExPicker, setShowExPicker] = useState(false);
   const [showTplPicker, setShowTplPicker] = useState(false);
@@ -111,6 +134,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setWorkoutName('');
     setWorkoutDate(scheduledDate ?? '');
     setWorkoutTime(scheduledTime ? scheduledTime.substring(0, 5) : '');
+    setSelectedTemplateId('');
     setTemplateName('');
     setTemplateNameError('');
     setShowSaveAsTemplate(false);
@@ -263,12 +287,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     async function loadWorkout() {
       const { data: w } = await supabase
         .from('workouts')
-        .select('name, scheduled_date, scheduled_time')
+        .select('name, scheduled_date, scheduled_time, template_id')
         .eq('id', workoutId)
         .eq('trainer_id', getTrainerId())
         .maybeSingle();
       if (w) {
         setWorkoutName(w.name);
+        setSelectedTemplateId(w.template_id ?? '');
         if (scheduledDate === undefined) setWorkoutDate(w.scheduled_date ?? '');
         if (scheduledTime === undefined) setWorkoutTime(w.scheduled_time?.substring(0, 5) ?? '');
       }
@@ -325,9 +350,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const createFallbackEntries = (template: WorkoutTemplate) => {
     const key = template.name.toLowerCase();
-    const names = READY_TEMPLATE_FALLBACKS[key] ?? READY_TEMPLATE_FALLBACKS[template.category.toLowerCase()] ?? [];
-    return names
-      .map(name => exercises.find(exercise => exercise.name.toLowerCase() === name.toLowerCase()))
+    const fallback = READY_TEMPLATE_FALLBACKS[key] ?? READY_TEMPLATE_FALLBACKS[template.category.toLowerCase()];
+    if (!fallback) return [];
+    return fallback.ids
+      .map((id, index) => (
+        exercises.find(exercise => exercise.id === id) ??
+        exercises.find(exercise => exercise.name.toLowerCase() === fallback.names[index]?.toLowerCase())
+      ))
       .filter((exercise): exercise is Exercise => Boolean(exercise))
       .map(exercise => ({
         tempId: crypto.randomUUID(),
@@ -357,6 +386,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         }));
       setEntries(templateEntries.length > 0 ? templateEntries : createFallbackEntries(template));
       setWorkoutName(template.name);
+      setSelectedTemplateId(template.id);
       setTemplateName('');
       setTemplateNameError('');
       setDirty(false);
@@ -456,6 +486,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       if (activeClientId) {
         const finalWorkoutId = await saveWorkoutPlan({
           workoutId,
+          templateId: selectedTemplateId || null,
           clientId: activeClientId,
           name: workoutName || 'Новая тренировка',
           scheduledDate: workoutDate || null,
@@ -592,23 +623,17 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         <div className="min-w-0">
           <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
           <input
-            type="text"
-            inputMode="numeric"
+            type="date"
             value={workoutDate}
             onChange={e => { setWorkoutDate(e.target.value); markDirty(); }}
-            placeholder="ГГГГ-ММ-ДД"
             className="input-field mt-0.5 w-full min-w-0"
           />
         </div>
         <div className="min-w-0">
           <label className="text-[10px] text-gray-400 uppercase tracking-wider">Время</label>
-          <input
-            type="text"
-            inputMode="numeric"
+          <TimeWheelField
             value={workoutTime}
-            onChange={e => { setWorkoutTime(e.target.value); markDirty(); }}
-            placeholder="ЧЧ:ММ"
-            className="input-field mt-0.5 w-full min-w-0"
+            onChange={value => { setWorkoutTime(value); markDirty(); }}
           />
         </div>
       </div>

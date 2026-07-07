@@ -15,6 +15,7 @@ import {
   updateWorkoutSetValue,
   type WorkoutSetMutableField,
 } from '../lib/workoutService';
+import TimeWheelField from './TimeWheelField';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -36,6 +37,65 @@ interface Exercise {
   muscleGroup: string;
   sets: ExerciseSet[];
 }
+
+const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
+  '11111111-1111-1111-1111-111111111101': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222213'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой', 'Сгибания ног'],
+  },
+  '11111111-1111-1111-1111-111111111102': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222205', '22222222-2222-2222-2222-222222222207'],
+    names: ['Жим лёжа', 'Жим гантелей сидя', 'Разгибания на блоке'],
+  },
+  '11111111-1111-1111-1111-111111111103': {
+    ids: ['22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222219', '22222222-2222-2222-2222-222222222221'],
+    names: ['Вертикальная тяга', 'Горизонтальная тяга', 'Сгибания рук со штангой'],
+  },
+  '11111111-1111-1111-1111-111111111104': {
+    ids: ['22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222211', '22222222-2222-2222-2222-222222222215'],
+    names: ['Приседания со штангой', 'Жим ногами', 'Подъёмы на носки'],
+  },
+  '11111111-1111-1111-1111-111111111105': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222205', '22222222-2222-2222-2222-222222222221'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Жим гантелей сидя', 'Сгибания рук со штангой'],
+  },
+  '11111111-1111-1111-1111-111111111106': {
+    ids: ['22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222211', '22222222-2222-2222-2222-222222222213', '22222222-2222-2222-2222-222222222215'],
+    names: ['Приседания со штангой', 'Жим ногами', 'Сгибания ног', 'Подъёмы на носки'],
+  },
+  '11111111-1111-1111-1111-111111111107': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой'],
+  },
+  fullbody: {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222213'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой', 'Сгибания ног'],
+  },
+  'split 1': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222205', '22222222-2222-2222-2222-222222222207'],
+    names: ['Жим лёжа', 'Жим гантелей сидя', 'Разгибания на блоке'],
+  },
+  'split 2': {
+    ids: ['22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222219', '22222222-2222-2222-2222-222222222221'],
+    names: ['Вертикальная тяга', 'Горизонтальная тяга', 'Сгибания рук со штангой'],
+  },
+  'split 3': {
+    ids: ['22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222211', '22222222-2222-2222-2222-222222222215'],
+    names: ['Приседания со штангой', 'Жим ногами', 'Подъёмы на носки'],
+  },
+  upper: {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222205', '22222222-2222-2222-2222-222222222221'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Жим гантелей сидя', 'Сгибания рук со штангой'],
+  },
+  lower: {
+    ids: ['22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222211', '22222222-2222-2222-2222-222222222213', '22222222-2222-2222-2222-222222222215'],
+    names: ['Приседания со штангой', 'Жим ногами', 'Сгибания ног', 'Подъёмы на носки'],
+  },
+  'push pull legs': {
+    ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209'],
+    names: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой'],
+  },
+};
 
 export default function ProgressionView({ workoutId, clientId, returnTo, onNavigate }: Props) {
   const [name, setName] = useState('');
@@ -78,7 +138,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     async function load() {
       const { data: w } = await supabase
         .from('workouts')
-        .select('name, status, scheduled_date, scheduled_time')
+        .select('name, status, scheduled_date, scheduled_time, template_id')
         .eq('id', workoutId)
         .eq('trainer_id', getTrainerId())
         .maybeSingle();
@@ -94,8 +154,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         .eq('workout_id', workoutId).order('order_index');
       if (!exs) { setLoading(false); return; }
 
+      let workoutExercises = (exs as any[]) ?? [];
+
+      if (workoutExercises.length === 0 && w) {
+        const created = await materializeMissingExercises(w.template_id, w.name);
+        workoutExercises = created;
+      }
+
       const results: Exercise[] = [];
-      for (const ex of exs as any) {
+      for (const ex of workoutExercises) {
         const { data: sets } = await supabase.from('workout_exercise_sets').select('*')
           .eq('workout_exercise_id', ex.id).order('set_number');
 
@@ -139,7 +206,67 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setLoading(false);
     }
     load();
-  }, [workoutId, clientId]);
+  }, [workoutId, clientId, libraryExercises]);
+
+  const materializeMissingExercises = async (templateId: string | null, workoutName: string) => {
+    if (templateId) {
+      const { data: templateExercises } = await supabase
+        .from('workout_template_exercises')
+        .select('exercise_id, target_sets, target_reps, target_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
+        .eq('template_id', templateId)
+        .order('order_index');
+
+      if (templateExercises?.length) {
+        const created: any[] = [];
+        for (const [index, templateExercise] of (templateExercises as any[]).entries()) {
+          const row = await addWorkoutExerciseToPlan(workoutId, templateExercise.exercise_id, index, {
+            sets: Number(templateExercise.target_sets) || 0,
+            reps: Number(templateExercise.target_reps) || 0,
+            rpe: templateExercise.target_rpe ?? null,
+            rest: Number(templateExercise.rest_seconds) || 0,
+          });
+          if (row) {
+            created.push({
+              id: row.id,
+              exercise_id: templateExercise.exercise_id,
+              prescribed_reps: Number(templateExercise.target_reps) || 0,
+              exercise: templateExercise.exercise,
+            });
+          }
+        }
+        return created;
+      }
+    }
+
+    const fallback = READY_TEMPLATE_FALLBACKS[templateId ?? ''] ?? READY_TEMPLATE_FALLBACKS[workoutName.toLowerCase()];
+    if (!fallback || libraryExercises.length === 0) return [];
+
+    const fallbackExercises = fallback.ids
+      .map((id, index) => (
+        libraryExercises.find(exercise => exercise.id === id) ??
+        libraryExercises.find(exercise => exercise.name.toLowerCase() === fallback.names[index]?.toLowerCase())
+      ))
+      .filter((exercise): exercise is LibraryExercise => Boolean(exercise));
+
+    const created: any[] = [];
+    for (const [index, exercise] of fallbackExercises.entries()) {
+      const row = await addWorkoutExerciseToPlan(workoutId, exercise.id, index, {
+        sets: 0,
+        reps: 0,
+        rpe: null,
+        rest: 0,
+      });
+      if (row) {
+        created.push({
+          id: row.id,
+          exercise_id: exercise.id,
+          prescribed_reps: 0,
+          exercise: { name: exercise.name, muscle_group: exercise.muscle_group },
+        });
+      }
+    }
+    return created;
+  };
 
   const updateSet = async (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | null) => {
     setExercises(prev => prev.map(ex =>
@@ -581,23 +708,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 <div className="min-w-0">
                   <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
                   <input
-                    type="text"
-                    inputMode="numeric"
+                    type="date"
                     value={editWorkoutDate}
                     onChange={e => setEditWorkoutDate(e.target.value)}
-                    placeholder="ГГГГ-ММ-ДД"
                     className="input-field mt-0.5 w-full min-w-0"
                   />
                 </div>
                 <div className="min-w-0">
                   <label className="text-[10px] text-gray-400 uppercase tracking-wider">Время</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
+                  <TimeWheelField
                     value={editWorkoutTime}
-                    onChange={e => setEditWorkoutTime(e.target.value)}
-                    placeholder="ЧЧ:ММ"
-                    className="input-field mt-0.5 w-full min-w-0"
+                    onChange={setEditWorkoutTime}
                   />
                 </div>
               </div>

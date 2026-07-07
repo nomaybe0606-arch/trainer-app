@@ -1,4 +1,4 @@
-import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Check } from 'lucide-react';
+import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useClients } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId, getTrainerProfile } from '../lib/supabase';
@@ -305,54 +305,21 @@ export default function Dashboard({ onNavigate }: Props) {
             {todayWorkouts.map(w => {
               const clientName = w.client ? `${w.client.first_name} ${w.client.last_name}` : 'Клиент';
               const hasWorkout = w.status === 'scheduled' || w.status === 'completed';
-              const isEditingTime = editingTimeId === w.id;
               return (
                 <div key={w.id} className="card p-3 flex items-center gap-2 group">
-                  {isEditingTime ? (
-                    <div className="flex items-center gap-1 shrink-0">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={editingTimeValue}
-                        onChange={(e) => setEditingTimeValue(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') updateTime(w.id, editingTimeValue);
-                          if (e.key === 'Escape') cancelTimeEdit();
-                        }}
-                        autoFocus
-                        placeholder="ЧЧ:ММ"
-                        className="text-xs font-medium w-20 px-2 py-1 border border-primary-300 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
-                      />
-                      <button
-                        onClick={() => updateTime(w.id, editingTimeValue)}
-                        className="p-1 text-emerald-600 rounded hover:bg-emerald-50 active:bg-emerald-100"
-                        aria-label="Сохранить время"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={cancelTimeEdit}
-                        className="p-1 text-gray-400 rounded hover:bg-gray-100 active:bg-gray-200"
-                        aria-label="Отменить изменение времени"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="w-20 shrink-0">
-                      <button
-                        onClick={() => startTimeEdit(w.id, w.scheduled_time)}
-                        className="inline-flex items-center gap-1 text-xs text-gray-500 font-medium hover:text-primary-600 transition-colors"
-                        aria-label="Изменить время"
-                      >
-                        {formatTime(w.scheduled_time)}
-                        <Pencil className="w-3 h-3 text-gray-300" />
-                      </button>
-                      {recentlySavedTimeId === w.id && (
-                        <p className="text-[10px] text-emerald-600 mt-0.5">Сохранено</p>
-                      )}
-                    </div>
-                  )}
+                  <div className="w-20 shrink-0">
+                    <button
+                      onClick={() => startTimeEdit(w.id, w.scheduled_time)}
+                      className="inline-flex items-center gap-1 text-xs text-gray-500 font-medium hover:text-primary-600 transition-colors"
+                      aria-label="Изменить время"
+                    >
+                      {formatTime(w.scheduled_time)}
+                      <Pencil className="w-3 h-3 text-gray-300" />
+                    </button>
+                    {recentlySavedTimeId === w.id && (
+                      <p className="text-[10px] text-emerald-600 mt-0.5">Сохранено</p>
+                    )}
+                  </div>
                   <span className="text-xs text-gray-400">—</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1 flex-wrap">
@@ -442,6 +409,23 @@ export default function Dashboard({ onNavigate }: Props) {
             <div className="flex gap-2">
               <button onClick={() => setDeleteId(null)} className="btn-secondary flex-1">Отмена</button>
               <button onClick={() => deleteWorkout(deleteId)} className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1">Убрать</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingTimeId && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
+          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-base font-bold text-gray-900">Время записи</h2>
+              <button onClick={cancelTimeEdit} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-4">
+              <TimeWheel value={editingTimeValue} onChange={setEditingTimeValue} />
+              <button onClick={() => updateTime(editingTimeId, editingTimeValue)} className="btn-primary w-full py-3 mt-2">
+                Готово
+              </button>
             </div>
           </div>
         </div>

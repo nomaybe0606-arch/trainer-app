@@ -6,6 +6,7 @@ import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
+import TimeWheelField from './TimeWheelField';
 import {
   loadClientMeasurements,
   saveClientData as saveClientDataService,
@@ -81,6 +82,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; name: string; scheduled_date: string }[]>([]);
   const [showCompletedModal, setShowCompletedModal] = useState(false);
   const [showMeasurementsModal, setShowMeasurementsModal] = useState(false);
+  const [editingSchedule, setEditingSchedule] = useState<{ workoutId: string; date: string; time: string } | null>(null);
   const [measurements, setMeasurements] = useState<ClientMeasurement[]>([]);
   const [editingMeasurementId, setEditingMeasurementId] = useState<string | null>(null);
   const [expandedMeasurementId, setExpandedMeasurementId] = useState<string | null>(null);
@@ -316,8 +318,18 @@ await queryClient.invalidateQueries({
   const completedWorkouts = workouts.filter(w => w.status === 'completed');
   const nextWorkout = scheduledWorkouts[0];
 
-  const updateWorkoutDate = async (workoutId: string, newDate: string) => {
-    await rescheduleWorkout(workoutId, newDate);
+  const openScheduleEditor = (workout: { id: string; scheduled_date: string | null; scheduled_time?: string | null }) => {
+    setEditingSchedule({
+      workoutId: workout.id,
+      date: workout.scheduled_date ?? '',
+      time: workout.scheduled_time?.substring(0, 5) ?? '',
+    });
+  };
+
+  const saveWorkoutSchedule = async () => {
+    if (!editingSchedule) return;
+    await rescheduleWorkout(editingSchedule.workoutId, editingSchedule.date, editingSchedule.time || null);
+    setEditingSchedule(null);
     await queryClient.invalidateQueries({ queryKey: ['workouts'] });
     await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
   };
@@ -478,15 +490,13 @@ await queryClient.invalidateQueries({
                   </div>
                 </button>
                 <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      defaultValue={nextWorkout.scheduled_date || ''}
-                      onChange={(e) => e.target.value && updateWorkoutDate(nextWorkout.id, e.target.value)}
-                      placeholder="ГГГГ-ММ-ДД"
-                      className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500 w-28"
-                      title={nextWorkout.scheduled_date ? 'Изменить дату' : 'Установить дату'}
-                    />
+                    <button
+                      onClick={() => openScheduleEditor(nextWorkout)}
+                      className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                      title="Изменить дату и время"
+                    >
+                      <Calendar className="w-4 h-4" />
+                    </button>
                     <button
                       onClick={() => onNavigate('workout-builder', { clientId: client.id, workoutId: nextWorkout.id })}
                       className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
@@ -823,17 +833,17 @@ await queryClient.invalidateQueries({
                       className="flex-1 text-left"
                     >
                       <p className="text-sm font-medium text-gray-900">{w.name}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{w.scheduled_date ?? 'Без даты'}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {w.scheduled_date ?? 'Без даты'} {w.scheduled_time ? `· ${w.scheduled_time.substring(0, 5)}` : ''}
+                      </p>
                     </button>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      defaultValue={w.scheduled_date || ''}
-                      onChange={(e) => e.target.value && updateWorkoutDate(w.id, e.target.value)}
-                      placeholder="ГГГГ-ММ-ДД"
-                      className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500 w-28"
-                      onClick={(e) => e.stopPropagation()}
-                    />
+                    <button
+                      onClick={() => openScheduleEditor(w)}
+                      className="p-1.5 text-gray-300 hover:text-primary-500 active:text-primary-600 transition-colors"
+                      aria-label="Изменить дату и время"
+                    >
+                      <Calendar className="w-4 h-4" />
+                    </button>
                     <button
                       onClick={() => setDeleteTemplateId(w.id)}
                       className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
@@ -888,6 +898,39 @@ await queryClient.invalidateQueries({
               {foundWorkouts.length === 0 && searchDate && (
                 <p className="text-xs text-gray-400 text-center">Тренировок не найдено</p>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Schedule Edit Modal */}
+      {editingSchedule && (
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-end">
+          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-base font-bold text-gray-900">Дата и время</h2>
+              <button onClick={() => setEditingSchedule(null)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-4 space-y-4">
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
+                <input
+                  type="date"
+                  value={editingSchedule.date}
+                  onChange={e => setEditingSchedule(prev => prev ? { ...prev, date: e.target.value } : prev)}
+                  className="input-field mt-0.5 w-full"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Время</label>
+                <TimeWheelField
+                  value={editingSchedule.time}
+                  onChange={value => setEditingSchedule(prev => prev ? { ...prev, time: value } : prev)}
+                />
+              </div>
+              <button onClick={saveWorkoutSchedule} disabled={!editingSchedule.date} className="btn-primary w-full py-3">
+                Сохранить
+              </button>
             </div>
           </div>
         </div>

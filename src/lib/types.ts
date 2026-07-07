@@ -59,6 +59,7 @@ export interface Workout {
   template_id: string | null;
   name: string;
   scheduled_date: string | null;
+  scheduled_time: string | null;
   status: string;
   notes: string;
   completed_at: string | null;
