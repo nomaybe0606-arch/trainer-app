@@ -77,96 +77,113 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput) {
   await ensureTrainerProfile();
 
   let workoutId = input.workoutId;
+  let createdWorkoutId: string | null = null;
   const scheduledTime = input.scheduledTime ? `${input.scheduledTime}:00` : null;
 
-  if (workoutId) {
-    const { error } = await supabase.from('workouts').update({
-      name: input.name || fallbackWorkoutName,
-      status: 'scheduled',
-      template_id: input.templateId ?? null,
-      scheduled_date: input.scheduledDate,
-      scheduled_time: scheduledTime,
-    }).eq('id', workoutId);
-    if (error) throw error;
-  } else {
-    const { data: workout, error } = await supabase.from('workouts').insert({
-      client_id: input.clientId,
-      trainer_id: getTrainerId(),
-      name: input.name || fallbackWorkoutName,
-      status: 'scheduled',
-      template_id: input.templateId ?? null,
-      scheduled_date: input.scheduledDate,
-      scheduled_time: scheduledTime,
-    }).select().maybeSingle();
-    if (error) throw error;
-    workoutId = workout?.id;
-  }
-
-  if (!workoutId) return null;
-
-  const { data: previousExercises, error: previousError } = await supabase
-    .from('workout_exercises')
-    .select('id')
-    .eq('workout_id', workoutId);
-
-  if (previousError) throw previousError;
-
-  const previousExerciseRows = previousExercises ?? [];
-  for (const [index, exercise] of previousExerciseRows.entries()) {
-    const { error } = await supabase
-      .from('workout_exercises')
-      .update({ order_index: -(index + 1) })
-      .eq('id', exercise.id);
-    if (error) throw error;
-  }
-
-  const previousIds = new Set(previousExerciseRows.map(exercise => exercise.id));
-  const keptIds = new Set<string>();
-
-  for (let index = 0; index < input.entries.length; index++) {
-    const entry = input.entries[index]!;
-    let workoutExerciseId = entry.workoutExerciseId;
-
-    if (workoutExerciseId && previousIds.has(workoutExerciseId)) {
-      const { error } = await supabase.from('workout_exercises').update({
-        exercise_id: entry.exercise.id,
-        order_index: index,
-        prescribed_sets: entry.sets,
-        prescribed_reps: entry.reps,
-        prescribed_rpe: entry.rpe,
-        rest_seconds: entry.rest,
-      }).eq('id', workoutExerciseId);
+  try {
+    if (workoutId) {
+      const { error } = await supabase.from('workouts').update({
+        name: input.name || fallbackWorkoutName,
+        status: 'scheduled',
+        template_id: input.templateId ?? null,
+        scheduled_date: input.scheduledDate,
+        scheduled_time: scheduledTime,
+      }).eq('id', workoutId);
       if (error) throw error;
     } else {
-      const { data: workoutExercise, error } = await supabase.from('workout_exercises').insert({
-        workout_id: workoutId,
-        exercise_id: entry.exercise.id,
-        order_index: index,
-        prescribed_sets: entry.sets,
-        prescribed_reps: entry.reps,
-        prescribed_rpe: entry.rpe,
-        rest_seconds: entry.rest,
+      const { data: workout, error } = await supabase.from('workouts').insert({
+        client_id: input.clientId,
+        trainer_id: getTrainerId(),
+        name: input.name || fallbackWorkoutName,
+        status: 'scheduled',
+        template_id: input.templateId ?? null,
+        scheduled_date: input.scheduledDate,
+        scheduled_time: scheduledTime,
       }).select().maybeSingle();
       if (error) throw error;
-      workoutExerciseId = workoutExercise?.id;
+      workoutId = workout?.id;
+      createdWorkoutId = workoutId ?? null;
     }
 
-    if (workoutExerciseId) {
-      keptIds.add(workoutExerciseId);
-      await syncWorkoutSetCount(workoutExerciseId, entry.sets, entry);
+    if (!workoutId) return null;
+
+    const { data: previousExercises, error: previousError } = await supabase
+      .from('workout_exercises')
+      .select('id')
+      .eq('workout_id', workoutId);
+
+    if (previousError) throw previousError;
+
+    const previousExerciseRows = previousExercises ?? [];
+    for (const [index, exercise] of previousExerciseRows.entries()) {
+      const { error } = await supabase
+        .from('workout_exercises')
+        .update({ order_index: -(index + 1) })
+        .eq('id', exercise.id);
+      if (error) throw error;
     }
+
+    const previousIds = new Set(previousExerciseRows.map(exercise => exercise.id));
+    const keptIds = new Set<string>();
+
+    for (let index = 0; index < input.entries.length; index++) {
+      const entry = input.entries[index]!;
+      let workoutExerciseId = entry.workoutExerciseId;
+
+      if (workoutExerciseId && previousIds.has(workoutExerciseId)) {
+        const { error } = await supabase.from('workout_exercises').update({
+          exercise_id: entry.exercise.id,
+          order_index: index,
+          prescribed_sets: entry.sets,
+          prescribed_reps: entry.reps,
+          prescribed_rpe: entry.rpe,
+          rest_seconds: entry.rest,
+        }).eq('id', workoutExerciseId);
+        if (error) throw error;
+      } else {
+        const { data: workoutExercise, error } = await supabase.from('workout_exercises').insert({
+          workout_id: workoutId,
+          exercise_id: entry.exercise.id,
+          order_index: index,
+          prescribed_sets: entry.sets,
+          prescribed_reps: entry.reps,
+          prescribed_rpe: entry.rpe,
+          rest_seconds: entry.rest,
+        }).select().maybeSingle();
+        if (error) throw error;
+        workoutExerciseId = workoutExercise?.id;
+      }
+
+      if (workoutExerciseId) {
+        keptIds.add(workoutExerciseId);
+        await syncWorkoutSetCount(workoutExerciseId, entry.sets, entry);
+      }
+    }
+
+    const removedIds = [...previousIds].filter(id => !keptIds.has(id));
+    for (const removedId of removedIds) {
+      const { error: setsError } = await supabase.from('workout_exercise_sets').delete().eq('workout_exercise_id', removedId);
+      if (setsError) throw setsError;
+
+      const { error: exerciseError } = await supabase.from('workout_exercises').delete().eq('id', removedId);
+      if (exerciseError) throw exerciseError;
+    }
+
+    if (input.entries.length > 0 && keptIds.size !== input.entries.length) {
+      throw new Error('Workout was saved without all exercises');
+    }
+
+    return workoutId;
+  } catch (err) {
+    if (createdWorkoutId) {
+      try {
+        await deleteWorkoutCompletely(createdWorkoutId);
+      } catch (cleanupError) {
+        console.error('Rollback empty workout error:', cleanupError);
+      }
+    }
+    throw err;
   }
-
-  const removedIds = [...previousIds].filter(id => !keptIds.has(id));
-  for (const removedId of removedIds) {
-    const { error: setsError } = await supabase.from('workout_exercise_sets').delete().eq('workout_exercise_id', removedId);
-    if (setsError) throw setsError;
-
-    const { error: exerciseError } = await supabase.from('workout_exercises').delete().eq('id', removedId);
-    if (exerciseError) throw exerciseError;
-  }
-
-  return workoutId;
 }
 
 export async function saveWorkoutSets(sets: WorkoutSetInput[]) {

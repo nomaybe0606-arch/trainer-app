@@ -524,7 +524,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         if (!savedTemplate) return;
         resetBuilderDraft();
       }
-    } catch (err) { console.error('Save error:', err); }
+    } catch (err) {
+      console.error('Save error:', err);
+      alert('Не удалось сохранить тренировку с упражнениями. Проверьте подключение и попробуйте ещё раз.');
+    }
     finally { setSaving(false); }
   };
 
