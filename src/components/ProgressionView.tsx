@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, ChevronDown, ChevronUp, PlusCircle } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, ChevronDown, ChevronUp, PlusCircle, Pencil } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
@@ -41,14 +41,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
+  const [scheduledTime, setScheduledTime] = useState<string | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
-  const [showDateSearch, setShowDateSearch] = useState(false);
-  const [searchDate, setSearchDate] = useState('');
-  const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; name: string; scheduled_date: string }[]>([]);
+  const [showEditWorkout, setShowEditWorkout] = useState(false);
+  const [editWorkoutName, setEditWorkoutName] = useState('');
+  const [editWorkoutDate, setEditWorkoutDate] = useState('');
+  const [editWorkoutTime, setEditWorkoutTime] = useState('');
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [exerciseSearch, setExerciseSearch] = useState('');
@@ -76,7 +78,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     async function load() {
       const { data: w } = await supabase
         .from('workouts')
-        .select('name, status, scheduled_date')
+        .select('name, status, scheduled_date, scheduled_time')
         .eq('id', workoutId)
         .eq('trainer_id', getTrainerId())
         .maybeSingle();
@@ -84,6 +86,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         setName(w.name);
         setStatus(w.status);
         setScheduledDate(w.scheduled_date);
+        setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
       }
 
       const { data: exs } = await supabase.from('workout_exercises')
@@ -249,15 +252,40 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return Math.round((current / base) * 100);
   };
 
-  const searchByDate = async () => {
-    if (!searchDate) return;
-    const { data } = await supabase.from('workouts')
-      .select('id, name, scheduled_date')
-      .eq('client_id', clientId)
-      .eq('trainer_id', getTrainerId())
-      .eq('scheduled_date', searchDate)
-      .neq('id', workoutId);
-    setFoundWorkouts((data as any) ?? []);
+  const openEditWorkout = () => {
+    setEditWorkoutName(name);
+    setEditWorkoutDate(scheduledDate ?? '');
+    setEditWorkoutTime(scheduledTime ?? '');
+    setShowEditWorkout(true);
+  };
+
+  const saveWorkoutMeta = async () => {
+    setAutosaveStatus('saving');
+    try {
+      const nextName = editWorkoutName.trim() || 'Тренировка';
+      const nextDate = editWorkoutDate.trim() || null;
+      const nextTime = editWorkoutTime.trim() || null;
+      const { error } = await supabase
+        .from('workouts')
+        .update({
+          name: nextName,
+          scheduled_date: nextDate,
+          scheduled_time: nextTime ? `${nextTime}:00` : null,
+        })
+        .eq('id', workoutId)
+        .eq('trainer_id', getTrainerId());
+      if (error) throw error;
+      setName(nextName);
+      setScheduledDate(nextDate);
+      setScheduledTime(nextTime);
+      setShowEditWorkout(false);
+      setAutosaveStatus('saved');
+      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    } catch (err) {
+      console.error('Save workout meta error:', err);
+      setAutosaveStatus('error');
+    }
   };
 
   return (
@@ -270,8 +298,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             <p className="text-xs text-gray-400 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
             <p className={`text-[10px] font-medium ${autosaveClass}`}>{autosaveText}</p>
           </div>
-          <button onClick={() => setShowDateSearch(true)} className="btn-ghost p-2 shrink-0" title="Поиск по дате">
-            <Search className="w-4 h-4 text-gray-400" />
+          <button onClick={openEditWorkout} className="btn-ghost p-2 shrink-0" title="Редактировать тренировку">
+            <Pencil className="w-4 h-4 text-gray-400" />
           </button>
         </div>
       </div>
@@ -297,7 +325,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           )}
 
           {exercises.map((ex, idx) => {
-            const avgWeight = ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length;
+            const avgWeight = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length : 0;
             const baseW = ex.sets[0]?.baseWeight;
             const baseR = ex.sets[0]?.baseReps;
             const weightPct = baseW ? calcPercentage(avgWeight, baseW) : null;
@@ -357,6 +385,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   </div>
                 </div>
                 {isExpanded && <div className="p-3 space-y-2">
+                  {ex.sets.length === 0 && (
+                    <div className="rounded-lg bg-gray-50 p-3 text-center">
+                      <p className="text-xs text-gray-400">Подходы не заданы. Добавьте первый подход перед выполнением.</p>
+                    </div>
+                  )}
                   {ex.sets.map(set => {
                     const pct = set.baseWeight ? calcPercentage(set.weight, set.baseWeight) : null;
                     return (
@@ -526,45 +559,51 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           </div>
         </div>
       )}
-      {/* Date Search Modal */}
-      {showDateSearch && (
+      {/* Edit Workout Modal */}
+      {showEditWorkout && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
           <div className="bg-white w-full rounded-t-2xl overflow-hidden">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">Поиск по дате</h2>
-              <button onClick={() => setShowDateSearch(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
+              <h2 className="text-base font-bold text-gray-900">Редактировать тренировку</h2>
+              <button onClick={() => setShowEditWorkout(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-4 space-y-4">
               <div>
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата тренировки</label>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Название</label>
                 <input
-                  type="date"
-                  value={searchDate}
-                  onChange={e => setSearchDate(e.target.value)}
+                  type="text"
+                  value={editWorkoutName}
+                  onChange={e => setEditWorkoutName(e.target.value)}
                   className="input-field mt-0.5 w-full"
                 />
               </div>
-              <button onClick={searchByDate} disabled={!searchDate} className="btn-primary w-full py-3">
-                <Search className="w-4 h-4" />Найти
-              </button>
-              {foundWorkouts.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs text-gray-500">Найдено: {foundWorkouts.length}</p>
-                  {foundWorkouts.map(w => (
-                    <button
-                      key={w.id}
-                      onClick={() => { setShowDateSearch(false); onNavigate('progression', { workoutId: w.id, clientId, ...(returnTo ? { returnTo } : {}) }); }}
-                      className="card p-3 w-full text-left hover:border-gray-200"
-                    >
-                      <p className="text-sm font-medium text-gray-900">{w.name}</p>
-                      <p className="text-xs text-gray-400">{w.scheduled_date}</p>
-                    </button>
-                  ))}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="min-w-0">
+                  <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={editWorkoutDate}
+                    onChange={e => setEditWorkoutDate(e.target.value)}
+                    placeholder="ГГГГ-ММ-ДД"
+                    className="input-field mt-0.5 w-full min-w-0"
+                  />
                 </div>
-              )}
-              {foundWorkouts.length === 0 && searchDate && (
-                <p className="text-xs text-gray-400 text-center">Тренировок не найдено</p>
-              )}
+                <div className="min-w-0">
+                  <label className="text-[10px] text-gray-400 uppercase tracking-wider">Время</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={editWorkoutTime}
+                    onChange={e => setEditWorkoutTime(e.target.value)}
+                    placeholder="ЧЧ:ММ"
+                    className="input-field mt-0.5 w-full min-w-0"
+                  />
+                </div>
+              </div>
+              <button onClick={saveWorkoutMeta} className="btn-primary w-full py-3">
+                Сохранить
+              </button>
             </div>
           </div>
         </div>

@@ -37,6 +37,7 @@ export type WorkoutSetMutableField = 'weight' | 'reps' | 'rpe' | 'completed';
 const fallbackWorkoutName = 'Новая тренировка';
 
 async function syncWorkoutSetCount(workoutExerciseId: string, targetCount: number, entry: WorkoutPlanEntryInput) {
+  const normalizedTargetCount = Math.max(0, targetCount);
   const { data: existingSets, error: loadError } = await supabase
     .from('workout_exercise_sets')
     .select('id, set_number')
@@ -47,10 +48,10 @@ async function syncWorkoutSetCount(workoutExerciseId: string, targetCount: numbe
 
   const sets = existingSets ?? [];
 
-  if (sets.length < targetCount) {
+  if (sets.length < normalizedTargetCount) {
     const firstNewSet = sets.length + 1;
     const { error } = await supabase.from('workout_exercise_sets').insert(
-      Array.from({ length: targetCount - sets.length }, (_, index) => ({
+      Array.from({ length: normalizedTargetCount - sets.length }, (_, index) => ({
         workout_exercise_id: workoutExerciseId,
         set_number: firstNewSet + index,
         weight: entry.weight ?? 0,
@@ -62,8 +63,8 @@ async function syncWorkoutSetCount(workoutExerciseId: string, targetCount: numbe
     if (error) throw error;
   }
 
-  if (sets.length > targetCount) {
-    const extraSetIds = sets.slice(targetCount).map(set => set.id);
+  if (sets.length > normalizedTargetCount) {
+    const extraSetIds = sets.slice(normalizedTargetCount).map(set => set.id);
     if (extraSetIds.length > 0) {
       const { error } = await supabase.from('workout_exercise_sets').delete().in('id', extraSetIds);
       if (error) throw error;

@@ -9,6 +9,7 @@ interface Template {
   name: string;
   description: string;
   category: 'global' | 'trainer' | 'client';
+  is_global?: boolean;
   client_id?: string | null;
   client_name?: string;
 }

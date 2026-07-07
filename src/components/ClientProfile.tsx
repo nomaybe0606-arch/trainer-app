@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Copy, Sparkles, CreditCard as Edit2, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Copy, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
 import { useClient, useClientWorkouts, useTemplates } from '../lib/hooks';
 import { supabase, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
@@ -16,6 +16,7 @@ import {
 interface Props { clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 type MeasurementField = 'weight' | 'chest' | 'waist' | 'hips' | 'biceps' | 'thigh' | 'calf';
+type MeasurementFocusKey = MeasurementField | 'notes';
 
 const measurementFields: { key: MeasurementField; label: string; unit: string; placeholder: string }[] = [
   { key: 'weight', label: 'Вес', unit: 'кг', placeholder: '' },
@@ -26,6 +27,7 @@ const measurementFields: { key: MeasurementField; label: string; unit: string; p
   { key: 'thigh', label: 'Бедро', unit: 'см', placeholder: '' },
   { key: 'calf', label: 'Икры', unit: 'см', placeholder: '' },
 ];
+const measurementFocusOrder: MeasurementFocusKey[] = ['weight', 'waist', 'hips', 'biceps', 'thigh', 'calf', 'chest', 'notes'];
 
 const emptyMeasurementDraft = () => ({
   measured_at: new Date().toISOString().split('T')[0],
@@ -83,6 +85,16 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [editingMeasurementId, setEditingMeasurementId] = useState<string | null>(null);
   const [expandedMeasurementId, setExpandedMeasurementId] = useState<string | null>(null);
   const [measurementDraft, setMeasurementDraft] = useState(emptyMeasurementDraft);
+  const measurementRefs = useRef<Record<MeasurementFocusKey, HTMLInputElement | HTMLTextAreaElement | null>>({
+    weight: null,
+    chest: null,
+    waist: null,
+    hips: null,
+    biceps: null,
+    thigh: null,
+    calf: null,
+    notes: null,
+  });
 
   // Profile edit
   const [editFirstName, setEditFirstName] = useState('');
@@ -196,6 +208,17 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
     } finally {
       setSaving(false);
     }
+  };
+
+  const focusNextMeasurementField = (field: MeasurementFocusKey) => {
+    const nextField = measurementFocusOrder[measurementFocusOrder.indexOf(field) + 1];
+    if (nextField) measurementRefs.current[nextField]?.focus();
+  };
+
+  const handleMeasurementEnter = (event: React.KeyboardEvent<HTMLInputElement>, field: MeasurementFocusKey) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    focusNextMeasurementField(field);
   };
 
   const openEditProfile = () => {
@@ -333,7 +356,7 @@ await queryClient.invalidateQueries({
         <div className="px-4 py-4 flex items-center gap-3">
           <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="text-lg font-bold text-gray-900 flex-1">{client.first_name} {client.last_name}</h1>
-          <button onClick={openEditProfile} className="btn-ghost px-2 py-1.5"><Edit2 className="w-4 h-4 text-gray-400" /></button>
+          <button onClick={openEditProfile} className="btn-ghost px-2 py-1.5"><Pencil className="w-4 h-4 text-gray-400" /></button>
         </div>
       </div>
 
@@ -382,7 +405,7 @@ await queryClient.invalidateQueries({
         <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest">Данные клиента</h3>
-            <button onClick={openEditData} className="text-xs text-primary-600 font-medium hover:text-primary-700">Редактировать</button>
+            <button onClick={openEditData} className="btn-ghost p-1.5" aria-label="Редактировать данные клиента"><Pencil className="w-4 h-4 text-primary-600" /></button>
           </div>
           <div className="card divide-y divide-gray-50">
             {(latestMeasurement?.weight ?? client.weight) != null ? (
@@ -455,20 +478,22 @@ await queryClient.invalidateQueries({
                   </div>
                 </button>
                 <div className="flex items-center gap-2">
-                  <input
-                    type="date"
-                    defaultValue={nextWorkout.scheduled_date || ''}
-                    onChange={(e) => e.target.value && updateWorkoutDate(nextWorkout.id, e.target.value)}
-                    className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    title={nextWorkout.scheduled_date ? 'Изменить дату' : 'Установить дату'}
-                  />
-                  <button
-                    onClick={() => onNavigate('workout-builder', { clientId: client.id, workoutId: nextWorkout.id })}
-                    className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
-                    title="Умное заполнение"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                  </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      defaultValue={nextWorkout.scheduled_date || ''}
+                      onChange={(e) => e.target.value && updateWorkoutDate(nextWorkout.id, e.target.value)}
+                      placeholder="ГГГГ-ММ-ДД"
+                      className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500 w-28"
+                      title={nextWorkout.scheduled_date ? 'Изменить дату' : 'Установить дату'}
+                    />
+                    <button
+                      onClick={() => onNavigate('workout-builder', { clientId: client.id, workoutId: nextWorkout.id })}
+                      className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                      title="Редактировать тренировку"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
                 </div>
               </div>
             </div>
@@ -582,8 +607,8 @@ await queryClient.invalidateQueries({
             <div className="flex-1 overflow-y-auto">
               {tplTab === 'ready' && (
                 <>
-                  {templates.filter(t => t.category === 'global').length > 0 ? (
-                    templates.filter(t => t.category === 'global').map(t => (
+                  {templates.filter(t => t.is_global || t.category === 'global').length > 0 ? (
+                    templates.filter(t => t.is_global || t.category === 'global').map(t => (
                       <button key={t.id} onClick={() => applyTemplate(t.id)} disabled={applying} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
                         <p className="text-sm font-medium text-gray-900">{t.name}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
@@ -801,10 +826,12 @@ await queryClient.invalidateQueries({
                       <p className="text-xs text-gray-400 mt-0.5">{w.scheduled_date ?? 'Без даты'}</p>
                     </button>
                     <input
-                      type="date"
+                      type="text"
+                      inputMode="numeric"
                       defaultValue={w.scheduled_date || ''}
                       onChange={(e) => e.target.value && updateWorkoutDate(w.id, e.target.value)}
-                      className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500 w-32"
+                      placeholder="ГГГГ-ММ-ДД"
+                      className="text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-primary-500 w-28"
                       onClick={(e) => e.stopPropagation()}
                     />
                     <button
@@ -945,6 +972,9 @@ await queryClient.invalidateQueries({
                         type="number"
                         value={measurementDraft[field.key]}
                         onChange={e => setMeasurementDraft(prev => ({ ...prev, [field.key]: e.target.value }))}
+                        onKeyDown={e => handleMeasurementEnter(e, field.key)}
+                        ref={element => { measurementRefs.current[field.key] = element; }}
+                        tabIndex={measurementFocusOrder.indexOf(field.key) + 1}
                         className="input-field mt-0.5 w-full"
                         placeholder={field.placeholder}
                         step="0.1"
@@ -963,6 +993,8 @@ await queryClient.invalidateQueries({
                 <textarea
                   value={measurementDraft.notes}
                   onChange={e => setMeasurementDraft(prev => ({ ...prev, notes: e.target.value }))}
+                  ref={element => { measurementRefs.current.notes = element; }}
+                  tabIndex={measurementFocusOrder.indexOf('notes') + 1}
                   className="input-field mt-0.5 w-full resize-none"
                   rows={3}
                   placeholder="Заметки о прогрессе..."
@@ -1022,7 +1054,7 @@ await queryClient.invalidateQueries({
                             className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500"
                             aria-label="Редактировать замер"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Pencil className="w-3.5 h-3.5" />
                           </button>
                         </div>
                         {isExpanded && (

@@ -311,7 +311,8 @@ export default function Dashboard({ onNavigate }: Props) {
                   {isEditingTime ? (
                     <div className="flex items-center gap-1 shrink-0">
                       <input
-                        type="time"
+                        type="text"
+                        inputMode="numeric"
                         value={editingTimeValue}
                         onChange={(e) => setEditingTimeValue(e.target.value)}
                         onKeyDown={(e) => {
@@ -319,6 +320,7 @@ export default function Dashboard({ onNavigate }: Props) {
                           if (e.key === 'Escape') cancelTimeEdit();
                         }}
                         autoFocus
+                        placeholder="ЧЧ:ММ"
                         className="text-xs font-medium w-20 px-2 py-1 border border-primary-300 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
                       />
                       <button

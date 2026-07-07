@@ -55,6 +55,15 @@ interface Props {
 
 const PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'вращение', 'перенос груза'];
 const GOALS = ['Сила', 'Гипертрофия', 'Реабилитация', 'Техника'];
+const READY_TEMPLATE_FALLBACKS: Record<string, string[]> = {
+  fullbody: ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой', 'Сгибания ног'],
+  'split 1': ['Жим лёжа', 'Жим гантелей сидя', 'Разгибания на блоке'],
+  'split 2': ['Вертикальная тяга', 'Горизонтальная тяга', 'Сгибания рук со штангой'],
+  'split 3': ['Приседания со штангой', 'Жим ногами', 'Подъёмы на носки'],
+  upper: ['Жим лёжа', 'Вертикальная тяга', 'Жим гантелей сидя', 'Сгибания рук со штангой'],
+  lower: ['Приседания со штангой', 'Жим ногами', 'Сгибания ног', 'Подъёмы на носки'],
+  'push pull legs': ['Жим лёжа', 'Вертикальная тяга', 'Приседания со штангой'],
+};
 
 export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
   const restoredDraft = useRef(Boolean(initialDraft));
@@ -314,13 +323,39 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, [field]: value } : e));
   };
 
+  const createFallbackEntries = (template: WorkoutTemplate) => {
+    const key = template.name.toLowerCase();
+    const names = READY_TEMPLATE_FALLBACKS[key] ?? READY_TEMPLATE_FALLBACKS[template.category.toLowerCase()] ?? [];
+    return names
+      .map(name => exercises.find(exercise => exercise.name.toLowerCase() === name.toLowerCase()))
+      .filter((exercise): exercise is Exercise => Boolean(exercise))
+      .map(exercise => ({
+        tempId: crypto.randomUUID(),
+        exercise,
+        sets: 0,
+        reps: 0,
+        rpe: null,
+        rest: 0,
+        weight: null,
+      }));
+  };
+
   const applyTemplate = async (template: WorkoutTemplate) => {
     const { data: te } = await supabase.from('workout_template_exercises')
       .select('*, exercise:exercise_library(*)').eq('template_id', template.id).order('order_index');
     if (te) {
-      setEntries((te as any).map((t: any) => ({
-        tempId: crypto.randomUUID(), exercise: t.exercise, sets: 0, reps: 0, rpe: null, rest: 0, weight: null,
-      })));
+      const templateEntries = (te as any[])
+        .filter(t => t.exercise)
+        .map((t: any) => ({
+          tempId: crypto.randomUUID(),
+          exercise: t.exercise,
+          sets: Number(t.target_sets) || 0,
+          reps: Number(t.target_reps) || 0,
+          rpe: t.target_rpe ?? null,
+          rest: Number(t.rest_seconds) || 0,
+          weight: null,
+        }));
+      setEntries(templateEntries.length > 0 ? templateEntries : createFallbackEntries(template));
       setWorkoutName(template.name);
       setTemplateName('');
       setTemplateNameError('');
@@ -336,7 +371,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     if (template) {
       applyTemplate(template);
     }
-  }, [templateId, templates, entries.length]);
+  }, [templateId, templates, entries.length, exercises.length]);
 
   const handleBack = () => {
     if (dirty && !window.confirm('Выйти без сохранения тренировки? Изменения будут потеряны.')) return;
@@ -408,10 +443,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const saveWorkout = async (saveTemplate = false) => {
     if (entries.length === 0) return;
-    if (entries.some(entry => entry.sets <= 0 || entry.reps <= 0)) {
-      alert('Заполните количество подходов и повторений перед сохранением.');
-      return;
-    }
     if (activeClientId && saveTemplate && templateName.trim()) {
       if (await clientTemplateNameExists(activeClientId, templateName.trim())) {
         const message = 'Такое название шаблона уже есть. Пожалуйста, выберите другое.';
@@ -523,7 +554,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               }
             }}
             disabled={saving || entries.length === 0}
-            className="btn-primary gap-1.5 text-sm px-3.5 py-2"
+            className="btn-primary gap-1.5 text-sm px-3 py-2 shrink-0"
           >
             {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
             {activeClientId ? 'Сохранить' : 'Сохранить шаблон'}
@@ -558,27 +589,31 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       )}
 
       <div className="px-4 mt-3 grid grid-cols-2 gap-2">
-        <div>
+        <div className="min-w-0">
           <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
           <input
-            type="date"
+            type="text"
+            inputMode="numeric"
             value={workoutDate}
             onChange={e => { setWorkoutDate(e.target.value); markDirty(); }}
-            className="input-field mt-0.5"
+            placeholder="ГГГГ-ММ-ДД"
+            className="input-field mt-0.5 w-full min-w-0"
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="text-[10px] text-gray-400 uppercase tracking-wider">Время</label>
           <input
-            type="time"
+            type="text"
+            inputMode="numeric"
             value={workoutTime}
             onChange={e => { setWorkoutTime(e.target.value); markDirty(); }}
-            className="input-field mt-0.5"
+            placeholder="ЧЧ:ММ"
+            className="input-field mt-0.5 w-full min-w-0"
           />
         </div>
       </div>
 
-      <div className="px-4 mt-3 grid grid-cols-2 gap-2">
+      <div className="px-4 mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
         <button onClick={() => setShowTplPicker(true)} className="btn-secondary gap-1.5 text-sm w-full"><Copy className="w-4 h-4" />Шаблон</button>
         <button onClick={fetchSuggestions} disabled={loadingSuggestions || entries.length === 0 || !activeClientId} className="btn-primary gap-1.5 text-sm w-full">
           {loadingSuggestions ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Sparkles className="w-4 h-4" />}Умное заполнение
@@ -827,8 +862,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             <div className="flex-1 overflow-y-auto">
               {tplTab === 'ready' && (
                 <>
-                  {templates.filter(t => t.category === 'global').length > 0 ? (
-                    templates.filter(t => t.category === 'global').map(t => (
+                  {templates.filter(t => t.is_global || t.category === 'global').length > 0 ? (
+                    templates.filter(t => t.is_global || t.category === 'global').map(t => (
                       <button key={t.id} onClick={() => applyTemplate(t)} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
                         <p className="text-sm font-medium text-gray-900">{t.name}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
