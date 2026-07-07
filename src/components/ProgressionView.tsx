@@ -104,6 +104,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [scheduledTime, setScheduledTime] = useState<string | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
@@ -139,19 +140,45 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
     async function load() {
       setLoading(true);
+      setLoadError(null);
+      setAutosaveStatus('saved');
+      if (!workoutId) {
+        if (!cancelled) {
+          setName('');
+          setStatus('');
+          setScheduledDate(null);
+          setScheduledTime(null);
+          setExercises([]);
+          setLoadError('Не передан id тренировки.');
+          setLoading(false);
+        }
+        return;
+      }
+
       try {
-      const { data: w } = await supabase
+      const { data: w, error: workoutError } = await supabase
         .from('workouts')
         .select('name, status, scheduled_date, scheduled_time, template_id')
         .eq('id', workoutId)
         .eq('trainer_id', getTrainerId())
         .maybeSingle();
-      if (w) {
-        setName(w.name);
-        setStatus(w.status);
-        setScheduledDate(w.scheduled_date);
-        setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
+      if (workoutError) throw workoutError;
+      if (!w) {
+        if (!cancelled) {
+          setName('');
+          setStatus('');
+          setScheduledDate(null);
+          setScheduledTime(null);
+          setExercises([]);
+          setLoadError('Тренировка не найдена.');
+        }
+        return;
       }
+
+      setName(w.name);
+      setStatus(w.status);
+      setScheduledDate(w.scheduled_date);
+      setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
 
       const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
         .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
@@ -216,7 +243,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         console.error('Load workout progression error:', err);
         if (!cancelled) {
           setExercises([]);
-          setAutosaveStatus('error');
+          setLoadError('Не удалось открыть тренировку.');
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -403,6 +430,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       ? 'text-amber-500'
       : 'text-emerald-600';
 
+  const headerStatusText = loadError ? loadError : autosaveText;
+  const headerStatusClass = loadError ? 'text-red-500' : autosaveClass;
+
   const finishWorkout = async () => {
     setShowFinishConfirm(false);
     await saveAll(true);
@@ -457,16 +487,27 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-bold text-gray-900">{status === 'completed' ? 'Результаты' : 'Тренировка'}</h1>
             <p className="text-xs text-gray-400 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
-            <p className={`text-[10px] font-medium ${autosaveClass}`}>{autosaveText}</p>
+            <p className={`text-[10px] font-medium ${headerStatusClass}`}>{headerStatusText}</p>
           </div>
-          <button onClick={openEditWorkout} className="btn-ghost p-2 shrink-0" title="Редактировать тренировку">
-            <Pencil className="w-4 h-4 text-gray-400" />
-          </button>
+          {!loadError && (
+            <button onClick={openEditWorkout} className="btn-ghost p-2 shrink-0" title="Редактировать тренировку">
+              <Pencil className="w-4 h-4 text-gray-400" />
+            </button>
+          )}
         </div>
       </div>
 
       {loading ? (
         <div className="px-4 pt-6 space-y-3">{[1,2,3].map(i => <div key={i} className="card p-4 animate-pulse h-24" />)}</div>
+      ) : loadError ? (
+        <div className="px-4 pt-12 text-center">
+          <Dumbbell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+          <p className="text-sm font-medium text-gray-700">Тренировка не открылась</p>
+          <p className="text-xs text-gray-400 mt-1">{loadError}</p>
+          <button onClick={goBack} className="btn-secondary text-sm mt-4 mx-auto">
+            Назад
+          </button>
+        </div>
       ) : exercises.length === 0 ? (
         <div className="px-4 pt-12 text-center">
           <Dumbbell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
