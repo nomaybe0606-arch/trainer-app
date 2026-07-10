@@ -35,10 +35,11 @@ export default function TimeWheelField({
       <button
         type="button"
         onClick={openPicker}
-        className={`inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm transition-colors hover:bg-gray-50 ${className}`}
+        aria-label={`${label}: ${value || placeholder}`}
+        title={value || placeholder}
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white transition-colors hover:bg-gray-50 ${className}`}
       >
         <Clock className="w-4 h-4 text-primary-600 shrink-0" />
-        <span className={`${value ? 'text-gray-700' : 'text-gray-400'} min-w-0 truncate`}>{value || placeholder}</span>
       </button>
 
       {open && (

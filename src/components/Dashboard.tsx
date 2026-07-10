@@ -1,5 +1,5 @@
 import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useClients } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId, getTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
@@ -79,6 +79,16 @@ export default function Dashboard({ onNavigate }: Props) {
   const [selectedDate, setSelectedDate] = useState(() => toDateValue(new Date()));
   const [calendarMonth, setCalendarMonth] = useState(() => fromDateValue(toDateValue(new Date())));
   const [showCalendar, setShowCalendar] = useState(false);
+  const calendarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showCalendar) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!calendarRef.current?.contains(event.target as Node)) setShowCalendar(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [showCalendar]);
   const [monthWorkoutDates, setMonthWorkoutDates] = useState<Set<string>>(new Set());
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -291,7 +301,7 @@ export default function Dashboard({ onNavigate }: Props) {
 
       {/* Today Schedule */}
       <div className="px-4 mt-6">
-        <div className="relative mb-3">
+        <div ref={calendarRef} className="relative mb-3">
           <button
             onClick={() => setShowCalendar(prev => !prev)}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900 uppercase tracking-widest"

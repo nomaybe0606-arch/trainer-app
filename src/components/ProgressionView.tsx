@@ -784,18 +784,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   className="input-field mt-0.5 w-full"
                 />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="min-w-0">
-                  <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
+              <div className="flex justify-end gap-2">
+                <div>
                   <DatePickerField
                     value={editWorkoutDate}
                     onChange={setEditWorkoutDate}
                     label="Дата тренировки"
-                    className="mt-0.5"
                   />
                 </div>
-                <div className="min-w-0">
-                  <label className="text-[10px] text-gray-400 uppercase tracking-wider">Время</label>
+                <div>
                   <TimeWheelField
                     value={editWorkoutTime}
                     onChange={setEditWorkoutTime}
