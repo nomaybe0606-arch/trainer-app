@@ -8,6 +8,7 @@ import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
 import { saveWorkoutPlan } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
+import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -711,9 +712,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                     ].map(col => (
                       <div key={col.field}>
                         <label className="text-[10px] text-gray-400 uppercase tracking-wider">{col.label}</label>
-                        <input type="number" value={col.val}
-                          onChange={e => updateEntry(entry.tempId, col.field as keyof WorkoutEntry,
-                            col.field === 'rpe' || col.field === 'weight' ? (e.target.value ? parseFloat(e.target.value) : null) : (parseInt(e.target.value) || 0))}
+                        <ZeroClearingNumberInput value={Number(col.val) || 0}
+                          onValueChange={value => updateEntry(entry.tempId, col.field as keyof WorkoutEntry,
+                            col.field === 'rpe' || col.field === 'weight' ? (value ? parseFloat(value) : null) : (parseInt(value) || 0))}
                           className="input-field text-center mt-0.5 text-sm" min={0} max={col.field === 'rpe' ? 10 : undefined} step={col.field === 'rpe' || col.field === 'weight' ? 0.5 : 1} placeholder={col.field === 'rpe' || col.field === 'weight' ? '-' : undefined} />
                       </div>
                     ))}

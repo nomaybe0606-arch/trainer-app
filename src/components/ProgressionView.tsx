@@ -16,6 +16,7 @@ import {
   type WorkoutSetMutableField,
 } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
+import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -606,19 +607,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         </button>
                         <span className="text-xs text-gray-500 w-12">Подх {set.set_number}</span>
                         <div className="flex-1 flex gap-2">
-                          <input
-                            type="number"
+                          <ZeroClearingNumberInput
                             value={set.weight}
-                            onChange={e => updateSet(ex.id, set.id, 'weight', parseFloat(e.target.value) || 0)}
+                            onValueChange={value => updateSet(ex.id, set.id, 'weight', parseFloat(value) || 0)}
                             className="input-field w-16 text-center text-xs py-1"
                             step="0.5"
                             placeholder="Вес"
                           />
                           <span className="text-xs text-gray-400 self-center">кг x</span>
-                          <input
-                            type="number"
+                          <ZeroClearingNumberInput
                             value={set.reps}
-                            onChange={e => updateSet(ex.id, set.id, 'reps', parseInt(e.target.value) || 0)}
+                            onValueChange={value => updateSet(ex.id, set.id, 'reps', parseInt(value) || 0)}
                             className="input-field w-14 text-center text-xs py-1"
                             placeholder="Повт"
                           />
