@@ -9,6 +9,7 @@ import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate 
 import { saveWorkoutPlan } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
+import DatePickerField from './DatePickerField';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -637,11 +638,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       <div className="px-4 mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="min-w-0">
           <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
-          <input
-            type="date"
+          <DatePickerField
             value={workoutDate}
-            onChange={e => { setWorkoutDate(e.target.value); markDirty(); }}
-            className="input-field mt-0.5 w-full min-w-0"
+            onChange={value => { setWorkoutDate(value); markDirty(); }}
+            label="Дата тренировки"
+            className="mt-0.5"
           />
         </div>
         <div className="min-w-0">

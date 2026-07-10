@@ -17,6 +17,7 @@ import {
 } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
+import DatePickerField from './DatePickerField';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -786,11 +787,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="min-w-0">
                   <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
-                  <input
-                    type="date"
+                  <DatePickerField
                     value={editWorkoutDate}
-                    onChange={e => setEditWorkoutDate(e.target.value)}
-                    className="input-field mt-0.5 w-full min-w-0"
+                    onChange={setEditWorkoutDate}
+                    label="Дата тренировки"
+                    className="mt-0.5"
                   />
                 </div>
                 <div className="min-w-0">

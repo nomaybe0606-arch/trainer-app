@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
+import DatePickerField from './DatePickerField';
 import {
   loadClientMeasurements,
   saveClientData as saveClientDataService,
@@ -888,11 +889,11 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
             <div className="p-4 space-y-4">
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата тренировки</label>
-                <input
-                  type="date"
+                <DatePickerField
                   value={searchDate}
-                  onChange={e => setSearchDate(e.target.value)}
-                  className="input-field mt-0.5 w-full"
+                  onChange={setSearchDate}
+                  label="Дата тренировки"
+                  className="mt-0.5"
                 />
               </div>
               <div className="flex gap-2">
@@ -943,11 +944,11 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
             <div className="p-4 space-y-4">
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата</label>
-                <input
-                  type="date"
+                <DatePickerField
                   value={editingSchedule.date}
-                  onChange={e => setEditingSchedule(prev => prev ? { ...prev, date: e.target.value } : prev)}
-                  className="input-field mt-0.5 w-full"
+                  onChange={value => setEditingSchedule(prev => prev ? { ...prev, date: value } : prev)}
+                  label="Дата тренировки"
+                  className="mt-0.5"
                 />
               </div>
               <div>
@@ -1024,11 +1025,11 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дата замера</label>
-                <input
-                  type="date"
+                <DatePickerField
                   value={measurementDraft.measured_at}
-                  onChange={e => setMeasurementDraft(prev => ({ ...prev, measured_at: e.target.value }))}
-                  className="input-field mt-0.5 w-full"
+                  onChange={value => setMeasurementDraft(prev => ({ ...prev, measured_at: value }))}
+                  label="Дата замера"
+                  className="mt-0.5"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
