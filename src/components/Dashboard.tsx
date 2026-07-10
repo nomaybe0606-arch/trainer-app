@@ -4,7 +4,7 @@ import { useClients } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId, getTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { rescheduleWorkout, unscheduleWorkout } from '../lib/workoutService';
+import { deleteWorkoutCompletely, rescheduleWorkout, unscheduleWorkout } from '../lib/workoutService';
 import TimeWheel from './TimeWheel';
 
 interface TodayWorkout {
@@ -158,14 +158,34 @@ export default function Dashboard({ onNavigate }: Props) {
     return timeStr.substring(0, 5);
   };
 
- const deleteWorkout = async (id: string) => {
-  await unscheduleWorkout(id);
-  setDeleteId(null);
-  setTodayWorkouts(prev => prev.filter(w => w.id !== id));
-  await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-  await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
-  await loadToday();
-};
+  const openWorkoutFromRow = (workout: TodayWorkout) => {
+    const hasWorkout = workout.status === 'scheduled' || workout.status === 'completed';
+    if (hasWorkout) {
+      onNavigate('progression', { workoutId: workout.id, clientId: workout.client_id, returnTo: 'dashboard' });
+      return;
+    }
+    onNavigate('workout-builder', {
+      clientId: workout.client_id,
+      workoutId: workout.id,
+      scheduledDate: workout.scheduled_date,
+      scheduledTime: workout.scheduled_time || '',
+      returnTo: 'dashboard',
+    });
+  };
+
+  const deleteWorkout = async (id: string) => {
+    const workout = todayWorkouts.find(w => w.id === id);
+    if (workout?.status === 'draft') {
+      await deleteWorkoutCompletely(id);
+    } else {
+      await unscheduleWorkout(id);
+    }
+    setDeleteId(null);
+    setTodayWorkouts(prev => prev.filter(w => w.id !== id));
+    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    await loadToday();
+  };
 
   const updateTime = async (id: string, newTime: string) => {
     if (!newTime) return;
@@ -193,6 +213,7 @@ export default function Dashboard({ onNavigate }: Props) {
 
   const sb: Record<string, string> = { completed: 'badge-green', scheduled: 'badge-blue', draft: 'badge-gray', skipped: 'badge-red' };
   const statusRu: Record<string, string> = { completed: 'Завершена', scheduled: 'Запланировано', draft: 'Черновик', skipped: 'Пропущена' };
+  const pendingDeleteWorkout = deleteId ? todayWorkouts.find(w => w.id === deleteId) : null;
 
   return (
     <div className="pb-20">
@@ -306,10 +327,25 @@ export default function Dashboard({ onNavigate }: Props) {
               const clientName = w.client ? `${w.client.first_name} ${w.client.last_name}` : 'Клиент';
               const hasWorkout = w.status === 'scheduled' || w.status === 'completed';
               return (
-                <div key={w.id} className="card p-3 flex items-center gap-2 group">
+                <div
+                  key={w.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openWorkoutFromRow(w)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      openWorkoutFromRow(w);
+                    }
+                  }}
+                  className="card p-3 flex items-center gap-2 group cursor-pointer hover:border-gray-200 transition-colors"
+                >
                   <div className="w-20 shrink-0">
                     <button
-                      onClick={() => startTimeEdit(w.id, w.scheduled_time)}
+                      onClick={event => {
+                        event.stopPropagation();
+                        startTimeEdit(w.id, w.scheduled_time);
+                      }}
                       className="inline-flex items-center gap-1 text-xs text-gray-500 font-medium hover:text-primary-600 transition-colors"
                       aria-label="Изменить время"
                     >
@@ -324,7 +360,10 @@ export default function Dashboard({ onNavigate }: Props) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1 flex-wrap">
                       <button
-                        onClick={() => onNavigate('client', { clientId: w.client_id })}
+                        onClick={event => {
+                          event.stopPropagation();
+                          onNavigate('client', { clientId: w.client_id });
+                        }}
                         className="text-sm font-medium text-gray-900 hover:text-primary-600"
                       >
                         {clientName}
@@ -333,14 +372,20 @@ export default function Dashboard({ onNavigate }: Props) {
                       {hasWorkout ? (
                         <>
                           <button
-                            onClick={() => onNavigate('progression', { workoutId: w.id, clientId: w.client_id, returnTo: 'dashboard' })}
+                            onClick={event => {
+                              event.stopPropagation();
+                              onNavigate('progression', { workoutId: w.id, clientId: w.client_id, returnTo: 'dashboard' });
+                            }}
                             className="text-sm text-gray-700 hover:text-primary-600"
                           >
                             {w.name}
                           </button>
                           <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>
                           <button
-                            onClick={() => onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' })}
+                            onClick={event => {
+                              event.stopPropagation();
+                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
+                            }}
                             className="text-xs text-primary-500 hover:text-primary-600 font-medium flex items-center gap-1 ml-1"
                           >
                             <Sparkles className="w-3 h-3" />умное заполнение
@@ -349,13 +394,19 @@ export default function Dashboard({ onNavigate }: Props) {
                       ) : (
                         <>
                           <button
-                            onClick={() => onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' })}
+                            onClick={event => {
+                              event.stopPropagation();
+                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
+                            }}
                             className="text-sm text-gray-700 hover:text-primary-600"
                           >
                             Тренировка не создана
                           </button>
                           <button
-                            onClick={() => onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' })}
+                            onClick={event => {
+                              event.stopPropagation();
+                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
+                            }}
                             className="text-xs text-primary-500 hover:text-primary-600 font-medium flex items-center gap-1 ml-1"
                           >
                             <Sparkles className="w-3 h-3" />создать с AI
@@ -365,7 +416,10 @@ export default function Dashboard({ onNavigate }: Props) {
                     </div>
                   </div>
                   <button
-                    onClick={() => setDeleteId(w.id)}
+                    onClick={event => {
+                      event.stopPropagation();
+                      setDeleteId(w.id);
+                    }}
                     className="p-1 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
                     aria-label="Убрать из расписания"
                   >
@@ -404,11 +458,19 @@ export default function Dashboard({ onNavigate }: Props) {
       {deleteId && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl p-5 max-w-sm w-full">
-            <h3 className="text-base font-bold text-gray-900 mb-2">Убрать из расписания?</h3>
-            <p className="text-sm text-gray-500 mb-4">Тренировка останется в плане клиента, но пропадет из календаря на эту дату.</p>
+            <h3 className="text-base font-bold text-gray-900 mb-2">
+              {pendingDeleteWorkout?.status === 'draft' ? 'Удалить черновик?' : 'Убрать из расписания?'}
+            </h3>
+            <p className="text-sm text-gray-500 mb-4">
+              {pendingDeleteWorkout?.status === 'draft'
+                ? 'Черновик будет удален полностью вместе с упражнениями и результатами.'
+                : 'Тренировка останется в плане клиента, но пропадет из календаря на эту дату.'}
+            </p>
             <div className="flex gap-2">
               <button onClick={() => setDeleteId(null)} className="btn-secondary flex-1">Отмена</button>
-              <button onClick={() => deleteWorkout(deleteId)} className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1">Убрать</button>
+              <button onClick={() => deleteWorkout(deleteId)} className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1">
+                {pendingDeleteWorkout?.status === 'draft' ? 'Удалить' : 'Убрать'}
+              </button>
             </div>
           </div>
         </div>

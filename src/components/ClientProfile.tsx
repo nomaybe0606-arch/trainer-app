@@ -28,7 +28,7 @@ const measurementFields: { key: MeasurementField; label: string; unit: string; p
   { key: 'thigh', label: 'Бедро', unit: 'см', placeholder: '' },
   { key: 'calf', label: 'Икры', unit: 'см', placeholder: '' },
 ];
-const measurementFocusOrder: MeasurementFocusKey[] = ['weight', 'waist', 'hips', 'biceps', 'thigh', 'calf', 'chest', 'notes'];
+const measurementFocusOrder: MeasurementFocusKey[] = ['weight', 'waist', 'hips', 'biceps', 'chest', 'calf', 'thigh', 'notes'];
 
 const emptyMeasurementDraft = () => ({
   measured_at: new Date().toISOString().split('T')[0],
@@ -245,10 +245,14 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const saveProfile = async () => {
     setSaving(true);
     try {
-      saveClientExtra(clientId, { email: editEmail.trim(), phone: editPhone.trim() });
+      const nextEmail = editEmail.trim();
+      const nextPhone = editPhone.trim();
+      saveClientExtra(clientId, { email: nextEmail, phone: nextPhone });
       const { error } = await supabase.from('clients').update({
         first_name: editFirstName.trim(),
         last_name: editLastName.trim(),
+        phone: nextPhone || null,
+        email: nextEmail || null,
       }).eq('id', clientId).eq('trainer_id', getTrainerId());
       if (error) throw error;
       setShowEditProfile(false);
@@ -300,19 +304,12 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
     await reloadTemplates();
   };
 
- const deleteWorkout = async (id: string) => {
-  await deleteWorkoutCompletely(id);
-
-  setDeleteTemplateId(null);
-
-await queryClient.invalidateQueries({
-  queryKey: ['workouts'],
-});
-
-await queryClient.invalidateQueries({
-  queryKey: ['client-workouts'],
-});
-};
+  const deleteWorkout = async (id: string) => {
+    await deleteWorkoutCompletely(id);
+    setDeleteTemplateId(null);
+    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+  };
 
   const scheduledWorkouts = workouts.filter(w => w.status === 'scheduled');
   const completedWorkouts = workouts.filter(w => w.status === 'completed');
@@ -329,6 +326,14 @@ await queryClient.invalidateQueries({
   const saveWorkoutSchedule = async () => {
     if (!editingSchedule) return;
     await rescheduleWorkout(editingSchedule.workoutId, editingSchedule.date, editingSchedule.time || null);
+    setEditingSchedule(null);
+    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+  };
+
+  const resetWorkoutSchedule = async () => {
+    if (!editingSchedule) return;
+    await rescheduleWorkout(editingSchedule.workoutId, '', null);
     setEditingSchedule(null);
     await queryClient.invalidateQueries({ queryKey: ['workouts'] });
     await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
@@ -552,17 +557,30 @@ await queryClient.invalidateQueries({
                 <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">История тренировок</h3>
                 <div className="card divide-y divide-gray-50">
                   {historyWorkouts.map(w => (
-                    <button key={w.id} onClick={() => onNavigate('progression', { workoutId: w.id, clientId: client.id })}
-                      className="w-full text-left p-3.5 hover:bg-gray-50 transition-colors">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium text-gray-900">{w.name}</p>
-                        <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <Calendar className="w-3 h-3 text-gray-300" />
-                        <p className="text-xs text-gray-400">{w.scheduled_date ?? 'Без даты'}</p>
-                      </div>
-                    </button>
+                    <div key={w.id} className="flex items-center gap-2 p-3.5 hover:bg-gray-50 transition-colors">
+                      <button
+                        onClick={() => onNavigate('progression', { workoutId: w.id, clientId: client.id })}
+                        className="flex-1 min-w-0 text-left"
+                      >
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium text-gray-900 truncate">{w.name}</p>
+                          <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <Calendar className="w-3 h-3 text-gray-300" />
+                          <p className="text-xs text-gray-400">{w.scheduled_date ?? 'Без даты'}</p>
+                        </div>
+                      </button>
+                      {w.status === 'draft' && (
+                        <button
+                          onClick={() => setDeleteTemplateId(w.id)}
+                          className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          aria-label="Удалить черновик"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               </>
@@ -877,9 +895,20 @@ await queryClient.invalidateQueries({
                   className="input-field mt-0.5 w-full"
                 />
               </div>
-              <button onClick={searchByDate} disabled={!searchDate} className="btn-primary w-full py-3 flex items-center justify-center gap-2">
-                <Search className="w-4 h-4" />Найти
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    setSearchDate('');
+                    setFoundWorkouts([]);
+                  }}
+                  className="btn-secondary flex-1 py-3"
+                >
+                  Сбросить
+                </button>
+                <button onClick={searchByDate} disabled={!searchDate} className="btn-primary flex-1 py-3 flex items-center justify-center gap-2">
+                  <Search className="w-4 h-4" />Найти
+                </button>
+              </div>
               {foundWorkouts.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-xs text-gray-500">Найдено: {foundWorkouts.length}</p>
@@ -928,9 +957,14 @@ await queryClient.invalidateQueries({
                   onChange={value => setEditingSchedule(prev => prev ? { ...prev, time: value } : prev)}
                 />
               </div>
-              <button onClick={saveWorkoutSchedule} disabled={!editingSchedule.date} className="btn-primary w-full py-3">
-                Сохранить
-              </button>
+              <div className="flex gap-2">
+                <button onClick={resetWorkoutSchedule} className="btn-secondary flex-1 py-3">
+                  Сбросить
+                </button>
+                <button onClick={saveWorkoutSchedule} disabled={!editingSchedule.date} className="btn-primary flex-1 py-3">
+                  Сохранить
+                </button>
+              </div>
             </div>
           </div>
         </div>
