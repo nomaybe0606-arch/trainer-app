@@ -299,7 +299,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       }
 
       const { data: exs } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library(*)')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(*)')
         .eq('workout_id', workoutId).order('order_index');
       if (exs && (exs as any).length > 0) {
         setEntries((exs as any).map((ex: any) => ({

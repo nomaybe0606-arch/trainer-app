@@ -181,7 +181,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
 
       const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group)')
         .eq('workout_id', workoutId).order('order_index');
       if (exercisesError) throw exercisesError;
       if (!exs) return;

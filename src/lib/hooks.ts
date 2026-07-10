@@ -136,7 +136,7 @@ export function useWorkoutExercises(workoutId: string | null) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     if (!workoutId) { setExercises([]); setLoading(false); return; }
-    supabase.from('workout_exercises').select('*, exercise:exercise_library(*)')
+    supabase.from('workout_exercises').select('*, exercise:exercise_library!workout_exercises_exercise_id_fkey(*)')
       .eq('workout_id', workoutId).order('order_index')
       .then(({ data }) => { setExercises((data as any) ?? []); setLoading(false); });
   }, [workoutId]);
