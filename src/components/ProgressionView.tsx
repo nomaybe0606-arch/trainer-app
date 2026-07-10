@@ -18,6 +18,7 @@ import {
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
+import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -100,6 +101,7 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 };
 
 export default function ProgressionView({ workoutId, clientId, returnTo, onNavigate }: Props) {
+  const visualViewportStyle = useVisualViewportStyle();
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
@@ -696,8 +698,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       )}
 
       {showExercisePicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-          <div className="bg-white w-full max-h-[calc(100dvh-0.5rem)] rounded-t-2xl overflow-hidden flex flex-col">
+        <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
+          <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2>

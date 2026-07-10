@@ -10,6 +10,7 @@ import { saveWorkoutPlan } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
+import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -90,6 +91,7 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 };
 
 export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
+  const visualViewportStyle = useVisualViewportStyle();
   const restoredDraft = useRef(Boolean(initialDraft));
   const [selectedClientId, setSelectedClientId] = useState(initialDraft?.selectedClientId ?? clientId ?? '');
   const activeClientId = clientId ?? (selectedClientId || undefined);
@@ -792,8 +794,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
       {/* Exercise Picker Modal */}
       {showExPicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-          <div className="bg-white w-full max-h-[calc(100dvh-0.5rem)] rounded-t-2xl overflow-hidden flex flex-col">
+        <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
+          <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
               <div className="relative"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>
