@@ -47,6 +47,30 @@ const getCalendarDays = (monthDate: Date) => {
   });
 };
 
+type GreetingPeriod = 'morning' | 'day' | 'evening' | 'night';
+
+const greetingByPeriod: Record<GreetingPeriod, { text: string; emojis: string[] }> = {
+  morning: { text: 'Доброе утро', emojis: ['🌄', '☕', '☀️', '🥞', '🐓'] },
+  day: { text: 'Добрый день', emojis: ['☀️', '🏙️', '🌤️', '💻', '🏃'] },
+  evening: { text: 'Добрый вечер', emojis: ['🌇', '🌅', '🌆', '🍷', '🛋️'] },
+  night: { text: 'Доброй ночи', emojis: ['💤', '🛌', '🌌', '🌙', '🌃'] },
+};
+
+const getGreetingPeriod = (date: Date): GreetingPeriod => {
+  const hour = date.getHours();
+  if (hour >= 4 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 23) return 'evening';
+  return 'night';
+};
+
+const buildDashboardGreeting = (date = new Date()) => {
+  const period = getGreetingPeriod(date);
+  const config = greetingByPeriod[period];
+  const emoji = config.emojis[Math.floor(Math.random() * config.emojis.length)];
+  return { period, label: `${config.text} ${emoji}` };
+};
+
 export default function Dashboard({ onNavigate }: Props) {
   const { clients } = useClients();
   const queryClient = useQueryClient();
@@ -64,6 +88,7 @@ export default function Dashboard({ onNavigate }: Props) {
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
   const [trainerName, setTrainerName] = useState('');
   const [trainerNameLoading, setTrainerNameLoading] = useState(true);
+  const [dashboardGreeting, setDashboardGreeting] = useState(buildDashboardGreeting);
 
   const todayDate = toDateValue(new Date());
   const selectedDateObj = fromDateValue(selectedDate);
@@ -123,6 +148,17 @@ export default function Dashboard({ onNavigate }: Props) {
   useEffect(() => {
     loadToday();
   }, [loadToday]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setDashboardGreeting(current => {
+        const next = buildDashboardGreeting();
+        return next.period === current.period ? current : next;
+      });
+    }, 60_000);
+
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const start = toDateValue(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1));
@@ -221,7 +257,7 @@ export default function Dashboard({ onNavigate }: Props) {
         <div className="px-4 py-4 flex items-center justify-between">
           <div>
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">{headerDateLabel}</p>
-            <h1 className="text-xl font-bold text-gray-900 mt-0.5">Доброе утро{!trainerNameLoading && trainerName ? `, ${trainerName}` : ''}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mt-0.5">{dashboardGreeting.label}{!trainerNameLoading && trainerName ? `, ${trainerName}` : ''}</h1>
           </div>
           <button
             onClick={() => onNavigate('subscription')}
