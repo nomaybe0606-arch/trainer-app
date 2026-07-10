@@ -697,8 +697,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
       {showExercisePicker && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-          <div className="bg-white w-full max-h-[85vh] rounded-t-2xl overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-100">
+          <div className="bg-white w-full max-h-[calc(100dvh-0.5rem)] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2>
                 <button onClick={() => setShowExercisePicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
@@ -728,7 +728,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 ))}
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
               {filteredExercises.map(exercise => (
                 <button
                   key={exercise.id}
@@ -784,7 +784,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   className="input-field mt-0.5 w-full"
                 />
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-center gap-2">
                 <div>
                   <DatePickerField
                     value={editWorkoutDate}

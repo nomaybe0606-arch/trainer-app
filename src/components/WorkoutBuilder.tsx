@@ -635,7 +635,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       )}
 
-      <div className="px-4 mt-3 flex justify-end gap-2">
+      <div className="px-4 mt-3 flex justify-center gap-2">
         <div>
           <DatePickerField
             value={workoutDate}
@@ -793,15 +793,15 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       {/* Exercise Picker Modal */}
       {showExPicker && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-          <div className="bg-white w-full max-h-[85vh] rounded-t-2xl overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-100">
+          <div className="bg-white w-full max-h-[calc(100dvh-0.5rem)] rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
               <div className="relative"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>
               <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
                 {muscleGroups.map(g => (<button key={g} onClick={() => setMuscleFilter(g)} className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${muscleFilter === g ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{g === 'all' ? 'Все' : g}</button>))}
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
               {filtered.map(ex => (<button key={ex.id} onClick={() => addExercise(ex)} className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50">
                 <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
                 <div className="flex-1 min-w-0"><p className="text-sm font-medium text-gray-900">{ex.name}</p><p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p></div>
@@ -809,7 +809,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               </button>))}
               {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
             </div>
-            <div className="p-3 border-t border-gray-100">
+            <div className="p-3 border-t border-gray-100 shrink-0 bg-white">
               <button onClick={() => { setShowExPicker(false); setShowNewExercise(true); }} className="btn-primary w-full gap-2 text-sm"><PlusCircle className="w-4 h-4" />Создать своё упражнение</button>
             </div>
           </div>

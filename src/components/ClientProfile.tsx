@@ -887,7 +887,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
               <button onClick={() => setShowDateSearch(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-4 space-y-4">
-              <div className="flex justify-end">
+              <div className="flex justify-center">
                 <DatePickerField
                   value={searchDate}
                   onChange={setSearchDate}
@@ -940,7 +940,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
               <button onClick={() => setEditingSchedule(null)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-4 space-y-4">
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-center gap-2">
                 <DatePickerField
                   value={editingSchedule.date}
                   onChange={value => setEditingSchedule(prev => prev ? { ...prev, date: value } : prev)}
@@ -1016,7 +1016,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div className="flex justify-end">
+              <div className="flex justify-center">
                 <DatePickerField
                   value={measurementDraft.measured_at}
                   onChange={value => setMeasurementDraft(prev => ({ ...prev, measured_at: value }))}
