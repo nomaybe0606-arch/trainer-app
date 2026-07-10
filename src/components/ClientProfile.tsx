@@ -28,7 +28,7 @@ const measurementFields: { key: MeasurementField; label: string; unit: string; p
   { key: 'thigh', label: 'Бедро', unit: 'см', placeholder: '' },
   { key: 'calf', label: 'Икры', unit: 'см', placeholder: '' },
 ];
-const measurementFocusOrder: MeasurementFocusKey[] = ['weight', 'waist', 'hips', 'biceps', 'chest', 'calf', 'thigh', 'notes'];
+const measurementFocusOrder: MeasurementFocusKey[] = ['weight', 'waist', 'biceps', 'calf', 'chest', 'hips', 'thigh', 'notes'];
 
 const emptyMeasurementDraft = () => ({
   measured_at: new Date().toISOString().split('T')[0],
