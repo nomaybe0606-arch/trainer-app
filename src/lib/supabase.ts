@@ -145,6 +145,26 @@ export async function signInTrainer(email: string, password: string, rememberMe:
   return data.user;
 }
 
+export async function sendPasswordResetEmail(email: string) {
+  const redirectUrl = new URL(window.location.href);
+  redirectUrl.search = '';
+  redirectUrl.hash = '';
+  redirectUrl.searchParams.set('password-recovery', '1');
+
+  const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
+    redirectTo: redirectUrl.toString(),
+  });
+  if (error) throw error;
+}
+
+export async function updateTrainerPassword(password: string) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) throw new Error('Recovery session is missing or expired');
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
 export async function registerTrainer(email: string, password: string, firstName: string, lastName: string) {
   setRememberTrainerSession(true);
   clearLegacyTrainerStorage();

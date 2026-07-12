@@ -1,4 +1,4 @@
-import { Mail, Lock, ArrowRight, Dumbbell } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Dumbbell, Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
 import { signInTrainer } from '../lib/supabase';
@@ -11,6 +11,7 @@ export default function LoginScreen({ onNavigate }: Props) {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -73,14 +74,21 @@ export default function LoginScreen({ onNavigate }: Props) {
             <div className="relative">
               <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pl-10 pr-11 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
+              <button type="button" onClick={() => setShowPassword(value => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}>
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
             </div>
           </div>
+
+          <button type="button" onClick={() => onNavigate('forgot-password')} className="block ml-auto text-sm font-medium text-primary-600 hover:text-primary-700">
+            Забыли пароль?
+          </button>
 
           <label className="flex items-center gap-2 text-sm text-gray-600">
             <input

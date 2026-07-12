@@ -2,6 +2,8 @@ import { useState, useCallback, useEffect } from 'react';
 import type { NavData, Screen } from './lib/types';
 import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
+import ForgotPasswordScreen from './components/ForgotPasswordScreen';
+import ResetPasswordScreen from './components/ResetPasswordScreen';
 import Dashboard from './components/Dashboard';
 import ClientsScreen from './components/ClientsScreen';
 import ClientProfile from './components/ClientProfile';
@@ -21,7 +23,7 @@ type RouteState = { screen: Screen; data: NavData };
 type TabMemory = Record<TabScreen, RouteState>;
 
 const tabScreens: TabScreen[] = ['dashboard', 'clients', 'workout-builder', 'settings'];
-const authScreens: Screen[] = ['login', 'register'];
+const authScreens: Screen[] = ['login', 'register', 'forgot-password', 'reset-password'];
 
 const rootRouteForTab = (tab: TabScreen): RouteState => ({ screen: tab, data: {} });
 
@@ -121,7 +123,8 @@ export default function App() {
     initializeTrainerSession().then(isAuthenticated => {
       if (!mounted) return;
       setActiveTrainerId(isAuthenticated ? getTrainerId() : '');
-      setScreen(isAuthenticated ? 'dashboard' : 'login');
+      const isRecovery = new URLSearchParams(window.location.search).get('password-recovery') === '1';
+      setScreen(isRecovery ? 'reset-password' : isAuthenticated ? 'dashboard' : 'login');
       setAuthReady(true);
     });
 
@@ -221,6 +224,8 @@ export default function App() {
     switch (screen) {
       case 'login': return <LoginScreen onNavigate={navigate} />;
       case 'register': return <RegisterScreen onNavigate={navigate} />;
+      case 'forgot-password': return <ForgotPasswordScreen onNavigate={navigate} />;
+      case 'reset-password': return <ResetPasswordScreen onNavigate={navigate} />;
       case 'clients': return <ClientsScreen onNavigate={navigate} />;
       case 'client': return <ClientProfile key={routeKey} clientId={navData.clientId ?? ''} returnTo={navData.returnTo} onNavigate={navigate} />;
       case 'workout-builder': return (
@@ -248,7 +253,7 @@ export default function App() {
     }
   };
 
-  const showBottomNav = screen !== 'login' && screen !== 'register';
+  const showBottomNav = !isAuthScreen(screen);
   const activeTab = getTabForScreen(screen, navData);
 
   if (!authReady) {
