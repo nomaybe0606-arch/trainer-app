@@ -67,11 +67,23 @@ export default function RegisterScreen({ onNavigate }: Props) {
         </div>
 
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Аккаунт создан!</h1>
-        <p className="text-gray-500 text-center mb-8 max-w-sm">
-          {needsEmailConfirmation
-            ? 'Проверьте почту и подтвердите email, затем войдите в приложение.'
-            : `Добро пожаловать, ${firstName}! Ваш аккаунт готов к использованию.`}
-        </p>
+        {needsEmailConfirmation ? (
+          <div className="mb-8 mt-3 w-full max-w-sm rounded-2xl border border-primary-200 bg-white p-5 text-center shadow-sm">
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary-100">
+              <Mail className="h-5 w-5 text-primary-600" />
+            </div>
+            <h2 className="text-base font-bold text-gray-900">Подтвердите email</h2>
+            <p className="mt-1 text-sm text-gray-500">Мы отправили письмо со ссылкой на</p>
+            <p className="mt-1 break-all text-sm font-semibold text-primary-700">{email.trim()}</p>
+            <div className="mt-4 rounded-xl bg-primary-50 px-3 py-2.5 text-left text-xs leading-relaxed text-primary-800">
+              Перейдите по ссылке в письме, а затем вернитесь и войдите в приложение. Если письма нет, проверьте папку «Спам».
+            </div>
+          </div>
+        ) : (
+          <p className="text-gray-500 text-center mb-8 max-w-sm">
+            Добро пожаловать, {firstName}! Ваш аккаунт готов к использованию.
+          </p>
+        )}
 
         <button
           onClick={() => onNavigate(needsEmailConfirmation ? 'login' : 'dashboard')}
