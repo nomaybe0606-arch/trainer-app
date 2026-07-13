@@ -7,12 +7,13 @@ interface Props {
   canMoveDown: boolean;
 }
 
-const DRAG_STEP = 36;
-const LONG_PRESS_DELAY = 240;
+const DRAG_STEP = 25;
+const LONG_PRESS_DELAY = 180;
 const EDGE_ZONE = 90;
 
 export default function SwipeSortableItem({ children, onMove, canMoveUp, canMoveDown }: Props) {
   const [dragging, setDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
   const start = useRef({ x: 0, y: 0 });
   const lastDragY = useRef(0);
   const pointerY = useRef<number | null>(null);
@@ -68,13 +69,16 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
   const moveDraggedItem = (clientY: number) => {
     pointerY.current = clientY;
     const delta = clientY - lastDragY.current;
+    setDragOffset(Math.max(-DRAG_STEP, Math.min(DRAG_STEP, delta)));
     if (delta <= -DRAG_STEP && canMoveUp) {
       void onMove('up');
       lastDragY.current = clientY;
+      setDragOffset(0);
       moved.current = true;
     } else if (delta >= DRAG_STEP && canMoveDown) {
       void onMove('down');
       lastDragY.current = clientY;
+      setDragOffset(0);
       moved.current = true;
     }
   };
@@ -83,6 +87,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     clearLongPress();
     dragActive.current = false;
     stopAutoScroll();
+    setDragOffset(0);
     setDragging(false);
     window.setTimeout(() => { moved.current = false; }, 0);
   };
@@ -135,7 +140,8 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
 
   return (
     <div
-      className={`relative rounded-xl select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text ${dragging ? 'z-20 scale-[1.01] ring-2 ring-primary-300 shadow-lg' : ''}`}
+      className={`relative rounded-xl select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text ${dragging ? 'z-20 scale-[1.01] ring-2 ring-primary-300 shadow-lg' : 'transition-transform duration-150 ease-out'}`}
+      style={{ transform: `translateY(${dragOffset}px)` }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={finishGesture}
