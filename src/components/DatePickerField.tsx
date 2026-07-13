@@ -46,7 +46,8 @@ export default function DatePickerField({ value, onChange, label = 'Выбери
 
   return (
     <>
-      <button type="button" onClick={openPicker} aria-label={`${label}: ${formatted}`} title={formatted} className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white transition-colors hover:bg-gray-50 ${className}`}>
+      <button type="button" onClick={openPicker} aria-label={`${label}: ${formatted}`} title={formatted} className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 transition-colors hover:bg-gray-50 ${className}`}>
+        <span className="text-sm text-gray-500">{formatted}</span>
         <Calendar className="h-4 w-4 shrink-0 text-primary-600" />
       </button>
 

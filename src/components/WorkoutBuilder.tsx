@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, ChevronDown, ChevronUp, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History } from 'lucide-react';
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
@@ -11,6 +11,7 @@ import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
+import SwipeSortableItem from './SwipeSortableItem';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -681,23 +682,19 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           const isExp = expanded === entry.tempId;
           const s = entry.suggestion;
           return (
-            <div key={entry.tempId} className="card overflow-hidden">
+            <SwipeSortableItem
+              key={entry.tempId}
+              onDelete={() => removeEntry(entry.tempId)}
+              onMove={direction => moveEntry(entry.tempId, direction)}
+              canMoveUp={idx > 0}
+              canMoveDown={idx < entries.length - 1}
+            >
+            <div className="card overflow-hidden">
               <div className="p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
                 <div className="text-gray-300"><GripVertical className="w-4 h-4" /></div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>
-                </div>
-                <div className="flex items-center gap-0.5">
-                  <button onClick={e => { e.stopPropagation(); moveEntry(entry.tempId, 'up'); }} className="btn-ghost p-1" disabled={idx === 0}><ChevronUp className="w-3.5 h-3.5" /></button>
-                  <button onClick={e => { e.stopPropagation(); moveEntry(entry.tempId, 'down'); }} className="btn-ghost p-1" disabled={idx === entries.length - 1}><ChevronDown className="w-3.5 h-3.5" /></button>
-                  <button
-                    onClick={e => { e.stopPropagation(); removeEntry(entry.tempId); }}
-                    className="btn-ghost p-1 text-gray-300 hover:text-red-500 active:text-red-600"
-                    aria-label="Удалить упражнение"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
                 </div>
               </div>
               {isExp && (
@@ -769,6 +766,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </div>
               )}
             </div>
+            </SwipeSortableItem>
           );
         })}
       </div>

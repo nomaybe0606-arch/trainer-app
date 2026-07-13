@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, ChevronDown, ChevronUp, PlusCircle, Pencil } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
@@ -19,6 +19,7 @@ import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
+import SwipeSortableItem from './SwipeSortableItem';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -367,6 +368,19 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
+  const removeExercise = async (exerciseId: string) => {
+    const nextExercises = exercises.filter(exercise => exercise.id !== exerciseId);
+    setAutosaveStatus('saving');
+    try {
+      await deleteWorkoutExercise(exerciseId, nextExercises.map(exercise => exercise.id));
+      setExercises(nextExercises);
+      setAutosaveStatus('saved');
+    } catch (error) {
+      console.error('Delete exercise error:', error);
+      setAutosaveStatus('error');
+    }
+  };
+
   const addExerciseToWorkout = async (exercise: LibraryExercise) => {
     setAutosaveStatus('saving');
     try {
@@ -538,7 +552,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             const isExpanded = expandedExercise === null || expandedExercise === ex.id;
 
             return (
-              <div key={ex.id} className="card overflow-hidden">
+              <SwipeSortableItem
+                key={ex.id}
+                onDelete={() => removeExercise(ex.id)}
+                onMove={direction => moveExercise(ex.id, direction)}
+                canMoveUp={idx > 0}
+                canMoveDown={idx < exercises.length - 1}
+              >
+              <div className="card overflow-hidden">
                 <div
                   className="p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
                   onClick={() => setExpandedExercise(isExpanded ? '' : ex.id)}
@@ -562,32 +583,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         {weightPct}% от базы
                       </div>
                     )}
-                  </div>
-                  <div className="flex items-center gap-0.5 shrink-0" onClick={event => event.stopPropagation()}>
-                    <button onClick={() => moveExercise(ex.id, 'up')} disabled={idx === 0} className="btn-ghost p-1">
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => moveExercise(ex.id, 'down')} disabled={idx === exercises.length - 1} className="btn-ghost p-1">
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={async () => {
-                        const nextExercises = exercises.filter(e => e.id !== ex.id);
-                        setAutosaveStatus('saving');
-                        try {
-                          await deleteWorkoutExercise(ex.id, nextExercises.map(nextExercise => nextExercise.id));
-                          setExercises(nextExercises);
-                          setAutosaveStatus('saved');
-                        } catch (err) {
-                          console.error('Delete exercise error:', err);
-                          setAutosaveStatus('error');
-                        }
-                      }}
-                      className="btn-ghost p-1 text-gray-300 hover:text-red-500 active:text-red-600"
-                      aria-label="Удалить упражнение"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </div>
                 {isExpanded && <div className="p-3 space-y-2">
@@ -672,6 +667,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   Добавить подход
                 </button>
               </div>
+              </SwipeSortableItem>
             );
           })}
 
