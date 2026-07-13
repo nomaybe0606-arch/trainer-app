@@ -684,7 +684,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           return (
             <SwipeSortableItem
               key={entry.tempId}
-              onDelete={() => removeEntry(entry.tempId)}
               onMove={direction => moveEntry(entry.tempId, direction)}
               canMoveUp={idx > 0}
               canMoveDown={idx < entries.length - 1}
@@ -696,6 +695,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>
                 </div>
+                <button
+                  onClick={event => { event.stopPropagation(); removeEntry(entry.tempId); }}
+                  className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 active:text-red-600"
+                  aria-label="Удалить упражнение"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
               {isExp && (
                 <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">

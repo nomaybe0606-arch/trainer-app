@@ -554,7 +554,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             return (
               <SwipeSortableItem
                 key={ex.id}
-                onDelete={() => removeExercise(ex.id)}
                 onMove={direction => moveExercise(ex.id, direction)}
                 canMoveUp={idx > 0}
                 canMoveDown={idx < exercises.length - 1}
@@ -584,6 +583,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       </div>
                     )}
                   </div>
+                  <button
+                    onClick={event => { event.stopPropagation(); void removeExercise(ex.id); }}
+                    className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 shrink-0"
+                    aria-label="Удалить упражнение"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
                 {isExpanded && <div className="p-3 space-y-2">
                   {ex.sets.length === 0 && (
