@@ -88,6 +88,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
   };
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('input, textarea, select, button, a')) return;
     const touch = event.touches[0];
     start.current = { x: touch.clientX, y: touch.clientY };
     lastDragY.current = touch.clientY;
@@ -109,6 +110,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    if ((event.target as HTMLElement).closest('input, textarea, select, button, a')) return;
     start.current = { x: event.clientX, y: event.clientY };
     lastDragY.current = event.clientY;
     pointerY.current = event.clientY;
@@ -133,7 +135,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
 
   return (
     <div
-      className={`relative rounded-xl ${dragging ? 'z-20 select-none scale-[1.01] ring-2 ring-primary-300 shadow-lg' : ''}`}
+      className={`relative rounded-xl select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text ${dragging ? 'z-20 scale-[1.01] ring-2 ring-primary-300 shadow-lg' : ''}`}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={finishGesture}
