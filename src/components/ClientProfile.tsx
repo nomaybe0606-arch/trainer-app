@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Copy, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
 import { useClient, useClientWorkouts, useTemplates } from '../lib/hooks';
 import { supabase, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
@@ -410,12 +410,9 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div>
           <button onClick={() => onNavigate('workout-builder', { clientId: client.id })} className="btn-primary w-full gap-2 py-3 text-sm">
             <Plus className="w-4 h-4" />Новая тренировка
-          </button>
-          <button onClick={() => setShowTemplatePicker(true)} className="btn-secondary w-full gap-2 py-3 text-sm">
-            <Copy className="w-4 h-4" />Из шаблона
           </button>
         </div>
 

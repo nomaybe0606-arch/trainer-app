@@ -38,6 +38,7 @@ export interface Exercise {
   goal: string;
   notes: string;
   is_custom: boolean;
+  is_archived?: boolean;
   created_at: string;
 }
 

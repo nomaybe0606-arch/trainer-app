@@ -97,7 +97,7 @@ export function useExercises() {
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     const { data } = await supabase.from('exercise_library').select('*')
-      .or(`trainer_id.eq.${getTrainerId()},is_custom.eq.false`).order('name');
+      .or(`trainer_id.eq.${getTrainerId()},is_custom.eq.false`).eq('is_archived', false).order('name');
     setExercises(((data as Exercise[]) ?? []).map(exercise => {
       const repaired = repairMojibakeRecord(exercise, ['name', 'muscle_group', 'category', 'equipment', 'pattern', 'goal', 'notes']);
       return {

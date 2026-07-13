@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef, type PointerEvent } from 'react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil } from 'lucide-react';
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
@@ -58,7 +58,7 @@ interface Props {
   onNavigate: (screen: Screen, data?: Record<string, string>) => void;
 }
 
-const PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'вращение', 'перенос груза'];
+const PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'отведение', 'приведение', 'вращение', 'перенос груза'];
 const GOALS = ['Сила', 'Гипертрофия', 'Реабилитация', 'Техника'];
 const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
   fullbody: {
@@ -129,6 +129,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [newExGoal, setNewExGoal] = useState('');
   const [newExNotes, setNewExNotes] = useState('');
   const [addingEx, setAddingEx] = useState(false);
+  const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
+  const [exerciseMenu, setExerciseMenu] = useState<{ exercise: Exercise; x: number; y: number } | null>(null);
+  const exercisePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exercisePressStart = useRef({ x: 0, y: 0 });
+  const suppressExerciseClick = useRef(false);
   const backScreen = returnTo ?? (activeClientId ? 'client' : 'workout-builder');
   const showBackButton = Boolean(returnTo || clientId || workoutId || templateId);
   const markDirty = () => setDirty(true);
@@ -456,12 +461,85 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const dismissSuggestion = (tempId: string) =>
     setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, suggestion: undefined } : e));
 
+  const resetExerciseForm = () => {
+    setNewExName('');
+    setNewExCategory('');
+    setNewExPattern('');
+    setNewExGoal('');
+    setNewExNotes('');
+  };
+
+  const openCreateExercise = () => {
+    setEditingExercise(null);
+    resetExerciseForm();
+    setShowExPicker(false);
+    setShowNewExercise(true);
+  };
+
+  const openEditExercise = (exercise: Exercise) => {
+    setEditingExercise(exercise);
+    setNewExName(exercise.name);
+    setNewExCategory(exercise.category || exercise.muscle_group);
+    setNewExPattern(exercise.pattern || '');
+    setNewExGoal(exercise.goal || '');
+    setNewExNotes(exercise.notes || '');
+    setExerciseMenu(null);
+    setShowExPicker(false);
+    setShowNewExercise(true);
+  };
+
+  const closeExerciseForm = () => {
+    const wasEditing = Boolean(editingExercise);
+    setShowNewExercise(false);
+    setEditingExercise(null);
+    resetExerciseForm();
+    if (wasEditing) setShowExPicker(true);
+  };
+
+  const archiveExercise = async (exercise: Exercise) => {
+    const { error } = await supabase.from('exercise_library')
+      .update({ is_archived: true })
+      .eq('id', exercise.id)
+      .eq('trainer_id', getTrainerId());
+    if (error) {
+      console.error('Archive exercise error:', error);
+      alert('Не удалось удалить упражнение из пула.');
+      return;
+    }
+    setExerciseMenu(null);
+    await reloadExercises();
+  };
+
+  const startExercisePress = (event: PointerEvent<HTMLButtonElement>, exercise: Exercise) => {
+    if (!exercise.is_custom || exercise.trainer_id !== getTrainerId()) return;
+    exercisePressStart.current = { x: event.clientX, y: event.clientY };
+    suppressExerciseClick.current = false;
+    if (exercisePressTimer.current) clearTimeout(exercisePressTimer.current);
+    exercisePressTimer.current = setTimeout(() => {
+      suppressExerciseClick.current = true;
+      navigator.vibrate?.(20);
+      setExerciseMenu({ exercise, x: event.clientX, y: event.clientY });
+    }, 380);
+  };
+
+  const moveExercisePress = (event: PointerEvent<HTMLButtonElement>) => {
+    if (Math.hypot(event.clientX - exercisePressStart.current.x, event.clientY - exercisePressStart.current.y) > 10 && exercisePressTimer.current) {
+      clearTimeout(exercisePressTimer.current);
+      exercisePressTimer.current = null;
+    }
+  };
+
+  const finishExercisePress = () => {
+    if (exercisePressTimer.current) clearTimeout(exercisePressTimer.current);
+    exercisePressTimer.current = null;
+  };
+
   const saveNewExercise = async () => {
     if (!newExName.trim() || !newExCategory || !newExPattern || !newExGoal) return;
     setAddingEx(true);
     try {
       await ensureTrainerProfile();
-      const { data, error } = await supabase.from('exercise_library').insert({
+      const payload = {
         trainer_id: getTrainerId(),
         name: newExName.trim(),
         category: newExCategory,
@@ -471,14 +549,21 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         muscle_group: newExCategory,
         equipment: 'Другое',
         is_custom: true,
-      }).select().maybeSingle();
+        is_archived: false,
+      };
+      const query = editingExercise
+        ? supabase.from('exercise_library').update(payload).eq('id', editingExercise.id).eq('trainer_id', getTrainerId())
+        : supabase.from('exercise_library').insert(payload);
+      const { data, error } = await query.select().maybeSingle();
       if (error) throw error;
-      if (data) {
+      if (data && !editingExercise) {
         addExercise(data);
-        reloadExercises();
       }
-      setNewExName(''); setNewExCategory(''); setNewExPattern(''); setNewExGoal(''); setNewExNotes('');
+      await reloadExercises();
+      resetExerciseForm();
       setShowNewExercise(false);
+      if (editingExercise) setShowExPicker(true);
+      setEditingExercise(null);
     } catch (err) {
       console.error('Save exercise error:', err);
       alert('Не удалось создать упражнение.');
@@ -808,7 +893,23 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               </div>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
-              {filtered.map(ex => (<button key={ex.id} onClick={() => addExercise(ex)} className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50">
+              {filtered.map(ex => (<button
+                key={ex.id}
+                onClick={event => {
+                  if (suppressExerciseClick.current) {
+                    event.preventDefault();
+                    suppressExerciseClick.current = false;
+                    return;
+                  }
+                  addExercise(ex);
+                }}
+                onPointerDown={event => startExercisePress(event, ex)}
+                onPointerMove={moveExercisePress}
+                onPointerUp={finishExercisePress}
+                onPointerCancel={finishExercisePress}
+                onContextMenu={event => ex.is_custom && event.preventDefault()}
+                className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50 select-none [-webkit-touch-callout:none]"
+              >
                 <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
                 <div className="flex-1 min-w-0"><p className="text-sm font-medium text-gray-900">{ex.name}</p><p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p></div>
                 <Plus className="w-4 h-4 text-primary-400" />
@@ -816,8 +917,28 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
             </div>
             <div className="p-3 border-t border-gray-100 shrink-0 bg-white">
-              <button onClick={() => { setShowExPicker(false); setShowNewExercise(true); }} className="btn-primary w-full gap-2 text-sm"><PlusCircle className="w-4 h-4" />Создать своё упражнение</button>
+              <button onClick={openCreateExercise} className="btn-primary w-full gap-2 text-sm"><PlusCircle className="w-4 h-4" />Создать своё упражнение</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {exerciseMenu && (
+        <div className="fixed inset-0 z-[60]" onClick={() => setExerciseMenu(null)}>
+          <div
+            className="absolute w-44 overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 shadow-xl"
+            style={{
+              left: Math.max(12, Math.min(exerciseMenu.x - 20, window.innerWidth - 188)),
+              top: Math.max(12, Math.min(exerciseMenu.y + 12, window.innerHeight - 116)),
+            }}
+            onClick={event => event.stopPropagation()}
+          >
+            <button onClick={() => openEditExercise(exerciseMenu.exercise)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50">
+              <Pencil className="h-4 w-4 text-gray-400" />Редактировать
+            </button>
+            <button onClick={() => void archiveExercise(exerciseMenu.exercise)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
+              <Trash2 className="h-4 w-4" />Удалить из пула
+            </button>
           </div>
         </div>
       )}
@@ -827,7 +948,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
           <div className="bg-white w-full max-h-[90vh] rounded-t-2xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100">
-              <div className="flex items-center justify-between"><h2 className="text-base font-bold text-gray-900">Создать упражнение</h2><button onClick={() => setShowNewExercise(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
+              <div className="flex items-center justify-between"><h2 className="text-base font-bold text-gray-900">{editingExercise ? 'Редактировать упражнение' : 'Создать упражнение'}</h2><button onClick={closeExerciseForm} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               <div>
@@ -862,7 +983,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             </div>
             <div className="p-3 border-t border-gray-100">
               <button onClick={saveNewExercise} disabled={!newExName.trim() || !newExCategory || !newExPattern || !newExGoal || addingEx} className="btn-primary w-full py-3">
-                {addingEx ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Создать и добавить'}
+                {addingEx ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : editingExercise ? 'Сохранить изменения' : 'Создать и добавить'}
               </button>
             </div>
           </div>
