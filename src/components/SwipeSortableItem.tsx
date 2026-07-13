@@ -7,7 +7,8 @@ interface Props {
   canMoveDown: boolean;
 }
 
-const DRAG_STEP = 54;
+const DRAG_STEP = 36;
+const LONG_PRESS_DELAY = 240;
 const EDGE_ZONE = 90;
 
 export default function SwipeSortableItem({ children, onMove, canMoveUp, canMoveDown }: Props) {
@@ -93,7 +94,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     pointerY.current = touch.clientY;
     moved.current = false;
     clearLongPress();
-    longPress.current = setTimeout(startDragging, 420);
+    longPress.current = setTimeout(startDragging, LONG_PRESS_DELAY);
   };
 
   const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
@@ -117,7 +118,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     longPress.current = setTimeout(() => {
       target.setPointerCapture(event.pointerId);
       startDragging();
-    }, 420);
+    }, LONG_PRESS_DELAY);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
