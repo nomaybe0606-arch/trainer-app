@@ -690,7 +690,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             >
             <div className="card overflow-hidden">
               <div className="p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
-                <div className="text-gray-300"><GripVertical className="w-4 h-4" /></div>
+                <div data-drag-handle className="text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>

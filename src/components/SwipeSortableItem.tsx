@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type TouchEvent } from 'react';
 
 interface Props {
   children: ReactNode;
@@ -13,7 +13,10 @@ const EDGE_ZONE = 90;
 
 export default function SwipeSortableItem({ children, onMove, canMoveUp, canMoveDown }: Props) {
   const [dragging, setDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState(0);
+  const [dragStyle, setDragStyle] = useState<CSSProperties>({});
+  const itemRef = useRef<HTMLDivElement>(null);
+  const grabOffset = useRef(0);
+  const itemHeight = useRef(0);
   const start = useRef({ x: 0, y: 0 });
   const lastDragY = useRef(0);
   const pointerY = useRef<number | null>(null);
@@ -21,6 +24,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
   const dragActive = useRef(false);
   const moved = useRef(false);
   const autoScrollFrame = useRef<number | null>(null);
+  const lastAutoMove = useRef(0);
 
   const clearLongPress = () => {
     if (longPress.current) clearTimeout(longPress.current);
@@ -43,11 +47,32 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
 
     if (y < top + EDGE_ZONE) speed = -Math.max(4, (top + EDGE_ZONE - y) / 5);
     if (y > bottom - EDGE_ZONE) speed = Math.max(4, (y - (bottom - EDGE_ZONE)) / 5);
-    if (speed !== 0) window.scrollBy(0, speed);
+    if (speed !== 0) {
+      window.scrollBy(0, speed);
+      const now = performance.now();
+      if (now - lastAutoMove.current > 180) {
+        if (speed < 0 && canMoveUp) void onMove('up');
+        if (speed > 0 && canMoveDown) void onMove('down');
+        lastAutoMove.current = now;
+        moved.current = true;
+      }
+    }
     autoScrollFrame.current = requestAnimationFrame(runAutoScroll);
   };
 
   const startDragging = () => {
+    const rect = itemRef.current?.getBoundingClientRect();
+    if (!rect || pointerY.current == null) return;
+    grabOffset.current = pointerY.current - rect.top;
+    lastAutoMove.current = performance.now();
+    itemHeight.current = rect.height;
+    setDragStyle({
+      position: 'fixed',
+      top: rect.top,
+      left: rect.left,
+      width: rect.width,
+      zIndex: 80,
+    });
     dragActive.current = true;
     setDragging(true);
     navigator.vibrate?.(25);
@@ -69,16 +94,14 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
   const moveDraggedItem = (clientY: number) => {
     pointerY.current = clientY;
     const delta = clientY - lastDragY.current;
-    setDragOffset(Math.max(-DRAG_STEP, Math.min(DRAG_STEP, delta)));
+    setDragStyle(current => ({ ...current, top: clientY - grabOffset.current }));
     if (delta <= -DRAG_STEP && canMoveUp) {
       void onMove('up');
       lastDragY.current = clientY;
-      setDragOffset(0);
       moved.current = true;
     } else if (delta >= DRAG_STEP && canMoveDown) {
       void onMove('down');
       lastDragY.current = clientY;
-      setDragOffset(0);
       moved.current = true;
     }
   };
@@ -87,13 +110,13 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     clearLongPress();
     dragActive.current = false;
     stopAutoScroll();
-    setDragOffset(0);
+    setDragStyle({});
     setDragging(false);
     window.setTimeout(() => { moved.current = false; }, 0);
   };
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('input, textarea, select, button, a')) return;
+    if (!(event.target as HTMLElement).closest('[data-drag-handle]')) return;
     const touch = event.touches[0];
     start.current = { x: touch.clientX, y: touch.clientY };
     lastDragY.current = touch.clientY;
@@ -115,7 +138,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
-    if ((event.target as HTMLElement).closest('input, textarea, select, button, a')) return;
+    if (!(event.target as HTMLElement).closest('[data-drag-handle]')) return;
     start.current = { x: event.clientX, y: event.clientY };
     lastDragY.current = event.clientY;
     pointerY.current = event.clientY;
@@ -140,8 +163,8 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
 
   return (
     <div
-      className={`relative rounded-xl select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text ${dragging ? 'z-20 scale-[1.01] ring-2 ring-primary-300 shadow-lg' : 'transition-transform duration-150 ease-out'}`}
-      style={{ transform: `translateY(${dragOffset}px)` }}
+      className="relative rounded-xl"
+      style={dragging ? { height: itemHeight.current } : undefined}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={finishGesture}
@@ -157,7 +180,13 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
         }
       }}
     >
-      {children}
+      <div
+        ref={itemRef}
+        className={`rounded-xl select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text ${dragging ? 'scale-[1.01] ring-2 ring-primary-300 shadow-lg' : 'transition-[box-shadow,transform] duration-150 ease-out'}`}
+        style={dragStyle}
+      >
+        {children}
+      </div>
     </div>
   );
 }

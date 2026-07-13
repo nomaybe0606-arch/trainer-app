@@ -563,7 +563,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   className="p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
                   onClick={() => setExpandedExercise(isExpanded ? '' : ex.id)}
                 >
-                  <GripVertical className="w-4 h-4 text-gray-300 mt-0.5 shrink-0" />
+                  <div data-drag-handle className="text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1 mt-0.5 shrink-0" aria-label="Удерживайте для перемещения">
+                    <GripVertical className="w-4 h-4 pointer-events-none" />
+                  </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-900 truncate">{ex.exerciseName}</p>
                     <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
