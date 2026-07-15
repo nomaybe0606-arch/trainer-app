@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbb
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
-import type { Exercise, WorkoutTemplate, ProgressionSuggestion } from '../lib/types';
+import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
 import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
 import { saveWorkoutPlan } from '../lib/workoutService';
@@ -13,6 +13,7 @@ import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import SwipeSortableItem from './SwipeSortableItem';
 import { triggerLightHaptic } from '../lib/haptics';
+import { exerciseWeightLabel } from '../lib/progression';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -127,6 +128,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [newExName, setNewExName] = useState('');
   const [newExCategory, setNewExCategory] = useState('');
   const [newExPattern, setNewExPattern] = useState('');
+  const [newExEquipment, setNewExEquipment] = useState<ExerciseEquipment>('Без оборудования');
   const [newExNotes, setNewExNotes] = useState('');
   const [addingEx, setAddingEx] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
@@ -468,6 +470,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExName('');
     setNewExCategory('');
     setNewExPattern('');
+    setNewExEquipment('Без оборудования');
     setNewExNotes('');
   };
 
@@ -483,6 +486,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExName(exercise.name);
     setNewExCategory(exercise.category || exercise.muscle_group);
     setNewExPattern(exercise.pattern || '');
+    setNewExEquipment(EXERCISE_EQUIPMENT_OPTIONS.includes(exercise.equipment) ? exercise.equipment : 'Без оборудования');
     setNewExNotes(exercise.notes || '');
     setExerciseMenu(null);
     setShowExPicker(false);
@@ -560,7 +564,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         goal: editingExercise?.goal || '',
         notes: newExNotes.trim(),
         muscle_group: newExCategory,
-        equipment: 'Другое',
+        equipment: newExEquipment,
         is_custom: true,
         is_archived: false,
       };
@@ -803,7 +807,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
                   <div className="grid grid-cols-5 gap-2">
                     {[
-                      { label: 'Вес(кг)', val: entry.weight ?? '', field: 'weight' },
+                      { label: exerciseWeightLabel(entry.exercise.equipment), val: entry.weight ?? '', field: 'weight' },
                       { label: 'Подходы', val: entry.sets || '', field: 'sets' },
                       { label: 'Повторы', val: entry.reps || '', field: 'reps' },
                       { label: 'RPE', val: entry.rpe ?? '', field: 'rpe' },
@@ -1017,6 +1021,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <select value={newExPattern} onChange={e => setNewExPattern(e.target.value)} className="input-field mt-0.5">
                   <option value="">Выберите паттерн</option>
                   {PATTERNS.map(p => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Оборудование</label>
+                <select value={newExEquipment} onChange={event => setNewExEquipment(event.target.value as ExerciseEquipment)} className="input-field mt-0.5">
+                  {EXERCISE_EQUIPMENT_OPTIONS.map(equipment => <option key={equipment} value={equipment}>{equipment}</option>)}
                 </select>
               </div>
               <div>

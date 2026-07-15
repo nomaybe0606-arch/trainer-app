@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
@@ -20,6 +20,7 @@ import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import SwipeSortableItem from './SwipeSortableItem';
+import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progression';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -39,6 +40,7 @@ interface Exercise {
   exerciseId: string;
   exerciseName: string;
   muscleGroup: string;
+  equipment: string;
   sets: ExerciseSet[];
 }
 
@@ -195,7 +197,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
 
       const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group)')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment)')
         .eq('workout_id', workoutId).order('order_index');
       if (exercisesError) throw exercisesError;
       if (!exs) return;
@@ -240,6 +242,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           exerciseId: ex.exercise_id,
           exerciseName: ex.exercise?.name ?? 'Неизвестно',
           muscleGroup: ex.exercise?.muscle_group ?? '',
+          equipment: ex.exercise?.equipment ?? 'Без оборудования',
           sets: (sets ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
@@ -272,7 +275,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (templateId) {
       const { data: templateExercises, error: templateError } = await supabase
         .from('workout_template_exercises')
-        .select('exercise_id, target_sets, target_reps, target_rpe, rest_seconds, exercise:exercise_library(name, muscle_group)')
+        .select('exercise_id, target_sets, target_reps, target_rpe, rest_seconds, exercise:exercise_library(name, muscle_group, equipment)')
         .eq('template_id', templateId)
         .order('order_index');
 
@@ -405,6 +408,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         exerciseId: exercise.id,
         exerciseName: exercise.name,
         muscleGroup: exercise.muscle_group,
+        equipment: exercise.equipment,
         sets: workoutExercise.sets.map(set => ({
           id: set.id,
           set_number: set.set_number,
@@ -465,11 +469,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const finishWorkout = async () => {
     setShowFinishConfirm(false);
     await saveAll(true);
-  };
-
-  const calcPercentage = (current: number, base: number) => {
-    if (!base || base === 0) return null;
-    return Math.round((current / base) * 100);
   };
 
   const openEditWorkout = () => {
@@ -557,9 +556,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
           {exercises.map(ex => {
             const avgWeight = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length : 0;
+            const avgReps = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.reps, 0) / ex.sets.length : 0;
             const baseW = ex.sets[0]?.baseWeight;
             const baseR = ex.sets[0]?.baseReps;
-            const weightPct = baseW ? calcPercentage(avgWeight, baseW) : null;
+            const weightPct = baseW
+              ? calculateProgressPercentage(avgWeight, avgReps, baseW, baseR ?? 0, ex.equipment)
+              : null;
             const isExpanded = expandedExercise === null || expandedExercise === ex.id;
 
             return (
@@ -581,16 +583,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
                     {(baseW || baseR) && (
                       <div className="flex gap-3 mt-2 text-xs">
-                        {(baseW ?? 0) > 0 && <span className="text-gray-400">База: {baseW}кг</span>}
+                        {(baseW ?? 0) > 0 && <span className="text-gray-400">{ex.equipment === 'Гравитрон' ? 'База противовеса' : 'База'}: {baseW}кг</span>}
                         {(baseR ?? 0) > 0 && <span className="text-gray-400">x {baseR}</span>}
                       </div>
                     )}
-                    {weightPct && (
+                    {weightPct !== null && (
                       <div className={`mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                        weightPct >= 100 ? 'bg-emerald-100 text-emerald-700' :
-                        weightPct >= 90 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
+                        weightPct > 100 ? 'bg-emerald-100 text-emerald-700' :
+                        weightPct === 100 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
                       }`}>
-                        <TrendingUp className="w-3 h-3" />
+                        {weightPct > 100 ? <TrendingUp className="w-3 h-3" /> : weightPct < 100 ? <TrendingDown className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
                         {weightPct}% от базы
                       </div>
                     )}
@@ -610,7 +612,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     </div>
                   )}
                   {ex.sets.map(set => {
-                    const pct = set.baseWeight ? calcPercentage(set.weight, set.baseWeight) : null;
+                    const pct = set.baseWeight
+                      ? calculateProgressPercentage(set.weight, set.reps, set.baseWeight, set.baseReps ?? 0, ex.equipment)
+                      : null;
                     return (
                       <div key={set.id} className={`flex items-center gap-2 p-2 rounded-lg ${set.completed ? 'bg-emerald-50' : 'bg-gray-50'}`}>
                         <button
@@ -628,7 +632,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             onValueChange={value => updateSet(ex.id, set.id, 'weight', parseFloat(value) || 0)}
                             className="input-field w-16 text-center text-xs py-1"
                             step="0.5"
-                            placeholder="Вес"
+                            placeholder={ex.equipment === 'Гравитрон' ? 'Противовес' : 'Вес'}
+                            aria-label={exerciseWeightLabel(ex.equipment)}
+                            title={exerciseWeightLabel(ex.equipment)}
                           />
                           <span className="text-xs text-gray-400 self-center">кг x</span>
                           <ZeroClearingNumberInput
@@ -637,7 +643,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             className="input-field w-14 text-center text-xs py-1"
                             placeholder="Повт"
                           />
-                          {pct && <span className={`text-xs self-center font-medium ${pct >= 100 ? 'text-emerald-600' : pct >= 90 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
+                          {pct !== null && <span className={`text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                         </div>
                         <button
                       onClick={async () => {

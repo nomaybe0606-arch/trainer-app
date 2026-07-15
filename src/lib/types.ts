@@ -1,5 +1,15 @@
 export type Screen = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'dashboard' | 'clients' | 'client' | 'workout-builder' | 'progression' | 'settings' | 'trainer-profile' | 'subscription' | 'notifications' | 'templates';
 
+export const EXERCISE_EQUIPMENT_OPTIONS = [
+  'Без оборудования',
+  'Гантели',
+  'Штанга',
+  'Блок',
+  'Тренажёр',
+  'Гравитрон',
+] as const;
+export type ExerciseEquipment = typeof EXERCISE_EQUIPMENT_OPTIONS[number];
+
 export interface NavData {
   clientId?: string;
   workoutId?: string;
@@ -33,7 +43,7 @@ export interface Exercise {
   name: string;
   muscle_group: string;
   category: string;
-  equipment: string;
+  equipment: ExerciseEquipment;
   pattern: string;
   goal: string;
   notes: string;

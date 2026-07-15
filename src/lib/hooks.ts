@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase, getTrainerId } from './supabase';
 import type { Client, Exercise, WorkoutExercise, WorkoutSet, WorkoutTemplate, ProgressionSuggestion } from './types';
+import { isInverseWeightEquipment } from './progression';
 import { useQuery } from '@tanstack/react-query';
 import { repairMojibakeRecord } from './textEncoding';
 
@@ -211,13 +212,14 @@ export async function getProgressionSuggestions(
     const rpes = lastSets.filter(s => s.rpe);
     const avgRpe = rpes.length ? rpes.reduce((s, v) => s + Number(v.rpe), 0) / rpes.length : 0;
 
-    const { data: exData } = await supabase.from('exercise_library').select('name, category')
+    const { data: exData } = await supabase.from('exercise_library').select('name, category, equipment')
       .eq('id', exerciseId).maybeSingle();
     if (!exData) continue;
 
     const category = exData.category as string;
     const repRange = model.preferred_rep_ranges[category] ?? [6, 12];
     const maxJump = model.typical_weight_jump;
+    const inverseWeight = isInverseWeightEquipment(exData.equipment);
 
     let suggestedWeight = avgWeight;
     let suggestedReps = Math.round(avgReps);
@@ -225,14 +227,18 @@ export async function getProgressionSuggestions(
     let confidence: 'high' | 'medium' | 'low' = 'medium';
 
     if (avgRpe <= 7) {
-      suggestedWeight = avgWeight + maxJump;
-      reasoning = `Manageable session (avg RPE ${avgRpe.toFixed(1)}). Typical step: +${maxJump}kg.`;
+      suggestedWeight = inverseWeight ? Math.max(0, avgWeight - maxJump) : avgWeight + maxJump;
+      reasoning = inverseWeight
+        ? `Manageable session (avg RPE ${avgRpe.toFixed(1)}). Reduce assistance by ${maxJump}kg.`
+        : `Manageable session (avg RPE ${avgRpe.toFixed(1)}). Typical step: +${maxJump}kg.`;
       confidence = 'high';
     } else if (avgRpe <= 8.5) {
       if (avgReps >= repRange[1]!) {
-        suggestedWeight = avgWeight + maxJump;
+        suggestedWeight = inverseWeight ? Math.max(0, avgWeight - maxJump) : avgWeight + maxJump;
         suggestedReps = repRange[0]!;
-        reasoning = `Hit top of rep range at RPE ${avgRpe.toFixed(1)}. Add weight, drop reps.`;
+        reasoning = inverseWeight
+          ? `Hit top of rep range at RPE ${avgRpe.toFixed(1)}. Reduce assistance, reset reps.`
+          : `Hit top of rep range at RPE ${avgRpe.toFixed(1)}. Add weight, drop reps.`;
         confidence = 'high';
       } else {
         suggestedReps = Math.min(Math.round(avgReps) + 1, repRange[1]!);
@@ -244,9 +250,13 @@ export async function getProgressionSuggestions(
     }
 
     // Guardrail: cap jumps
-    if (suggestedWeight > avgWeight + maxJump * 2) {
+    if (!inverseWeight && suggestedWeight > avgWeight + maxJump * 2) {
       suggestedWeight = avgWeight + maxJump;
       reasoning += ' [Safety cap applied]';
+    }
+    if (inverseWeight && suggestedWeight < Math.max(0, avgWeight - maxJump * 2)) {
+      suggestedWeight = Math.max(0, avgWeight - maxJump);
+      reasoning += ' [Assistance reduction cap applied]';
     }
 
     suggestions.push({
