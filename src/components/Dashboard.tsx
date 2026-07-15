@@ -15,7 +15,11 @@ interface TodayWorkout {
   name: string;
   client_id: string;
   client?: { first_name: string; last_name: string } | null;
+  workout_exercises?: { id: string }[];
 }
+
+const hasWorkoutContent = (workout: TodayWorkout) =>
+  workout.status === 'completed' || Boolean(workout.workout_exercises?.length);
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -140,7 +144,7 @@ export default function Dashboard({ onNavigate }: Props) {
     setTodayLoading(true);
     try {
       const { data, error } = await supabase.from('workouts')
-        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name)')
+        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name), workout_exercises(id)')
         .eq('trainer_id', getTrainerId())
         .eq('scheduled_date', selectedDate)
         .in('status', ['draft', 'scheduled', 'completed'])
@@ -205,7 +209,7 @@ export default function Dashboard({ onNavigate }: Props) {
   };
 
   const openWorkoutFromRow = (workout: TodayWorkout) => {
-    const hasWorkout = workout.status === 'scheduled' || workout.status === 'completed';
+    const hasWorkout = hasWorkoutContent(workout);
     if (hasWorkout) {
       onNavigate('progression', { workoutId: workout.id, clientId: workout.client_id, returnTo: 'dashboard' });
       return;
@@ -371,7 +375,7 @@ export default function Dashboard({ onNavigate }: Props) {
           <div className="space-y-2">
             {todayWorkouts.map(w => {
               const clientName = w.client ? `${w.client.first_name} ${w.client.last_name}` : 'Клиент';
-              const hasWorkout = w.status === 'scheduled' || w.status === 'completed';
+              const hasWorkout = hasWorkoutContent(w);
               return (
                 <div
                   key={w.id}
@@ -446,7 +450,7 @@ export default function Dashboard({ onNavigate }: Props) {
                             }}
                             className="text-sm text-gray-700 hover:text-primary-600"
                           >
-                            Тренировка не создана
+                            Тренировка
                           </button>
                           <button
                             onClick={event => {

@@ -3,28 +3,26 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 interface Props {
   children: ReactNode;
   onMove: (direction: 'up' | 'down') => void | Promise<void>;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
+  onDragEnd?: () => void | Promise<void>;
 }
 
-const DRAG_STEP = 25;
 const LONG_PRESS_DELAY = 180;
 const EDGE_ZONE = 90;
 
-export default function SwipeSortableItem({ children, onMove, canMoveUp, canMoveDown }: Props) {
+export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props) {
   const [dragging, setDragging] = useState(false);
   const [dragStyle, setDragStyle] = useState<CSSProperties>({});
   const itemRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const grabOffset = useRef(0);
   const itemHeight = useRef(0);
   const start = useRef({ x: 0, y: 0 });
-  const lastDragY = useRef(0);
   const pointerY = useRef<number | null>(null);
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragActive = useRef(false);
   const moved = useRef(false);
   const autoScrollFrame = useRef<number | null>(null);
-  const lastAutoMove = useRef(0);
+  const reorderLocked = useRef(false);
 
   const clearLongPress = () => {
     if (longPress.current) clearTimeout(longPress.current);
@@ -49,13 +47,7 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     if (y > bottom - EDGE_ZONE) speed = Math.max(4, (y - (bottom - EDGE_ZONE)) / 5);
     if (speed !== 0) {
       window.scrollBy(0, speed);
-      const now = performance.now();
-      if (now - lastAutoMove.current > 180) {
-        if (speed < 0 && canMoveUp) void onMove('up');
-        if (speed > 0 && canMoveDown) void onMove('down');
-        lastAutoMove.current = now;
-        moved.current = true;
-      }
+      tryReorder(y);
     }
     autoScrollFrame.current = requestAnimationFrame(runAutoScroll);
   };
@@ -64,7 +56,6 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     const rect = itemRef.current?.getBoundingClientRect();
     if (!rect || pointerY.current == null) return;
     grabOffset.current = pointerY.current - rect.top;
-    lastAutoMove.current = performance.now();
     itemHeight.current = rect.height;
     setDragStyle({
       position: 'fixed',
@@ -91,27 +82,54 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     stopAutoScroll();
   }, []);
 
+  const tryReorder = (clientY: number) => {
+    if (reorderLocked.current) return;
+    const container = containerRef.current;
+    const parent = container?.parentElement;
+    if (!container || !parent) return;
+
+    const items = Array.from(parent.children).filter(
+      element => element instanceof HTMLElement && element.dataset.sortableItem === 'true',
+    ) as HTMLElement[];
+    const index = items.indexOf(container);
+    if (index < 0) return;
+
+    const draggedCenter = clientY - grabOffset.current + itemHeight.current / 2;
+    const previous = items[index - 1];
+    const next = items[index + 1];
+    let direction: 'up' | 'down' | null = null;
+
+    if (next) {
+      const rect = next.getBoundingClientRect();
+      if (draggedCenter > rect.top + rect.height / 2) direction = 'down';
+    }
+    if (!direction && previous) {
+      const rect = previous.getBoundingClientRect();
+      if (draggedCenter < rect.top + rect.height / 2) direction = 'up';
+    }
+    if (!direction) return;
+
+    reorderLocked.current = true;
+    moved.current = true;
+    void onMove(direction);
+    requestAnimationFrame(() => requestAnimationFrame(() => { reorderLocked.current = false; }));
+  };
+
   const moveDraggedItem = (clientY: number) => {
     pointerY.current = clientY;
-    const delta = clientY - lastDragY.current;
     setDragStyle(current => ({ ...current, top: clientY - grabOffset.current }));
-    if (delta <= -DRAG_STEP && canMoveUp) {
-      void onMove('up');
-      lastDragY.current = clientY;
-      moved.current = true;
-    } else if (delta >= DRAG_STEP && canMoveDown) {
-      void onMove('down');
-      lastDragY.current = clientY;
-      moved.current = true;
-    }
+    tryReorder(clientY);
   };
 
   const finishGesture = () => {
     clearLongPress();
+    const completedDrag = dragActive.current;
     dragActive.current = false;
     stopAutoScroll();
     setDragStyle({});
+    reorderLocked.current = false;
     setDragging(false);
+    if (completedDrag) void onDragEnd?.();
     window.setTimeout(() => { moved.current = false; }, 0);
   };
 
@@ -119,7 +137,6 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     if (!(event.target as HTMLElement).closest('[data-drag-handle]')) return;
     const touch = event.touches[0];
     start.current = { x: touch.clientX, y: touch.clientY };
-    lastDragY.current = touch.clientY;
     pointerY.current = touch.clientY;
     moved.current = false;
     clearLongPress();
@@ -140,7 +157,6 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     if (!(event.target as HTMLElement).closest('[data-drag-handle]')) return;
     start.current = { x: event.clientX, y: event.clientY };
-    lastDragY.current = event.clientY;
     pointerY.current = event.clientY;
     moved.current = false;
     const target = event.currentTarget;
@@ -163,6 +179,8 @@ export default function SwipeSortableItem({ children, onMove, canMoveUp, canMove
 
   return (
     <div
+      ref={containerRef}
+      data-sortable-item="true"
       className="relative rounded-xl"
       style={dragging ? { height: itemHeight.current } : undefined}
       onTouchStart={handleTouchStart}

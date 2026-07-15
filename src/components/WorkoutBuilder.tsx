@@ -59,7 +59,6 @@ interface Props {
 }
 
 const PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'отведение', 'приведение', 'вращение', 'перенос груза'];
-const GOALS = ['Сила', 'Гипертрофия', 'Реабилитация', 'Техника'];
 const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
   fullbody: {
     ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222213'],
@@ -126,7 +125,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [newExName, setNewExName] = useState('');
   const [newExCategory, setNewExCategory] = useState('');
   const [newExPattern, setNewExPattern] = useState('');
-  const [newExGoal, setNewExGoal] = useState('');
   const [newExNotes, setNewExNotes] = useState('');
   const [addingEx, setAddingEx] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
@@ -465,7 +463,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExName('');
     setNewExCategory('');
     setNewExPattern('');
-    setNewExGoal('');
     setNewExNotes('');
   };
 
@@ -481,7 +478,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExName(exercise.name);
     setNewExCategory(exercise.category || exercise.muscle_group);
     setNewExPattern(exercise.pattern || '');
-    setNewExGoal(exercise.goal || '');
     setNewExNotes(exercise.notes || '');
     setExerciseMenu(null);
     setShowExPicker(false);
@@ -535,7 +531,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const saveNewExercise = async () => {
-    if (!newExName.trim() || !newExCategory || !newExPattern || !newExGoal) return;
+    if (!newExName.trim() || !newExCategory || !newExPattern) return;
     setAddingEx(true);
     try {
       await ensureTrainerProfile();
@@ -544,7 +540,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         name: newExName.trim(),
         category: newExCategory,
         pattern: newExPattern,
-        goal: newExGoal,
+        goal: editingExercise?.goal || '',
         notes: newExNotes.trim(),
         muscle_group: newExCategory,
         equipment: 'Другое',
@@ -763,15 +759,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       )}
 
       <div className="px-4 mt-4 space-y-2">
-        {entries.map((entry, idx) => {
+        {entries.map(entry => {
           const isExp = expanded === entry.tempId;
           const s = entry.suggestion;
           return (
             <SwipeSortableItem
               key={entry.tempId}
               onMove={direction => moveEntry(entry.tempId, direction)}
-              canMoveUp={idx > 0}
-              canMoveDown={idx < entries.length - 1}
             >
             <div className="card overflow-hidden">
               <div className="p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
@@ -970,19 +964,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </select>
               </div>
               <div>
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Цель</label>
-                <select value={newExGoal} onChange={e => setNewExGoal(e.target.value)} className="input-field mt-0.5">
-                  <option value="">Выберите цель</option>
-                  {GOALS.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>
-              </div>
-              <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительные заметки <span className="text-gray-300">(необязательно)</span></label>
                 <textarea value={newExNotes} onChange={e => setNewExNotes(e.target.value)} placeholder="Техника выполнения, особенности..." className="input-field mt-0.5 resize-none" rows={3} />
               </div>
             </div>
             <div className="p-3 border-t border-gray-100">
-              <button onClick={saveNewExercise} disabled={!newExName.trim() || !newExCategory || !newExPattern || !newExGoal || addingEx} className="btn-primary w-full py-3">
+              <button onClick={saveNewExercise} disabled={!newExName.trim() || !newExCategory || !newExPattern || addingEx} className="btn-primary w-full py-3">
                 {addingEx ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : editingExercise ? 'Сохранить изменения' : 'Создать и добавить'}
               </button>
             </div>

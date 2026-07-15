@@ -1,5 +1,5 @@
 import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
 import type { Exercise as LibraryExercise, Screen } from '../lib/types';
@@ -108,6 +108,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
   const [scheduledTime, setScheduledTime] = useState<string | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const exercisesRef = useRef<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -125,6 +126,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const queryClient = useQueryClient();
   const backScreen = returnTo ?? 'client';
   const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId } : undefined);
+
+  useEffect(() => {
+    exercisesRef.current = exercises;
+  }, [exercises]);
 
   const muscleGroups = useMemo(() => {
     const groups = new Set(libraryExercises.map(e => e.muscle_group));
@@ -347,20 +352,22 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     await updateSet(exerciseId, setId, 'completed', completed);
   };
 
-  const moveExercise = async (exerciseId: string, dir: 'up' | 'down') => {
-    const currentIndex = exercises.findIndex(ex => ex.id === exerciseId);
-    const nextIndex = dir === 'up' ? currentIndex - 1 : currentIndex + 1;
-    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= exercises.length) return;
+  const moveExercise = (exerciseId: string, dir: 'up' | 'down') => {
+    setExercises(currentExercises => {
+      const currentIndex = currentExercises.findIndex(exercise => exercise.id === exerciseId);
+      const nextIndex = dir === 'up' ? currentIndex - 1 : currentIndex + 1;
+      if (currentIndex < 0 || nextIndex < 0 || nextIndex >= currentExercises.length) return currentExercises;
+      const next = [...currentExercises];
+      [next[currentIndex], next[nextIndex]] = [next[nextIndex]!, next[currentIndex]!];
+      exercisesRef.current = next;
+      return next;
+    });
+  };
 
-    const next = [...exercises];
-    const current = next[currentIndex]!;
-    next[currentIndex] = next[nextIndex]!;
-    next[nextIndex] = current;
-    setExercises(next);
-
+  const saveExerciseOrder = async () => {
     setAutosaveStatus('saving');
     try {
-      await reorderWorkoutExercises(next.map(ex => ex.id));
+      await reorderWorkoutExercises(exercisesRef.current.map(exercise => exercise.id));
       setAutosaveStatus('saved');
     } catch (err) {
       console.error('Reorder exercise error:', err);
@@ -544,7 +551,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             </div>
           )}
 
-          {exercises.map((ex, idx) => {
+          {exercises.map(ex => {
             const avgWeight = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length : 0;
             const baseW = ex.sets[0]?.baseWeight;
             const baseR = ex.sets[0]?.baseReps;
@@ -555,8 +562,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               <SwipeSortableItem
                 key={ex.id}
                 onMove={direction => moveExercise(ex.id, direction)}
-                canMoveUp={idx > 0}
-                canMoveDown={idx < exercises.length - 1}
+                onDragEnd={saveExerciseOrder}
               >
               <div className="card overflow-hidden">
                 <div
