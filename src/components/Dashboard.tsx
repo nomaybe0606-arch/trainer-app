@@ -423,7 +423,7 @@ export default function Dashboard({ onNavigate }: Props) {
                           <button
                             onClick={event => {
                               event.stopPropagation();
-                              onNavigate('progression', { workoutId: w.id, clientId: w.client_id, returnTo: 'dashboard' });
+                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
                             }}
                             className="text-xs text-primary-500 hover:text-primary-600 font-medium flex items-center gap-1 ml-1"
                           >
@@ -435,7 +435,7 @@ export default function Dashboard({ onNavigate }: Props) {
                           <button
                             onClick={event => {
                               event.stopPropagation();
-                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
+                              onNavigate('progression', { workoutId: w.id, clientId: w.client_id, returnTo: 'dashboard' });
                             }}
                             className="text-sm text-gray-700 hover:text-primary-600"
                           >
