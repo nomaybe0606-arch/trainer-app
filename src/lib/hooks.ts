@@ -94,21 +94,40 @@ export function useRecentWorkouts() {
 
 export function useExercises() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [hiddenExercises, setHiddenExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
-    const { data } = await supabase.from('exercise_library').select('*')
-      .or(`trainer_id.eq.${getTrainerId()},is_custom.eq.false`).eq('is_archived', false).order('name');
-    setExercises(((data as Exercise[]) ?? []).map(exercise => {
+    const trainerId = getTrainerId();
+    const [{ data }, { data: hiddenRows }] = await Promise.all([
+      supabase.from('exercise_library').select('*')
+        .or(`trainer_id.eq.${trainerId},is_custom.eq.false`).eq('is_archived', false).order('name'),
+      supabase.from('trainer_hidden_exercises').select('exercise_id').eq('trainer_id', trainerId),
+    ]);
+    const repairedExercises = ((data as Exercise[]) ?? []).map(exercise => {
       const repaired = repairMojibakeRecord(exercise, ['name', 'muscle_group', 'category', 'equipment', 'pattern', 'goal', 'notes']);
       return {
         ...repaired,
         muscle_group: repaired.muscle_group === 'Rear Delts' ? 'Плечи' : repaired.muscle_group,
       };
-    }));
+    });
+    const hiddenIds = new Set((hiddenRows ?? []).map(row => row.exercise_id));
+    setExercises(repairedExercises.filter(exercise => !hiddenIds.has(exercise.id)));
+    setHiddenExercises(repairedExercises.filter(exercise => hiddenIds.has(exercise.id)));
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
-  return { exercises, loading, reload: load };
+  const hideExercise = useCallback(async (exerciseId: string) => {
+    const { error } = await supabase.from('trainer_hidden_exercises').upsert({ trainer_id: getTrainerId(), exercise_id: exerciseId });
+    if (error) throw error;
+    await load();
+  }, [load]);
+  const showExercise = useCallback(async (exerciseId: string) => {
+    const { error } = await supabase.from('trainer_hidden_exercises').delete()
+      .eq('trainer_id', getTrainerId()).eq('exercise_id', exerciseId);
+    if (error) throw error;
+    await load();
+  }, [load]);
+  return { exercises, hiddenExercises, loading, reload: load, hideExercise, showExercise };
 }
 
 export function useTemplates() {

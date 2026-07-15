@@ -209,18 +209,7 @@ export default function Dashboard({ onNavigate }: Props) {
   };
 
   const openWorkoutFromRow = (workout: TodayWorkout) => {
-    const hasWorkout = hasWorkoutContent(workout);
-    if (hasWorkout) {
-      onNavigate('progression', { workoutId: workout.id, clientId: workout.client_id, returnTo: 'dashboard' });
-      return;
-    }
-    onNavigate('workout-builder', {
-      clientId: workout.client_id,
-      workoutId: workout.id,
-      scheduledDate: workout.scheduled_date,
-      scheduledTime: workout.scheduled_time || '',
-      returnTo: 'dashboard',
-    });
+    onNavigate('progression', { workoutId: workout.id, clientId: workout.client_id, returnTo: 'dashboard' });
   };
 
   const deleteWorkout = async (id: string) => {
@@ -434,7 +423,7 @@ export default function Dashboard({ onNavigate }: Props) {
                           <button
                             onClick={event => {
                               event.stopPropagation();
-                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
+                              onNavigate('progression', { workoutId: w.id, clientId: w.client_id, returnTo: 'dashboard' });
                             }}
                             className="text-xs text-primary-500 hover:text-primary-600 font-medium flex items-center gap-1 ml-1"
                           >

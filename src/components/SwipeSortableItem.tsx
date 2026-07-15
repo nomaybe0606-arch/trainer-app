@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type TouchEvent } from 'react';
+import { triggerLightHaptic } from '../lib/haptics';
 
 interface Props {
   children: ReactNode;
@@ -66,7 +67,7 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
     });
     dragActive.current = true;
     setDragging(true);
-    navigator.vibrate?.(25);
+    triggerLightHaptic();
     autoScrollFrame.current = requestAnimationFrame(runAutoScroll);
   };
 

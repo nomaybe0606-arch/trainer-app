@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, type PointerEvent } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp } from 'lucide-react';
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
@@ -12,6 +12,7 @@ import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import SwipeSortableItem from './SwipeSortableItem';
+import { triggerLightHaptic } from '../lib/haptics';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -97,7 +98,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const activeClientId = clientId ?? (selectedClientId || undefined);
   const { client } = useClient(activeClientId ?? null);
   const { clients } = useClients();
-  const { exercises, reload: reloadExercises } = useExercises();
+  const { exercises, hiddenExercises, reload: reloadExercises, hideExercise, showExercise } = useExercises();
   const { templates, reload: reloadTemplates } = useTemplates();
   const [workoutName, setWorkoutName] = useState(initialDraft?.workoutName ?? '');
   const [workoutDate, setWorkoutDate] = useState(initialDraft?.workoutDate ?? scheduledDate ?? '');
@@ -111,6 +112,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [showNewExercise, setShowNewExercise] = useState(false);
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
+  const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(initialDraft?.expanded ?? null);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
@@ -128,7 +130,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [newExNotes, setNewExNotes] = useState('');
   const [addingEx, setAddingEx] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
-  const [exerciseMenu, setExerciseMenu] = useState<{ exercise: Exercise; x: number; y: number } | null>(null);
+  const [exerciseMenu, setExerciseMenu] = useState<{ exercise: Exercise; hidden: boolean; x: number; y: number } | null>(null);
   const exercisePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exercisePressStart = useRef({ x: 0, y: 0 });
   const suppressExerciseClick = useRef(false);
@@ -184,9 +186,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   }, [clientId, dirty, entries, expanded, onDraftChange, onDraftClear, selectedClientId, templateName, workoutDate, workoutName, workoutTime]);
 
   const muscleGroups = useMemo(() => {
-    const groups = new Set(exercises.map(e => e.muscle_group));
+    const groups = new Set([...exercises, ...hiddenExercises].map(e => e.muscle_group));
     return ['all', ...Array.from(groups).sort()];
-  }, [exercises]);
+  }, [exercises, hiddenExercises]);
 
   const exerciseCategoryOptions = useMemo(
     () => muscleGroups.filter(group => group !== 'all'),
@@ -198,6 +200,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     const mg = muscleFilter === 'all' || e.muscle_group === muscleFilter;
     return ms && mg;
   }), [exercises, search, muscleFilter]);
+  const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
+    muscleFilter === 'all' || exercise.muscle_group === muscleFilter
+  ), [hiddenExercises, muscleFilter]);
 
   const exerciseHistoryKey = useMemo(
     () => Array.from(new Set(entries.map(entry => entry.exercise.id))).sort().join('|'),
@@ -493,6 +498,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const archiveExercise = async (exercise: Exercise) => {
+    await supabase.from('trainer_hidden_exercises').delete()
+      .eq('trainer_id', getTrainerId()).eq('exercise_id', exercise.id);
     const { error } = await supabase.from('exercise_library')
       .update({ is_archived: true })
       .eq('id', exercise.id)
@@ -506,15 +513,25 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     await reloadExercises();
   };
 
-  const startExercisePress = (event: PointerEvent<HTMLButtonElement>, exercise: Exercise) => {
-    if (!exercise.is_custom || exercise.trainer_id !== getTrainerId()) return;
+  const setExerciseHidden = async (exercise: Exercise, hidden: boolean) => {
+    try {
+      if (hidden) await hideExercise(exercise.id);
+      else await showExercise(exercise.id);
+      setExerciseMenu(null);
+    } catch (error) {
+      console.error('Update exercise visibility error:', error);
+      alert('Не удалось изменить видимость упражнения.');
+    }
+  };
+
+  const startExercisePress = (event: PointerEvent<HTMLButtonElement>, exercise: Exercise, hidden = false) => {
     exercisePressStart.current = { x: event.clientX, y: event.clientY };
     suppressExerciseClick.current = false;
     if (exercisePressTimer.current) clearTimeout(exercisePressTimer.current);
     exercisePressTimer.current = setTimeout(() => {
       suppressExerciseClick.current = true;
-      navigator.vibrate?.(20);
-      setExerciseMenu({ exercise, x: event.clientX, y: event.clientY });
+      triggerLightHaptic();
+      setExerciseMenu({ exercise, hidden, x: event.clientX, y: event.clientY });
     }, 380);
   };
 
@@ -901,7 +918,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 onPointerMove={moveExercisePress}
                 onPointerUp={finishExercisePress}
                 onPointerCancel={finishExercisePress}
-                onContextMenu={event => ex.is_custom && event.preventDefault()}
+                onContextMenu={event => event.preventDefault()}
                 className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50 select-none [-webkit-touch-callout:none]"
               >
                 <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
@@ -909,6 +926,37 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <Plus className="w-4 h-4 text-primary-400" />
               </button>))}
               {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
+              {filteredHiddenExercises.length > 0 && (
+                <div className="border-t border-gray-100">
+                  <button onClick={() => setShowHiddenExercises(value => !value)} className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 text-sm font-medium text-gray-600">
+                    <span>Скрытые упражнения ({filteredHiddenExercises.length})</span>
+                    {showHiddenExercises ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </button>
+                  {showHiddenExercises && filteredHiddenExercises.map(exercise => (
+                    <button
+                      key={exercise.id}
+                      onClick={event => {
+                        if (suppressExerciseClick.current) {
+                          event.preventDefault();
+                          suppressExerciseClick.current = false;
+                          return;
+                        }
+                        addExercise(exercise);
+                      }}
+                      onPointerDown={event => startExercisePress(event, exercise, true)}
+                      onPointerMove={moveExercisePress}
+                      onPointerUp={finishExercisePress}
+                      onPointerCancel={finishExercisePress}
+                      onContextMenu={event => event.preventDefault()}
+                      className="flex w-full select-none items-center gap-3 border-t border-gray-50 p-3.5 text-left hover:bg-gray-50 [-webkit-touch-callout:none]"
+                    >
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100"><Dumbbell className="h-4 w-4 text-gray-400" /></div>
+                      <div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-700">{exercise.name}</p><p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.equipment}</p></div>
+                      <EyeOff className="h-4 w-4 text-gray-300" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="p-3 border-t border-gray-100 shrink-0 bg-white">
               <button onClick={openCreateExercise} className="btn-primary w-full gap-2 text-sm"><PlusCircle className="w-4 h-4" />Создать своё упражнение</button>
@@ -927,12 +975,20 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             }}
             onClick={event => event.stopPropagation()}
           >
-            <button onClick={() => openEditExercise(exerciseMenu.exercise)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50">
-              <Pencil className="h-4 w-4 text-gray-400" />Редактировать
+            {exerciseMenu.exercise.is_custom && exerciseMenu.exercise.trainer_id === getTrainerId() && (
+              <button onClick={() => openEditExercise(exerciseMenu.exercise)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50">
+                <Pencil className="h-4 w-4 text-gray-400" />Редактировать
+              </button>
+            )}
+            <button onClick={() => void setExerciseHidden(exerciseMenu.exercise, !exerciseMenu.hidden)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50">
+              {exerciseMenu.hidden ? <Eye className="h-4 w-4 text-gray-400" /> : <EyeOff className="h-4 w-4 text-gray-400" />}
+              {exerciseMenu.hidden ? 'Показать' : 'Скрыть'}
             </button>
-            <button onClick={() => void archiveExercise(exerciseMenu.exercise)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
-              <Trash2 className="h-4 w-4" />Удалить из пула
-            </button>
+            {exerciseMenu.exercise.is_custom && exerciseMenu.exercise.trainer_id === getTrainerId() && (
+                <button onClick={() => void archiveExercise(exerciseMenu.exercise)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
+                  <Trash2 className="h-4 w-4" />Удалить
+                </button>
+            )}
           </div>
         </div>
       )}

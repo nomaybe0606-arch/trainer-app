@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
@@ -122,7 +122,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
-  const { exercises: libraryExercises } = useExercises();
+  const [showHiddenExercises, setShowHiddenExercises] = useState(false);
+  const { exercises: libraryExercises, hiddenExercises, showExercise } = useExercises();
   const queryClient = useQueryClient();
   const backScreen = returnTo ?? 'client';
   const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId } : undefined);
@@ -132,9 +133,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   }, [exercises]);
 
   const muscleGroups = useMemo(() => {
-    const groups = new Set(libraryExercises.map(e => e.muscle_group));
+    const groups = new Set([...libraryExercises, ...hiddenExercises].map(e => e.muscle_group));
     return ['all', ...Array.from(groups).sort()];
-  }, [libraryExercises]);
+  }, [libraryExercises, hiddenExercises]);
 
   const filteredExercises = useMemo(() => libraryExercises.filter(exercise => {
     const query = exerciseSearch.toLowerCase();
@@ -144,6 +145,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     const matchesMuscle = muscleFilter === 'all' || exercise.muscle_group === muscleFilter;
     return matchesSearch && matchesMuscle;
   }), [libraryExercises, exerciseSearch, muscleFilter]);
+  const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
+    muscleFilter === 'all' || exercise.muscle_group === muscleFilter
+  ), [hiddenExercises, muscleFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -759,6 +763,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               ))}
               {filteredExercises.length === 0 && (
           <p className="text-sm text-gray-400">Упражнений нет</p>
+              )}
+              {filteredHiddenExercises.length > 0 && (
+                <div className="border-t border-gray-100">
+                  <button onClick={() => setShowHiddenExercises(value => !value)} className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 text-sm font-medium text-gray-600">
+                    <span>Скрытые упражнения ({filteredHiddenExercises.length})</span>
+                    {showHiddenExercises ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </button>
+                  {showHiddenExercises && filteredHiddenExercises.map(exercise => (
+                    <div key={exercise.id} className="flex items-center gap-3 border-t border-gray-50 p-3.5">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100"><Dumbbell className="h-4 w-4 text-gray-400" /></div>
+                      <div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-700">{exercise.name}</p><p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.equipment}</p></div>
+                      <button onClick={() => void showExercise(exercise.id)} className="btn-ghost flex items-center gap-1 px-2 py-1 text-xs text-primary-600"><Eye className="h-3.5 w-3.5" />Показать</button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
