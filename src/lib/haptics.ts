@@ -3,11 +3,17 @@
  * A future Capacitor adapter can replace this implementation without changing callers.
  */
 export function triggerLightHaptic() {
+  console.debug('[haptics] triggerLightHaptic() called');
   try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(15);
+    const isSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+    console.debug('[haptics] navigator.vibrate support:', isSupported);
+    if (isSupported) {
+      console.debug('[haptics] calling navigator.vibrate', { durationMs: 15, isRequested10msCall: false });
+      const result = navigator.vibrate(15);
+      console.debug('[haptics] navigator.vibrate result:', result);
     }
-  } catch {
+  } catch (error) {
+    console.error('[haptics] navigator.vibrate error:', error);
     // Haptics are optional and must never block the interaction.
   }
 }
