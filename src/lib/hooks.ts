@@ -203,7 +203,7 @@ export async function getProgressionSuggestions(
       .limit(1);
     if (!lastExercises?.length) continue;
 
-    const { data: lastSets } = await supabase.from('workout_exercise_sets').select('weight, reps, rpe')
+    const { data: lastSets } = await supabase.from('workout_exercise_sets').select('weight, reps, rpe, variation_value')
       .eq('workout_exercise_id', lastExercises[0]!.id).order('set_number');
     if (!lastSets?.length) continue;
 
@@ -262,6 +262,7 @@ export async function getProgressionSuggestions(
     suggestions.push({
       exerciseId, exerciseName: exData.name,
       lastWeight: Math.round(avgWeight * 10) / 10, lastReps: Math.round(avgReps),
+      lastVariationValue: ([...lastSets].reverse().find(set => set.variation_value)?.variation_value ?? null) as ProgressionSuggestion['lastVariationValue'],
       suggestedWeight: Math.round(suggestedWeight * 10) / 10, suggestedReps,
       reasoning, confidence,
     });

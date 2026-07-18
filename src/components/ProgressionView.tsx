@@ -2,7 +2,7 @@ import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X,
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
-import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type Screen } from '../lib/types';
+import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type ExerciseVariationType, type ExerciseVariationValue, type Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   addWorkoutSet,
@@ -30,6 +30,7 @@ interface ExerciseSet {
   weight: number;
   reps: number;
   rpe: number | null;
+  variation_value: ExerciseVariationValue | null;
   completed: boolean;
   baseWeight?: number;
   baseReps?: number;
@@ -41,6 +42,7 @@ interface Exercise {
   exerciseName: string;
   muscleGroup: string;
   equipment: string;
+  variationType: ExerciseVariationType;
   sets: ExerciseSet[];
 }
 
@@ -130,6 +132,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [newExerciseCategory, setNewExerciseCategory] = useState('');
   const [newExercisePattern, setNewExercisePattern] = useState('');
   const [newExerciseEquipment, setNewExerciseEquipment] = useState<ExerciseEquipment>('Без оборудования');
+  const [newExerciseVariationType, setNewExerciseVariationType] = useState<ExerciseVariationType>('none');
   const [newExerciseNotes, setNewExerciseNotes] = useState('');
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
@@ -165,6 +168,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setNewExerciseCategory('');
     setNewExercisePattern('');
     setNewExerciseEquipment('Без оборудования');
+    setNewExerciseVariationType('none');
     setNewExerciseNotes('');
   };
 
@@ -226,7 +230,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
 
       const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment)')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment, variation_type)')
         .eq('workout_id', workoutId).order('order_index');
       if (exercisesError) throw exercisesError;
       if (!exs) return;
@@ -272,12 +276,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           exerciseName: ex.exercise?.name ?? 'Неизвестно',
           muscleGroup: ex.exercise?.muscle_group ?? '',
           equipment: ex.exercise?.equipment ?? 'Без оборудования',
+          variationType: ex.exercise?.variation_type ?? 'none',
           sets: (sets ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
             weight: Number(s.weight) || 0,
             reps: s.reps || 0,
             rpe: s.rpe,
+            variation_value: s.variation_value ?? null,
             completed: s.completed,
             baseWeight: baseWeight || undefined,
             baseReps: baseReps || undefined,
@@ -304,7 +310,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (templateId) {
       const { data: templateExercises, error: templateError } = await supabase
         .from('workout_template_exercises')
-        .select('exercise_id, target_sets, target_reps, target_rpe, rest_seconds, exercise:exercise_library(name, muscle_group, equipment)')
+        .select('exercise_id, target_sets, target_reps, target_rpe, rest_seconds, exercise:exercise_library(name, muscle_group, equipment, variation_type)')
         .eq('template_id', templateId)
         .order('order_index');
 
@@ -361,14 +367,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           id: row.id,
           exercise_id: exercise.id,
           prescribed_reps: 0,
-          exercise: { name: exercise.name, muscle_group: exercise.muscle_group },
+          exercise: { name: exercise.name, muscle_group: exercise.muscle_group, equipment: exercise.equipment, variation_type: exercise.variation_type },
         });
       }
     }
     return created;
   };
 
-  const updateSet = async (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | null) => {
+  const updateSet = async (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
     setExercises(prev => prev.map(ex =>
       ex.id === exerciseId
         ? { ...ex, sets: ex.sets.map(s => s.id === setId ? { ...s, [field]: value } : s) }
@@ -438,12 +444,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         exerciseName: exercise.name,
         muscleGroup: exercise.muscle_group,
         equipment: exercise.equipment,
+        variationType: exercise.variation_type ?? 'none',
         sets: workoutExercise.sets.map(set => ({
           id: set.id,
           set_number: set.set_number,
           weight: Number(set.weight) || 0,
           reps: set.reps,
           rpe: set.rpe,
+          variation_value: set.variation_value ?? null,
           completed: set.completed,
         })),
       }]);
@@ -471,6 +479,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         muscle_group: newExerciseCategory,
         category: newExerciseCategory,
         equipment: newExerciseEquipment,
+        variation_type: newExerciseVariationType,
         pattern: newExercisePattern,
         goal: '',
         notes: newExerciseNotes.trim(),
@@ -686,7 +695,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           {set.completed && <Check className="w-3.5 h-3.5" />}
                         </button>
                         <span className="text-xs text-gray-500 w-12">Подх {set.set_number}</span>
-                        <div className="flex-1 flex gap-2">
+                        <div className="flex-1 flex gap-2 flex-wrap min-w-0">
                           <ZeroClearingNumberInput
                             value={set.weight}
                             onValueChange={value => updateSet(ex.id, set.id, 'weight', parseFloat(value) || 0)}
@@ -704,6 +713,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             placeholder="Повт"
                           />
                           {pct !== null && <span className={`text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
+                          {ex.variationType !== 'none' && (
+                            <label className="basis-full flex items-center gap-2 pt-1 text-xs text-gray-500">
+                              <span className="shrink-0">{ex.variationType === 'grip_width' ? 'Хват' : 'Постановка ног'}</span>
+                              <select
+                                value={set.variation_value ?? ''}
+                                onChange={event => updateSet(ex.id, set.id, 'variation_value', (event.target.value || null) as ExerciseVariationValue | null)}
+                                className="input-field min-w-0 flex-1 py-1 text-xs"
+                              >
+                                <option value="">Не выбрано</option>
+                                <option value="narrow">{ex.variationType === 'grip_width' ? 'Узкий' : 'Узкая'}</option>
+                                <option value="medium">{ex.variationType === 'grip_width' ? 'Средний' : 'Средняя'}</option>
+                                <option value="wide">{ex.variationType === 'grip_width' ? 'Широкий' : 'Широкая'}</option>
+                              </select>
+                            </label>
+                          )}
                         </div>
                         <button
                       onClick={async () => {
@@ -734,7 +758,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     try {
                       const newSet = await addWorkoutSet(ex.id, newSetNumber, ex.sets.length + 1);
                       if (newSet) {
-                        const nextSets = [...ex.sets, {id: newSet.id, set_number: newSetNumber, weight: 0, reps: 0, rpe: null, completed: false}];
+                        const nextSets = [...ex.sets, {id: newSet.id, set_number: newSetNumber, weight: 0, reps: 0, rpe: null, variation_value: null, completed: false}];
                         setExercises(exercises.map(e => e.id === ex.id ? {...e, sets: nextSets} : e));
                         setAutosaveStatus('saved');
                       } else {
@@ -887,6 +911,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Оборудование</label>
                 <select value={newExerciseEquipment} onChange={event => setNewExerciseEquipment(event.target.value as ExerciseEquipment)} className="input-field mt-0.5">
                   {EXERCISE_EQUIPMENT_OPTIONS.map(equipment => <option key={equipment} value={equipment}>{equipment}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительный параметр <span className="text-gray-300">(необязательно)</span></label>
+                <select value={newExerciseVariationType} onChange={event => setNewExerciseVariationType(event.target.value as ExerciseVariationType)} className="input-field mt-0.5">
+                  <option value="none">Нет</option>
+                  <option value="grip_width">Хват</option>
+                  <option value="stance_width">Постановка ног</option>
                 </select>
               </div>
               <div>

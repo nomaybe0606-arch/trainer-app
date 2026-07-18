@@ -10,6 +10,11 @@ export const EXERCISE_EQUIPMENT_OPTIONS = [
 ] as const;
 export type ExerciseEquipment = typeof EXERCISE_EQUIPMENT_OPTIONS[number];
 
+export const EXERCISE_VARIATION_TYPES = ['none', 'grip_width', 'stance_width'] as const;
+export type ExerciseVariationType = typeof EXERCISE_VARIATION_TYPES[number];
+export const EXERCISE_VARIATION_VALUES = ['narrow', 'medium', 'wide'] as const;
+export type ExerciseVariationValue = typeof EXERCISE_VARIATION_VALUES[number];
+
 export interface NavData {
   clientId?: string;
   workoutId?: string;
@@ -44,6 +49,7 @@ export interface Exercise {
   muscle_group: string;
   category: string;
   equipment: ExerciseEquipment;
+  variation_type: ExerciseVariationType;
   pattern: string;
   goal: string;
   notes: string;
@@ -100,6 +106,7 @@ export interface WorkoutSet {
   weight: number;
   reps: number;
   rpe: number | null;
+  variation_value: ExerciseVariationValue | null;
   completed: boolean;
 }
 
@@ -108,6 +115,7 @@ export interface ProgressionSuggestion {
   exerciseName: string;
   lastWeight: number;
   lastReps: number;
+  lastVariationValue: ExerciseVariationValue | null;
   suggestedWeight: number;
   suggestedReps: number;
   reasoning: string;

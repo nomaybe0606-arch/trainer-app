@@ -1,5 +1,5 @@
 import { supabase, ensureTrainerProfile, getTrainerId } from './supabase';
-import type { Exercise } from './types';
+import type { Exercise, ExerciseVariationValue } from './types';
 
 export interface WorkoutPlanEntryInput {
   workoutExerciseId?: string;
@@ -26,6 +26,7 @@ export interface WorkoutSetInput {
   weight: number;
   reps: number;
   rpe: number | null;
+  variation_value: ExerciseVariationValue | null;
   completed: boolean;
 }
 
@@ -33,7 +34,7 @@ export interface WorkoutSetRecord extends WorkoutSetInput {
   set_number: number;
 }
 
-export type WorkoutSetMutableField = 'weight' | 'reps' | 'rpe' | 'completed';
+export type WorkoutSetMutableField = 'weight' | 'reps' | 'rpe' | 'variation_value' | 'completed';
 
 const fallbackWorkoutName = 'Новая тренировка';
 
@@ -212,6 +213,7 @@ export async function saveWorkoutSets(sets: WorkoutSetInput[]) {
       weight: set.weight,
       reps: set.reps,
       rpe: set.rpe,
+      variation_value: set.variation_value,
       completed: set.completed,
     }).eq('id', set.id);
     if (error) throw error;
@@ -221,7 +223,7 @@ export async function saveWorkoutSets(sets: WorkoutSetInput[]) {
 export async function updateWorkoutSetValue(
   setId: string,
   field: WorkoutSetMutableField,
-  value: number | boolean | null
+  value: number | boolean | ExerciseVariationValue | null
 ) {
   const { error } = await supabase
     .from('workout_exercise_sets')
@@ -237,6 +239,7 @@ export async function addWorkoutSet(workoutExerciseId: string, setNumber: number
     weight: 0,
     reps: 0,
     rpe: null,
+    variation_value: null,
     completed: false,
   }).select().maybeSingle();
 

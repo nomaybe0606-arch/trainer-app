@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbb
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
-import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
+import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseVariationType, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
 import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
 import { saveWorkoutPlan } from '../lib/workoutService';
@@ -34,6 +34,7 @@ interface ExerciseHistoryItem {
   avgWeight: number;
   repsRange: string;
   notes: string | null;
+  variations: string[];
 }
 
 export interface WorkoutBuilderDraft {
@@ -129,6 +130,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [newExCategory, setNewExCategory] = useState('');
   const [newExPattern, setNewExPattern] = useState('');
   const [newExEquipment, setNewExEquipment] = useState<ExerciseEquipment>('Без оборудования');
+  const [newExVariationType, setNewExVariationType] = useState<ExerciseVariationType>('none');
   const [newExNotes, setNewExNotes] = useState('');
   const [addingEx, setAddingEx] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
@@ -255,13 +257,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         for (const previousExercise of orderedExercises) {
           const { data: sets } = await supabase
             .from('workout_exercise_sets')
-            .select('weight, reps')
+            .select('weight, reps, variation_value')
             .eq('workout_exercise_id', previousExercise.id)
             .order('set_number');
 
           const previousSets = (sets ?? []).map(set => ({
             weight: Number(set.weight) || 0,
             reps: Number(set.reps) || 0,
+            variation: set.variation_value as string | null,
           }));
           const weights = previousSets.map(set => set.weight).filter(weight => weight > 0);
           const reps = previousSets.map(set => set.reps).filter(rep => rep > 0);
@@ -274,6 +277,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             avgWeight: weights.length ? Math.round((weights.reduce((sum, weight) => sum + weight, 0) / weights.length) * 10) / 10 : 0,
             repsRange: reps.length ? `${Math.min(...reps)}-${Math.max(...reps)}` : '-',
             notes: null,
+            variations: Array.from(new Set(previousSets.map(set => set.variation).filter((value): value is string => Boolean(value)))),
           });
         }
 
@@ -471,6 +475,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExCategory('');
     setNewExPattern('');
     setNewExEquipment('Без оборудования');
+    setNewExVariationType('none');
     setNewExNotes('');
   };
 
@@ -487,6 +492,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExCategory(exercise.category || exercise.muscle_group);
     setNewExPattern(exercise.pattern || '');
     setNewExEquipment(EXERCISE_EQUIPMENT_OPTIONS.includes(exercise.equipment) ? exercise.equipment : 'Без оборудования');
+    setNewExVariationType(exercise.variation_type ?? 'none');
     setNewExNotes(exercise.notes || '');
     setExerciseMenu(null);
     setShowExPicker(false);
@@ -565,6 +571,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         notes: newExNotes.trim(),
         muscle_group: newExCategory,
         equipment: newExEquipment,
+        variation_type: newExVariationType,
         is_custom: true,
         is_archived: false,
       };
@@ -838,6 +845,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                             <p className="text-xs text-gray-500 mt-1">
                               {item.setCount} подх. · {item.avgWeight ? `${item.avgWeight} кг ср.` : 'вес не указан'} · повт. {item.repsRange}
                             </p>
+                            {item.variations.length > 0 && (
+                              <p className="text-xs text-gray-400 mt-1">
+                                {entry.exercise.variation_type === 'grip_width' ? 'Хват' : 'Постановка ног'}: {item.variations.map(value => {
+                                  if (entry.exercise.variation_type === 'grip_width') return value === 'narrow' ? 'узкий' : value === 'medium' ? 'средний' : 'широкий';
+                                  return value === 'narrow' ? 'узкая' : value === 'medium' ? 'средняя' : 'широкая';
+                                }).join(', ')}
+                              </p>
+                            )}
                             {item.notes && <p className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
                           </div>
                         ))}
@@ -1027,6 +1042,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Оборудование</label>
                 <select value={newExEquipment} onChange={event => setNewExEquipment(event.target.value as ExerciseEquipment)} className="input-field mt-0.5">
                   {EXERCISE_EQUIPMENT_OPTIONS.map(equipment => <option key={equipment} value={equipment}>{equipment}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительный параметр <span className="text-gray-300">(необязательно)</span></label>
+                <select value={newExVariationType} onChange={event => setNewExVariationType(event.target.value as ExerciseVariationType)} className="input-field mt-0.5">
+                  <option value="none">Нет</option>
+                  <option value="grip_width">Хват</option>
+                  <option value="stance_width">Постановка ног</option>
                 </select>
               </div>
               <div>
