@@ -49,7 +49,7 @@
   }
 
   :where(button:disabled, [aria-disabled='true'], .pressable-none) {
-    scale: 1;
+    scale: none;
   }
 }
 
