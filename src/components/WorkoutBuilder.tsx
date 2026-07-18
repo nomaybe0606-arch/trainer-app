@@ -796,8 +796,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               onMove={direction => moveEntry(entry.tempId, direction)}
             >
             <div className="card overflow-hidden">
-              <div className="p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
-                <div data-drag-handle className="text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>
+              <div className="pressable p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
+                <div data-drag-handle className="pressable-none text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>
@@ -919,7 +919,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
               <div className="relative"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>
               <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
-                {muscleGroups.map(g => (<button key={g} onClick={() => setMuscleFilter(g)} className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${muscleFilter === g ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{g === 'all' ? 'Все' : g}</button>))}
+                {muscleGroups.map(g => (<button key={g} onClick={() => setMuscleFilter(g)} className={`pressable shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${muscleFilter === g ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{g === 'all' ? 'Все' : g}</button>))}
               </div>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
@@ -938,7 +938,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 onPointerUp={finishExercisePress}
                 onPointerCancel={finishExercisePress}
                 onContextMenu={event => event.preventDefault()}
-                className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50 select-none [-webkit-touch-callout:none]"
+                className={`w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50 select-none [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === ex.id ? 'pressable-none' : 'pressable'}`}
               >
                 <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
                 <div className="flex-1 min-w-0"><p className="text-sm font-medium text-gray-900">{ex.name}</p><p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p></div>
@@ -967,7 +967,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       onPointerUp={finishExercisePress}
                       onPointerCancel={finishExercisePress}
                       onContextMenu={event => event.preventDefault()}
-                      className="flex w-full select-none items-center gap-3 border-t border-gray-50 p-3.5 text-left hover:bg-gray-50 [-webkit-touch-callout:none]"
+                      className={`flex w-full select-none items-center gap-3 border-t border-gray-50 p-3.5 text-left hover:bg-gray-50 [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === exercise.id ? 'pressable-none' : 'pressable'}`}
                     >
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100"><Dumbbell className="h-4 w-4 text-gray-400" /></div>
                       <div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-700">{exercise.name}</p><p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.equipment}</p></div>

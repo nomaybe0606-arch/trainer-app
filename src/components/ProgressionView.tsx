@@ -641,10 +641,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               >
               <div className="card overflow-hidden">
                 <div
-                  className="p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
+                  className="pressable p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
                   onClick={() => setExpandedExercise(isExpanded ? '' : ex.id)}
                 >
-                  <div data-drag-handle className="text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1 mt-0.5 shrink-0" aria-label="Удерживайте для перемещения">
+                  <div data-drag-handle className="pressable-none text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1 mt-0.5 shrink-0" aria-label="Удерживайте для перемещения">
                     <GripVertical className="w-4 h-4 pointer-events-none" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -825,7 +825,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   <button
                     key={group}
                     onClick={() => setMuscleFilter(group)}
-                    className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    className={`pressable shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                       muscleFilter === group ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                   >
@@ -839,7 +839,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 <button
                   key={exercise.id}
                   onClick={() => addExerciseToWorkout(exercise)}
-                  className="w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50"
+                  className="pressable w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50"
                 >
                   <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
                     <Dumbbell className="w-4 h-4 text-gray-400" />

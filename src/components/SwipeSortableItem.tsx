@@ -182,7 +182,7 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
     <div
       ref={containerRef}
       data-sortable-item="true"
-      className="relative rounded-xl"
+      className="pressable-none relative rounded-xl"
       style={dragging ? { height: itemHeight.current } : undefined}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}

@@ -67,7 +67,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
                 type="button"
                 aria-pressed={theme === 'light'}
                 onClick={() => setTheme('light')}
-                className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                className={`pressable flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   theme === 'light' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
@@ -78,7 +78,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
                 type="button"
                 aria-pressed={theme === 'dark'}
                 onClick={() => setTheme('dark')}
-                className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                className={`pressable flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   theme === 'dark' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
@@ -103,7 +103,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
                 type="button"
                 aria-pressed={language === 'ru'}
                 onClick={() => setLanguage('ru')}
-                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                className={`pressable rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   language === 'ru' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
@@ -113,7 +113,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
                 type="button"
                 aria-pressed={language === 'en'}
                 onClick={() => setLanguage('en')}
-                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                className={`pressable rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   language === 'en' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
@@ -127,7 +127,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
         <div className="card divide-y divide-gray-50">
           <button
             onClick={() => onNavigate('notifications')}
-            className="w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
+            className="pressable w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
           >
             <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
               <Bell className="w-4 h-4 text-gray-500" />
@@ -140,7 +140,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
           </button>
 
           <button
-            className="w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
+            className="pressable-none w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
           >
             <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
               <Shield className="w-4 h-4 text-gray-500" />
@@ -155,7 +155,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
 
         <div className="card divide-y divide-gray-50">
           <button
-            className="w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
+            className="pressable-none w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
           >
             <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
               <HelpCircle className="w-4 h-4 text-gray-500" />

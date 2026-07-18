@@ -117,7 +117,7 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
           <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
             <User className="w-12 h-12 text-white" />
           </div>
-          <button className="mt-3 flex items-center gap-2 text-sm text-primary-600 font-medium">
+          <button className="pressable-none mt-3 flex items-center gap-2 text-sm text-primary-600 font-medium">
             <Camera className="w-4 h-4" />Изменить фото
           </button>
         </div>

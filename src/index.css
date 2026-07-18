@@ -28,6 +28,35 @@
   .badge-amber { @apply badge bg-amber-50 text-amber-700; }
   .badge-gray { @apply badge bg-gray-100 text-gray-600; }
   .badge-red { @apply badge bg-red-50 text-red-700; }
+
+  /* Telegram-like pointer feedback. The individual scale property composes
+     safely with existing translate/rotate/transform utilities. */
+  :where(button:not(.pressable-none), .pressable, .pressable-icon) {
+    transform-origin: center;
+    transition-property: scale, opacity, background-color, border-color, color, box-shadow;
+    transition-duration: 90ms, 90ms, 150ms, 150ms, 150ms, 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(button:not(.pressable-none), .pressable):active:not(:disabled):not([aria-disabled='true']):not(:has(button:active)):not(:has([data-drag-handle]:active)) {
+    scale: 0.97;
+    opacity: 0.92;
+  }
+
+  .pressable-icon:active:not(:disabled):not([aria-disabled='true']) {
+    scale: 0.92;
+    opacity: 0.88;
+  }
+
+  :where(button:disabled, [aria-disabled='true'], .pressable-none) {
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button:not(.pressable-none), .pressable, .pressable-icon) {
+    transition-duration: 0ms;
+  }
 }
 
 @layer utilities {

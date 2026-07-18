@@ -54,7 +54,7 @@ export default function UpgradeScreen({ onNavigate }: Props) {
                 ))}
               </div>
             </div>
-            <button className="btn-primary w-full mt-6 gap-2 py-3.5"><Zap className="w-4 h-4" />Upgrade to Pro</button>
+            <button className="pressable-none btn-primary w-full mt-6 gap-2 py-3.5"><Zap className="w-4 h-4" />Upgrade to Pro</button>
             <p className="text-[10px] text-gray-400 text-center mt-2">14-day free trial. No credit card required.</p>
           </div>
         </div>

@@ -18,7 +18,7 @@ export default function BottomNav({ active, onNavigate }: Props) {
           const isActive = item.isHome ? active === 'dashboard' : active === item.screen;
           return (
             <button key={`${item.screen}-${idx}`} onClick={() => onNavigate(item.screen)}
-              className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${isActive ? 'text-primary-600 bg-primary-50' : 'text-gray-400 hover:text-gray-600'}`}>
+              className={`pressable-icon flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${isActive ? 'text-primary-600 bg-primary-50' : 'text-gray-400 hover:text-gray-600'}`}>
               <item.icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2} />
             </button>
           );

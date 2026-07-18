@@ -70,7 +70,7 @@ export default function NotificationsScreen({ returnTo, onNavigate }: Props) {
             </div>
             <button
               onClick={() => toggle('pushEnabled')}
-              className="p-1"
+              className="pressable-icon p-1"
             >
               {settings.pushEnabled ? (
                 <ToggleRight className="w-10 h-10 text-primary-600" />
@@ -102,7 +102,7 @@ export default function NotificationsScreen({ returnTo, onNavigate }: Props) {
                 <button
                   onClick={() => toggle(r.key)}
                   disabled={!settings.pushEnabled}
-                  className="p-1"
+                  className="pressable-icon p-1"
                 >
                   {settings[r.key] ? (
                     <ToggleRight className={`w-10 h-10 ${settings.pushEnabled ? 'text-primary-600' : 'text-gray-300'}`} />

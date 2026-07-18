@@ -46,7 +46,7 @@ export default function DatePickerField({ value, onChange, label = 'Выбери
 
   return (
     <>
-      <button type="button" onClick={openPicker} aria-label={`${label}: ${formatted}`} title={formatted} className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 transition-colors hover:bg-gray-50 ${className}`}>
+      <button type="button" onClick={openPicker} aria-label={`${label}: ${formatted}`} title={formatted} className={`pressable-icon inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 transition-colors hover:bg-gray-50 ${className}`}>
         <span className="text-sm text-gray-500">{formatted}</span>
         <Calendar className="h-4 w-4 shrink-0 text-primary-600" />
       </button>
@@ -71,7 +71,7 @@ export default function DatePickerField({ value, onChange, label = 'Выбери
                   const selected = dayValue === value;
                   const isToday = dayValue === today;
                   return (
-                    <button type="button" key={dayValue} onClick={() => { onChange(dayValue); setOpen(false); }} className={`h-10 rounded-lg text-sm transition-colors ${selected ? 'bg-primary-600 font-semibold text-white' : sameMonth(day, month) ? 'text-gray-900 hover:bg-gray-100' : 'text-gray-300 hover:bg-gray-50'} ${isToday && !selected ? 'ring-1 ring-inset ring-primary-300' : ''}`}>
+                    <button type="button" key={dayValue} onClick={() => { onChange(dayValue); setOpen(false); }} className={`pressable h-10 rounded-lg text-sm transition-colors ${selected ? 'bg-primary-600 font-semibold text-white' : sameMonth(day, month) ? 'text-gray-900 hover:bg-gray-100' : 'text-gray-300 hover:bg-gray-50'} ${isToday && !selected ? 'ring-1 ring-inset ring-primary-300' : ''}`}>
                       {day.getDate()}
                     </button>
                   );

@@ -44,7 +44,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
         <div className="flex gap-2 bg-gray-100 rounded-lg p-1">
           <button
             onClick={() => setBilling('monthly')}
-            className={`flex-1 py-2.5 rounded-md font-medium text-sm transition-all ${
+            className={`pressable flex-1 py-2.5 rounded-md font-medium text-sm transition-all ${
               billing === 'monthly'
                 ? 'bg-white text-gray-900 shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
@@ -54,7 +54,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
           </button>
           <button
             onClick={() => setBilling('yearly')}
-            className={`flex-1 py-2.5 rounded-md font-medium text-sm transition-all relative ${
+            className={`pressable flex-1 py-2.5 rounded-md font-medium text-sm transition-all relative ${
               billing === 'yearly'
                 ? 'bg-white text-gray-900 shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
@@ -123,7 +123,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
               )}
 
               {!plan.current && (
-                <button className={`btn-${plan.color === 'primary' ? 'primary' : 'secondary'} w-full mt-4 py-2.5`}>
+                <button className={`pressable-none btn-${plan.color === 'primary' ? 'primary' : 'secondary'} w-full mt-4 py-2.5`}>
                   Upgrade
                 </button>
               )}

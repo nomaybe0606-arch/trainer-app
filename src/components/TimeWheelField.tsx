@@ -37,7 +37,7 @@ export default function TimeWheelField({
         onClick={openPicker}
         aria-label={`${label}: ${value || placeholder}`}
         title={value || placeholder}
-        className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 transition-colors hover:bg-gray-50 ${className}`}
+        className={`pressable-icon inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 transition-colors hover:bg-gray-50 ${className}`}
       >
         <Clock className="w-4 h-4 text-primary-600 shrink-0" />
         <span className="text-sm text-gray-500">{value || placeholder}</span>

@@ -153,7 +153,7 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
             <button
               key={t.id}
               onClick={() => { setTab(t.id as 'ready' | 'my' | 'clients'); setSearch(''); }}
-              className={`px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors relative ${
+              className={`pressable px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors relative ${
                 tab === t.id
                   ? 'text-primary-600'
                   : 'text-gray-600 hover:text-gray-900'

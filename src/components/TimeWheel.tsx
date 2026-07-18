@@ -55,7 +55,7 @@ function WheelColumn({ values, selected, onSelect }: {
             ref.current?.scrollTo({ top: index * itemHeight, behavior: 'smooth' });
             onSelect(value);
           }}
-          className="h-11 w-full snap-center cursor-pointer text-center"
+          className="pressable-none h-11 w-full snap-center cursor-pointer text-center"
         >
           <span className={`text-2xl font-light transition-colors ${selected === value ? 'text-gray-900 font-medium' : 'text-gray-300'}`}>
             {value.toString().padStart(2, '0')}

@@ -336,7 +336,7 @@ export default function Dashboard({ onNavigate }: Props) {
                         setCalendarMonth(day);
                         setShowCalendar(false);
                       }}
-                      className={`relative h-10 rounded-lg text-sm transition-colors ${
+                      className={`pressable relative h-10 rounded-lg text-sm transition-colors ${
                         isSelected
                           ? 'bg-primary-600 text-white font-semibold'
                           : isSameMonth(day, calendarMonth)
@@ -377,7 +377,7 @@ export default function Dashboard({ onNavigate }: Props) {
                       openWorkoutFromRow(w);
                     }
                   }}
-                  className="card p-3 flex items-center gap-2 group cursor-pointer hover:border-gray-200 transition-colors"
+                  className="pressable card p-3 flex items-center gap-2 group cursor-pointer hover:border-gray-200 transition-colors"
                 >
                   <div className="w-20 shrink-0">
                     <button
