@@ -147,7 +147,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   }, [exercises]);
 
   const muscleGroups = useMemo(() => {
-    const groups = new Set([...libraryExercises, ...hiddenExercises].map(e => e.muscle_group));
+    const groups = new Set(['Приводящие', ...[...libraryExercises, ...hiddenExercises].map(e => e.muscle_group)]);
     return ['all', ...Array.from(groups).sort()];
   }, [libraryExercises, hiddenExercises]);
 

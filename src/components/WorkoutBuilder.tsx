@@ -190,7 +190,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   }, [clientId, dirty, entries, expanded, onDraftChange, onDraftClear, selectedClientId, templateName, workoutDate, workoutName, workoutTime]);
 
   const muscleGroups = useMemo(() => {
-    const groups = new Set([...exercises, ...hiddenExercises].map(e => e.muscle_group));
+    const groups = new Set(['Приводящие', ...[...exercises, ...hiddenExercises].map(e => e.muscle_group)]);
     return ['all', ...Array.from(groups).sort()];
   }, [exercises, hiddenExercises]);
 
