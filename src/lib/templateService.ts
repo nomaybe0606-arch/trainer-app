@@ -91,10 +91,18 @@ export async function createWorkoutTemplate(
   return { ok: true as const, template };
 }
 
-export async function deleteWorkoutTemplate(templateId: string) {
-  const { error: exercisesError } = await supabase.from('workout_template_exercises').delete().eq('template_id', templateId);
-  if (exercisesError) throw exercisesError;
+export async function deleteWorkoutTemplate(templateId: string, clientId?: string) {
+  let query = supabase
+    .from('workout_templates')
+    .delete()
+    .eq('id', templateId)
+    .eq('trainer_id', getTrainerId());
 
-  const { error: templateError } = await supabase.from('workout_templates').delete().eq('id', templateId);
-  if (templateError) throw templateError;
+  if (clientId) {
+    query = query.eq('category', 'client').eq('client_id', clientId);
+  }
+
+  const { data, error } = await query.select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Template was not found or cannot be deleted');
 }

@@ -82,9 +82,14 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
   };
 
   const deleteTemplate = async (id: string) => {
-    await deleteWorkoutTemplate(id);
-    setDeleteId(null);
-    loadTemplates();
+    try {
+      await deleteWorkoutTemplate(id);
+      setDeleteId(null);
+      await loadTemplates();
+    } catch (error) {
+      console.error('Delete template error:', error);
+      alert('Не удалось удалить шаблон. Попробуйте ещё раз.');
+    }
   };
 
   const getFilteredTemplates = () => {

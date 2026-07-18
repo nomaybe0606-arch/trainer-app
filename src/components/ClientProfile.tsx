@@ -300,9 +300,18 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   };
 
   const deleteTemplate = async (id: string) => {
-    await deleteWorkoutTemplate(id);
-    setDeleteTemplateId(null);
-    await reloadTemplates();
+    setDeleting(true);
+    try {
+      const template = templates.find(item => item.id === id);
+      await deleteWorkoutTemplate(id, template?.category === 'client' ? clientId : undefined);
+      setDeleteTemplateId(null);
+      await reloadTemplates();
+    } catch (error) {
+      console.error('Delete client template error:', error);
+      alert('Не удалось удалить шаблон клиента. Попробуйте ещё раз.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const deleteWorkout = async (id: string) => {
@@ -717,9 +726,10 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                   if (pendingDeleteIsWorkout) deleteWorkout(deleteTemplateId);
                   else deleteTemplate(deleteTemplateId);
                 }}
-                className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1"
+                disabled={deleting}
+                className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 disabled:opacity-50 flex-1"
               >
-                {pendingDeleteIsWorkout ? 'Удалить тренировку' : 'Удалить шаблон'}
+                {deleting ? 'Удаляем...' : pendingDeleteIsWorkout ? 'Удалить тренировку' : 'Удалить шаблон'}
               </button>
             </div>
           </div>
