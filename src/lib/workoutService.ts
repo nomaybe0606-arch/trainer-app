@@ -81,6 +81,26 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput) {
   const scheduledTime = input.scheduledTime ? `${input.scheduledTime}:00` : null;
 
   try {
+    if (!workoutId && input.scheduledDate && scheduledTime) {
+      const { data: matchingWorkouts, error: matchingWorkoutError } = await supabase
+        .from('workouts')
+        .select('id, workout_exercises(id)')
+        .eq('trainer_id', getTrainerId())
+        .eq('client_id', input.clientId)
+        .eq('scheduled_date', input.scheduledDate)
+        .eq('scheduled_time', scheduledTime)
+        .is('template_id', null)
+        .neq('status', 'completed')
+        .order('created_at', { ascending: true });
+
+      if (matchingWorkoutError) throw matchingWorkoutError;
+
+      const emptyScheduledWorkout = (matchingWorkouts ?? []).find(
+        workout => (workout.workout_exercises ?? []).length === 0
+      );
+      workoutId = emptyScheduledWorkout?.id;
+    }
+
     if (workoutId) {
       const { error } = await supabase.from('workouts').update({
         name: input.name || fallbackWorkoutName,
