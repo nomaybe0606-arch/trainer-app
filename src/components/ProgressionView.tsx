@@ -1,8 +1,8 @@
 import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { supabase, getTrainerId } from '../lib/supabase';
+import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
-import type { Exercise as LibraryExercise, Screen } from '../lib/types';
+import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   addWorkoutSet,
@@ -43,6 +43,8 @@ interface Exercise {
   equipment: string;
   sets: ExerciseSet[];
 }
+
+const EXERCISE_PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'отведение', 'приведение', 'вращение', 'перенос груза'];
 
 const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
   '11111111-1111-1111-1111-111111111101': {
@@ -122,10 +124,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [editWorkoutTime, setEditWorkoutTime] = useState('');
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
+  const [showCreateExercise, setShowCreateExercise] = useState(false);
+  const [creatingExercise, setCreatingExercise] = useState(false);
+  const [newExerciseName, setNewExerciseName] = useState('');
+  const [newExerciseCategory, setNewExerciseCategory] = useState('');
+  const [newExercisePattern, setNewExercisePattern] = useState('');
+  const [newExerciseEquipment, setNewExerciseEquipment] = useState<ExerciseEquipment>('Без оборудования');
+  const [newExerciseNotes, setNewExerciseNotes] = useState('');
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
-  const { exercises: libraryExercises, hiddenExercises, showExercise } = useExercises();
+  const { exercises: libraryExercises, hiddenExercises, reload: reloadExercises, showExercise } = useExercises();
   const queryClient = useQueryClient();
   const backScreen = returnTo ?? 'client';
   const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId } : undefined);
@@ -150,6 +159,26 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
     muscleFilter === 'all' || exercise.muscle_group === muscleFilter
   ), [hiddenExercises, muscleFilter]);
+
+  const resetCreateExerciseForm = () => {
+    setNewExerciseName('');
+    setNewExerciseCategory('');
+    setNewExercisePattern('');
+    setNewExerciseEquipment('Без оборудования');
+    setNewExerciseNotes('');
+  };
+
+  const openCreateExercise = () => {
+    resetCreateExerciseForm();
+    setShowExercisePicker(false);
+    setShowCreateExercise(true);
+  };
+
+  const closeCreateExercise = () => {
+    setShowCreateExercise(false);
+    resetCreateExerciseForm();
+    setShowExercisePicker(true);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -428,6 +457,37 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       console.error('Add exercise to workout error:', err);
       setAutosaveStatus('error');
       alert('Не удалось добавить упражнение. Проверьте подключение и попробуйте ещё раз.');
+    }
+  };
+
+  const createAndAddExercise = async () => {
+    if (!newExerciseName.trim() || !newExerciseCategory || !newExercisePattern) return;
+    setCreatingExercise(true);
+    try {
+      await ensureTrainerProfile();
+      const { data, error } = await supabase.from('exercise_library').insert({
+        trainer_id: getTrainerId(),
+        name: newExerciseName.trim(),
+        muscle_group: newExerciseCategory,
+        category: newExerciseCategory,
+        equipment: newExerciseEquipment,
+        pattern: newExercisePattern,
+        goal: '',
+        notes: newExerciseNotes.trim(),
+        is_custom: true,
+        is_archived: false,
+      }).select().single();
+      if (error) throw error;
+
+      await reloadExercises();
+      setShowCreateExercise(false);
+      resetCreateExerciseForm();
+      await addExerciseToWorkout(data as LibraryExercise);
+    } catch (error) {
+      console.error('Create exercise during workout error:', error);
+      alert('Не удалось создать и добавить упражнение. Попробуйте ещё раз.');
+    } finally {
+      setCreatingExercise(false);
     }
   };
 
@@ -785,6 +845,63 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   ))}
                 </div>
               )}
+            </div>
+            <div className="shrink-0 border-t border-gray-100 bg-white p-3">
+              <button onClick={openCreateExercise} className="btn-primary w-full gap-2 text-sm">
+                <PlusCircle className="h-4 w-4" />
+                Создать своё упражнение
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showCreateExercise && (
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-end" style={visualViewportStyle}>
+          <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+              <h2 className="text-base font-bold text-gray-900">Создать упражнение</h2>
+              <button onClick={closeCreateExercise} className="btn-ghost p-1.5" aria-label="Закрыть">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Название упражнения</label>
+                <input value={newExerciseName} onChange={event => setNewExerciseName(event.target.value)} className="input-field mt-0.5" placeholder="Например: Жим гантелей сидя" autoFocus />
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Категория</label>
+                <select value={newExerciseCategory} onChange={event => setNewExerciseCategory(event.target.value)} className="input-field mt-0.5">
+                  <option value="">Выберите категорию</option>
+                  {muscleGroups.filter(group => group !== 'all').map(group => <option key={group} value={group}>{group}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Основной паттерн</label>
+                <select value={newExercisePattern} onChange={event => setNewExercisePattern(event.target.value)} className="input-field mt-0.5">
+                  <option value="">Выберите паттерн</option>
+                  {EXERCISE_PATTERNS.map(pattern => <option key={pattern} value={pattern}>{pattern}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Оборудование</label>
+                <select value={newExerciseEquipment} onChange={event => setNewExerciseEquipment(event.target.value as ExerciseEquipment)} className="input-field mt-0.5">
+                  {EXERCISE_EQUIPMENT_OPTIONS.map(equipment => <option key={equipment} value={equipment}>{equipment}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительные заметки <span className="text-gray-300">(необязательно)</span></label>
+                <textarea value={newExerciseNotes} onChange={event => setNewExerciseNotes(event.target.value)} className="input-field mt-0.5 resize-none" rows={3} placeholder="Техника выполнения, особенности..." />
+              </div>
+            </div>
+            <div className="shrink-0 border-t border-gray-100 p-3">
+              <button
+                onClick={() => void createAndAddExercise()}
+                disabled={!newExerciseName.trim() || !newExerciseCategory || !newExercisePattern || creatingExercise}
+                className="btn-primary w-full py-3"
+              >
+                {creatingExercise ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Создать и добавить'}
+              </button>
             </div>
           </div>
         </div>
