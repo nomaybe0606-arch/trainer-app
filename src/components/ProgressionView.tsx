@@ -11,6 +11,7 @@ import {
   deleteWorkoutExercise,
   finishWorkout as finishWorkoutService,
   reorderWorkoutExercises,
+  rescheduleWorkout,
   saveWorkoutSets,
   updateWorkoutSetValue,
   type WorkoutSetMutableField,
@@ -553,16 +554,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const nextName = editWorkoutName.trim() || 'Тренировка';
       const nextDate = editWorkoutDate.trim() || null;
       const nextTime = editWorkoutTime.trim() || null;
-      const { error } = await supabase
-        .from('workouts')
-        .update({
-          name: nextName,
-          scheduled_date: nextDate,
-          scheduled_time: nextTime ? `${nextTime}:00` : null,
-        })
-        .eq('id', workoutId)
-        .eq('trainer_id', getTrainerId());
-      if (error) throw error;
+      const resultingWorkoutId = await rescheduleWorkout(workoutId, nextDate ?? '', nextTime, { name: nextName });
       setName(nextName);
       setScheduledDate(nextDate);
       setScheduledTime(nextTime);
@@ -570,6 +562,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setAutosaveStatus('saved');
       await queryClient.invalidateQueries({ queryKey: ['workouts'] });
       await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+      if (resultingWorkoutId !== workoutId) {
+        onNavigate('progression', {
+          workoutId: resultingWorkoutId,
+          clientId,
+          ...(returnTo ? { returnTo } : {}),
+        });
+      }
     } catch (err) {
       console.error('Save workout meta error:', err);
       setAutosaveStatus('error');

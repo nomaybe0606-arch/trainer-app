@@ -82,24 +82,30 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput) {
   const scheduledTime = input.scheduledTime ? `${input.scheduledTime}:00` : null;
 
   try {
+    if (workoutId && input.scheduledDate && input.scheduledTime) {
+      workoutId = await rescheduleWorkout(workoutId, input.scheduledDate, input.scheduledTime);
+    }
+
     if (!workoutId && input.scheduledDate && scheduledTime) {
       const { data: matchingWorkouts, error: matchingWorkoutError } = await supabase
         .from('workouts')
-        .select('id, workout_exercises(id)')
+        .select('id, template_id, workout_exercises(id)')
         .eq('trainer_id', getTrainerId())
         .eq('client_id', input.clientId)
         .eq('scheduled_date', input.scheduledDate)
         .eq('scheduled_time', scheduledTime)
-        .is('template_id', null)
         .neq('status', 'completed')
         .order('created_at', { ascending: true });
 
       if (matchingWorkoutError) throw matchingWorkoutError;
 
       const emptyScheduledWorkout = (matchingWorkouts ?? []).find(
-        workout => (workout.workout_exercises ?? []).length === 0
+        workout => workout.template_id === null && (workout.workout_exercises ?? []).length === 0
       );
       workoutId = emptyScheduledWorkout?.id;
+      if (!workoutId && (matchingWorkouts ?? []).length > 0) {
+        throw new Error('На это время уже назначена заполненная тренировка клиента.');
+      }
     }
 
     if (workoutId) {
@@ -375,13 +381,122 @@ export async function finishWorkout(workoutId: string, sets: WorkoutSetInput[]) 
   if (error) throw error;
 }
 
-export async function rescheduleWorkout(workoutId: string, scheduledDate: string, scheduledTime?: string | null) {
-  const update: { scheduled_date: string | null; scheduled_time?: string | null } = {
-    scheduled_date: scheduledDate || null,
+export async function rescheduleWorkout(
+  workoutId: string,
+  scheduledDate: string,
+  scheduledTime?: string | null,
+  metadata?: { name?: string }
+) {
+  const trainerId = getTrainerId();
+  const normalizedDate = scheduledDate || null;
+  const normalizedTime = scheduledTime === undefined
+    ? undefined
+    : scheduledTime ? `${scheduledTime.substring(0, 5)}:00` : null;
+
+  const { data: source, error: sourceError } = await supabase
+    .from('workouts')
+    .select('id, client_id, name, status, template_id, scheduled_time, workout_exercises(id)')
+    .eq('id', workoutId)
+    .eq('trainer_id', trainerId)
+    .maybeSingle();
+  if (sourceError) throw sourceError;
+  if (!source) throw new Error('Workout not found');
+
+  const effectiveTime = normalizedTime === undefined ? source.scheduled_time : normalizedTime;
+  if (normalizedDate && effectiveTime && source.status !== 'completed') {
+    const { data: matches, error: matchesError } = await supabase
+      .from('workouts')
+      .select('id, name, status, template_id, workout_exercises(id)')
+      .eq('trainer_id', trainerId)
+      .eq('client_id', source.client_id)
+      .eq('scheduled_date', normalizedDate)
+      .eq('scheduled_time', effectiveTime)
+      .neq('id', workoutId)
+      .neq('status', 'completed')
+      .order('created_at', { ascending: true });
+    if (matchesError) throw matchesError;
+
+    const sourceHasExercises = (source.workout_exercises ?? []).length > 0;
+    const mergeTarget = (matches ?? []).find(match => {
+      const targetHasExercises = (match.workout_exercises ?? []).length > 0;
+      return !sourceHasExercises || !targetHasExercises;
+    });
+
+    if (mergeTarget) {
+      const targetHasExercises = (mergeTarget.workout_exercises ?? []).length > 0;
+
+      if (!targetHasExercises) {
+        if (sourceHasExercises) {
+          const { error: moveError } = await supabase
+            .from('workout_exercises')
+            .update({ workout_id: mergeTarget.id })
+            .eq('workout_id', workoutId);
+          if (moveError) throw moveError;
+        }
+
+        const { error: targetError } = await supabase
+          .from('workouts')
+          .update({
+            name: metadata?.name ?? source.name,
+            status: source.status,
+            template_id: source.template_id,
+          })
+          .eq('id', mergeTarget.id)
+          .eq('trainer_id', trainerId);
+        if (targetError) throw targetError;
+      } else if (metadata?.name && targetHasExercises) {
+        const { error: nameError } = await supabase
+          .from('workouts')
+          .update({ name: metadata.name })
+          .eq('id', mergeTarget.id)
+          .eq('trainer_id', trainerId);
+        if (nameError) throw nameError;
+      }
+
+      const { error: deleteError } = await supabase
+        .from('workouts')
+        .delete()
+        .eq('id', workoutId)
+        .eq('trainer_id', trainerId);
+      if (deleteError) throw deleteError;
+      return mergeTarget.id as string;
+    }
+
+    if ((matches ?? []).length > 0) {
+      throw new Error('На это время уже назначена заполненная тренировка клиента.');
+    }
+  }
+
+  const update: { scheduled_date: string | null; scheduled_time?: string | null; name?: string } = {
+    scheduled_date: normalizedDate,
   };
-  if (scheduledTime !== undefined) update.scheduled_time = scheduledTime ? `${scheduledTime}:00` : null;
-  const { error } = await supabase.from('workouts').update(update).eq('id', workoutId);
+  if (normalizedTime !== undefined) update.scheduled_time = normalizedTime;
+  if (metadata?.name) update.name = metadata.name;
+  const { error } = await supabase.from('workouts').update(update).eq('id', workoutId).eq('trainer_id', trainerId);
   if (error) throw error;
+  return workoutId;
+}
+
+export async function scheduleEmptyWorkout(clientId: string, scheduledDate: string, scheduledTime: string) {
+  await ensureTrainerProfile();
+  const trainerId = getTrainerId();
+  const { data: workout, error } = await supabase.from('workouts').insert({
+    client_id: clientId,
+    trainer_id: trainerId,
+    name: 'Тренировка',
+    status: 'draft',
+    scheduled_date: null,
+    scheduled_time: null,
+  }).select('id').maybeSingle();
+  if (error) throw error;
+  if (!workout) throw new Error('Workout was not created');
+
+  try {
+    return await rescheduleWorkout(workout.id, scheduledDate, scheduledTime);
+  } catch (rescheduleError) {
+    await supabase.from('workouts').delete().eq('id', workout.id).eq('trainer_id', trainerId);
+    throw rescheduleError;
+  }
 }
 
 export async function unscheduleWorkout(workoutId: string) {

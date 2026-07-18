@@ -1,10 +1,10 @@
 import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useClients } from '../lib/hooks';
-import { supabase, ensureTrainerProfile, getTrainerId, getTrainerProfile } from '../lib/supabase';
+import { supabase, getTrainerId, getTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { deleteWorkoutCompletely, rescheduleWorkout, unscheduleWorkout } from '../lib/workoutService';
+import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unscheduleWorkout } from '../lib/workoutService';
 import TimeWheel from './TimeWheel';
 
 interface TodayWorkout {
@@ -583,21 +583,10 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
     setCreating(true);
 
     try {
-      const timeStr = `${selectedTime}:00`;
-
       if (selectedWorkoutId) {
         await rescheduleWorkout(selectedWorkoutId, selectedDate, selectedTime);
       } else {
-        await ensureTrainerProfile();
-        const { error } = await supabase.from('workouts').insert({
-          client_id: selectedClient,
-          trainer_id: getTrainerId(),
-          name: 'Тренировка',
-          status: 'draft',
-          scheduled_date: selectedDate,
-          scheduled_time: timeStr,
-        });
-        if (error) throw error;
+        await scheduleEmptyWorkout(selectedClient, selectedDate, selectedTime);
       }
 
       onSuccess();
