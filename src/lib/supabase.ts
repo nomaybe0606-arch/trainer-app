@@ -154,7 +154,17 @@ export async function sendPasswordResetEmail(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
     redirectTo: redirectUrl.toString(),
   });
-  if (error) throw error;
+  if (error) {
+    console.error('Password reset diagnostic:', {
+      error,
+      message: error.message,
+      status: error.status,
+      code: error.code,
+      redirectTo: redirectUrl.toString(),
+      currentLocation: window.location.href,
+    });
+    throw error;
+  }
 }
 
 export async function updateTrainerPassword(password: string) {
