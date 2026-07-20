@@ -13,6 +13,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -43,6 +44,11 @@ export default function RegisterScreen({ onNavigate }: Props) {
 
     if (password.length < 6) {
       setError('Пароль должен содержать минимум 6 символов');
+      return;
+    }
+
+    if (!privacyAccepted) {
+      setError('Подтвердите согласие с Политикой конфиденциальности');
       return;
     }
 
@@ -192,6 +198,31 @@ export default function RegisterScreen({ onNavigate }: Props) {
             </div>
           </div>
 
+          <label className="flex items-start gap-2.5 rounded-lg border border-gray-200 bg-white/60 p-3 text-xs leading-relaxed text-gray-600">
+            <input
+              type="checkbox"
+              checked={privacyAccepted}
+              onChange={event => setPrivacyAccepted(event.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+            />
+            <span>
+              Я ознакомился и принимаю{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  const url = new URL(window.location.href);
+                  url.search = '';
+                  url.hash = '';
+                  url.searchParams.set('privacy', '1');
+                  window.open(url.toString(), '_blank', 'noopener,noreferrer');
+                }}
+                className="font-medium text-primary-600 hover:text-primary-700"
+              >
+                Политику конфиденциальности
+              </button>
+            </span>
+          </label>
+
           <button
             type="submit"
             disabled={loading}
@@ -217,7 +248,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
       </div>
 
       <div className="px-4 py-6 text-center text-xs text-gray-500">
-        <p>Создавая аккаунт, вы соглашаетесь с условиями использования</p>
+        <p>CoachFlow · закрытая тестовая версия</p>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
 import ForgotPasswordScreen from './components/ForgotPasswordScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
+import PrivacyPolicyScreen from './components/PrivacyPolicyScreen';
 import Dashboard from './components/Dashboard';
 import ClientsScreen from './components/ClientsScreen';
 import ClientProfile from './components/ClientProfile';
@@ -23,7 +24,7 @@ type RouteState = { screen: Screen; data: NavData };
 type TabMemory = Record<TabScreen, RouteState>;
 
 const tabScreens: TabScreen[] = ['dashboard', 'clients', 'workout-builder', 'settings'];
-const authScreens: Screen[] = ['login', 'register', 'forgot-password', 'reset-password'];
+const authScreens: Screen[] = ['login', 'register', 'forgot-password', 'reset-password', 'privacy'];
 
 const rootRouteForTab = (tab: TabScreen): RouteState => ({ screen: tab, data: {} });
 
@@ -89,6 +90,7 @@ const defaultReturnTo = (current: Screen, currentData: NavData, next: Screen): S
 };
 
 const withNavigationContext = (next: Screen, data: NavData | undefined, current: Screen, currentData: NavData): NavData => {
+  if (next === 'privacy') return { ...(data ?? {}), returnTo: data?.returnTo ?? current };
   if (isAuthScreen(next) || (isTabScreen(next) && data === undefined)) return {};
 
   const nextData = { ...(data ?? {}) };
@@ -124,7 +126,8 @@ export default function App() {
       if (!mounted) return;
       setActiveTrainerId(isAuthenticated ? getTrainerId() : '');
       const isRecovery = new URLSearchParams(window.location.search).get('password-recovery') === '1';
-      setScreen(isRecovery ? 'reset-password' : isAuthenticated ? 'dashboard' : 'login');
+      const isPrivacy = new URLSearchParams(window.location.search).get('privacy') === '1';
+      setScreen(isRecovery ? 'reset-password' : isPrivacy ? 'privacy' : isAuthenticated ? 'dashboard' : 'login');
       setAuthReady(true);
     });
 
@@ -154,6 +157,8 @@ export default function App() {
     const nextData = withNavigationContext(next, data as NavData | undefined, screen, navData);
     setNavData(nextData);
     setScreen(next);
+
+    if (next === 'privacy') return;
 
     if (isAuthScreen(next)) {
       setTabMemory(createInitialTabMemory());
@@ -226,6 +231,7 @@ export default function App() {
       case 'register': return <RegisterScreen onNavigate={navigate} />;
       case 'forgot-password': return <ForgotPasswordScreen onNavigate={navigate} />;
       case 'reset-password': return <ResetPasswordScreen onNavigate={navigate} />;
+      case 'privacy': return <PrivacyPolicyScreen returnTo={navData.returnTo} onNavigate={navigate} />;
       case 'clients': return <ClientsScreen onNavigate={navigate} />;
       case 'client': return <ClientProfile key={routeKey} clientId={navData.clientId ?? ''} returnTo={navData.returnTo} onNavigate={navigate} />;
       case 'workout-builder': return (

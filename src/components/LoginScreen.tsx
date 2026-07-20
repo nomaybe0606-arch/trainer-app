@@ -141,6 +141,13 @@ export default function LoginScreen({ onNavigate }: Props) {
 
       <div className="px-4 py-6 text-center text-xs text-gray-500">
         <p>Вход защищён через Supabase Auth</p>
+        <button
+          type="button"
+          onClick={() => onNavigate('privacy', { returnTo: 'login' })}
+          className="mt-2 font-medium text-primary-600 hover:text-primary-700"
+        >
+          Политика конфиденциальности
+        </button>
       </div>
     </div>
   );

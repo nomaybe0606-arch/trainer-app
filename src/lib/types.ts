@@ -1,4 +1,4 @@
-export type Screen = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'dashboard' | 'clients' | 'client' | 'workout-builder' | 'progression' | 'settings' | 'trainer-profile' | 'subscription' | 'notifications' | 'templates';
+export type Screen = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'privacy' | 'dashboard' | 'clients' | 'client' | 'workout-builder' | 'progression' | 'settings' | 'trainer-profile' | 'subscription' | 'notifications' | 'templates';
 
 export const EXERCISE_EQUIPMENT_OPTIONS = [
   'Без оборудования',

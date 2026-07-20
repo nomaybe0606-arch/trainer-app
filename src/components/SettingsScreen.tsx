@@ -140,7 +140,8 @@ export default function SettingsScreen({ onNavigate }: Props) {
           </button>
 
           <button
-            className="pressable-none w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
+            onClick={() => onNavigate('privacy', { returnTo: 'settings' })}
+            className="pressable w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
           >
             <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
               <Shield className="w-4 h-4 text-gray-500" />
