@@ -128,6 +128,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [editWorkoutDate, setEditWorkoutDate] = useState('');
   const [editWorkoutTime, setEditWorkoutTime] = useState('');
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
+  const [variationPickerKey, setVariationPickerKey] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [showCreateExercise, setShowCreateExercise] = useState(false);
   const [creatingExercise, setCreatingExercise] = useState(false);
@@ -141,6 +142,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const { exercises: libraryExercises, hiddenExercises, reload: reloadExercises, showExercise } = useExercises();
+
+  useEffect(() => {
+    if (!variationPickerKey) return;
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && !target.closest('[data-variation-picker]')) {
+        setVariationPickerKey(null);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
+  }, [variationPickerKey]);
   const queryClient = useQueryClient();
   const backScreen = returnTo ?? 'client';
   const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId } : undefined);
@@ -536,6 +549,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       }
     } catch (err) {
       console.error('Save error:', err);
+      setAutosaveStatus('error');
+      if (finish) alert('Не удалось завершить тренировку. Данные остались на экране — проверьте подключение и попробуйте ещё раз.');
     } finally {
       setSaving(false);
     }
@@ -658,7 +673,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 onMove={direction => moveExercise(ex.id, direction)}
                 onDragEnd={saveExerciseOrder}
               >
-              <div className="card overflow-hidden">
+              <div className="card overflow-visible">
                 <div
                   className="pressable p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
                   onClick={() => setExpandedExercise(isExpanded ? '' : ex.id)}
@@ -713,12 +728,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         >
                           {set.completed && <Check className="w-3.5 h-3.5" />}
                         </button>
-                        <span className="text-xs text-gray-500 w-12">Подх {set.set_number}</span>
-                        <div className="flex-1 flex gap-2 flex-wrap min-w-0">
+                        <span className="w-7 shrink-0 text-center text-xs text-gray-500"><span className="hidden sm:inline">Подх </span>{set.set_number}</span>
+                        <div className="flex-1 flex items-center gap-1.5 min-w-0">
                           <ZeroClearingNumberInput
                             value={set.weight}
                             onValueChange={value => updateSet(ex.id, set.id, 'weight', parseFloat(value) || 0)}
-                            className="input-field w-16 text-center text-xs py-1"
+                            className="input-field w-14 text-center text-xs py-1"
                             step="0.5"
                             placeholder={ex.equipment === 'Гравитрон' ? 'Противовес' : 'Вес'}
                             aria-label={exerciseWeightLabel(ex.equipment)}
@@ -731,11 +746,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                               }
                             }}
                           />
-                          <span className="text-xs text-gray-400 self-center">кг x</span>
+                          <span className="shrink-0 self-center text-xs text-gray-400"><span className="hidden sm:inline">кг </span>x</span>
                           <ZeroClearingNumberInput
                             value={set.reps}
                             onValueChange={value => updateSet(ex.id, set.id, 'reps', parseInt(value) || 0)}
-                            className="input-field w-14 text-center text-xs py-1"
+                            className="input-field w-12 text-center text-xs py-1"
                             placeholder="Повт"
                             enterKeyHint="done"
                             onKeyDown={event => {
@@ -745,26 +760,49 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                               }
                             }}
                           />
-                          {pct !== null && <span className={`text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
+                          {pct !== null && <span className={`hidden sm:inline text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                           {ex.variationType !== 'none' && (
-                            <label className="basis-full flex items-center gap-2 pt-1 text-xs text-gray-500">
-                              <span className="inline-flex items-center gap-1.5 shrink-0 text-gray-500">
-                                {ex.variationType === 'grip_width'
-                                  ? <MoveHorizontal className="w-3.5 h-3.5 text-primary-500" aria-hidden="true" />
-                                  : <Footprints className="w-3.5 h-3.5 text-primary-500" aria-hidden="true" />}
-                                {ex.variationType === 'grip_width' ? 'Хват' : 'Постановка ног'}
-                              </span>
-                              <select
-                                value={set.variation_value ?? ''}
-                                onChange={event => updateSet(ex.id, set.id, 'variation_value', (event.target.value || null) as ExerciseVariationValue | null)}
-                                className="min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-400"
+                            <div className="relative shrink-0" data-variation-picker>
+                              <button
+                                type="button"
+                                onClick={() => setVariationPickerKey(current => current === `${ex.id}:${set.id}` ? null : `${ex.id}:${set.id}`)}
+                                className={`pressable-icon inline-flex h-9 w-10 items-center justify-center rounded-lg border bg-white transition-colors ${
+                                  set.variation_value ? 'border-primary-300 text-primary-600' : 'border-gray-200 text-gray-400'
+                                }`}
+                                aria-label={ex.variationType === 'grip_width' ? 'Выбрать ширину хвата' : 'Выбрать постановку ног'}
+                                aria-expanded={variationPickerKey === `${ex.id}:${set.id}`}
+                                title={ex.variationType === 'grip_width' ? 'Хват' : 'Постановка ног'}
                               >
-                                <option value="">Не выбрано</option>
-                                <option value="narrow">{ex.variationType === 'grip_width' ? 'Узкий' : 'Узкая'}</option>
-                                <option value="medium">{ex.variationType === 'grip_width' ? 'Средний' : 'Средняя'}</option>
-                                <option value="wide">{ex.variationType === 'grip_width' ? 'Широкий' : 'Широкая'}</option>
-                              </select>
-                            </label>
+                                {ex.variationType === 'grip_width'
+                                  ? <MoveHorizontal className="h-4 w-4" aria-hidden="true" />
+                                  : <Footprints className="h-4 w-4" aria-hidden="true" />}
+                              </button>
+                              {variationPickerKey === `${ex.id}:${set.id}` && (
+                                <div className="absolute right-0 top-[calc(100%+0.35rem)] z-50 w-40 overflow-hidden rounded-xl border border-gray-100 bg-white p-1 shadow-xl">
+                                  {([
+                                    { value: null, label: 'Не выбрано' },
+                                    { value: 'narrow', label: ex.variationType === 'grip_width' ? 'Узкий' : 'Узкая' },
+                                    { value: 'medium', label: ex.variationType === 'grip_width' ? 'Средний' : 'Средняя' },
+                                    { value: 'wide', label: ex.variationType === 'grip_width' ? 'Широкий' : 'Широкая' },
+                                  ] as { value: ExerciseVariationValue | null; label: string }[]).map(option => (
+                                    <button
+                                      key={option.value ?? 'none'}
+                                      type="button"
+                                      onClick={() => {
+                                        void updateSet(ex.id, set.id, 'variation_value', option.value);
+                                        setVariationPickerKey(null);
+                                      }}
+                                      className={`pressable flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs ${
+                                        set.variation_value === option.value ? 'bg-primary-50 font-medium text-primary-700' : 'text-gray-700 hover:bg-gray-50'
+                                      }`}
+                                    >
+                                      {option.label}
+                                      {set.variation_value === option.value && <Check className="h-3.5 w-3.5 text-primary-600" />}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           )}
                         </div>
                         <button

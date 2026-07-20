@@ -63,8 +63,7 @@ export function useClientWorkouts(clientId: string | null) {
         .select('*')
         .eq('client_id', clientId!)
         .eq('trainer_id', trainerId)
-        .order('scheduled_date', { ascending: false })
-        .limit(10);
+        .order('scheduled_date', { ascending: false });
 
       return data ?? [];
     },

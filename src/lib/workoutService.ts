@@ -383,11 +383,15 @@ export async function deleteWorkoutExercise(workoutExerciseId: string, remaining
 
 export async function finishWorkout(workoutId: string, sets: WorkoutSetInput[]) {
   await saveWorkoutSets(sets);
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('workouts')
     .update({ status: 'completed', completed_at: new Date().toISOString() })
-    .eq('id', workoutId);
+    .eq('id', workoutId)
+    .eq('trainer_id', getTrainerId())
+    .select('id, status')
+    .maybeSingle();
   if (error) throw error;
+  if (!data || data.status !== 'completed') throw new Error('Workout completion was not saved');
 }
 
 export async function rescheduleWorkout(
