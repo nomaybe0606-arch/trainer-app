@@ -1,4 +1,4 @@
-import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
+import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useClients } from '../lib/hooks';
 import { supabase, getTrainerId, getTrainerProfile } from '../lib/supabase';
@@ -366,104 +366,74 @@ export default function Dashboard({ onNavigate }: Props) {
               const clientName = w.client ? `${w.client.first_name} ${w.client.last_name}` : 'Клиент';
               const hasWorkout = hasWorkoutContent(w);
               return (
-                <div
-                  key={w.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => openWorkoutFromRow(w)}
-                  onKeyDown={event => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      openWorkoutFromRow(w);
-                    }
-                  }}
-                  className="pressable card p-3 flex items-center gap-2 group cursor-pointer hover:border-gray-200 transition-colors"
-                >
-                  <div className="w-20 shrink-0">
+                <div key={w.id} className="card p-2.5 hover:border-gray-200 transition-colors">
+                  <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem] items-stretch gap-1.5">
                     <button
-                      onClick={event => {
-                        event.stopPropagation();
-                        startTimeEdit(w.id, w.scheduled_time);
-                      }}
-                      className="inline-flex items-center gap-1 text-xs text-gray-500 font-medium hover:text-primary-600 transition-colors"
-                      aria-label="Изменить время"
+                      type="button"
+                      onClick={() => startTimeEdit(w.id, w.scheduled_time)}
+                      className="pressable group/time flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+                      aria-label={`Изменить время: ${formatTime(w.scheduled_time)}`}
                     >
-                      {formatTime(w.scheduled_time)}
-                      <Pencil className="w-3 h-3 text-gray-300" />
+                      <span className="flex items-center justify-between text-[9px] uppercase tracking-wide text-gray-400">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        <Pencil className="h-2.5 w-2.5 text-gray-300 transition-colors group-hover/time:text-primary-500" aria-hidden="true" />
+                      </span>
+                      <span className="truncate text-xs font-semibold tabular-nums text-gray-700">{formatTime(w.scheduled_time)}</span>
                     </button>
-                    {recentlySavedTimeId === w.id && (
-                      <p className="text-[10px] text-emerald-600 mt-0.5">Сохранено</p>
-                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('client', { clientId: w.client_id })}
+                      className="pressable group/client flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+                      aria-label={`Открыть клиента: ${clientName}`}
+                      title={clientName}
+                    >
+                      <span className="flex items-center justify-between gap-1 text-[9px] uppercase tracking-wide text-gray-400">
+                        <span className="inline-flex min-w-0 items-center gap-1"><UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />Клиент</span>
+                        <ChevronRight className="h-3 w-3 shrink-0 text-gray-300 transition-colors group-hover/client:text-primary-500" aria-hidden="true" />
+                      </span>
+                      <span className="block w-full truncate text-xs font-medium text-gray-800">{clientName}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openWorkoutFromRow(w)}
+                      className="pressable group/workout flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+                      aria-label={`Открыть тренировку: ${hasWorkout ? w.name : 'Тренировка'}`}
+                      title={hasWorkout ? w.name : 'Тренировка'}
+                    >
+                      <span className="flex items-center justify-between gap-1 text-[9px] uppercase tracking-wide text-gray-400">
+                        <span className="inline-flex min-w-0 items-center gap-1"><Dumbbell className="h-3 w-3 shrink-0" aria-hidden="true" />Тренировка</span>
+                        <ChevronRight className="h-3 w-3 shrink-0 text-gray-300 transition-colors group-hover/workout:text-primary-500" aria-hidden="true" />
+                      </span>
+                      <span className="block w-full truncate text-xs font-medium text-gray-800">{hasWorkout ? w.name : 'Тренировка'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeleteId(w.id)}
+                      className="pressable-icon flex h-14 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 active:text-red-600"
+                      aria-label="Убрать из расписания"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  <span className="text-xs text-gray-400">—</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1 flex-wrap">
-                      <button
-                        onClick={event => {
-                          event.stopPropagation();
-                          onNavigate('client', { clientId: w.client_id });
-                        }}
-                        className="text-sm font-medium text-gray-900 hover:text-primary-600"
-                      >
-                        {clientName}
-                      </button>
-                      <span className="text-sm text-gray-400">—</span>
-                      {hasWorkout ? (
-                        <>
-                          <button
-                            onClick={event => {
-                              event.stopPropagation();
-                              onNavigate('progression', { workoutId: w.id, clientId: w.client_id, returnTo: 'dashboard' });
-                            }}
-                            className="text-sm text-gray-700 hover:text-primary-600"
-                          >
-                            {w.name}
-                          </button>
-                          <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>
-                          <button
-                            onClick={event => {
-                              event.stopPropagation();
-                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
-                            }}
-                            className="text-xs text-primary-500 hover:text-primary-600 font-medium flex items-center gap-1 ml-1"
-                          >
-                            <Sparkles className="w-3 h-3" />умное заполнение
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            onClick={event => {
-                              event.stopPropagation();
-                              onNavigate('progression', { workoutId: w.id, clientId: w.client_id, returnTo: 'dashboard' });
-                            }}
-                            className="text-sm text-gray-700 hover:text-primary-600"
-                          >
-                            Тренировка
-                          </button>
-                          <button
-                            onClick={event => {
-                              event.stopPropagation();
-                              onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' });
-                            }}
-                            className="text-xs text-primary-500 hover:text-primary-600 font-medium flex items-center gap-1 ml-1"
-                          >
-                            <Sparkles className="w-3 h-3" />создать с AI
-                          </button>
-                        </>
-                      )}
+
+                  <div className="mt-2 flex min-w-0 items-center justify-between gap-2 px-1">
+                    <div className="min-w-0">
+                      {recentlySavedTimeId === w.id
+                        ? <span className="text-[10px] font-medium text-emerald-600">Время сохранено</span>
+                        : <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' })}
+                      className="pressable inline-flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-primary-500 hover:bg-primary-50 hover:text-primary-600"
+                    >
+                      <Sparkles className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{hasWorkout ? 'Умное заполнение' : 'Создать с AI'}</span>
+                    </button>
                   </div>
-                  <button
-                    onClick={event => {
-                      event.stopPropagation();
-                      setDeleteId(w.id);
-                    }}
-                    className="p-1 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
-                    aria-label="Убрать из расписания"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
               );
             })}
