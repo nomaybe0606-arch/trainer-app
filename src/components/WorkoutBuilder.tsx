@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, type PointerEvent } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock } from 'lucide-react';
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
@@ -25,6 +25,12 @@ export interface WorkoutEntry {
   rest: number;
   weight: number | null;
   suggestion?: ProgressionSuggestion;
+}
+
+interface AvailableScheduleSlot {
+  id: string;
+  date: string;
+  time: string;
 }
 
 interface ExerciseHistoryItem {
@@ -124,6 +130,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ExerciseHistoryItem[]>>({});
+  const [availableScheduleSlots, setAvailableScheduleSlots] = useState<AvailableScheduleSlot[]>([]);
 
   // New exercise form
   const [newExName, setNewExName] = useState('');
@@ -160,6 +167,47 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     if (restoredDraft.current) return;
     setSelectedClientId(clientId ?? '');
   }, [clientId]);
+
+  useEffect(() => {
+    if (!activeClientId) {
+      setAvailableScheduleSlots([]);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadAvailableScheduleSlots() {
+      const { data, error } = await supabase
+        .from('workouts')
+        .select('id, scheduled_date, scheduled_time, template_id, workout_exercises(id)')
+        .eq('trainer_id', getTrainerId())
+        .eq('client_id', activeClientId)
+        .in('status', ['draft', 'scheduled'])
+        .not('scheduled_date', 'is', null)
+        .not('scheduled_time', 'is', null)
+        .order('scheduled_date', { ascending: true })
+        .order('scheduled_time', { ascending: true })
+        .limit(30);
+
+      if (error) {
+        console.error('Load available client schedule slots error:', error);
+        if (!cancelled) setAvailableScheduleSlots([]);
+        return;
+      }
+
+      if (!cancelled) {
+        setAvailableScheduleSlots((data ?? [])
+          .filter(row => row.id !== workoutId && row.template_id === null && (row.workout_exercises ?? []).length === 0)
+          .map(row => ({
+            id: row.id,
+            date: row.scheduled_date as string,
+            time: (row.scheduled_time as string).substring(0, 5),
+          })));
+      }
+    }
+
+    void loadAvailableScheduleSlots();
+    return () => { cancelled = true; };
+  }, [activeClientId, workoutId]);
 
   useEffect(() => {
     const hasDraftContent = Boolean(
@@ -763,6 +811,42 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       </div>
 
+      {availableScheduleSlots.length > 0 && (
+        <div className="px-4 mt-2">
+          <div className="rounded-xl border border-primary-100 bg-primary-50/60 px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-primary-700">
+              <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+              Записи клиента
+            </div>
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5">
+              {availableScheduleSlots.map(slot => {
+                const selected = workoutDate === slot.date && workoutTime === slot.time;
+                const [year, month, day] = slot.date.split('-');
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    onClick={() => {
+                      setWorkoutDate(slot.date);
+                      setWorkoutTime(slot.time);
+                      markDirty();
+                    }}
+                    className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      selected
+                        ? 'border-primary-500 bg-primary-500 text-white'
+                        : 'border-primary-200 bg-white text-primary-700 hover:border-primary-400'
+                    }`}
+                    aria-pressed={selected}
+                  >
+                    {day}.{month}.{year} · {slot.time}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="px-4 mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
         <button onClick={() => setShowTplPicker(true)} className="btn-secondary gap-1.5 text-sm w-full"><Copy className="w-4 h-4" />Шаблон</button>
         <button onClick={fetchSuggestions} disabled={loadingSuggestions || entries.length === 0 || !activeClientId} className="btn-primary gap-1.5 text-sm w-full">
@@ -1159,10 +1243,19 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   )}
                   {templates.filter(t => t.category === 'client' && t.client_id === activeClientId).length > 0 ? (
                     templates.filter(t => t.category === 'client' && t.client_id === activeClientId).map(t => (
-                      <button key={t.id} onClick={() => applyTemplate(t)} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
-                        <p className="text-sm font-medium text-gray-900">{t.name}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
-                      </button>
+                      <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
+                        <button onClick={() => applyTemplate(t)} className="flex-1 text-left min-w-0 active:bg-primary-50">
+                          <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
+                        </button>
+                        <button
+                          onClick={() => setDeleteTemplateId(t.id)}
+                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          aria-label="Удалить шаблон"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     ))
                   ) : (
                     <div className="p-8 text-center"><p className="text-sm text-gray-400">Шаблонов для этого клиента нет</p></div>

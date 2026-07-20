@@ -231,11 +231,20 @@ export async function updateWorkoutSetValue(
   field: WorkoutSetMutableField,
   value: number | boolean | ExerciseVariationValue | null
 ) {
-  const { error } = await supabase
-    .from('workout_exercise_sets')
-    .update({ [field]: value })
-    .eq('id', setId);
-  if (error) throw error;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { error } = await supabase
+      .from('workout_exercise_sets')
+      .update({ [field]: value })
+      .eq('id', setId);
+    if (!error) return;
+
+    lastError = error;
+    if (attempt < 2) {
+      await new Promise(resolve => window.setTimeout(resolve, 250 * (attempt + 1)));
+    }
+  }
+  throw lastError;
 }
 
 export async function addWorkoutSet(workoutExerciseId: string, setNumber: number, nextSetCount = setNumber) {

@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
@@ -116,6 +116,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [scheduledTime, setScheduledTime] = useState<string | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const exercisesRef = useRef<Exercise[]>([]);
+  const setSaveQueuesRef = useRef<Map<string, Promise<void>>>(new Map());
+  const pendingSetSavesRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -375,20 +377,37 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return created;
   };
 
-  const updateSet = async (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
+  const updateSet = (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
     setExercises(prev => prev.map(ex =>
       ex.id === exerciseId
         ? { ...ex, sets: ex.sets.map(s => s.id === setId ? { ...s, [field]: value } : s) }
         : ex
     ));
     setAutosaveStatus('saving');
-    try {
-      await updateWorkoutSetValue(setId, field, value);
-      setAutosaveStatus('saved');
-    } catch (err) {
-      console.error('Autosave set error:', err);
-      setAutosaveStatus('error');
-    }
+    pendingSetSavesRef.current += 1;
+    const queueKey = `${setId}:${field}`;
+    const previousSave = setSaveQueuesRef.current.get(queueKey) ?? Promise.resolve();
+    const currentSave = previousSave
+      .catch(() => undefined)
+      .then(() => updateWorkoutSetValue(setId, field, value));
+    setSaveQueuesRef.current.set(queueKey, currentSave);
+
+    return currentSave
+      .then(() => {
+        pendingSetSavesRef.current -= 1;
+        if (setSaveQueuesRef.current.get(queueKey) === currentSave) {
+          setSaveQueuesRef.current.delete(queueKey);
+        }
+        if (pendingSetSavesRef.current === 0) setAutosaveStatus('saved');
+      })
+      .catch(err => {
+        pendingSetSavesRef.current -= 1;
+        if (setSaveQueuesRef.current.get(queueKey) === currentSave) {
+          setSaveQueuesRef.current.delete(queueKey);
+        }
+        console.error('Autosave set error:', err);
+        setAutosaveStatus('error');
+      });
   };
 
   const toggleComplete = async (exerciseId: string, setId: string, completed: boolean) => {
@@ -504,6 +523,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const saveAll = async (finish = false) => {
     setSaving(true);
     try {
+      await Promise.allSettled([...setSaveQueuesRef.current.values()]);
       const sets = exercises.flatMap(ex => ex.sets);
       if (finish && status !== 'completed') {
         await finishWorkoutService(workoutId, sets);
@@ -703,6 +723,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             placeholder={ex.equipment === 'Гравитрон' ? 'Противовес' : 'Вес'}
                             aria-label={exerciseWeightLabel(ex.equipment)}
                             title={exerciseWeightLabel(ex.equipment)}
+                            enterKeyHint="done"
+                            onKeyDown={event => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault();
+                                event.currentTarget.blur();
+                              }
+                            }}
                           />
                           <span className="text-xs text-gray-400 self-center">кг x</span>
                           <ZeroClearingNumberInput
@@ -710,15 +737,27 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             onValueChange={value => updateSet(ex.id, set.id, 'reps', parseInt(value) || 0)}
                             className="input-field w-14 text-center text-xs py-1"
                             placeholder="Повт"
+                            enterKeyHint="done"
+                            onKeyDown={event => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault();
+                                event.currentTarget.blur();
+                              }
+                            }}
                           />
                           {pct !== null && <span className={`text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                           {ex.variationType !== 'none' && (
                             <label className="basis-full flex items-center gap-2 pt-1 text-xs text-gray-500">
-                              <span className="shrink-0">{ex.variationType === 'grip_width' ? 'Хват' : 'Постановка ног'}</span>
+                              <span className="inline-flex items-center gap-1.5 shrink-0 text-gray-500">
+                                {ex.variationType === 'grip_width'
+                                  ? <MoveHorizontal className="w-3.5 h-3.5 text-primary-500" aria-hidden="true" />
+                                  : <Footprints className="w-3.5 h-3.5 text-primary-500" aria-hidden="true" />}
+                                {ex.variationType === 'grip_width' ? 'Хват' : 'Постановка ног'}
+                              </span>
                               <select
                                 value={set.variation_value ?? ''}
                                 onChange={event => updateSet(ex.id, set.id, 'variation_value', (event.target.value || null) as ExerciseVariationValue | null)}
-                                className="input-field min-w-0 flex-1 py-1 text-xs"
+                                className="min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-400"
                               >
                                 <option value="">Не выбрано</option>
                                 <option value="narrow">{ex.variationType === 'grip_width' ? 'Узкий' : 'Узкая'}</option>
