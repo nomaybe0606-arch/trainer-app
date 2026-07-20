@@ -1,4 +1,4 @@
-import { User, Bell, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle, Sun, Moon, Languages } from 'lucide-react';
+import { User, Bell, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import type { Screen } from '../lib/types';
 import { clearTrainerSession } from '../lib/supabase';
@@ -51,74 +51,42 @@ export default function SettingsScreen({ onNavigate }: Props) {
           <ChevronRight className="w-4 h-4 text-amber-400 shrink-0" />
         </button>
 
-        <div className="card p-4 space-y-4">
-          <div>
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
-                {theme === 'dark' ? <Moon className="w-4 h-4 text-gray-500" /> : <Sun className="w-4 h-4 text-gray-500" />}
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">Внешний вид</p>
-                <p className="text-xs text-gray-400">Тема</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
-              <button
-                type="button"
-                aria-pressed={theme === 'light'}
-                onClick={() => setTheme('light')}
-                className={`pressable flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  theme === 'light' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                <Sun className="w-4 h-4" />
-                Светлая
-              </button>
-              <button
-                type="button"
-                aria-pressed={theme === 'dark'}
-                onClick={() => setTheme('dark')}
-                className={`pressable flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  theme === 'dark' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                <Moon className="w-4 h-4" />
-                Темная
-              </button>
+        <div className="card divide-y divide-gray-50 px-4">
+          <div className="flex items-center justify-between gap-3 py-3">
+            <span className="text-sm text-gray-600">Тема</span>
+            <div className="inline-flex rounded-md bg-gray-100 p-0.5">
+              {([['light', 'Светлая'], ['dark', 'Темная']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={theme === value}
+                  onClick={() => setTheme(value)}
+                  className={`pressable rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    theme === value ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="border-t border-gray-100 pt-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
-                <Languages className="w-4 h-4 text-gray-500" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">Язык</p>
-                <p className="text-xs text-gray-400">Интерфейс приложения</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
-              <button
-                type="button"
-                aria-pressed={language === 'ru'}
-                onClick={() => setLanguage('ru')}
-                className={`pressable rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  language === 'ru' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                Русский
-              </button>
-              <button
-                type="button"
-                aria-pressed={language === 'en'}
-                onClick={() => setLanguage('en')}
-                className={`pressable rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  language === 'en' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                English
-              </button>
+          <div className="flex items-center justify-between gap-3 py-3">
+            <span className="text-sm text-gray-600">Язык</span>
+            <div className="inline-flex rounded-md bg-gray-100 p-0.5">
+              {([['ru', 'RU'], ['en', 'EN']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={language === value}
+                  onClick={() => setLanguage(value)}
+                  className={`pressable rounded px-3 py-1 text-[11px] font-semibold transition-colors ${
+                    language === value ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         </div>

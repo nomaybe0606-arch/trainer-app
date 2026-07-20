@@ -750,7 +750,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           )}
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-bold text-gray-900">Конструктор</h1>
-            {client && <p className="text-xs text-gray-400 truncate">Для {client.first_name} {client.last_name}</p>}
+            {client && <p className="text-xs text-gray-400 truncate">Для <span data-no-translate>{client.first_name} {client.last_name}</span></p>}
           </div>
           <button
             onClick={() => {
@@ -937,7 +937,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                                 }).join(', ')}
                               </p>
                             )}
-                            {item.notes && <p className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
+                            {item.notes && <p data-no-translate className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
                           </div>
                         ))}
                       </div>
@@ -965,7 +965,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   )}
                   {client?.limitations && entry.exercise.muscle_group === 'Ноги' && (
                     <div className="flex items-center gap-1.5 p-2 bg-amber-50 rounded-lg border border-amber-100">
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-500" /><p className="text-xs text-amber-700">Ограничение клиента: {client.limitations}</p>
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-500" /><p className="text-xs text-amber-700">Ограничение клиента: <span data-no-translate>{client.limitations}</span></p>
                     </div>
                   )}
                 </div>

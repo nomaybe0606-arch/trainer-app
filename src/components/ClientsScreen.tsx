@@ -93,9 +93,9 @@ export default function ClientsScreen({ onNavigate }: Props) {
                     {c.first_name[0]}{c.last_name[0]}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">{c.first_name} {c.last_name}</p>
+                    <p data-no-translate className="text-sm font-semibold text-gray-900 truncate">{c.first_name} {c.last_name}</p>
                     <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <span className="truncate">{c.goal || 'Цель не указана'}</span>
+                      <span data-no-translate={Boolean(c.goal) || undefined} className="truncate">{c.goal || 'Цель не указана'}</span>
                       {c.weight != null && <><span>&middot;</span><span className="flex items-center gap-0.5"><Weight className="w-3 h-3" />{c.weight}кг</span></>}
                     </div>
                   </div>

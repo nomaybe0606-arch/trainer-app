@@ -6,6 +6,7 @@ import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unscheduleWorkout } from '../lib/workoutService';
 import TimeWheel from './TimeWheel';
+import { usePreferences } from '../lib/preferencesContext';
 
 interface TodayWorkout {
   id: string;
@@ -32,9 +33,6 @@ const toDateValue = (date: Date) => {
 
 const fromDateValue = (value: string) => new Date(`${value}T00:00:00`);
 
-const monthTitle = (date: Date) =>
-  date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
-
 const isSameMonth = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 
@@ -60,6 +58,13 @@ const greetingByPeriod: Record<GreetingPeriod, { text: string; emojis: string[] 
   night: { text: 'Доброй ночи', emojis: ['💤', '🛌', '🌌', '🌙', '🌃'] },
 };
 
+const englishGreetingByPeriod: Record<GreetingPeriod, string> = {
+  morning: 'Good morning',
+  day: 'Good afternoon',
+  evening: 'Good evening',
+  night: 'Good night',
+};
+
 const getGreetingPeriod = (date: Date): GreetingPeriod => {
   const hour = date.getHours();
   if (hour >= 4 && hour < 12) return 'morning';
@@ -76,6 +81,8 @@ const buildDashboardGreeting = (date = new Date()) => {
 };
 
 export default function Dashboard({ onNavigate }: Props) {
+  const { language } = usePreferences();
+  const locale = language === 'en' ? 'en-US' : 'ru-RU';
   const { clients } = useClients();
   const queryClient = useQueryClient();
   const [todayWorkouts, setTodayWorkouts] = useState<TodayWorkout[]>([]);
@@ -106,10 +113,13 @@ export default function Dashboard({ onNavigate }: Props) {
 
   const todayDate = toDateValue(new Date());
   const selectedDateObj = fromDateValue(selectedDate);
-  const headerDateLabel = selectedDateObj.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const headerDateLabel = selectedDateObj.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   const selectedDateLabel = selectedDate === todayDate
     ? 'Сегодня'
-    : selectedDateObj.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+    : selectedDateObj.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const greetingLabel = language === 'en'
+    ? dashboardGreeting.label.replace(greetingByPeriod[dashboardGreeting.period].text, englishGreetingByPeriod[dashboardGreeting.period])
+    : dashboardGreeting.label;
 
   useEffect(() => {
     let isMounted = true;
@@ -260,7 +270,7 @@ export default function Dashboard({ onNavigate }: Props) {
         <div className="px-4 py-4 flex items-center justify-between">
           <div>
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">{headerDateLabel}</p>
-            <h1 className="text-xl font-bold text-gray-900 mt-0.5">{dashboardGreeting.label}{!trainerNameLoading && trainerName ? `, ${trainerName}` : ''}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mt-0.5">{greetingLabel}{!trainerNameLoading && trainerName ? `, ${trainerName}` : ''}</h1>
           </div>
           <button
             onClick={() => onNavigate('subscription')}
@@ -311,7 +321,7 @@ export default function Dashboard({ onNavigate }: Props) {
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <p className="text-sm font-semibold text-gray-900 capitalize">{monthTitle(calendarMonth)}</p>
+                <p className="text-sm font-semibold text-gray-900 capitalize">{calendarMonth.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>
                 <button
                   onClick={() => setCalendarMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))}
                   className="btn-ghost p-1.5"
@@ -392,7 +402,7 @@ export default function Dashboard({ onNavigate }: Props) {
                         <span className="inline-flex min-w-0 items-center gap-1"><UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />Клиент</span>
                         <ChevronRight className="h-3 w-3 shrink-0 text-gray-300 transition-colors group-hover/client:text-primary-500" aria-hidden="true" />
                       </span>
-                      <span className="block w-full truncate text-xs font-medium text-gray-800">{clientName}</span>
+                      <span data-no-translate className="block w-full truncate text-xs font-medium text-gray-800">{clientName}</span>
                     </button>
 
                     <button

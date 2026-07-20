@@ -382,7 +382,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4 flex items-center gap-3">
           <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="text-lg font-bold text-gray-900 flex-1">{client.first_name} {client.last_name}</h1>
+          <h1 data-no-translate className="text-lg font-bold text-gray-900 flex-1">{client.first_name} {client.last_name}</h1>
           <button onClick={openEditProfile} className="btn-ghost px-2 py-1.5"><Pencil className="w-4 h-4 text-gray-400" /></button>
         </div>
       </div>
@@ -394,8 +394,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
               {client.first_name[0]}{client.last_name[0]}
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-bold text-gray-900">{client.first_name} {client.last_name}</h2>
-              {client.goal && <div className="flex items-center gap-1.5 mt-1"><TrendingUp className="w-3.5 h-3.5 text-primary-500" /><p className="text-sm text-gray-600">{client.goal}</p></div>}
+              <h2 data-no-translate className="text-lg font-bold text-gray-900">{client.first_name} {client.last_name}</h2>
+              {client.goal && <div className="flex items-center gap-1.5 mt-1"><TrendingUp className="w-3.5 h-3.5 text-primary-500" /><p data-no-translate className="text-sm text-gray-600">{client.goal}</p></div>}
             </div>
           </div>
 
@@ -455,25 +455,25 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
             {client.goal && (
               <div className="p-3.5 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><TrendingUp className="w-4 h-4 text-emerald-500" /></div>
-                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{client.goal}</p><p className="text-xs text-gray-400">Цель</p></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.goal}</p><p className="text-xs text-gray-400">Цель</p></div>
               </div>
             )}
             {client.limitations && (
               <div className="p-3.5 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center shrink-0"><AlertTriangle className="w-4 h-4 text-amber-500" /></div>
-                <div className="flex-1"><p className="text-sm font-medium text-amber-800">{client.limitations}</p><p className="text-xs text-gray-400">Ограничения</p></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-amber-800">{client.limitations}</p><p className="text-xs text-gray-400">Ограничения</p></div>
               </div>
             )}
             {client.measurement_notes && (
               <div className="p-3.5 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-blue-500" /></div>
-                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{client.measurement_notes}</p><p className="text-xs text-gray-400">Замеры и комментарии</p></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.measurement_notes}</p><p className="text-xs text-gray-400">Замеры и комментарии</p></div>
               </div>
             )}
             {client.notes && (
               <div className="p-3.5 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-gray-500" /></div>
-                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{client.notes}</p><p className="text-xs text-gray-400">Заметки</p></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.notes}</p><p className="text-xs text-gray-400">Заметки</p></div>
               </div>
             )}
             {!client.weight && !client.goal && !client.limitations && !client.measurement_notes && !client.notes && (
@@ -1151,7 +1151,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                                 );
                               })}
                             </div>
-                            {measurement.notes && <p className="text-xs text-gray-500 mt-2">{measurement.notes}</p>}
+                            {measurement.notes && <p data-no-translate className="text-xs text-gray-500 mt-2">{measurement.notes}</p>}
                           </div>
                         )}
                       </div>

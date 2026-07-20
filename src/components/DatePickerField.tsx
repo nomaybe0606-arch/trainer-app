@@ -1,5 +1,6 @@
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useState } from 'react';
+import { usePreferences } from '../lib/preferencesContext';
 
 interface Props {
   value: string;
@@ -18,8 +19,6 @@ const toValue = (date: Date) => {
 
 const fromValue = (value: string) => value ? new Date(`${value}T00:00:00`) : new Date();
 const sameMonth = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
-const monthTitle = (date: Date) => date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
-
 const calendarDays = (month: Date) => {
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const start = new Date(first);
@@ -32,11 +31,13 @@ const calendarDays = (month: Date) => {
 };
 
 export default function DatePickerField({ value, onChange, label = 'Выберите дату', placeholder = 'Дата', className = '' }: Props) {
+  const { language } = usePreferences();
+  const locale = language === 'en' ? 'en-US' : 'ru-RU';
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => fromValue(value));
   const today = toValue(new Date());
   const formatted = value
-    ? fromValue(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? fromValue(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
     : placeholder;
 
   const openPicker = () => {
@@ -61,11 +62,11 @@ export default function DatePickerField({ value, onChange, label = 'Выбери
             <div className="mx-auto max-w-md p-4">
               <div className="mb-3 flex items-center justify-between">
                 <button type="button" onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="btn-ghost p-2"><ChevronLeft className="h-4 w-4" /></button>
-                <p className="text-sm font-semibold capitalize text-gray-900">{monthTitle(month)}</p>
+                <p className="text-sm font-semibold capitalize text-gray-900">{month.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>
                 <button type="button" onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))} className="btn-ghost p-2"><ChevronRight className="h-4 w-4" /></button>
               </div>
               <div className="grid grid-cols-7 gap-1 text-center">
-                {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(day => <div key={day} className="py-1 text-[10px] font-medium text-gray-400">{day}</div>)}
+                {(language === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']).map(day => <div key={day} className="py-1 text-[10px] font-medium text-gray-400">{day}</div>)}
                 {calendarDays(month).map(day => {
                   const dayValue = toValue(day);
                   const selected = dayValue === value;

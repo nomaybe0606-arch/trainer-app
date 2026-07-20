@@ -125,6 +125,188 @@ const textDictionary: Record<string, string> = {
   'Начать': 'Start',
 };
 
+Object.assign(textDictionary, {
+  'Назад': 'Back',
+  'Закрыть': 'Close',
+  'Удалить': 'Delete',
+  'Удаляем...': 'Deleting...',
+  'Сохранить изменения': 'Save changes',
+  'Сбросить': 'Reset',
+  'Создать': 'Create',
+  'Показать': 'Show',
+  'Скрыть': 'Hide',
+  'Все': 'All',
+  'Нет': 'None',
+  'Не выбрано': 'Not selected',
+  'Без даты': 'No date',
+  'Дата тренировки': 'Workout date',
+  'Дата и время': 'Date and time',
+  'Время записи': 'Booking time',
+  'Выбрать время': 'Choose time',
+  'Выберите дату': 'Choose date',
+  'Выберите клиента': 'Choose a client',
+  'Клиент не найден': 'Client not found',
+  'Телефон': 'Phone',
+  'Город': 'City',
+  'О себе': 'About',
+  'Заметки': 'Notes',
+  'Комментарии': 'Comments',
+  'Замеры и комментарии': 'Measurements and comments',
+  'Данные не заполнены': 'No data added',
+  'Следующая тренировка': 'Next workout',
+  'Предыдущая тренировка': 'Previous workout',
+  'История тренировок': 'Workout history',
+  'Показать историю': 'Show history',
+  'Свернуть историю': 'Hide history',
+  'Тренировка не запланирована': 'No workout scheduled',
+  'Редактировать профиль': 'Edit profile',
+  'Редактировать данные': 'Edit data',
+  'Редактировать тренировку': 'Edit workout',
+  'Редактировать замер': 'Edit measurement',
+  'Дата замера': 'Measurement date',
+  'Замеров пока нет': 'No measurements yet',
+  'не указан': 'Not specified',
+  'Грудь': 'Chest',
+  'Талия': 'Waist',
+  'Ягодицы': 'Glutes',
+  'Бицепс': 'Biceps',
+  'Бедро': 'Thigh',
+  'Икры': 'Calves',
+  'Сохранить профиль': 'Save profile',
+  'Удалить тренировку': 'Delete workout',
+  'Удалить шаблон': 'Delete template',
+  'Удалить черновик': 'Delete draft',
+  'Удалить упражнение': 'Delete exercise',
+  'Удалить подход': 'Delete set',
+  'Удалить шаблон?': 'Delete template?',
+  'Удалить тренировку?': 'Delete workout?',
+  'Удалить черновик?': 'Delete draft?',
+  'Ваших шаблонов нет': 'You have no templates',
+  'Готовых шаблонов нет': 'No ready-made templates',
+  'Шаблонов для этого клиента нет': 'No templates for this client',
+  'Клиенты': 'Clients',
+  'Записи клиента': 'Client bookings',
+  'Без клиента - сохранить как шаблон': 'No client — save as template',
+  'Текущие упражнения будут заменены': 'Current exercises will be replaced',
+  'Название': 'Name',
+  'Название упражнения': 'Exercise name',
+  'Категория': 'Category',
+  'Основной паттерн': 'Primary pattern',
+  'Оборудование': 'Equipment',
+  'Дополнительный параметр': 'Additional parameter',
+  'Дополнительные заметки': 'Additional notes',
+  '(необязательно)': '(optional)',
+  'Выберите категорию': 'Choose a category',
+  'Выберите паттерн': 'Choose a pattern',
+  'Без оборудования': 'No equipment',
+  'Гантели': 'Dumbbells',
+  'Штанга': 'Barbell',
+  'Блок': 'Cable machine',
+  'Тренажёр': 'Machine',
+  'Гравитрон': 'Assisted pull-up machine',
+  'Хват': 'Grip',
+  'Постановка ног': 'Stance',
+  'Выбрать ширину хвата': 'Choose grip width',
+  'Выбрать постановку ног': 'Choose stance width',
+  'Узкий': 'Narrow',
+  'Узкая': 'Narrow',
+  'Средний': 'Medium',
+  'Средняя': 'Medium',
+  'Широкий': 'Wide',
+  'Широкая': 'Wide',
+  'Подходы': 'Sets',
+  'Повторы': 'Reps',
+  'Отдых(с)': 'Rest (s)',
+  'Противовес': 'Assistance',
+  'Противовес (кг)': 'Assistance (kg)',
+  'База': 'Baseline',
+  'База противовеса': 'Assistance baseline',
+  'Подходы не заданы. Добавьте первый подход перед выполнением.': 'No sets yet. Add the first set before starting.',
+  'После подтверждения тренировка будет перенесена в завершенные.': 'After confirmation, the workout will be moved to completed.',
+  'Завершить': 'Finish',
+  'Тренировка не открылась': 'Workout could not be opened',
+  'Удерживайте для перемещения': 'Hold to reorder',
+  'Скрытые упражнения': 'Hidden exercises',
+  'Создать и добавить': 'Create and add',
+  'История клиента': 'Client history',
+  'Предыдущих показателей по упражнению пока нет.': 'No previous results for this exercise yet.',
+  'Подсказка': 'Suggestion',
+  'Применить': 'Apply',
+  'Отклонить': 'Dismiss',
+  'Точно': 'High confidence',
+  'Возможно': 'Possible',
+  'Неуверенно': 'Low confidence',
+  'Создать с AI': 'Create with AI',
+  'умное заполнение': 'Smart fill',
+  'создать с AI': 'Create with AI',
+  'Запланировано': 'Scheduled',
+  'Завершена': 'Completed',
+  'Черновик': 'Draft',
+  'Пропущена': 'Skipped',
+  'Время сохранено': 'Time saved',
+  'Открыть клиента': 'Open client',
+  'Открыть тренировку': 'Open workout',
+  'Убрать из расписания': 'Remove from schedule',
+  'Новая запись': 'New booking',
+  'Создание аккаунта': 'Create account',
+  'Присоединяйтесь к тренерам CoachFlow': 'Join trainers on CoachFlow',
+  'Запомнить меня': 'Remember me',
+  'Забыли пароль?': 'Forgot password?',
+  'Восстановление пароля': 'Password recovery',
+  'Отправить ссылку': 'Send link',
+  'Новый пароль': 'New password',
+  'Сохранить пароль': 'Save password',
+  'Назад ко входу': 'Back to sign in',
+  'Аккаунт создан!': 'Account created!',
+  'Проверьте почту и подтвердите email': 'Check your inbox and confirm your email',
+  'Перейти ко входу': 'Go to sign in',
+  'Политика конфиденциальности': 'Privacy Policy',
+  'Закрытая тестовая версия': 'Closed test version',
+  'Статус документа': 'Document status',
+  'Какие данные обрабатываются': 'Data we process',
+  'Зачем нужны данные': 'Why we process data',
+  'Данные клиентов и ответственность тренера': 'Client data and trainer responsibility',
+  'Где обрабатываются данные': 'Where data is processed',
+  'Искусственный интеллект': 'Artificial intelligence',
+  'Хранение и удаление': 'Storage and deletion',
+  'Безопасность и ограничения': 'Security and limitations',
+  'Изменения Политики': 'Policy changes',
+  '\u041d\u043e\u0432\u044b\u0439': 'New',
+  '\u041f\u043e\u0438\u0441\u043a...': 'Search...',
+  '\u0428\u0430\u0431\u043b\u043e\u043d\u044b \u043a\u043b\u0438\u0435\u043d\u0442\u043e\u0432 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u044b': 'No client templates found',
+  '\u0428\u0430\u0431\u043b\u043e\u043d\u044b \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u044b': 'No templates found',
+  '\u041d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u0439 \u043a\u043b\u0438\u0435\u043d\u0442': 'Unknown client',
+  '\u042d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043d\u0435\u043b\u044c\u0437\u044f \u043e\u0442\u043c\u0435\u043d\u0438\u0442\u044c.': 'This action cannot be undone.',
+  '\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0444\u043e\u0442\u043e': 'Change photo',
+  '\u0423\u0434\u0430\u043b\u0435\u043d\u0438\u0435 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430': 'Delete account',
+  '\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0430\u043a\u043a\u0430\u0443\u043d\u0442': 'Delete account',
+  '\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0430\u043a\u043a\u0430\u0443\u043d\u0442?': 'Delete account?',
+  '\u041d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043d\u0438\u044f \u043e \u0442\u0440\u0435\u043d\u0438\u0440\u043e\u0432\u043a\u0430\u0445': 'Workout reminders',
+  '\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f \u043a\u043b\u0438\u0435\u043d\u0442\u043e\u0432': 'Client updates',
+  '\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u0432 \u043f\u0440\u043e\u0444\u0438\u043b\u044f\u0445': 'Profile changes',
+  '\u041d\u0435\u0434\u0435\u043b\u044c\u043d\u044b\u0439 \u043e\u0442\u0447\u0451\u0442': 'Weekly report',
+  '\u0421\u0432\u043e\u0434\u043a\u0430 \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u0438': 'Activity summary',
+  '\u041d\u043e\u0432\u043e\u0441\u0442\u0438 \u0438 \u0430\u043a\u0446\u0438\u0438': 'News and offers',
+  '\u0420\u0430\u0441\u0441\u044b\u043b\u043a\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0439': 'Product updates',
+  'Push-\u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f': 'Push notifications',
+  '\u041e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u0441\u043f\u043e\u0441\u043e\u0431 \u0441\u0432\u044f\u0437\u0438': 'Primary contact method',
+  '\u0422\u0438\u043f\u044b \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0439': 'Notification types',
+  '\u0412\u0440\u0435\u043c\u044f \u043d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043d\u0438\u044f': 'Reminder time',
+  '\u0427\u0430\u0441\u044b': 'Hours',
+  '\u041c\u0438\u043d\u0443\u0442\u044b': 'Minutes',
+  '\u041c\u0435\u0441\u044f\u0447\u043d\u043e': 'Monthly',
+  '\u0415\u0436\u0435\u0433\u043e\u0434\u043d\u043e': 'Yearly',
+  '\u0422\u0435\u043a\u0443\u0449\u0438\u0439': 'Current',
+  '\u0414\u043e 3 \u043a\u043b\u0438\u0435\u043d\u0442\u043e\u0432': 'Up to 3 clients',
+  '\u0411\u0430\u0437\u043e\u0432\u044b\u0435 \u0448\u0430\u0431\u043b\u043e\u043d\u044b': 'Basic templates',
+  '\u0411\u0435\u0437\u043b\u0438\u043c\u0438\u0442 \u043a\u043b\u0438\u0435\u043d\u0442\u043e\u0432': 'Unlimited clients',
+  'AI-\u043f\u043e\u043c\u043e\u0449\u043d\u0438\u043a \u0442\u0440\u0435\u043d\u0435\u0440\u0430': 'AI coaching assistant',
+  '\u0410\u043d\u0430\u043b\u0438\u0442\u0438\u043a\u0430 \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441\u0430': 'Progress analytics',
+  '\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435 \u043e\u0431 AI-\u043f\u043e\u043c\u043e\u0449\u043d\u0438\u043a\u0435': 'Learn more about the AI assistant',
+  '\u041e\u0442\u043c\u0435\u043d\u0430 \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0438 \u0432 \u043b\u044e\u0431\u043e\u0435 \u0432\u0440\u0435\u043c\u044f': 'Cancel anytime',
+  '\u0412\u0441\u0435 \u0446\u0435\u043d\u044b \u0443\u043a\u0430\u0437\u0430\u043d\u044b \u0432 \u0440\u0443\u0431\u043b\u044f\u0445': 'All prices are in rubles',
+});
+
 const reverseDictionary = Object.fromEntries(
   Object.entries(textDictionary).map(([ru, en]) => [en, ru])
 );
@@ -157,13 +339,26 @@ const translateRaw = (value: string, language: AppLanguage) => {
   if (language === 'en') {
     if (value.startsWith('Для ')) return value.replace(/^Для /, 'For ');
     if (value.startsWith('Найдено:')) return value.replace(/^Найдено:/, 'Found:');
+    if (value.startsWith('Ограничение клиента:')) return value.replace(/^Ограничение клиента:/, 'Client limitation:');
+    if (value.startsWith('Показать историю (')) return value.replace(/^Показать историю/, 'Show history');
+    if (value.startsWith('Скрытые упражнения (')) return value.replace(/^Скрытые упражнения/, 'Hidden exercises');
+    if (/^Подх \d+$/.test(value)) return value.replace(/^Подх/, 'Set');
+    if (value.includes(' подх.')) return value.replace(' подх.', ' sets').replace(' кг ср.', ' kg avg.').replace('повт.', 'reps');
+    if (value.startsWith('Было:')) return value.replace(/^Было:/, 'Previous:');
+    if (value.startsWith('Предлагаю:')) return value.replace(/^Предлагаю:/, 'Suggested:');
     if (value.endsWith(' упр.')) return value.replace(' упр.', ' exercises');
     if (value.includes(' подходов')) return value.replace('подходов', 'sets');
   } else {
     if (value.startsWith('For ')) return value.replace(/^For /, 'Для ');
     if (value.startsWith('Found:')) return value.replace(/^Found:/, 'Найдено:');
+    if (value.startsWith('Client limitation:')) return value.replace(/^Client limitation:/, 'Ограничение клиента:');
+    if (value.startsWith('Show history (')) return value.replace(/^Show history/, 'Показать историю');
+    if (value.startsWith('Hidden exercises (')) return value.replace(/^Hidden exercises/, 'Скрытые упражнения');
+    if (/^Set \d+$/.test(value)) return value.replace(/^Set/, 'Подх');
+    if (value.includes(' sets')) return value.replace(' sets', ' подх.').replace(' kg avg.', ' кг ср.').replace('reps', 'повт.');
+    if (value.startsWith('Previous:')) return value.replace(/^Previous:/, 'Было:');
+    if (value.startsWith('Suggested:')) return value.replace(/^Suggested:/, 'Предлагаю:');
     if (value.endsWith(' exercises')) return value.replace(' exercises', ' упр.');
-    if (value.includes(' sets')) return value.replace('sets', 'подходов');
   }
 
   return value;
@@ -184,7 +379,7 @@ const translateDocument = (language: AppLanguage) => {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       const parent = node.parentElement;
-      if (!parent || ['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION'].includes(parent.tagName)) {
+      if (!parent || parent.closest('[data-no-translate], [translate="no"]') || ['SCRIPT', 'STYLE', 'TEXTAREA'].includes(parent.tagName)) {
         return NodeFilter.FILTER_REJECT;
       }
       return node.nodeValue?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
@@ -200,6 +395,7 @@ const translateDocument = (language: AppLanguage) => {
   });
 
   root.querySelectorAll<HTMLElement>('[placeholder], [title], [aria-label]').forEach(element => {
+    if (element.closest('[data-no-translate], [translate="no"]')) return;
     ['placeholder', 'title', 'aria-label'].forEach(attribute => {
       const value = element.getAttribute(attribute);
       if (!value) return;
