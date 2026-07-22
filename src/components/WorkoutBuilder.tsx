@@ -27,6 +27,9 @@ export interface WorkoutEntry {
   suggestion?: ProgressionSuggestion;
 }
 
+const isUpperBodyDumbbellExercise = (equipment: ExerciseEquipment, muscleGroup: string) =>
+  equipment === 'Гантели' && !['Ноги', 'Ягодичные', 'Приводящие', 'Икры', 'Бицепс бедра', 'Квадрицепс'].includes(muscleGroup);
+
 interface AvailableScheduleSlot {
   id: string;
   date: string;
@@ -619,7 +622,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         notes: newExNotes.trim(),
         muscle_group: newExCategory,
         equipment: newExEquipment,
-        variation_type: newExVariationType,
+        variation_type: isUpperBodyDumbbellExercise(newExEquipment, newExCategory) && newExVariationType === 'grip_width'
+          ? 'none'
+          : newExVariationType,
         is_custom: true,
         is_archived: false,
       };
@@ -896,7 +901,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               </div>
               {isExp && (
                 <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {[
                       { label: exerciseWeightLabel(entry.exercise.equipment), val: entry.weight ?? '', field: 'weight' },
                       { label: 'Подходы', val: entry.sets || '', field: 'sets' },
@@ -905,7 +910,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       { label: 'Отдых(с)', val: entry.rest || '', field: 'rest' },
                     ].map(col => (
                       <div key={col.field}>
-                        <label className="text-[10px] text-gray-400 uppercase tracking-wider">{col.label}</label>
+                        <label className="block truncate text-[9px] text-gray-400 uppercase tracking-wide" title={col.label}>{col.label}</label>
                         <ZeroClearingNumberInput value={Number(col.val) || 0}
                           onValueChange={value => updateEntry(entry.tempId, col.field as keyof WorkoutEntry,
                             col.field === 'rpe' || col.field === 'weight' ? (value ? parseFloat(value) : null) : (parseInt(value) || 0))}
@@ -1132,7 +1137,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительный параметр <span className="text-gray-300">(необязательно)</span></label>
                 <select value={newExVariationType} onChange={event => setNewExVariationType(event.target.value as ExerciseVariationType)} className="input-field mt-0.5">
                   <option value="none">Нет</option>
-                  <option value="grip_width">Хват</option>
+                  {!isUpperBodyDumbbellExercise(newExEquipment, newExCategory) && <option value="grip_width">Хват</option>}
                   <option value="stance_width">Постановка ног</option>
                 </select>
               </div>

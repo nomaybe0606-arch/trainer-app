@@ -1190,3 +1190,18 @@ ALTER TABLE workout_exercise_sets
   ADD CONSTRAINT workout_exercise_sets_variation_value_check
   CHECK (variation_value IS NULL OR variation_value IN ('narrow', 'medium', 'wide'));
 
+/* 20260723120000_remove_upper_body_dumbbell_grip.sql */
+UPDATE exercise_library
+SET variation_type = 'none',
+    updated_at = now()
+WHERE equipment = 'Гантели'
+  AND variation_type = 'grip_width'
+  AND muscle_group NOT IN (
+    'Ноги',
+    'Ягодичные',
+    'Приводящие',
+    'Икры',
+    'Бицепс бедра',
+    'Квадрицепс'
+  );
+

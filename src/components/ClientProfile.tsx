@@ -10,6 +10,7 @@ import TimeWheelField from './TimeWheelField';
 import DatePickerField from './DatePickerField';
 import {
   loadClientMeasurements,
+  deleteClientMeasurement,
   saveClientData as saveClientDataService,
   saveClientMeasurement,
   type ClientMeasurement,
@@ -210,6 +211,20 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       alert('Не удалось сохранить замер. Проверьте подключение и миграции базы.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const removeMeasurement = async (measurement: ClientMeasurement) => {
+    if (!window.confirm('Удалить этот замер?')) return;
+    try {
+      await deleteClientMeasurement(clientId, measurement.id);
+      if (editingMeasurementId === measurement.id) resetMeasurementForm();
+      setExpandedMeasurementId(current => current === measurement.id ? null : current);
+      await loadMeasurements();
+      await reloadClient();
+    } catch (err) {
+      console.error('Delete measurement error:', err);
+      alert('Не удалось удалить замер. Попробуйте ещё раз.');
     }
   };
 
@@ -1131,6 +1146,13 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                             aria-label="Редактировать замер"
                           >
                             <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => void removeMeasurement(measurement)}
+                            className="btn-ghost p-1.5 text-gray-300 hover:text-red-500"
+                            aria-label="Удалить замер"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                         {isExpanded && (

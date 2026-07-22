@@ -150,6 +150,27 @@ export async function saveClientMeasurement(
   await syncClientMeasurementSummary(clientId);
 }
 
+export async function deleteClientMeasurement(clientId: string, measurementId: string) {
+  if (!shouldUseMeasurementsTable()) {
+    const remaining = loadLocalMeasurements(clientId).filter(item => item.id !== measurementId);
+    saveLocalMeasurements(clientId, remaining);
+    await updateClientMeasurementSummary(clientId, remaining[0]);
+    return;
+  }
+
+  const { error } = await supabase.from('client_measurements').delete().eq('id', measurementId);
+  if (error) {
+    if (isMissingMeasurementsTable(error)) {
+      localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'false');
+      await deleteClientMeasurement(clientId, measurementId);
+      return;
+    }
+    throw error;
+  }
+
+  await syncClientMeasurementSummary(clientId);
+}
+
 export async function syncClientMeasurementSummary(clientId: string) {
   const measurements = await loadClientMeasurements(clientId);
   await updateClientMeasurementSummary(clientId, measurements[0]);

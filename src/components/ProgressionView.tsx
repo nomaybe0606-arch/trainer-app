@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { useExercises } from '../lib/hooks';
@@ -44,8 +44,15 @@ interface Exercise {
   muscleGroup: string;
   equipment: string;
   variationType: ExerciseVariationType;
+  notes: string;
   sets: ExerciseSet[];
 }
+
+const isUpperBodyDumbbellExercise = (equipment: string, muscleGroup: string) =>
+  equipment === 'Гантели' && !['Ноги', 'Ягодичные', 'Приводящие', 'Икры', 'Бицепс бедра', 'Квадрицепс'].includes(muscleGroup);
+
+const variationShortLabel = (value: ExerciseVariationValue | null) =>
+  value === 'narrow' ? 'узк.' : value === 'medium' ? 'ср.' : value === 'wide' ? 'шир.' : '';
 
 const EXERCISE_PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'отведение', 'приведение', 'вращение', 'перенос груза'];
 
@@ -129,6 +136,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [editWorkoutTime, setEditWorkoutTime] = useState('');
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
   const [variationPickerKey, setVariationPickerKey] = useState<string | null>(null);
+  const [commentExerciseId, setCommentExerciseId] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [showCreateExercise, setShowCreateExercise] = useState(false);
   const [creatingExercise, setCreatingExercise] = useState(false);
@@ -246,7 +254,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
 
       const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment, variation_type)')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, notes, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment, variation_type)')
         .eq('workout_id', workoutId).order('order_index');
       if (exercisesError) throw exercisesError;
       if (!exs) return;
@@ -292,7 +300,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           exerciseName: ex.exercise?.name ?? 'Неизвестно',
           muscleGroup: ex.exercise?.muscle_group ?? '',
           equipment: ex.exercise?.equipment ?? 'Без оборудования',
-          variationType: ex.exercise?.variation_type ?? 'none',
+          variationType: isUpperBodyDumbbellExercise(ex.exercise?.equipment ?? '', ex.exercise?.muscle_group ?? '') && ex.exercise?.variation_type === 'grip_width'
+            ? 'none'
+            : ex.exercise?.variation_type ?? 'none',
+          notes: ex.notes ?? '',
           sets: (sets ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
@@ -423,6 +434,22 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       });
   };
 
+  const updateExerciseNote = (exerciseId: string, notes: string) => {
+    setExercises(current => current.map(exercise => exercise.id === exerciseId ? { ...exercise, notes } : exercise));
+  };
+
+  const saveExerciseNote = async (exerciseId: string, notes: string) => {
+    setAutosaveStatus('saving');
+    const { error } = await supabase.from('workout_exercises').update({ notes: notes.trim() }).eq('id', exerciseId);
+    if (error) {
+      console.error('Save exercise comment error:', error);
+      setAutosaveStatus('error');
+      return;
+    }
+    setExercises(current => current.map(exercise => exercise.id === exerciseId ? { ...exercise, notes: notes.trim() } : exercise));
+    setAutosaveStatus('saved');
+  };
+
   const toggleComplete = async (exerciseId: string, setId: string, completed: boolean) => {
     await updateSet(exerciseId, setId, 'completed', completed);
   };
@@ -477,7 +504,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         exerciseName: exercise.name,
         muscleGroup: exercise.muscle_group,
         equipment: exercise.equipment,
-        variationType: exercise.variation_type ?? 'none',
+        variationType: isUpperBodyDumbbellExercise(exercise.equipment, exercise.muscle_group) && exercise.variation_type === 'grip_width'
+          ? 'none'
+          : exercise.variation_type ?? 'none',
+        notes: '',
         sets: workoutExercise.sets.map(set => ({
           id: set.id,
           set_number: set.set_number,
@@ -512,7 +542,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         muscle_group: newExerciseCategory,
         category: newExerciseCategory,
         equipment: newExerciseEquipment,
-        variation_type: newExerciseVariationType,
+        variation_type: isUpperBodyDumbbellExercise(newExerciseEquipment, newExerciseCategory) && newExerciseVariationType === 'grip_width'
+          ? 'none'
+          : newExerciseVariationType,
         pattern: newExercisePattern,
         goal: '',
         notes: newExerciseNotes.trim(),
@@ -537,6 +569,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setSaving(true);
     try {
       await Promise.allSettled([...setSaveQueuesRef.current.values()]);
+      await Promise.all(exercises.map(exercise =>
+        supabase.from('workout_exercises').update({ notes: exercise.notes.trim() }).eq('id', exercise.id).then(({ error }) => {
+          if (error) throw error;
+        })
+      ));
       const sets = exercises.flatMap(ex => ex.sets);
       if (finish && status !== 'completed') {
         await finishWorkoutService(workoutId, sets);
@@ -766,7 +803,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                               <button
                                 type="button"
                                 onClick={() => setVariationPickerKey(current => current === `${ex.id}:${set.id}` ? null : `${ex.id}:${set.id}`)}
-                                className={`pressable-icon inline-flex h-9 w-10 items-center justify-center rounded-lg border bg-white transition-colors ${
+                                className={`pressable-icon inline-flex h-9 min-w-10 items-center justify-center gap-1 rounded-lg border bg-white px-2 transition-colors ${
                                   set.variation_value ? 'border-primary-300 text-primary-600' : 'border-gray-200 text-gray-400'
                                 }`}
                                 aria-label={ex.variationType === 'grip_width' ? 'Выбрать ширину хвата' : 'Выбрать постановку ног'}
@@ -776,6 +813,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                                 {ex.variationType === 'grip_width'
                                   ? <MoveHorizontal className="h-4 w-4" aria-hidden="true" />
                                   : <Footprints className="h-4 w-4" aria-hidden="true" />}
+                                {set.variation_value && <span className="text-[10px] font-medium text-gray-400">{variationShortLabel(set.variation_value)}</span>}
                               </button>
                               {variationPickerKey === `${ex.id}:${set.id}` && (
                                 <div className="absolute right-0 top-[calc(100%+0.35rem)] z-50 w-40 overflow-hidden rounded-xl border border-gray-100 bg-white p-1 shadow-xl">
@@ -826,6 +864,27 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       </div>
                     );
                   })}
+                  <div className="border-t border-gray-100 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setCommentExerciseId(current => current === ex.id ? null : ex.id)}
+                      className="pressable flex items-center gap-1.5 px-1 py-1 text-xs text-gray-400 hover:text-gray-600"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                      {ex.notes ? 'Изменить комментарий' : 'Комментарий'}
+                    </button>
+                    {commentExerciseId === ex.id && (
+                      <textarea
+                        data-no-translate
+                        value={ex.notes}
+                        onChange={event => updateExerciseNote(ex.id, event.target.value)}
+                        onBlur={event => void saveExerciseNote(ex.id, event.currentTarget.value)}
+                        placeholder="Комментарий к упражнению..."
+                        className="input-field mt-1.5 min-h-20 resize-none text-sm"
+                        rows={3}
+                      />
+                    )}
+                  </div>
                 </div>}
                 <button
                   onClick={async () => {
@@ -993,7 +1052,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительный параметр <span className="text-gray-300">(необязательно)</span></label>
                 <select value={newExerciseVariationType} onChange={event => setNewExerciseVariationType(event.target.value as ExerciseVariationType)} className="input-field mt-0.5">
                   <option value="none">Нет</option>
-                  <option value="grip_width">Хват</option>
+                  {!isUpperBodyDumbbellExercise(newExerciseEquipment, newExerciseCategory) && <option value="grip_width">Хват</option>}
                   <option value="stance_width">Постановка ног</option>
                 </select>
               </div>
