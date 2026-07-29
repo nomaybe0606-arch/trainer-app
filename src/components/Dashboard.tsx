@@ -34,6 +34,18 @@ const toDateValue = (date: Date) => {
 
 const fromDateValue = (value: string) => new Date(`${value}T00:00:00`);
 
+const dashboardDateStorageKey = () => `coachflowDashboardDate:${getTrainerId()}`;
+
+const initialDashboardDate = () => {
+  const today = toDateValue(new Date());
+  try {
+    const stored = sessionStorage.getItem(dashboardDateStorageKey());
+    return stored && /^\d{4}-\d{2}-\d{2}$/.test(stored) && !Number.isNaN(fromDateValue(stored).getTime()) ? stored : today;
+  } catch {
+    return today;
+  }
+};
+
 const isSameMonth = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 
@@ -88,8 +100,8 @@ export default function Dashboard({ onNavigate }: Props) {
   const queryClient = useQueryClient();
   const [todayWorkouts, setTodayWorkouts] = useState<TodayWorkout[]>([]);
   const [todayLoading, setTodayLoading] = useState(true);
-  const [selectedDate, setSelectedDate] = useState(() => toDateValue(new Date()));
-  const [calendarMonth, setCalendarMonth] = useState(() => fromDateValue(toDateValue(new Date())));
+  const [selectedDate, setSelectedDate] = useState(initialDashboardDate);
+  const [calendarMonth, setCalendarMonth] = useState(() => fromDateValue(initialDashboardDate()));
   const [showCalendar, setShowCalendar] = useState(false);
   const calendarRef = useRef<HTMLDivElement>(null);
 
@@ -125,6 +137,22 @@ export default function Dashboard({ onNavigate }: Props) {
   const greetingLabel = language === 'en'
     ? dashboardGreeting.label.replace(greetingByPeriod[dashboardGreeting.period].text, englishGreetingByPeriod[dashboardGreeting.period])
     : dashboardGreeting.label;
+
+  useEffect(() => {
+    try {
+      if (selectedDate === todayDate) sessionStorage.removeItem(dashboardDateStorageKey());
+      else sessionStorage.setItem(dashboardDateStorageKey(), selectedDate);
+    } catch {
+      // Session persistence is optional; dashboard navigation still works without it.
+    }
+  }, [selectedDate, todayDate]);
+
+  const returnToToday = () => {
+    const today = new Date();
+    setSelectedDate(toDateValue(today));
+    setCalendarMonth(today);
+    setShowCalendar(false);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -367,7 +395,7 @@ export default function Dashboard({ onNavigate }: Props) {
 
       {/* Today Schedule */}
       <div className="px-4 mt-6">
-        <div ref={calendarRef} className="relative mb-3">
+        <div ref={calendarRef} className="relative mb-3 flex min-h-7 items-center justify-between gap-3">
           <button
             onClick={() => setShowCalendar(prev => !prev)}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900 uppercase tracking-widest"
@@ -375,6 +403,17 @@ export default function Dashboard({ onNavigate }: Props) {
             {selectedDateLabel}
             <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${showCalendar ? 'rotate-180' : ''}`} />
           </button>
+          {selectedDate !== todayDate && (
+            <button
+              type="button"
+              onClick={returnToToday}
+              className="pressable inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-medium text-primary-500 transition-colors hover:bg-primary-50 hover:text-primary-600"
+              aria-label="Вернуться к сегодняшней дате"
+            >
+              <Calendar className="h-3 w-3" aria-hidden="true" />
+              Сегодня
+            </button>
+          )}
           {showCalendar && (
             <div className="absolute top-7 left-0 right-0 z-30 rounded-xl border border-gray-100 bg-white p-3 shadow-xl">
               <div className="flex items-center justify-between mb-3">
@@ -393,7 +432,7 @@ export default function Dashboard({ onNavigate }: Props) {
                 </button>
               </div>
               <div className="grid grid-cols-7 gap-1 text-center">
-                {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(day => (
+                {(language === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']).map(day => (
                   <div key={day} className="py-1 text-[10px] font-medium text-gray-400">{day}</div>
                 ))}
                 {getCalendarDays(calendarMonth).map(day => {
