@@ -15,6 +15,8 @@ import SwipeSortableItem from './SwipeSortableItem';
 import { triggerLightHaptic } from '../lib/haptics';
 import { exerciseWeightLabel } from '../lib/progression';
 import { useQueryClient } from '@tanstack/react-query';
+import { inferExercisePattern } from '../lib/exerciseMetadata';
+import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -71,7 +73,6 @@ interface Props {
   onNavigate: (screen: Screen, data?: Record<string, string>) => void;
 }
 
-const PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'отведение', 'приведение', 'вращение', 'перенос груза'];
 const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
   fullbody: {
     ids: ['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222218', '22222222-2222-2222-2222-222222222209', '22222222-2222-2222-2222-222222222213'],
@@ -144,7 +145,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   // New exercise form
   const [newExName, setNewExName] = useState('');
   const [newExCategory, setNewExCategory] = useState('');
-  const [newExPattern, setNewExPattern] = useState('');
   const [newExEquipment, setNewExEquipment] = useState<ExerciseEquipment>('Без оборудования');
   const [newExVariationType, setNewExVariationType] = useState<ExerciseVariationType>('none');
   const [newExNotes, setNewExNotes] = useState('');
@@ -302,6 +302,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
     muscleFilter === 'all' || exercise.muscle_group === muscleFilter
   ), [hiddenExercises, muscleFilter]);
+  const exerciseSafetyById = useMemo(() => new Map(
+    [...exercises, ...hiddenExercises].map(exercise => [
+      exercise.id,
+      assessExerciseForLimitations(exercise, client?.limitations ?? ''),
+    ])
+  ), [client?.limitations, exercises, hiddenExercises]);
 
   const exerciseHistoryKey = useMemo(
     () => Array.from(new Set(entries.map(entry => entry.exercise.id))).sort().join('|'),
@@ -568,7 +574,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const resetExerciseForm = () => {
     setNewExName('');
     setNewExCategory('');
-    setNewExPattern('');
     setNewExEquipment('Без оборудования');
     setNewExVariationType('none');
     setNewExNotes('');
@@ -585,7 +590,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setEditingExercise(exercise);
     setNewExName(exercise.name);
     setNewExCategory(exercise.category || exercise.muscle_group);
-    setNewExPattern(exercise.pattern || '');
     setNewExEquipment(EXERCISE_EQUIPMENT_OPTIONS.includes(exercise.equipment) ? exercise.equipment : 'Без оборудования');
     setNewExVariationType(exercise.variation_type ?? 'none');
     setNewExNotes(exercise.notes || '');
@@ -653,7 +657,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const saveNewExercise = async () => {
-    if (!newExName.trim() || !newExCategory || !newExPattern) return;
+    if (!newExName.trim() || !newExCategory) return;
     setAddingEx(true);
     try {
       await ensureTrainerProfile();
@@ -661,7 +665,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         trainer_id: getTrainerId(),
         name: newExName.trim(),
         category: newExCategory,
-        pattern: newExPattern,
+        pattern: inferExercisePattern(newExName, newExCategory, editingExercise?.pattern),
         goal: editingExercise?.goal || '',
         notes: newExNotes.trim(),
         muscle_group: newExCategory,
@@ -1080,27 +1084,40 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               </div>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
-              {filtered.map(ex => (<button
-                key={ex.id}
-                onClick={event => {
-                  if (suppressExerciseClick.current) {
-                    event.preventDefault();
-                    suppressExerciseClick.current = false;
-                    return;
-                  }
-                  addExercise(ex);
-                }}
-                onPointerDown={event => startExercisePress(event, ex)}
-                onPointerMove={moveExercisePress}
-                onPointerUp={finishExercisePress}
-                onPointerCancel={finishExercisePress}
-                onContextMenu={event => event.preventDefault()}
-                className={`w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50 select-none [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === ex.id ? 'pressable-none' : 'pressable'}`}
-              >
-                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
-                <div className="flex-1 min-w-0"><p className="text-sm font-medium text-gray-900">{ex.name}</p><p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p></div>
-                <Plus className="w-4 h-4 text-primary-400" />
-              </button>))}
+              {filtered.map(ex => {
+                const safety = exerciseSafetyById.get(ex.id);
+                return (
+                  <button
+                    key={ex.id}
+                    onClick={event => {
+                      if (suppressExerciseClick.current) {
+                        event.preventDefault();
+                        suppressExerciseClick.current = false;
+                        return;
+                      }
+                      addExercise(ex);
+                    }}
+                    onPointerDown={event => startExercisePress(event, ex)}
+                    onPointerMove={moveExercisePress}
+                    onPointerUp={finishExercisePress}
+                    onPointerCancel={finishExercisePress}
+                    onContextMenu={event => event.preventDefault()}
+                    className={`w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50 select-none [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === ex.id ? 'pressable-none' : 'pressable'}`}
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <p className="truncate text-sm font-medium text-gray-900">{ex.name}</p>
+                        {ex.is_custom && <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">Мои</span>}
+                        {safety && <span title={safety.message} className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${safety.severity === 'avoid' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>Проверить</span>}
+                      </div>
+                      <p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p>
+                      {safety && <p className={`mt-0.5 line-clamp-1 text-[10px] ${safety.severity === 'avoid' ? 'text-red-500' : 'text-amber-600'}`}>{safety.profiles.map(profile => profile.label).join(', ')}</p>}
+                    </div>
+                    <Plus className="w-4 h-4 text-primary-400" />
+                  </button>
+                );
+              })}
               {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
               {filteredHiddenExercises.length > 0 && (
                 <div className="border-t border-gray-100">
@@ -1127,7 +1144,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       className={`flex w-full select-none items-center gap-3 border-t border-gray-50 p-3.5 text-left hover:bg-gray-50 [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === exercise.id ? 'pressable-none' : 'pressable'}`}
                     >
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100"><Dumbbell className="h-4 w-4 text-gray-400" /></div>
-                      <div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-700">{exercise.name}</p><p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.equipment}</p></div>
+                      <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5"><p className="truncate text-sm font-medium text-gray-700">{exercise.name}</p>{exercise.is_custom && <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">Мои</span>}</div><p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.equipment}</p></div>
                       <EyeOff className="h-4 w-4 text-gray-300" />
                     </button>
                   ))}
@@ -1189,13 +1206,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </select>
               </div>
               <div>
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Основной паттерн</label>
-                <select value={newExPattern} onChange={e => setNewExPattern(e.target.value)} className="input-field mt-0.5">
-                  <option value="">Выберите паттерн</option>
-                  {PATTERNS.map(p => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </div>
-              <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Оборудование</label>
                 <select value={newExEquipment} onChange={event => setNewExEquipment(event.target.value as ExerciseEquipment)} className="input-field mt-0.5">
                   {EXERCISE_EQUIPMENT_OPTIONS.map(equipment => <option key={equipment} value={equipment}>{equipment}</option>)}
@@ -1215,7 +1225,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               </div>
             </div>
             <div className="p-3 border-t border-gray-100">
-              <button onClick={saveNewExercise} disabled={!newExName.trim() || !newExCategory || !newExPattern || addingEx} className="btn-primary w-full py-3">
+              <button onClick={saveNewExercise} disabled={!newExName.trim() || !newExCategory || addingEx} className="btn-primary w-full py-3">
                 {addingEx ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : editingExercise ? 'Сохранить изменения' : 'Создать и добавить'}
               </button>
             </div>

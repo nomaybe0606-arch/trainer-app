@@ -1,7 +1,7 @@
 import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
-import { useExercises } from '../lib/hooks';
+import { useClient, useExercises } from '../lib/hooks';
 import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type ExerciseVariationType, type ExerciseVariationValue, type Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -22,6 +22,8 @@ import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import SwipeSortableItem from './SwipeSortableItem';
 import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progression';
+import { inferExercisePattern } from '../lib/exerciseMetadata';
+import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -53,8 +55,6 @@ const isUpperBodyDumbbellExercise = (equipment: string, muscleGroup: string) =>
 
 const variationShortLabel = (value: ExerciseVariationValue | null) =>
   value === 'narrow' ? 'узк.' : value === 'medium' ? 'ср.' : value === 'wide' ? 'шир.' : '';
-
-const EXERCISE_PATTERNS = ['приседание', 'наклон', 'выпады', 'толчок', 'тяга', 'отведение', 'приведение', 'вращение', 'перенос груза'];
 
 const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
   '11111111-1111-1111-1111-111111111101': {
@@ -142,7 +142,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [creatingExercise, setCreatingExercise] = useState(false);
   const [newExerciseName, setNewExerciseName] = useState('');
   const [newExerciseCategory, setNewExerciseCategory] = useState('');
-  const [newExercisePattern, setNewExercisePattern] = useState('');
   const [newExerciseEquipment, setNewExerciseEquipment] = useState<ExerciseEquipment>('Без оборудования');
   const [newExerciseVariationType, setNewExerciseVariationType] = useState<ExerciseVariationType>('none');
   const [newExerciseNotes, setNewExerciseNotes] = useState('');
@@ -150,6 +149,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const { exercises: libraryExercises, hiddenExercises, reload: reloadExercises, showExercise } = useExercises();
+  const { client } = useClient(clientId);
 
   useEffect(() => {
     if (!variationPickerKey) return;
@@ -186,11 +186,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
     muscleFilter === 'all' || exercise.muscle_group === muscleFilter
   ), [hiddenExercises, muscleFilter]);
+  const exerciseSafetyById = useMemo(() => new Map(
+    [...libraryExercises, ...hiddenExercises].map(exercise => [
+      exercise.id,
+      assessExerciseForLimitations(exercise, client?.limitations ?? ''),
+    ])
+  ), [client?.limitations, hiddenExercises, libraryExercises]);
 
   const resetCreateExerciseForm = () => {
     setNewExerciseName('');
     setNewExerciseCategory('');
-    setNewExercisePattern('');
     setNewExerciseEquipment('Без оборудования');
     setNewExerciseVariationType('none');
     setNewExerciseNotes('');
@@ -532,7 +537,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const createAndAddExercise = async () => {
-    if (!newExerciseName.trim() || !newExerciseCategory || !newExercisePattern) return;
+    if (!newExerciseName.trim() || !newExerciseCategory) return;
     setCreatingExercise(true);
     try {
       await ensureTrainerProfile();
@@ -545,7 +550,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         variation_type: isUpperBodyDumbbellExercise(newExerciseEquipment, newExerciseCategory) && newExerciseVariationType === 'grip_width'
           ? 'none'
           : newExerciseVariationType,
-        pattern: newExercisePattern,
+        pattern: inferExercisePattern(newExerciseName, newExerciseCategory),
         goal: '',
         notes: newExerciseNotes.trim(),
         is_custom: true,
@@ -970,22 +975,30 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               </div>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
-              {filteredExercises.map(exercise => (
-                <button
-                  key={exercise.id}
-                  onClick={() => addExerciseToWorkout(exercise)}
-                  className="pressable w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
-                    <Dumbbell className="w-4 h-4 text-gray-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900">{exercise.name}</p>
-                    <p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.category} &middot; {exercise.equipment}</p>
-                  </div>
-                  <PlusCircle className="w-4 h-4 text-primary-400" />
-                </button>
-              ))}
+              {filteredExercises.map(exercise => {
+                const safety = exerciseSafetyById.get(exercise.id);
+                return (
+                  <button
+                    key={exercise.id}
+                    onClick={() => addExerciseToWorkout(exercise)}
+                    className="pressable w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                      <Dumbbell className="w-4 h-4 text-gray-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <p className="truncate text-sm font-medium text-gray-900">{exercise.name}</p>
+                        {exercise.is_custom && <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">Мои</span>}
+                        {safety && <span title={safety.message} className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${safety.severity === 'avoid' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>Проверить</span>}
+                      </div>
+                      <p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.category} &middot; {exercise.equipment}</p>
+                      {safety && <p className={`mt-0.5 line-clamp-1 text-[10px] ${safety.severity === 'avoid' ? 'text-red-500' : 'text-amber-600'}`}>{safety.profiles.map(profile => profile.label).join(', ')}</p>}
+                    </div>
+                    <PlusCircle className="w-4 h-4 text-primary-400" />
+                  </button>
+                );
+              })}
               {filteredExercises.length === 0 && (
           <p className="text-sm text-gray-400">Упражнений нет</p>
               )}
@@ -998,7 +1011,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   {showHiddenExercises && filteredHiddenExercises.map(exercise => (
                     <div key={exercise.id} className="flex items-center gap-3 border-t border-gray-50 p-3.5">
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100"><Dumbbell className="h-4 w-4 text-gray-400" /></div>
-                      <div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-700">{exercise.name}</p><p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.equipment}</p></div>
+                      <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5"><p className="truncate text-sm font-medium text-gray-700">{exercise.name}</p>{exercise.is_custom && <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">Мои</span>}</div><p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.equipment}</p></div>
                       <button onClick={() => void showExercise(exercise.id)} className="btn-ghost flex items-center gap-1 px-2 py-1 text-xs text-primary-600"><Eye className="h-3.5 w-3.5" />Показать</button>
                     </div>
                   ))}
@@ -1036,13 +1049,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 </select>
               </div>
               <div>
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Основной паттерн</label>
-                <select value={newExercisePattern} onChange={event => setNewExercisePattern(event.target.value)} className="input-field mt-0.5">
-                  <option value="">Выберите паттерн</option>
-                  {EXERCISE_PATTERNS.map(pattern => <option key={pattern} value={pattern}>{pattern}</option>)}
-                </select>
-              </div>
-              <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Оборудование</label>
                 <select value={newExerciseEquipment} onChange={event => setNewExerciseEquipment(event.target.value as ExerciseEquipment)} className="input-field mt-0.5">
                   {EXERCISE_EQUIPMENT_OPTIONS.map(equipment => <option key={equipment} value={equipment}>{equipment}</option>)}
@@ -1064,7 +1070,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             <div className="shrink-0 border-t border-gray-100 p-3">
               <button
                 onClick={() => void createAndAddExercise()}
-                disabled={!newExerciseName.trim() || !newExerciseCategory || !newExercisePattern || creatingExercise}
+                disabled={!newExerciseName.trim() || !newExerciseCategory || creatingExercise}
                 className="btn-primary w-full py-3"
               >
                 {creatingExercise ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Создать и добавить'}
