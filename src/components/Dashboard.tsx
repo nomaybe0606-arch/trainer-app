@@ -1,5 +1,5 @@
-import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell } from 'lucide-react';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useClients } from '../lib/hooks';
 import { supabase, getTrainerId, getTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unscheduleWorkout } from '../lib/workoutService';
 import TimeWheel from './TimeWheel';
 import { usePreferences } from '../lib/preferencesContext';
+import { triggerLightHaptic } from '../lib/haptics';
 
 interface TodayWorkout {
   id: string;
@@ -106,6 +107,10 @@ export default function Dashboard({ onNavigate }: Props) {
   const [editingTimeId, setEditingTimeId] = useState<string | null>(null);
   const [editingTimeValue, setEditingTimeValue] = useState('');
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
+  const [changingClientWorkoutId, setChangingClientWorkoutId] = useState<string | null>(null);
+  const clientPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clientPressStart = useRef({ x: 0, y: 0 });
+  const suppressClientClick = useRef(false);
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
   const [trainerName, setTrainerName] = useState('');
   const [trainerNameLoading, setTrainerNameLoading] = useState(true);
@@ -260,9 +265,56 @@ export default function Dashboard({ onNavigate }: Props) {
     setEditingTimeValue('');
   };
 
+  const cancelClientPress = () => {
+    if (clientPressTimer.current) clearTimeout(clientPressTimer.current);
+    clientPressTimer.current = null;
+  };
+
+  const startClientPress = (event: ReactPointerEvent, workoutId: string) => {
+    cancelClientPress();
+    suppressClientClick.current = false;
+    clientPressStart.current = { x: event.clientX, y: event.clientY };
+    clientPressTimer.current = setTimeout(() => {
+      suppressClientClick.current = true;
+      triggerLightHaptic();
+      setChangingClientWorkoutId(workoutId);
+      clientPressTimer.current = null;
+    }, 380);
+  };
+
+  const moveClientPress = (event: ReactPointerEvent) => {
+    if (Math.hypot(event.clientX - clientPressStart.current.x, event.clientY - clientPressStart.current.y) > 8) cancelClientPress();
+  };
+
+  const changeWorkoutClient = async (nextClientId: string) => {
+    if (!changingClientWorkoutId) return;
+    const workout = todayWorkouts.find(item => item.id === changingClientWorkoutId);
+    if (!workout || workout.client_id === nextClientId) {
+      setChangingClientWorkoutId(null);
+      return;
+    }
+
+    const { error } = await supabase
+      .from('workouts')
+      .update({ client_id: nextClientId, updated_at: new Date().toISOString() })
+      .eq('id', workout.id)
+      .eq('trainer_id', getTrainerId());
+    if (error) {
+      console.error('Change workout client error:', error);
+      alert('Не удалось заменить клиента. Попробуйте ещё раз.');
+      return;
+    }
+
+    setChangingClientWorkoutId(null);
+    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    await loadToday();
+  };
+
   const sb: Record<string, string> = { completed: 'badge-green', scheduled: 'badge-blue', draft: 'badge-gray', skipped: 'badge-red' };
   const statusRu: Record<string, string> = { completed: 'Завершена', scheduled: 'Запланировано', draft: 'Черновик', skipped: 'Пропущена' };
   const pendingDeleteWorkout = deleteId ? todayWorkouts.find(w => w.id === deleteId) : null;
+  const pendingClientChangeWorkout = changingClientWorkoutId ? todayWorkouts.find(w => w.id === changingClientWorkoutId) : null;
 
   return (
     <div className="pb-20">
@@ -393,7 +445,18 @@ export default function Dashboard({ onNavigate }: Props) {
 
                     <button
                       type="button"
-                      onClick={() => onNavigate('client', { clientId: w.client_id })}
+                      onPointerDown={event => startClientPress(event, w.id)}
+                      onPointerMove={moveClientPress}
+                      onPointerUp={cancelClientPress}
+                      onPointerCancel={cancelClientPress}
+                      onContextMenu={event => event.preventDefault()}
+                      onClick={() => {
+                        if (suppressClientClick.current) {
+                          suppressClientClick.current = false;
+                          return;
+                        }
+                        onNavigate('client', { clientId: w.client_id });
+                      }}
                       className="pressable group/client flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
                       aria-label={`Открыть клиента: ${clientName}`}
                       title={clientName}
@@ -472,6 +535,41 @@ export default function Dashboard({ onNavigate }: Props) {
           </div>
         </button>
       </div>
+
+      {pendingClientChangeWorkout && (
+        <div className="fixed inset-0 z-[70] flex items-end bg-black/40">
+          <div className="max-h-[75vh] w-full overflow-hidden rounded-t-2xl bg-white">
+            <div className="flex items-center justify-between border-b border-gray-100 p-4">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-gray-900">Заменить клиента</h2>
+                <p className="mt-0.5 truncate text-xs text-gray-400">
+                  {formatTime(pendingClientChangeWorkout.scheduled_time)} · {hasWorkoutContent(pendingClientChangeWorkout) ? pendingClientChangeWorkout.name : 'Тренировка'}
+                </p>
+              </div>
+              <button type="button" onClick={() => setChangingClientWorkoutId(null)} className="btn-ghost p-1.5" aria-label="Закрыть">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="max-h-[calc(75vh-5rem)] space-y-1 overflow-y-auto p-3">
+              {clients.map(client => {
+                const selected = client.id === pendingClientChangeWorkout.client_id;
+                return (
+                  <button
+                    key={client.id}
+                    type="button"
+                    disabled={selected}
+                    onClick={() => void changeWorkoutClient(client.id)}
+                    className={`pressable flex w-full items-center justify-between rounded-xl px-3 py-3 text-left ${selected ? 'bg-primary-50 text-primary-700' : 'text-gray-800 hover:bg-gray-50'}`}
+                  >
+                    <span data-no-translate className="truncate text-sm font-medium">{client.first_name} {client.last_name}</span>
+                    {selected && <Check className="h-4 w-4 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       {deleteId && (

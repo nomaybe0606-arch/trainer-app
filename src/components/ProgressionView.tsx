@@ -440,13 +440,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const saveExerciseNote = async (exerciseId: string, notes: string) => {
     setAutosaveStatus('saving');
-    const { error } = await supabase.from('workout_exercises').update({ notes: notes.trim() }).eq('id', exerciseId);
+    const { error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId);
     if (error) {
       console.error('Save exercise comment error:', error);
       setAutosaveStatus('error');
       return;
     }
-    setExercises(current => current.map(exercise => exercise.id === exerciseId ? { ...exercise, notes: notes.trim() } : exercise));
+    setExercises(current => current.map(exercise => exercise.id === exerciseId ? { ...exercise, notes } : exercise));
     setAutosaveStatus('saved');
   };
 
@@ -570,7 +570,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     try {
       await Promise.allSettled([...setSaveQueuesRef.current.values()]);
       await Promise.all(exercises.map(exercise =>
-        supabase.from('workout_exercises').update({ notes: exercise.notes.trim() }).eq('id', exercise.id).then(({ error }) => {
+        supabase.from('workout_exercises').update({ notes: exercise.notes }).eq('id', exercise.id).then(({ error }) => {
           if (error) throw error;
         })
       ));

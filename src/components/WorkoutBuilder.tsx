@@ -6,7 +6,7 @@ import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseVariationType, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
 import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
-import { saveWorkoutPlan } from '../lib/workoutService';
+import { deleteWorkoutCompletely, saveWorkoutPlan } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
@@ -14,6 +14,7 @@ import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import SwipeSortableItem from './SwipeSortableItem';
 import { triggerLightHaptic } from '../lib/haptics';
 import { exerciseWeightLabel } from '../lib/progression';
+import { useQueryClient } from '@tanstack/react-query';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -103,6 +104,7 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 };
 
 export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
+  const queryClient = useQueryClient();
   const visualViewportStyle = useVisualViewportStyle();
   const restoredDraft = useRef(Boolean(initialDraft));
   const [selectedClientId, setSelectedClientId] = useState(initialDraft?.selectedClientId ?? clientId ?? '');
@@ -134,6 +136,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ExerciseHistoryItem[]>>({});
   const [availableScheduleSlots, setAvailableScheduleSlots] = useState<AvailableScheduleSlot[]>([]);
+  const [scheduleSlotToDelete, setScheduleSlotToDelete] = useState<AvailableScheduleSlot | null>(null);
+  const scheduleSlotPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleSlotPressStart = useRef({ x: 0, y: 0 });
+  const suppressScheduleSlotClick = useRef(false);
 
   // New exercise form
   const [newExName, setNewExName] = useState('');
@@ -151,6 +157,44 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const backScreen = returnTo ?? (activeClientId ? 'client' : 'workout-builder');
   const showBackButton = Boolean(returnTo || clientId || workoutId || templateId);
   const markDirty = () => setDirty(true);
+
+  const cancelScheduleSlotPress = () => {
+    if (scheduleSlotPressTimer.current) clearTimeout(scheduleSlotPressTimer.current);
+    scheduleSlotPressTimer.current = null;
+  };
+
+  const startScheduleSlotPress = (event: PointerEvent, slot: AvailableScheduleSlot) => {
+    cancelScheduleSlotPress();
+    suppressScheduleSlotClick.current = false;
+    scheduleSlotPressStart.current = { x: event.clientX, y: event.clientY };
+    scheduleSlotPressTimer.current = setTimeout(() => {
+      suppressScheduleSlotClick.current = true;
+      triggerLightHaptic();
+      setScheduleSlotToDelete(slot);
+      scheduleSlotPressTimer.current = null;
+    }, 380);
+  };
+
+  const moveScheduleSlotPress = (event: PointerEvent) => {
+    if (Math.hypot(event.clientX - scheduleSlotPressStart.current.x, event.clientY - scheduleSlotPressStart.current.y) > 8) {
+      cancelScheduleSlotPress();
+    }
+  };
+
+  const deleteScheduleSlot = async () => {
+    if (!scheduleSlotToDelete) return;
+    const id = scheduleSlotToDelete.id;
+    try {
+      await deleteWorkoutCompletely(id);
+      setAvailableScheduleSlots(current => current.filter(slot => slot.id !== id));
+      setScheduleSlotToDelete(null);
+      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    } catch (error) {
+      console.error('Delete client schedule slot error:', error);
+      alert('Не удалось удалить запись. Попробуйте ещё раз.');
+    }
+  };
 
   const resetBuilderDraft = () => {
     onDraftClear?.();
@@ -831,7 +875,16 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   <button
                     key={slot.id}
                     type="button"
+                    onPointerDown={event => startScheduleSlotPress(event, slot)}
+                    onPointerMove={moveScheduleSlotPress}
+                    onPointerUp={cancelScheduleSlotPress}
+                    onPointerCancel={cancelScheduleSlotPress}
+                    onContextMenu={event => event.preventDefault()}
                     onClick={() => {
+                      if (suppressScheduleSlotClick.current) {
+                        suppressScheduleSlotClick.current = false;
+                        return;
+                      }
                       setWorkoutDate(slot.date);
                       setWorkoutTime(slot.time);
                       markDirty();
@@ -847,6 +900,21 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {scheduleSlotToDelete && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-5">
+            <h3 className="text-base font-bold text-gray-900">Удалить запись?</h3>
+            <p className="mt-2 text-sm text-gray-500">
+              {scheduleSlotToDelete.date} · {scheduleSlotToDelete.time}. Пустая запись клиента будет удалена.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setScheduleSlotToDelete(null)} className="btn-secondary flex-1">Отмена</button>
+              <button type="button" onClick={() => void deleteScheduleSlot()} className="flex-1 rounded-lg bg-red-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-600">Удалить</button>
             </div>
           </div>
         </div>
