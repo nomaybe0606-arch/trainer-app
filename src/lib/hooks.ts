@@ -98,22 +98,56 @@ export function useExercises() {
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     const trainerId = getTrainerId();
-    const [{ data }, { data: hiddenRows }] = await Promise.all([
-      supabase.from('exercise_library').select('*')
-        .or(`trainer_id.eq.${trainerId},is_custom.eq.false`).eq('is_archived', false).order('name'),
-      supabase.from('trainer_hidden_exercises').select('exercise_id').eq('trainer_id', trainerId),
-    ]);
-    const repairedExercises = ((data as Exercise[]) ?? []).map(exercise => {
-      const repaired = repairMojibakeRecord(exercise, ['name', 'muscle_group', 'category', 'equipment', 'pattern', 'goal', 'notes']);
-      return {
-        ...repaired,
-        muscle_group: repaired.muscle_group === 'Rear Delts' ? 'Плечи' : repaired.muscle_group,
-      };
-    });
-    const hiddenIds = new Set((hiddenRows ?? []).map(row => row.exercise_id));
-    setExercises(repairedExercises.filter(exercise => !hiddenIds.has(exercise.id)));
-    setHiddenExercises(repairedExercises.filter(exercise => hiddenIds.has(exercise.id)));
-    setLoading(false);
+    setLoading(true);
+
+    try {
+      const exerciseRows: Exercise[] = [];
+      let offset = 0;
+      let total: number | null = null;
+      const pageSize = 100;
+
+      do {
+        const { data, error, count } = await supabase
+          .from('exercise_library')
+          .select('*', { count: 'exact' })
+          .or(`trainer_id.eq.${trainerId},is_custom.eq.false`)
+          .eq('is_archived', false)
+          .order('name')
+          .order('id')
+          .range(offset, offset + pageSize - 1);
+
+        if (error) throw error;
+
+        const page = (data as Exercise[] | null) ?? [];
+        exerciseRows.push(...page);
+        total = count;
+        offset += page.length;
+
+        if (page.length === 0) break;
+      } while (total == null || exerciseRows.length < total);
+
+      const { data: hiddenRows, error: hiddenError } = await supabase
+        .from('trainer_hidden_exercises')
+        .select('exercise_id')
+        .eq('trainer_id', trainerId);
+
+      if (hiddenError) throw hiddenError;
+
+      const repairedExercises = exerciseRows.map(exercise => {
+        const repaired = repairMojibakeRecord(exercise, ['name', 'muscle_group', 'category', 'equipment', 'pattern', 'goal', 'notes']);
+        return {
+          ...repaired,
+          muscle_group: repaired.muscle_group === 'Rear Delts' ? 'Плечи' : repaired.muscle_group,
+        };
+      });
+      const hiddenIds = new Set((hiddenRows ?? []).map(row => row.exercise_id));
+      setExercises(repairedExercises.filter(exercise => !hiddenIds.has(exercise.id)));
+      setHiddenExercises(repairedExercises.filter(exercise => hiddenIds.has(exercise.id)));
+    } catch (error) {
+      console.error('Failed to load exercise library', error);
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useEffect(() => { load(); }, [load]);
   const hideExercise = useCallback(async (exerciseId: string) => {
