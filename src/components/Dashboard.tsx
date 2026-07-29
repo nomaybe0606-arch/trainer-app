@@ -294,20 +294,31 @@ export default function Dashboard({ onNavigate }: Props) {
       return;
     }
 
-    const { error } = await supabase
+    const previousClientId = workout.client_id;
+    const { data: updatedWorkout, error } = await supabase
       .from('workouts')
       .update({ client_id: nextClientId, updated_at: new Date().toISOString() })
       .eq('id', workout.id)
-      .eq('trainer_id', getTrainerId());
+      .eq('trainer_id', getTrainerId())
+      .select('id, client_id, status')
+      .single();
     if (error) {
       console.error('Change workout client error:', error);
       alert('Не удалось заменить клиента. Попробуйте ещё раз.');
       return;
     }
+    if (!updatedWorkout || updatedWorkout.client_id !== nextClientId || updatedWorkout.status !== workout.status) {
+      console.error('Change workout client verification failed:', { updatedWorkout, expectedClientId: nextClientId, expectedStatus: workout.status });
+      alert('Не удалось подтвердить замену клиента. Обновите экран и повторите.');
+      return;
+    }
 
     setChangingClientWorkoutId(null);
     await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['client-workouts', getTrainerId(), previousClientId], refetchType: 'all' }),
+      queryClient.invalidateQueries({ queryKey: ['client-workouts', getTrainerId(), nextClientId], refetchType: 'all' }),
+    ]);
     await loadToday();
   };
 
