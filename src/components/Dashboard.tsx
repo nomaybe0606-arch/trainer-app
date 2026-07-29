@@ -120,9 +120,13 @@ export default function Dashboard({ onNavigate }: Props) {
   const [editingTimeValue, setEditingTimeValue] = useState('');
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
   const [changingClientWorkoutId, setChangingClientWorkoutId] = useState<string | null>(null);
+  const [workoutActionMenu, setWorkoutActionMenu] = useState<{ workoutId: string; x: number; y: number } | null>(null);
   const clientPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clientPressStart = useRef({ x: 0, y: 0 });
   const suppressClientClick = useRef(false);
+  const workoutPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const workoutPressStart = useRef({ x: 0, y: 0 });
+  const suppressWorkoutClick = useRef(false);
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
   const [trainerName, setTrainerName] = useState('');
   const [trainerNameLoading, setTrainerNameLoading] = useState(true);
@@ -255,6 +259,16 @@ export default function Dashboard({ onNavigate }: Props) {
     onNavigate('progression', { workoutId: workout.id, clientId: workout.client_id, returnTo: 'dashboard' });
   };
 
+  const openWorkoutBuilder = (workout: TodayWorkout) => {
+    onNavigate('workout-builder', {
+      clientId: workout.client_id,
+      workoutId: workout.id,
+      scheduledDate: workout.scheduled_date,
+      scheduledTime: workout.scheduled_time || '',
+      returnTo: 'dashboard',
+    });
+  };
+
   const deleteWorkout = async (id: string) => {
     const workout = todayWorkouts.find(w => w.id === id);
     if (workout?.status === 'draft') {
@@ -314,6 +328,36 @@ export default function Dashboard({ onNavigate }: Props) {
     if (Math.hypot(event.clientX - clientPressStart.current.x, event.clientY - clientPressStart.current.y) > 8) cancelClientPress();
   };
 
+  const cancelWorkoutPress = () => {
+    if (workoutPressTimer.current) clearTimeout(workoutPressTimer.current);
+    workoutPressTimer.current = null;
+  };
+
+  const startWorkoutPress = (event: ReactPointerEvent, workoutId: string) => {
+    cancelWorkoutPress();
+    suppressWorkoutClick.current = false;
+    const x = event.clientX;
+    const y = event.clientY;
+    workoutPressStart.current = { x, y };
+    workoutPressTimer.current = setTimeout(() => {
+      suppressWorkoutClick.current = true;
+      triggerLightHaptic();
+      setWorkoutActionMenu({ workoutId, x, y });
+      workoutPressTimer.current = null;
+    }, 380);
+  };
+
+  const moveWorkoutPress = (event: ReactPointerEvent) => {
+    if (Math.hypot(event.clientX - workoutPressStart.current.x, event.clientY - workoutPressStart.current.y) > 8) cancelWorkoutPress();
+  };
+
+  const closeWorkoutActionMenu = () => {
+    setWorkoutActionMenu(null);
+    suppressWorkoutClick.current = false;
+  };
+
+  useEffect(() => () => cancelWorkoutPress(), []);
+
   const changeWorkoutClient = async (nextClientId: string) => {
     if (!changingClientWorkoutId) return;
     const workout = todayWorkouts.find(item => item.id === changingClientWorkoutId);
@@ -354,6 +398,9 @@ export default function Dashboard({ onNavigate }: Props) {
   const statusRu: Record<string, string> = { completed: 'Завершена', scheduled: 'Запланировано', draft: 'Черновик', skipped: 'Пропущена' };
   const pendingDeleteWorkout = deleteId ? todayWorkouts.find(w => w.id === deleteId) : null;
   const pendingClientChangeWorkout = changingClientWorkoutId ? todayWorkouts.find(w => w.id === changingClientWorkoutId) : null;
+  const pendingWorkoutAction = workoutActionMenu
+    ? todayWorkouts.find(workout => workout.id === workoutActionMenu.workoutId) ?? null
+    : null;
 
   return (
     <div className="pb-20">
@@ -520,8 +567,19 @@ export default function Dashboard({ onNavigate }: Props) {
 
                     <button
                       type="button"
-                      onClick={() => openWorkoutFromRow(w)}
-                      className="pressable group/workout flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+                      onPointerDown={event => startWorkoutPress(event, w.id)}
+                      onPointerMove={moveWorkoutPress}
+                      onPointerUp={cancelWorkoutPress}
+                      onPointerCancel={cancelWorkoutPress}
+                      onContextMenu={event => event.preventDefault()}
+                      onClick={() => {
+                        if (suppressWorkoutClick.current) {
+                          suppressWorkoutClick.current = false;
+                          return;
+                        }
+                        openWorkoutFromRow(w);
+                      }}
+                      className={`group/workout flex h-14 min-w-0 select-none flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50 [-webkit-touch-callout:none] ${workoutActionMenu?.workoutId === w.id ? 'pressable-none' : 'pressable'}`}
                       aria-label={`Открыть тренировку: ${hasWorkout ? w.name : 'Тренировка'}`}
                       title={hasWorkout ? w.name : 'Тренировка'}
                     >
@@ -550,7 +608,7 @@ export default function Dashboard({ onNavigate }: Props) {
                     </div>
                     <button
                       type="button"
-                      onClick={() => onNavigate('workout-builder', { clientId: w.client_id, workoutId: w.id, scheduledDate: w.scheduled_date, scheduledTime: w.scheduled_time || '', returnTo: 'dashboard' })}
+                      onClick={() => openWorkoutBuilder(w)}
                       className="pressable inline-flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-primary-500 hover:bg-primary-50 hover:text-primary-600"
                     >
                       <Sparkles className="h-3 w-3 shrink-0" />
@@ -617,6 +675,59 @@ export default function Dashboard({ onNavigate }: Props) {
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+
+      {workoutActionMenu && pendingWorkoutAction && (
+        <div className="fixed inset-0 z-[70]" onClick={closeWorkoutActionMenu}>
+          <div
+            className="absolute w-44 overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 shadow-xl"
+            style={{
+              left: Math.max(12, Math.min(workoutActionMenu.x - 20, window.innerWidth - 188)),
+              top: Math.max(
+                12,
+                Math.min(
+                  workoutActionMenu.y + 12,
+                  window.innerHeight - (hasWorkoutContent(pendingWorkoutAction) ? 116 : 68)
+                )
+              ),
+            }}
+            onClick={event => event.stopPropagation()}
+          >
+            {hasWorkoutContent(pendingWorkoutAction) ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openWorkoutBuilder(pendingWorkoutAction)}
+                  className="pressable flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  <Pencil className="h-4 w-4 text-gray-400" />
+                  Редактировать
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkoutActionMenu(null);
+                    suppressWorkoutClick.current = false;
+                    setDeleteId(pendingWorkoutAction.id);
+                  }}
+                  className="pressable flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Удалить
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openWorkoutBuilder(pendingWorkoutAction)}
+                className="pressable flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <Dumbbell className="h-4 w-4 text-gray-400" />
+                Создать
+              </button>
+            )}
           </div>
         </div>
       )}
