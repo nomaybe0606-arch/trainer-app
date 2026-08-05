@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, type PointerEvent } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft } from 'lucide-react';
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
@@ -20,6 +20,8 @@ import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExercises } from '../lib/exerciseSearch';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
+import ExerciseReplacementModal from './ExerciseReplacementModal';
+import { replaceExercisePreservingPlan } from '../lib/exerciseReplacement';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -133,6 +135,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(initialDraft?.expanded ?? null);
+  const [replacementEntryId, setReplacementEntryId] = useState<string | null>(null);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [showSaveAsTemplate, setShowSaveAsTemplate] = useState(false);
   const [templateName, setTemplateName] = useState(initialDraft?.templateName ?? '');
@@ -161,6 +164,21 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const backScreen = returnTo ?? (activeClientId ? 'client' : 'workout-builder');
   const showBackButton = Boolean(returnTo || clientId || workoutId || templateId);
   const markDirty = () => setDirty(true);
+
+  const replacementEntry = entries.find(entry => entry.tempId === replacementEntryId) ?? null;
+  const replacementCandidates = useMemo(() => {
+    const usedExerciseIds = new Set(entries.filter(entry => entry.tempId !== replacementEntryId).map(entry => entry.exercise.id));
+    return exercises.filter(exercise => !usedExerciseIds.has(exercise.id));
+  }, [entries, exercises, replacementEntryId]);
+
+  const replaceBuilderExercise = (exercise: Exercise) => {
+    if (!replacementEntryId) return;
+    setEntries(current => current.map(entry => entry.tempId === replacementEntryId
+      ? { ...replaceExercisePreservingPlan(entry, exercise), suggestion: undefined }
+      : entry));
+    setDirty(true);
+    setReplacementEntryId(null);
+  };
 
   const cancelScheduleSlotPress = () => {
     if (scheduleSlotPressTimer.current) clearTimeout(scheduleSlotPressTimer.current);
@@ -967,6 +985,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>
                 </div>
                 <button
+                  onClick={event => { event.stopPropagation(); setReplacementEntryId(entry.tempId); }}
+                  className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 active:text-primary-600"
+                  aria-label="Заменить упражнение"
+                  title="Заменить"
+                >
+                  <ArrowRightLeft className="w-4 h-4" />
+                </button>
+                <button
                   onClick={event => { event.stopPropagation(); removeEntry(entry.tempId); }}
                   className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 active:text-red-600"
                   aria-label="Удалить упражнение"
@@ -1055,6 +1081,15 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           );
         })}
       </div>
+
+      {replacementEntry && (
+        <ExerciseReplacementModal
+          source={replacementEntry.exercise}
+          candidates={replacementCandidates}
+          onClose={() => setReplacementEntryId(null)}
+          onSelect={replaceBuilderExercise}
+        />
+      )}
 
       <div className="px-4 mt-3">
         <button onClick={() => setShowExPicker(true)} className="btn-secondary w-full gap-2 text-sm border-dashed border-gray-300"><Plus className="w-4 h-4" />Добавить упражнение</button>

@@ -8,6 +8,7 @@
     "dev:host": "vite --host 0.0.0.0",
     "build": "vite build",
     "check:exercise-search": "node --experimental-strip-types scripts/check-exercise-search.mjs",
+    "check:exercise-similarity": "node --experimental-strip-types scripts/check-exercise-similarity.mjs",
     "ios:sync": "cap sync ios",
     "ios:open": "cap open ios",
     "lint": "eslint .",

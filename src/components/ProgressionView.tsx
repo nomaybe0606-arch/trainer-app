@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { useClient, useExercises } from '../lib/hooks';
@@ -11,6 +11,8 @@ import {
   deleteWorkoutExercise,
   finishWorkout as finishWorkoutService,
   reorderWorkoutExercises,
+  replaceRemainingWorkoutExerciseSets,
+  replaceWorkoutExercise,
   rescheduleWorkout,
   saveWorkoutSets,
   updateWorkoutSetValue,
@@ -25,6 +27,8 @@ import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progres
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExercises } from '../lib/exerciseSearch';
+import ExerciseReplacementModal from './ExerciseReplacementModal';
+import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -49,6 +53,11 @@ interface Exercise {
   variationType: ExerciseVariationType;
   notes: string;
   sets: ExerciseSet[];
+}
+
+interface PendingExerciseReplacement {
+  workoutExerciseId: string;
+  replacement: LibraryExercise;
 }
 
 const isUpperBodyDumbbellExercise = (equipment: string, muscleGroup: string) =>
@@ -139,6 +148,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [variationPickerKey, setVariationPickerKey] = useState<string | null>(null);
   const [commentExerciseId, setCommentExerciseId] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
+  const [replacementExerciseId, setReplacementExerciseId] = useState<string | null>(null);
+  const [pendingReplacement, setPendingReplacement] = useState<PendingExerciseReplacement | null>(null);
+  const [replacingExercise, setReplacingExercise] = useState(false);
   const [showCreateExercise, setShowCreateExercise] = useState(false);
   const [creatingExercise, setCreatingExercise] = useState(false);
   const [newExerciseName, setNewExerciseName] = useState('');
@@ -151,6 +163,28 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const { exercises: libraryExercises, hiddenExercises, reload: reloadExercises, showExercise } = useExercises();
   const { client } = useClient(clientId);
+
+  const replacementWorkoutExercise = exercises.find(exercise => exercise.id === replacementExerciseId) ?? null;
+  const replacementSource = replacementWorkoutExercise
+    ? libraryExercises.find(exercise => exercise.id === replacementWorkoutExercise.exerciseId) ?? ({
+        id: replacementWorkoutExercise.exerciseId,
+        trainer_id: '',
+        name: replacementWorkoutExercise.exerciseName,
+        muscle_group: replacementWorkoutExercise.muscleGroup,
+        category: replacementWorkoutExercise.muscleGroup,
+        equipment: replacementWorkoutExercise.equipment as ExerciseEquipment,
+        variation_type: replacementWorkoutExercise.variationType,
+        pattern: inferExercisePattern(replacementWorkoutExercise.exerciseName, replacementWorkoutExercise.muscleGroup),
+        goal: '',
+        notes: replacementWorkoutExercise.notes,
+        is_custom: false,
+        created_at: '',
+      } satisfies LibraryExercise)
+    : null;
+  const replacementCandidates = useMemo(() => {
+    const usedIds = new Set(exercises.filter(exercise => exercise.id !== replacementExerciseId).map(exercise => exercise.exerciseId));
+    return libraryExercises.filter(exercise => !usedIds.has(exercise.id));
+  }, [exercises, libraryExercises, replacementExerciseId]);
 
   useEffect(() => {
     if (!variationPickerKey) return;
@@ -492,6 +526,117 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
+  const normalizedVariationType = (exercise: LibraryExercise): ExerciseVariationType =>
+    isUpperBodyDumbbellExercise(exercise.equipment, exercise.muscle_group) && exercise.variation_type === 'grip_width'
+      ? 'none'
+      : exercise.variation_type ?? 'none';
+
+  const replaceAllExerciseSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
+    const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
+    if (!current) return;
+    setReplacingExercise(true);
+    setAutosaveStatus('saving');
+    try {
+      await Promise.all([...setSaveQueuesRef.current.values()]);
+      await replaceWorkoutExercise(workoutExerciseId, replacement.id, current.exerciseId);
+      const variationType = normalizedVariationType(replacement);
+      if (variationType !== current.variationType) {
+        await Promise.all(current.sets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
+      }
+      setExercises(list => list.map(exercise => exercise.id === workoutExerciseId ? {
+        ...exercise,
+        exerciseId: replacement.id,
+        exerciseName: replacement.name,
+        muscleGroup: replacement.muscle_group,
+        equipment: replacement.equipment,
+        variationType,
+        sets: exercise.sets.map(set => ({
+          ...set,
+          variation_value: variationType === exercise.variationType ? set.variation_value : null,
+        })),
+      } : exercise));
+      setAutosaveStatus('saved');
+      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    } catch (error) {
+      console.error('Replace workout exercise error:', error);
+      setAutosaveStatus('error');
+      alert('Не удалось заменить упражнение. Попробуйте ещё раз.');
+    } finally {
+      setReplacingExercise(false);
+      setPendingReplacement(null);
+    }
+  };
+
+  const replaceRemainingSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
+    const currentIndex = exercisesRef.current.findIndex(exercise => exercise.id === workoutExerciseId);
+    const current = exercisesRef.current[currentIndex];
+    if (!current) return;
+    const { completed: completedSets, remaining: remainingSets } = partitionCompletedExerciseSets(current.sets);
+    if (remainingSets.length === 0) return;
+
+    setReplacingExercise(true);
+    setAutosaveStatus('saving');
+    try {
+      await Promise.all([...setSaveQueuesRef.current.values()]);
+      const replacementId = await replaceRemainingWorkoutExerciseSets(
+        workoutExerciseId,
+        replacement.id,
+        exercisesRef.current.map(exercise => exercise.id),
+      );
+      const variationType = normalizedVariationType(replacement);
+      if (variationType !== current.variationType) {
+        await Promise.all(remainingSets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
+      }
+      setExercises(list => {
+        const next = [...list];
+        const sourceIndex = next.findIndex(exercise => exercise.id === workoutExerciseId);
+        if (sourceIndex < 0) return list;
+        next[sourceIndex] = {
+          ...next[sourceIndex]!,
+          sets: completedSets.map((set, index) => ({ ...set, set_number: index + 1 })),
+        };
+        next.splice(sourceIndex + 1, 0, {
+          id: replacementId,
+          exerciseId: replacement.id,
+          exerciseName: replacement.name,
+          muscleGroup: replacement.muscle_group,
+          equipment: replacement.equipment,
+          variationType,
+          notes: current.notes,
+          sets: remainingSets.map((set, index) => ({
+            ...set,
+            set_number: index + 1,
+            variation_value: variationType === current.variationType ? set.variation_value : null,
+          })),
+        });
+        return next;
+      });
+      setExpandedExercise(replacementId);
+      setAutosaveStatus('saved');
+      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    } catch (error) {
+      console.error('Replace remaining workout exercise sets error:', error);
+      setAutosaveStatus('error');
+      alert('Не удалось заменить оставшиеся подходы. Выполненные подходы не удалены.');
+    } finally {
+      setReplacingExercise(false);
+      setPendingReplacement(null);
+    }
+  };
+
+  const chooseExerciseReplacement = (replacement: LibraryExercise) => {
+    const current = exercisesRef.current.find(exercise => exercise.id === replacementExerciseId);
+    setReplacementExerciseId(null);
+    if (!current) return;
+    if (current.sets.some(set => set.completed)) {
+      setPendingReplacement({ workoutExerciseId: current.id, replacement });
+      return;
+    }
+    void replaceAllExerciseSets(current.id, replacement);
+  };
+
   const addExerciseToWorkout = async (exercise: LibraryExercise) => {
     setAutosaveStatus('saving');
     try {
@@ -739,6 +884,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       </div>
                     )}
                   </div>
+                  <button
+                    onClick={event => { event.stopPropagation(); setReplacementExerciseId(ex.id); }}
+                    className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 active:text-primary-600 shrink-0"
+                    aria-label="Заменить упражнение"
+                    title="Заменить"
+                  >
+                    <ArrowRightLeft className="w-4 h-4" />
+                  </button>
                   <button
                     onClick={event => { event.stopPropagation(); void removeExercise(ex.id); }}
                     className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 shrink-0"
@@ -1090,6 +1243,46 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           </div>
         </div>
       )}
+      {replacementWorkoutExercise && replacementSource && (
+        <ExerciseReplacementModal
+          source={replacementSource}
+          candidates={replacementCandidates}
+          onClose={() => setReplacementExerciseId(null)}
+          onSelect={chooseExerciseReplacement}
+        />
+      )}
+      {pendingReplacement && (() => {
+        const current = exercises.find(exercise => exercise.id === pendingReplacement.workoutExerciseId);
+        const remainingCount = current?.sets.filter(set => !set.completed).length ?? 0;
+        return (
+          <div className="fixed inset-0 z-[80] bg-black/40 flex items-center justify-center p-4">
+            <div className="bg-white rounded-xl p-5 max-w-sm w-full">
+              <h3 className="text-base font-bold text-gray-900">Есть выполненные подходы</h3>
+              <p className="text-sm text-gray-500 mt-2">
+                Выполненные подходы останутся у «{current?.exerciseName}». Как заменить упражнение на «{pendingReplacement.replacement.name}»?
+              </p>
+              <div className="space-y-2 mt-4">
+                <button
+                  onClick={() => void replaceRemainingSets(pendingReplacement.workoutExerciseId, pendingReplacement.replacement)}
+                  disabled={replacingExercise || remainingCount === 0}
+                  className="btn-primary w-full py-2.5"
+                >
+                  Заменить оставшиеся{remainingCount > 0 ? ` (${remainingCount})` : ''}
+                </button>
+                <button
+                  onClick={() => void replaceAllExerciseSets(pendingReplacement.workoutExerciseId, pendingReplacement.replacement)}
+                  disabled={replacingExercise}
+                  className="btn-secondary w-full py-2.5"
+                >
+                  Перенести все подходы
+                </button>
+                <button onClick={() => setPendingReplacement(null)} disabled={replacingExercise} className="btn-ghost w-full py-2">Отмена</button>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-3">Выполненные данные не удаляются без явного выбора.</p>
+            </div>
+          </div>
+        );
+      })()}
       {/* Edit Workout Modal */}
       {showEditWorkout && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
