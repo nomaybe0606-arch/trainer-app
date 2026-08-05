@@ -1,0 +1,222 @@
+import type { Exercise } from './types';
+
+type SearchableExercise = Pick<Exercise, 'id' | 'name' | 'muscle_group' | 'equipment' | 'pattern' | 'goal' | 'notes'>;
+
+interface SearchToken {
+  value: string;
+  weight: number;
+}
+
+interface AliasGroup {
+  phrases: string[];
+  related?: string[];
+  requireAny?: string[];
+  exclude?: string[];
+}
+
+const STOP_WORDS = new Set([
+  'в', 'во', 'на', 'с', 'со', 'для', 'и', 'из', 'к', 'ко', 'по', 'под', 'над', 'при', 'через',
+  'the', 'a', 'an', 'of', 'to', 'with', 'on', 'in', 'for',
+]);
+
+const GENERAL_TOKENS = new Set([
+  'жим', 'тяга', 'подъем', 'сгиб', 'разгиб', 'упражн', 'движен', 'тренажер', 'блок',
+]);
+
+const MOVEMENT_TOKENS = new Set([
+  'жим', 'тяга', 'подъем', 'сгиб', 'разгиб', 'мост', 'присед', 'выпад', 'отвед', 'привед',
+  'развед', 'свед', 'вращен', 'скручиван',
+]);
+
+// Adding a synonym only requires extending this data; scoring code stays unchanged.
+const ALIAS_GROUPS: AliasGroup[] = [
+  { phrases: ['ноги', 'нога', 'ног', 'нижняя часть тела'] },
+  { phrases: ['икры', 'икроножные', 'голень', 'голени', 'подъем на носки'], related: ['ноги', 'нижняя часть ноги'] },
+  { phrases: ['тренажер', 'станок', 'машина'] },
+  { phrases: ['блок', 'блочный', 'кроссовер', 'трос'] },
+  { phrases: ['ягодичный мост', 'ягодичный мостик', 'подъем таза', 'hip thrust'] },
+  { phrases: ['разгибание ног', 'разгибание голени', 'leg extension'] },
+  { phrases: ['сгибание ног', 'сгибание голени', 'leg curl'] },
+  { phrases: ['жим ногами', 'жим платформы', 'leg press'] },
+  { phrases: ['тяга сверху', 'верхняя тяга', 'верхний блок', 'lat pulldown'], requireAny: ['тяга', 'pulldown'] },
+  { phrases: ['тяга снизу', 'нижняя тяга', 'нижний блок', 'low row'], requireAny: ['тяга', 'row'] },
+  { phrases: ['разведение', 'разведения', 'махи'] },
+  { phrases: ['сведение', 'сведения', 'бабочка', 'pec deck'] },
+  { phrases: ['бицепс', 'сгибание рук', 'подъем на бицепс'], exclude: ['бедро', 'бедра'] },
+  { phrases: ['трицепс', 'разгибание рук'] },
+  { phrases: ['ягодицы', 'ягодичные', 'ягодичная'], related: ['таз', 'бедра'] },
+  { phrases: ['спина', 'широчайшие', 'латы'] },
+  { phrases: ['грудь', 'грудные', 'пекторальные'] },
+  { phrases: ['плечи', 'дельты', 'дельтовидные'] },
+  { phrases: ['гантели', 'гантель', 'гантельный'] },
+  { phrases: ['штанга', 'гриф', 'barbell'] },
+  { phrases: ['без оборудования', 'собственный вес', 'bodyweight'] },
+];
+
+const RUSSIAN_SUFFIXES = [
+  'иями', 'ями', 'ами', 'его', 'ого', 'ему', 'ому', 'ыми', 'ими', 'ией', 'ией', 'ание', 'ение',
+  'иях', 'ах', 'ях', 'ую', 'юю', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ый', 'ий', 'ой', 'ых', 'их',
+  'ами', 'ями', 'ов', 'ев', 'ом', 'ем', 'ам', 'ям', 'ы', 'и', 'а', 'я', 'у', 'ю', 'е', 'о',
+];
+
+export const normalizeExerciseSearchText = (value: string) => value
+  .toLocaleLowerCase('ru-RU')
+  .replace(/ё/g, 'е')
+  .replace(/[^a-zа-я0-9]+/gi, ' ')
+  .trim()
+  .replace(/\s+/g, ' ');
+
+const stemToken = (token: string) => {
+  if (token.length < 4) return token;
+  const suffix = RUSSIAN_SUFFIXES.find(candidate => token.endsWith(candidate) && token.length - candidate.length >= 3);
+  return suffix ? token.slice(0, -suffix.length) : token;
+};
+
+export const tokenizeExerciseSearch = (value: string) => normalizeExerciseSearchText(value)
+  .split(' ')
+  .filter(token => token && !STOP_WORDS.has(token))
+  .map(stemToken);
+
+const levenshteinDistance = (left: string, right: string) => {
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    const current = [leftIndex];
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      current[rightIndex] = Math.min(
+        current[rightIndex - 1]! + 1,
+        previous[rightIndex]! + 1,
+        previous[rightIndex - 1]! + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1),
+      );
+    }
+    previous.splice(0, previous.length, ...current);
+  }
+  return previous[right.length]!;
+};
+
+const tokenSimilarity = (queryToken: string, candidateToken: string) => {
+  if (queryToken === candidateToken) return 1;
+  const shortestLength = Math.min(queryToken.length, candidateToken.length);
+  if (shortestLength >= 4 && (queryToken.startsWith(candidateToken) || candidateToken.startsWith(queryToken))) return 0.86;
+  if (shortestLength >= 5) {
+    const distance = levenshteinDistance(queryToken, candidateToken);
+    if (distance === 1) return 0.76;
+    if (shortestLength >= 7 && distance === 2) return 0.58;
+  }
+  return 0;
+};
+
+const uniqueSearchTokens = (tokens: SearchToken[]) => {
+  const strongest = new Map<string, number>();
+  tokens.forEach(token => strongest.set(token.value, Math.max(strongest.get(token.value) ?? 0, token.weight)));
+  return [...strongest].map(([value, weight]) => ({ value, weight }));
+};
+
+const addFieldTokens = (target: SearchToken[], value: string | null | undefined, weight: number) => {
+  tokenizeExerciseSearch(value ?? '').forEach(token => target.push({ value: token, weight }));
+};
+
+const buildCandidateTokens = (exercise: SearchableExercise) => {
+  const tokens: SearchToken[] = [];
+  addFieldTokens(tokens, exercise.name, 6);
+  addFieldTokens(tokens, exercise.equipment, 3.2);
+  addFieldTokens(tokens, exercise.pattern, 2.8);
+  addFieldTokens(tokens, exercise.muscle_group, 2.4);
+  addFieldTokens(tokens, exercise.goal, 1.4);
+
+  const searchableText = normalizeExerciseSearchText([
+    exercise.name,
+    exercise.muscle_group,
+    exercise.equipment,
+    exercise.pattern,
+    exercise.goal,
+  ].filter(Boolean).join(' '));
+  const searchableTokens = new Set(tokenizeExerciseSearch(searchableText));
+
+  ALIAS_GROUPS.forEach(group => {
+    const excluded = group.exclude?.some(term => tokenizeExerciseSearch(term).some(token => searchableTokens.has(token)));
+    if (excluded) return;
+    const meetsRequirement = !group.requireAny || group.requireAny.some(term =>
+      tokenizeExerciseSearch(term).some(token => searchableTokens.has(token))
+    );
+    if (!meetsRequirement) return;
+    const matchesGroup = group.phrases.some(phrase => {
+      const phraseTokens = tokenizeExerciseSearch(phrase);
+      return phraseTokens.length > 0 && phraseTokens.every(token => searchableTokens.has(token));
+    });
+    if (!matchesGroup) return;
+    group.phrases.forEach(phrase => addFieldTokens(tokens, phrase, 4.5));
+    group.related?.forEach(phrase => addFieldTokens(tokens, phrase, 2.1));
+  });
+
+  return uniqueSearchTokens(tokens);
+};
+
+export interface ExerciseSearchResult<T> {
+  exercise: T;
+  relevanceScore: number;
+}
+
+export const scoreExerciseSearch = (exercise: SearchableExercise, rawQuery: string) => {
+  const normalizedQuery = normalizeExerciseSearchText(rawQuery);
+  const queryTokens = [...new Set(tokenizeExerciseSearch(rawQuery))];
+  if (!normalizedQuery || queryTokens.length === 0) return 0;
+
+  const normalizedName = normalizeExerciseSearchText(exercise.name);
+  const nameTokens = tokenizeExerciseSearch(exercise.name);
+  const candidateTokens = buildCandidateTokens(exercise);
+  const matches = queryTokens.map(queryToken => {
+    let best = { similarity: 0, fieldWeight: 0 };
+    candidateTokens.forEach(candidate => {
+      const similarity = tokenSimilarity(queryToken, candidate.value);
+      if (similarity * candidate.weight > best.similarity * best.fieldWeight) {
+        best = { similarity, fieldWeight: candidate.weight };
+      }
+    });
+    return { queryToken, ...best };
+  });
+
+  const matched = matches.filter(match => match.similarity >= 0.5);
+  const matchedStrongly = matches.filter(match => match.similarity >= 0.75);
+  const matchedNameTokens = queryTokens.filter(queryToken => nameTokens.some(nameToken => tokenSimilarity(queryToken, nameToken) >= 0.75));
+  const requiredMatches = queryTokens.length === 1 ? 1 : Math.ceil(queryTokens.length * 0.55);
+  if (matched.length < requiredMatches) return 0;
+  if (matches.some(match => MOVEMENT_TOKENS.has(match.queryToken) && match.similarity < 0.5)) return 0;
+  if (queryTokens.length > 1 && matchedStrongly.length === 1 && GENERAL_TOKENS.has(matchedStrongly[0]!.queryToken)) return 0;
+
+  const totalQueryWeight = queryTokens.reduce((sum, token) => sum + (GENERAL_TOKENS.has(token) ? 0.8 : 1.25), 0);
+  const weightedCoverage = matches.reduce((sum, match) => {
+    const queryWeight = GENERAL_TOKENS.has(match.queryToken) ? 0.8 : 1.25;
+    return sum + match.similarity * queryWeight;
+  }, 0) / totalQueryWeight;
+
+  let score = matches.reduce((sum, match) => sum + match.similarity * match.fieldWeight, 0);
+  score += weightedCoverage * 7;
+  score += matchedNameTokens.length * 2.2;
+  if (normalizedName === normalizedQuery) score += 30;
+  else if (normalizedName.startsWith(normalizedQuery)) score += 18;
+  else if (normalizedName.includes(normalizedQuery)) score += 12;
+  if (matched.length === queryTokens.length) score += 8;
+
+  const minimumScore = queryTokens.length === 1 ? 8 : 11 + queryTokens.length;
+  return score >= minimumScore ? Number(score.toFixed(3)) : 0;
+};
+
+export const searchExercises = <T extends SearchableExercise>(exercises: T[], query: string): ExerciseSearchResult<T>[] => {
+  if (!normalizeExerciseSearchText(query)) {
+    return exercises.map(exercise => ({ exercise, relevanceScore: 0 }));
+  }
+
+  return exercises
+    .map((exercise, originalIndex) => ({
+      exercise,
+      originalIndex,
+      relevanceScore: scoreExerciseSearch(exercise, query),
+    }))
+    .filter(result => result.relevanceScore > 0)
+    .sort((left, right) =>
+      right.relevanceScore - left.relevanceScore ||
+      left.exercise.name.localeCompare(right.exercise.name, 'ru') ||
+      left.originalIndex - right.originalIndex
+    )
+    .map(({ exercise, relevanceScore }) => ({ exercise, relevanceScore }));
+};

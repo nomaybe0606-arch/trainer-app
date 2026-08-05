@@ -24,6 +24,7 @@ import SwipeSortableItem from './SwipeSortableItem';
 import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progression';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
+import { searchExercises } from '../lib/exerciseSearch';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -175,14 +176,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return ['all', ...Array.from(groups).sort()];
   }, [libraryExercises, hiddenExercises]);
 
-  const filteredExercises = useMemo(() => libraryExercises.filter(exercise => {
-    const query = exerciseSearch.toLowerCase();
-    const matchesSearch = !query ||
-      exercise.name.toLowerCase().includes(query) ||
-      exercise.muscle_group.toLowerCase().includes(query);
-    const matchesMuscle = muscleFilter === 'all' || exercise.muscle_group === muscleFilter;
-    return matchesSearch && matchesMuscle;
-  }), [libraryExercises, exerciseSearch, muscleFilter]);
+  const filteredExercises = useMemo(() => searchExercises(
+    libraryExercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
+    exerciseSearch,
+  ).map(result => result.exercise), [libraryExercises, exerciseSearch, muscleFilter]);
   const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
     muscleFilter === 'all' || exercise.muscle_group === muscleFilter
   ), [hiddenExercises, muscleFilter]);

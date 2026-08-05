@@ -8,6 +8,8 @@ import { deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
 import DatePickerField from './DatePickerField';
+import TemplateHoldPreview from './TemplateHoldPreview';
+import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import {
   loadClientMeasurements,
   deleteClientMeasurement,
@@ -71,6 +73,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const queryClient = useQueryClient();
   const { workouts } = useClientWorkouts(clientId);
   const { templates, reload: reloadTemplates } = useTemplates();
+  const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
   const [showEditProfile, setShowEditProfile] = useState(false);
@@ -659,7 +662,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 <>
                   {templates.filter(t => t.is_global || t.category === 'global').length > 0 ? (
                     templates.filter(t => t.is_global || t.category === 'global').map(t => (
-                      <button key={t.id} onClick={() => applyTemplate(t.id)} disabled={applying} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
+                      <button key={t.id} {...bindTemplatePress(t, () => applyTemplate(t.id))} disabled={applying} className="w-full select-none text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50 [-webkit-touch-callout:none]">
                         <p className="text-sm font-medium text-gray-900">{t.name}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                       </button>
@@ -675,7 +678,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                   {templates.filter(t => t.category === 'trainer').length > 0 ? (
                     templates.filter(t => t.category === 'trainer').map(t => (
                       <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
-                        <button onClick={() => applyTemplate(t.id)} disabled={applying} className="flex-1 text-left min-w-0">
+                        <button {...bindTemplatePress(t, () => applyTemplate(t.id))} disabled={applying} className="flex-1 select-none text-left min-w-0 [-webkit-touch-callout:none]">
                           <p className="text-sm font-medium text-gray-900">{t.name}</p>
                           <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                         </button>
@@ -699,7 +702,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                   {templates.filter(t => t.category === 'client' && t.client_id === clientId).length > 0 ? (
                     templates.filter(t => t.category === 'client' && t.client_id === clientId).map(t => (
                       <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
-                        <button onClick={() => applyTemplate(t.id)} disabled={applying} className="flex-1 text-left min-w-0">
+                        <button {...bindTemplatePress(t, () => applyTemplate(t.id))} disabled={applying} className="flex-1 select-none text-left min-w-0 [-webkit-touch-callout:none]">
                           <p className="text-sm font-medium text-gray-900">{t.name}</p>
                           <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                         </button>
@@ -1185,6 +1188,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </div>
         </div>
       )}
+
+      <TemplateHoldPreview preview={templatePreview} />
     </div>
   );
 }

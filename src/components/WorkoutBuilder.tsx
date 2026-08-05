@@ -17,6 +17,9 @@ import { exerciseWeightLabel } from '../lib/progression';
 import { useQueryClient } from '@tanstack/react-query';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
+import { searchExercises } from '../lib/exerciseSearch';
+import TemplateHoldPreview from './TemplateHoldPreview';
+import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -114,6 +117,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const { clients } = useClients();
   const { exercises, hiddenExercises, reload: reloadExercises, hideExercise, showExercise } = useExercises();
   const { templates, reload: reloadTemplates } = useTemplates();
+  const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
   const [workoutName, setWorkoutName] = useState(initialDraft?.workoutName ?? '');
   const [workoutDate, setWorkoutDate] = useState(initialDraft?.workoutDate ?? scheduledDate ?? '');
   const [workoutTime, setWorkoutTime] = useState(initialDraft?.workoutTime ?? (scheduledTime ? scheduledTime.substring(0, 5) : ''));
@@ -294,11 +298,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     [muscleGroups]
   );
 
-  const filtered = useMemo(() => exercises.filter(e => {
-    const ms = !search || e.name.toLowerCase().includes(search.toLowerCase()) || e.muscle_group.toLowerCase().includes(search.toLowerCase());
-    const mg = muscleFilter === 'all' || e.muscle_group === muscleFilter;
-    return ms && mg;
-  }), [exercises, search, muscleFilter]);
+  const filtered = useMemo(() => searchExercises(
+    exercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
+    search,
+  ).map(result => result.exercise), [exercises, search, muscleFilter]);
   const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
     muscleFilter === 'all' || exercise.muscle_group === muscleFilter
   ), [hiddenExercises, muscleFilter]);
@@ -1272,7 +1275,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <>
                   {templates.filter(t => t.is_global || t.category === 'global').length > 0 ? (
                     templates.filter(t => t.is_global || t.category === 'global').map(t => (
-                      <button key={t.id} onClick={() => applyTemplate(t)} className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50">
+                      <button key={t.id} {...bindTemplatePress(t, () => void applyTemplate(t))} className="w-full select-none text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50 [-webkit-touch-callout:none]">
                         <p className="text-sm font-medium text-gray-900">{t.name}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                       </button>
@@ -1288,7 +1291,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   {templates.filter(t => t.category === 'trainer').length > 0 ? (
                     templates.filter(t => t.category === 'trainer').map(t => (
                       <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
-                        <button onClick={() => applyTemplate(t)} className="flex-1 text-left min-w-0">
+                        <button {...bindTemplatePress(t, () => void applyTemplate(t))} className="flex-1 select-none text-left min-w-0 [-webkit-touch-callout:none]">
                           <p className="text-sm font-medium text-gray-900">{t.name}</p>
                           <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                         </button>
@@ -1327,7 +1330,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   {templates.filter(t => t.category === 'client' && t.client_id === activeClientId).length > 0 ? (
                     templates.filter(t => t.category === 'client' && t.client_id === activeClientId).map(t => (
                       <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
-                        <button onClick={() => applyTemplate(t)} className="flex-1 text-left min-w-0 active:bg-primary-50">
+                        <button {...bindTemplatePress(t, () => void applyTemplate(t))} className="flex-1 select-none text-left min-w-0 active:bg-primary-50 [-webkit-touch-callout:none]">
                           <p className="text-sm font-medium text-gray-900">{t.name}</p>
                           <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                         </button>
@@ -1349,6 +1352,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           </div>
         </div>
       )}
+
+      <TemplateHoldPreview preview={templatePreview} />
 
       {/* Delete Template Confirmation */}
       {deleteTemplateId && (

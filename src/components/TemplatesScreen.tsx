@@ -3,6 +3,8 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Screen } from '../lib/types';
 import { supabase, getTrainerId } from '../lib/supabase';
 import { deleteWorkoutTemplate } from '../lib/templateService';
+import TemplateHoldPreview from './TemplateHoldPreview';
+import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 
 interface Template {
   id: string;
@@ -23,6 +25,7 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
   const [search, setSearch] = useState('');
   const [expandedClients, setExpandedClients] = useState<Set<string>>(new Set());
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
   const backScreen = returnTo ?? 'workout-builder';
 
   const loadTemplates = useCallback(async () => {
@@ -216,7 +219,7 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
                             key={t.id}
                             className="p-4 flex items-center gap-3 group hover:bg-gray-50 transition-colors"
                           >
-                            <div className="flex-1 min-w-0">
+                            <div {...bindTemplatePress(t)} className="flex-1 min-w-0 select-none [-webkit-touch-callout:none]">
                               <p className="text-sm font-medium text-gray-900">{t.name}</p>
                               {t.description && <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>}
                             </div>
@@ -251,7 +254,7 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
                   key={t.id}
                   className="card p-4 flex items-center gap-3 group hover:bg-gray-50 transition-colors"
                 >
-                  <div className="flex-1 min-w-0">
+                  <div {...bindTemplatePress(t)} className="flex-1 min-w-0 select-none [-webkit-touch-callout:none]">
                     <p className="text-sm font-medium text-gray-900">{t.name}</p>
                     {t.description && <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>}
                   </div>
@@ -272,6 +275,8 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
           </div>
         )}
       </div>
+
+      <TemplateHoldPreview preview={templatePreview} />
 
       {/* Delete Confirmation */}
       {deleteId && (
