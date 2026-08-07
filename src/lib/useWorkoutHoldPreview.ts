@@ -59,6 +59,7 @@ export function useWorkoutHoldPreview() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressStart = useRef({ x: 0, y: 0 });
   const suppressNextClick = useRef(false);
+  const previewActive = useRef(false);
   const cache = useRef(new Map<string, WorkoutPreviewExercise[]>());
   const pendingLoads = useRef(new Map<string, Promise<WorkoutPreviewExercise[]>>());
 
@@ -69,16 +70,26 @@ export function useWorkoutHoldPreview() {
 
   const finishPress = useCallback(() => {
     clearTimer();
+    previewActive.current = false;
     setPreview(null);
+  }, [clearTimer]);
+
+  const cancelPendingPress = useCallback(() => {
+    if (!previewActive.current) clearTimer();
   }, [clearTimer]);
 
   useEffect(() => {
     if (!preview) return;
+    const preventHeldTouchScroll = (event: TouchEvent) => event.preventDefault();
     window.addEventListener('pointerup', finishPress);
-    window.addEventListener('pointercancel', finishPress);
+    window.addEventListener('touchend', finishPress);
+    window.addEventListener('touchmove', preventHeldTouchScroll, { passive: false });
+    window.addEventListener('blur', finishPress);
     return () => {
       window.removeEventListener('pointerup', finishPress);
-      window.removeEventListener('pointercancel', finishPress);
+      window.removeEventListener('touchend', finishPress);
+      window.removeEventListener('touchmove', preventHeldTouchScroll);
+      window.removeEventListener('blur', finishPress);
     };
   }, [finishPress, preview]);
 
@@ -118,6 +129,7 @@ export function useWorkoutHoldPreview() {
       void loadPreview(workout);
       timer.current = setTimeout(() => {
         suppressNextClick.current = true;
+        previewActive.current = true;
         triggerLightHaptic();
         const cached = cache.current.get(workout.id);
         setPreview({ workout, exercises: cached ?? [], loading: !cached });
@@ -126,11 +138,15 @@ export function useWorkoutHoldPreview() {
       }, LONG_PRESS_DELAY_MS);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      if (previewActive.current) {
+        event.preventDefault();
+        return;
+      }
       if (!timer.current) return;
       if (Math.hypot(event.clientX - pressStart.current.x, event.clientY - pressStart.current.y) > LONG_PRESS_MOVE_TOLERANCE_PX) clearTimer();
     },
     onPointerUp: finishPress,
-    onPointerCancel: finishPress,
+    onPointerCancel: cancelPendingPress,
     onContextMenu: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
     onClick: (event: MouseEvent<HTMLElement>) => {
       if (suppressNextClick.current) {
@@ -140,7 +156,7 @@ export function useWorkoutHoldPreview() {
       }
       onClick?.();
     },
-  }), [clearTimer, finishPress, loadPreview]);
+  }), [cancelPendingPress, clearTimer, finishPress, loadPreview]);
 
   return { preview, bindWorkoutPress };
 }
