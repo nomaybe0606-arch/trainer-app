@@ -29,6 +29,8 @@ import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExercises } from '../lib/exerciseSearch';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
+import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
+import { loadClientExerciseHistory } from '../lib/exerciseHistoryService';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -53,6 +55,7 @@ interface Exercise {
   variationType: ExerciseVariationType;
   notes: string;
   sets: ExerciseSet[];
+  historyState: 'found' | 'empty' | 'error';
 }
 
 interface PendingExerciseReplacement {
@@ -290,7 +293,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
 
       const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, notes, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment, variation_type)')
+        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, notes, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment, variation_type, is_custom)')
         .eq('workout_id', workoutId).order('order_index');
       if (exercisesError) throw exercisesError;
       if (!exs) return;
@@ -308,28 +311,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           .eq('workout_exercise_id', ex.id).order('set_number');
         if (setsError) throw setsError;
 
-        const { data: done, error: doneError } = await supabase.from('workouts').select('id')
-          .eq('client_id', clientId).eq('trainer_id', getTrainerId()).eq('status', 'completed').neq('id', workoutId);
-        if (doneError) throw doneError;
-
-        let baseWeight = 0;
-        let baseReps = ex.prescribed_reps;
-        if (done?.length) {
-          const { data: pwe, error: previousExerciseError } = await supabase.from('workout_exercises').select('id')
-            .eq('exercise_id', ex.exercise_id).in('workout_id', done.map(w => w.id))
-            .limit(1);
-          if (previousExerciseError) throw previousExerciseError;
-          if (pwe?.length) {
-            const { data: ps, error: previousSetError } = await supabase.from('workout_exercise_sets').select('weight, reps')
-              .eq('workout_exercise_id', pwe[0]!.id).order('set_number');
-            if (previousSetError) throw previousSetError;
-            if (ps && ps.length > 0) {
-              baseWeight = Math.round(ps.reduce((s, v) => s + Number(v.weight), 0) / ps.length * 10) / 10;
-              baseReps = Math.round(ps.reduce((s, v) => s + v.reps, 0) / ps.length);
-            }
-          }
-        }
-
         results.push({
           id: ex.id,
           exerciseId: ex.exercise_id,
@@ -340,6 +321,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             ? 'none'
             : ex.exercise?.variation_type ?? 'none',
           notes: ex.notes ?? '',
+          historyState: 'empty',
           sets: (sets ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
@@ -348,12 +330,39 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             rpe: s.rpe,
             variation_value: s.variation_value ?? null,
             completed: s.completed,
-            baseWeight: baseWeight || undefined,
-            baseReps: baseReps || undefined,
           })),
         });
       }
-      if (!cancelled) setExercises(results);
+      let historyFailed = false;
+      let historyByExercise: Awaited<ReturnType<typeof loadClientExerciseHistory>> = {};
+      try {
+        historyByExercise = await loadClientExerciseHistory({
+          clientId,
+          targets: workoutExercises.map(exercise => ({
+            id: exercise.exercise_id,
+            name: exercise.exercise?.name ?? libraryExercises.find(item => item.id === exercise.exercise_id)?.name ?? '',
+            isCustom: exercise.exercise?.is_custom ?? libraryExercises.find(item => item.id === exercise.exercise_id)?.is_custom,
+          })),
+          excludeWorkoutId: workoutId,
+          limitPerExercise: 1,
+        });
+      } catch (historyError) {
+        historyFailed = true;
+        console.error('Load active workout exercise history error:', historyError);
+      }
+      const resultsWithHistory = results.map(exercise => {
+        const lastPerformance = historyByExercise[exercise.exerciseId]?.[0];
+        return {
+          ...exercise,
+          historyState: historyFailed ? 'error' as const : lastPerformance ? 'found' as const : 'empty' as const,
+          sets: exercise.sets.map(set => ({
+            ...set,
+            baseWeight: lastPerformance?.lastWeight || undefined,
+            baseReps: lastPerformance?.lastReps || undefined,
+          })),
+        };
+      });
+      if (!cancelled) setExercises(resultsWithHistory);
       } catch (err) {
         console.error('Load workout progression error:', err);
         if (!cancelled) {
@@ -531,6 +540,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       ? 'none'
       : exercise.variation_type ?? 'none';
 
+  const loadLatestExercisePerformance = async (exercise: LibraryExercise) => {
+    try {
+      const history = await loadClientExerciseHistory({
+        clientId,
+        targets: [{ id: exercise.id, name: exercise.name, isCustom: exercise.is_custom }],
+        excludeWorkoutId: workoutId,
+        limitPerExercise: 1,
+      });
+      return { item: history[exercise.id]?.[0], state: history[exercise.id]?.length ? 'found' as const : 'empty' as const };
+    } catch (error) {
+      console.error('Load latest exercise performance error:', error);
+      return { item: undefined, state: 'error' as const };
+    }
+  };
+
   const replaceAllExerciseSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
     const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
     if (!current) return;
@@ -538,6 +562,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setAutosaveStatus('saving');
     try {
       await Promise.all([...setSaveQueuesRef.current.values()]);
+      const latestPerformance = await loadLatestExercisePerformance(replacement);
       await replaceWorkoutExercise(workoutExerciseId, replacement.id, current.exerciseId);
       const variationType = normalizedVariationType(replacement);
       if (variationType !== current.variationType) {
@@ -550,9 +575,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         muscleGroup: replacement.muscle_group,
         equipment: replacement.equipment,
         variationType,
+        historyState: latestPerformance.state,
         sets: exercise.sets.map(set => ({
           ...set,
           variation_value: variationType === exercise.variationType ? set.variation_value : null,
+          baseWeight: latestPerformance.item?.lastWeight || undefined,
+          baseReps: latestPerformance.item?.lastReps || undefined,
         })),
       } : exercise));
       setAutosaveStatus('saved');
@@ -579,6 +607,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setAutosaveStatus('saving');
     try {
       await Promise.all([...setSaveQueuesRef.current.values()]);
+      const latestPerformance = await loadLatestExercisePerformance(replacement);
       const replacementId = await replaceRemainingWorkoutExerciseSets(
         workoutExerciseId,
         replacement.id,
@@ -604,10 +633,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           equipment: replacement.equipment,
           variationType,
           notes: current.notes,
+          historyState: latestPerformance.state,
           sets: remainingSets.map((set, index) => ({
             ...set,
             set_number: index + 1,
             variation_value: variationType === current.variationType ? set.variation_value : null,
+            baseWeight: latestPerformance.item?.lastWeight || undefined,
+            baseReps: latestPerformance.item?.lastReps || undefined,
           })),
         });
         return next;
@@ -644,6 +676,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       if (!workoutExercise) {
         throw new Error('Workout exercise was not created');
       }
+      const latestPerformance = await loadLatestExercisePerformance(exercise);
 
       setExercises(prev => [...prev, {
         id: workoutExercise.id,
@@ -655,6 +688,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           ? 'none'
           : exercise.variation_type ?? 'none',
         notes: '',
+        historyState: latestPerformance.state,
         sets: workoutExercise.sets.map(set => ({
           id: set.id,
           set_number: set.set_number,
@@ -663,6 +697,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           rpe: set.rpe,
           variation_value: set.variation_value ?? null,
           completed: set.completed,
+          baseWeight: latestPerformance.item?.lastWeight || undefined,
+          baseReps: latestPerformance.item?.lastReps || undefined,
         })),
       }]);
       setExpandedExercise(workoutExercise.id);
@@ -824,13 +860,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           </button>
         </div>
       ) : exercises.length === 0 ? (
-        <div className="px-4 pt-12 text-center">
-          <Dumbbell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-sm text-gray-400">Упражнений нет</p>
-          <button onClick={() => setShowExercisePicker(true)} className="btn-secondary gap-2 text-sm mt-4 mx-auto">
-            <Plus className="w-4 h-4" />
-            Добавить упражнение
-          </button>
+        <div className="px-4 pt-12">
+          <div className="text-center">
+            <Dumbbell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+            <p className="text-sm text-gray-400">Упражнений нет</p>
+            <button onClick={() => setShowExercisePicker(true)} className="btn-secondary gap-2 text-sm mt-4 mx-auto">
+              <Plus className="w-4 h-4" />
+              Добавить упражнение
+            </button>
+          </div>
+          <PreviousWorkoutsStrip clientId={clientId} excludeWorkoutId={workoutId} />
         </div>
       ) : (
         <div className="px-4 pt-4 space-y-3">
@@ -868,11 +907,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-900 truncate">{ex.exerciseName}</p>
                     <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
-                    {(baseW || baseR) && (
-                      <div className="flex gap-3 mt-2 text-xs">
-                        {(baseW ?? 0) > 0 && <span className="text-gray-400">{ex.equipment === 'Гравитрон' ? 'База противовеса' : 'База'}: {baseW}кг</span>}
-                        {(baseR ?? 0) > 0 && <span className="text-gray-400">x {baseR}</span>}
-                      </div>
+                    {ex.historyState === 'found' ? (
+                      <p className="mt-2 text-xs text-gray-400">
+                        Последний раз: {(baseW ?? 0) > 0 ? `${baseW} кг × ${baseR ?? 0}` : `${baseR ?? 0} повт.`}
+                      </p>
+                    ) : ex.historyState === 'empty' ? (
+                      <p className="mt-2 text-xs text-gray-300">Ранее не выполнялось</p>
+                    ) : (
+                      <p className="mt-2 text-xs text-red-400">История временно недоступна</p>
                     )}
                     {weightPct !== null && (
                       <div className={`mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${

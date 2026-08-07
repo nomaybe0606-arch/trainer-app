@@ -8,6 +8,9 @@ import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unsch
 import TimeWheel from './TimeWheel';
 import { usePreferences } from '../lib/preferencesContext';
 import { triggerLightHaptic } from '../lib/haptics';
+import { LONG_PRESS_DELAY_MS } from '../lib/interactionTimings';
+import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
+import WorkoutHoldPreview from './WorkoutHoldPreview';
 
 interface TodayWorkout {
   id: string;
@@ -98,6 +101,7 @@ export default function Dashboard({ onNavigate }: Props) {
   const locale = language === 'en' ? 'en-US' : 'ru-RU';
   const { clients } = useClients();
   const queryClient = useQueryClient();
+  const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
   const [todayWorkouts, setTodayWorkouts] = useState<TodayWorkout[]>([]);
   const [todayLoading, setTodayLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(initialDashboardDate);
@@ -321,7 +325,7 @@ export default function Dashboard({ onNavigate }: Props) {
       triggerLightHaptic();
       setChangingClientWorkoutId(workoutId);
       clientPressTimer.current = null;
-    }, 380);
+    }, LONG_PRESS_DELAY_MS);
   };
 
   const moveClientPress = (event: ReactPointerEvent) => {
@@ -344,7 +348,7 @@ export default function Dashboard({ onNavigate }: Props) {
       triggerLightHaptic();
       setWorkoutActionMenu({ workoutId, x, y });
       workoutPressTimer.current = null;
-    }, 380);
+    }, LONG_PRESS_DELAY_MS);
   };
 
   const moveWorkoutPress = (event: ReactPointerEvent) => {
@@ -524,6 +528,22 @@ export default function Dashboard({ onNavigate }: Props) {
             {todayWorkouts.map(w => {
               const clientName = w.client ? `${w.client.first_name} ${w.client.last_name}` : 'Клиент';
               const hasWorkout = hasWorkoutContent(w);
+              const workoutPressProps = w.status === 'completed'
+                ? bindWorkoutPress(w, () => openWorkoutFromRow(w))
+                : {
+                    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => startWorkoutPress(event, w.id),
+                    onPointerMove: moveWorkoutPress,
+                    onPointerUp: cancelWorkoutPress,
+                    onPointerCancel: cancelWorkoutPress,
+                    onContextMenu: (event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault(),
+                    onClick: () => {
+                      if (suppressWorkoutClick.current) {
+                        suppressWorkoutClick.current = false;
+                        return;
+                      }
+                      openWorkoutFromRow(w);
+                    },
+                  };
               return (
                 <div key={w.id} className="card p-2.5 hover:border-gray-200 transition-colors">
                   <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem] items-stretch gap-1.5">
@@ -567,18 +587,7 @@ export default function Dashboard({ onNavigate }: Props) {
 
                     <button
                       type="button"
-                      onPointerDown={event => startWorkoutPress(event, w.id)}
-                      onPointerMove={moveWorkoutPress}
-                      onPointerUp={cancelWorkoutPress}
-                      onPointerCancel={cancelWorkoutPress}
-                      onContextMenu={event => event.preventDefault()}
-                      onClick={() => {
-                        if (suppressWorkoutClick.current) {
-                          suppressWorkoutClick.current = false;
-                          return;
-                        }
-                        openWorkoutFromRow(w);
-                      }}
+                      {...workoutPressProps}
                       className={`group/workout flex h-14 min-w-0 select-none flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50 [-webkit-touch-callout:none] ${workoutActionMenu?.workoutId === w.id ? 'pressable-none' : 'pressable'}`}
                       aria-label={`Открыть тренировку: ${hasWorkout ? w.name : 'Тренировка'}`}
                       title={hasWorkout ? w.name : 'Тренировка'}
@@ -678,6 +687,8 @@ export default function Dashboard({ onNavigate }: Props) {
           </div>
         </div>
       )}
+
+      <WorkoutHoldPreview preview={workoutPreview} />
 
       {workoutActionMenu && pendingWorkoutAction && (
         <div className="fixed inset-0 z-[70]" onClick={closeWorkoutActionMenu}>

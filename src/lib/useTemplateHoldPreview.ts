@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type Pointer
 import type { WorkoutTemplate } from './types';
 import { supabase } from './supabase';
 import { triggerLightHaptic } from './haptics';
+import { LONG_PRESS_DELAY_MS, LONG_PRESS_MOVE_TOLERANCE_PX } from './interactionTimings';
 
 type PreviewTemplate = Pick<WorkoutTemplate, 'id' | 'name' | 'description'>;
 
@@ -96,11 +97,11 @@ export function useTemplateHoldPreview() {
         setPreview({ template, exercises: cached ?? [], loading: !cached });
         if (!cached) void loadPreview(template);
         timer.current = null;
-      }, 380);
+      }, LONG_PRESS_DELAY_MS);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       if (!timer.current) return;
-      if (Math.hypot(event.clientX - pressStart.current.x, event.clientY - pressStart.current.y) > 10) clearTimer();
+      if (Math.hypot(event.clientX - pressStart.current.x, event.clientY - pressStart.current.y) > LONG_PRESS_MOVE_TOLERANCE_PX) clearTimer();
     },
     onPointerUp: finishPress,
     onPointerCancel: finishPress,

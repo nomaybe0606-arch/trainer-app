@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { supabase } from './supabase';
+import { triggerLightHaptic } from './haptics';
+import { LONG_PRESS_DELAY_MS, LONG_PRESS_MOVE_TOLERANCE_PX } from './interactionTimings';
+
+export interface WorkoutPreviewSource {
+  id: string;
+  name: string;
+  scheduled_date?: string | null;
+  completed_at?: string | null;
+}
+
+export interface WorkoutPreviewExercise {
+  id: string;
+  prescribed_sets: number;
+  prescribed_reps: number;
+  exercise: { name: string; muscle_group: string } | null;
+  sets: { set_number: number; weight: number; reps: number; completed: boolean }[];
+}
+
+export interface WorkoutPreviewState {
+  workout: WorkoutPreviewSource;
+  exercises: WorkoutPreviewExercise[];
+  loading: boolean;
+}
+
+async function fetchWorkoutPreview(workoutId: string) {
+  const { data: exerciseRows, error: exercisesError } = await supabase
+    .from('workout_exercises')
+    .select('id, prescribed_sets, prescribed_reps, order_index, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group)')
+    .eq('workout_id', workoutId)
+    .order('order_index');
+  if (exercisesError) throw exercisesError;
+
+  const rows = (exerciseRows as unknown as Omit<WorkoutPreviewExercise, 'sets'>[] | null) ?? [];
+  if (rows.length === 0) return [];
+  const { data: setRows, error: setsError } = await supabase
+    .from('workout_exercise_sets')
+    .select('workout_exercise_id, set_number, weight, reps, completed')
+    .in('workout_exercise_id', rows.map(row => row.id))
+    .order('set_number');
+  if (setsError) throw setsError;
+
+  return rows.map(row => ({
+    ...row,
+    sets: (setRows ?? [])
+      .filter(set => set.workout_exercise_id === row.id)
+      .map(set => ({
+        set_number: Number(set.set_number),
+        weight: Number(set.weight) || 0,
+        reps: Number(set.reps) || 0,
+        completed: Boolean(set.completed),
+      })),
+  }));
+}
+
+export function useWorkoutHoldPreview() {
+  const [preview, setPreview] = useState<WorkoutPreviewState | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressStart = useRef({ x: 0, y: 0 });
+  const suppressNextClick = useRef(false);
+  const cache = useRef(new Map<string, WorkoutPreviewExercise[]>());
+  const pendingLoads = useRef(new Map<string, Promise<WorkoutPreviewExercise[]>>());
+
+  const clearTimer = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+
+  const finishPress = useCallback(() => {
+    clearTimer();
+    setPreview(null);
+  }, [clearTimer]);
+
+  useEffect(() => {
+    if (!preview) return;
+    window.addEventListener('pointerup', finishPress);
+    window.addEventListener('pointercancel', finishPress);
+    return () => {
+      window.removeEventListener('pointerup', finishPress);
+      window.removeEventListener('pointercancel', finishPress);
+    };
+  }, [finishPress, preview]);
+
+  useEffect(() => () => clearTimer(), [clearTimer]);
+
+  const loadPreview = useCallback(async (workout: WorkoutPreviewSource) => {
+    const cached = cache.current.get(workout.id);
+    if (cached) {
+      setPreview(current => current?.workout.id === workout.id ? { ...current, exercises: cached, loading: false } : current);
+      return;
+    }
+
+    let pending = pendingLoads.current.get(workout.id);
+    if (!pending) {
+      pending = fetchWorkoutPreview(workout.id);
+      pendingLoads.current.set(workout.id, pending);
+    }
+
+    let exercises: WorkoutPreviewExercise[];
+    try {
+      exercises = await pending;
+    } catch (error) {
+      console.error('Load workout hold preview error:', error);
+      exercises = [];
+    } finally {
+      pendingLoads.current.delete(workout.id);
+    }
+    cache.current.set(workout.id, exercises);
+    setPreview(current => current?.workout.id === workout.id ? { ...current, exercises, loading: false } : current);
+  }, []);
+
+  const bindWorkoutPress = useCallback((workout: WorkoutPreviewSource, onClick?: () => void) => ({
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      clearTimer();
+      suppressNextClick.current = false;
+      pressStart.current = { x: event.clientX, y: event.clientY };
+      void loadPreview(workout);
+      timer.current = setTimeout(() => {
+        suppressNextClick.current = true;
+        triggerLightHaptic();
+        const cached = cache.current.get(workout.id);
+        setPreview({ workout, exercises: cached ?? [], loading: !cached });
+        if (!cached) void loadPreview(workout);
+        timer.current = null;
+      }, LONG_PRESS_DELAY_MS);
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      if (!timer.current) return;
+      if (Math.hypot(event.clientX - pressStart.current.x, event.clientY - pressStart.current.y) > LONG_PRESS_MOVE_TOLERANCE_PX) clearTimer();
+    },
+    onPointerUp: finishPress,
+    onPointerCancel: finishPress,
+    onContextMenu: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
+    onClick: (event: MouseEvent<HTMLElement>) => {
+      if (suppressNextClick.current) {
+        event.preventDefault();
+        suppressNextClick.current = false;
+        return;
+      }
+      onClick?.();
+    },
+  }), [clearTimer, finishPress, loadPreview]);
+
+  return { preview, bindWorkoutPress };
+}

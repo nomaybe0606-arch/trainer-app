@@ -22,6 +22,9 @@ import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { replaceExercisePreservingPlan } from '../lib/exerciseReplacement';
+import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
+import { loadClientExerciseHistory, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
+import { LONG_PRESS_DELAY_MS } from '../lib/interactionTimings';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -42,16 +45,6 @@ interface AvailableScheduleSlot {
   id: string;
   date: string;
   time: string;
-}
-
-interface ExerciseHistoryItem {
-  workoutName: string;
-  date: string | null;
-  setCount: number;
-  avgWeight: number;
-  repsRange: string;
-  notes: string | null;
-  variations: string[];
 }
 
 export interface WorkoutBuilderDraft {
@@ -142,7 +135,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [templateNameError, setTemplateNameError] = useState('');
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
-  const [historyByExercise, setHistoryByExercise] = useState<Record<string, ExerciseHistoryItem[]>>({});
+  const [historyByExercise, setHistoryByExercise] = useState<Record<string, ClientExerciseHistoryItem[]>>({});
+  const [exerciseHistoryLoading, setExerciseHistoryLoading] = useState(false);
+  const [exerciseHistoryError, setExerciseHistoryError] = useState(false);
   const [availableScheduleSlots, setAvailableScheduleSlots] = useState<AvailableScheduleSlot[]>([]);
   const [scheduleSlotToDelete, setScheduleSlotToDelete] = useState<AvailableScheduleSlot | null>(null);
   const scheduleSlotPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -194,7 +189,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       triggerLightHaptic();
       setScheduleSlotToDelete(slot);
       scheduleSlotPressTimer.current = null;
-    }, 380);
+    }, LONG_PRESS_DELAY_MS);
   };
 
   const moveScheduleSlotPress = (event: PointerEvent) => {
@@ -334,84 +329,51 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     () => Array.from(new Set(entries.map(entry => entry.exercise.id))).sort().join('|'),
     [entries]
   );
+  const exerciseHistoryTargetsRef = useRef(entries.map(entry => ({
+    id: entry.exercise.id,
+    name: entry.exercise.name,
+    isCustom: entry.exercise.is_custom,
+  })));
+  exerciseHistoryTargetsRef.current = entries.map(entry => ({
+    id: entry.exercise.id,
+    name: entry.exercise.name,
+    isCustom: entry.exercise.is_custom,
+  }));
 
   useEffect(() => {
     if (!activeClientId || !exerciseHistoryKey) {
       setHistoryByExercise({});
+      setExerciseHistoryLoading(false);
+      setExerciseHistoryError(false);
       return;
     }
 
     let cancelled = false;
+    const historyClientId = activeClientId;
     async function loadExerciseHistory() {
-      const exerciseIds = exerciseHistoryKey.split('|').filter(Boolean);
-      const { data: completedWorkouts } = await supabase
-        .from('workouts')
-        .select('id, name, scheduled_date, completed_at')
-        .eq('client_id', activeClientId)
-        .eq('status', 'completed')
-        .order('completed_at', { ascending: false });
-
-      if (!completedWorkouts?.length) {
-        if (!cancelled) setHistoryByExercise({});
-        return;
-      }
-
-      const workoutIds = completedWorkouts.map(workout => workout.id);
-      const workoutMeta = new Map(completedWorkouts.map(workout => [workout.id, workout]));
-      const nextHistory: Record<string, ExerciseHistoryItem[]> = {};
-
-      for (const exerciseId of exerciseIds) {
-        const { data: previousExercises } = await supabase
-          .from('workout_exercises')
-          .select('id, workout_id')
-          .eq('exercise_id', exerciseId)
-          .in('workout_id', workoutIds);
-
-        const orderedExercises = ((previousExercises as any[]) ?? [])
-          .sort((a, b) => {
-            const aDate = workoutMeta.get(a.workout_id)?.completed_at ?? workoutMeta.get(a.workout_id)?.scheduled_date ?? '';
-            const bDate = workoutMeta.get(b.workout_id)?.completed_at ?? workoutMeta.get(b.workout_id)?.scheduled_date ?? '';
-            return bDate.localeCompare(aDate);
-          })
-          .slice(0, 3);
-
-        const items: ExerciseHistoryItem[] = [];
-        for (const previousExercise of orderedExercises) {
-          const { data: sets } = await supabase
-            .from('workout_exercise_sets')
-            .select('weight, reps, variation_value')
-            .eq('workout_exercise_id', previousExercise.id)
-            .order('set_number');
-
-          const previousSets = (sets ?? []).map(set => ({
-            weight: Number(set.weight) || 0,
-            reps: Number(set.reps) || 0,
-            variation: set.variation_value as string | null,
-          }));
-          const weights = previousSets.map(set => set.weight).filter(weight => weight > 0);
-          const reps = previousSets.map(set => set.reps).filter(rep => rep > 0);
-          const workout = workoutMeta.get(previousExercise.workout_id);
-
-          items.push({
-            workoutName: workout?.name ?? 'Тренировка',
-            date: workout?.scheduled_date ?? workout?.completed_at?.slice(0, 10) ?? null,
-            setCount: previousSets.length,
-            avgWeight: weights.length ? Math.round((weights.reduce((sum, weight) => sum + weight, 0) / weights.length) * 10) / 10 : 0,
-            repsRange: reps.length ? `${Math.min(...reps)}-${Math.max(...reps)}` : '-',
-            notes: null,
-            variations: Array.from(new Set(previousSets.map(set => set.variation).filter((value): value is string => Boolean(value)))),
-          });
+      setExerciseHistoryLoading(true);
+      setExerciseHistoryError(false);
+      try {
+        const nextHistory = await loadClientExerciseHistory({
+          clientId: historyClientId,
+          targets: exerciseHistoryTargetsRef.current,
+          excludeWorkoutId: workoutId,
+        });
+        if (!cancelled) setHistoryByExercise(nextHistory);
+      } catch (error) {
+        console.error('Load exercise history error:', error);
+        if (!cancelled) {
+          setHistoryByExercise({});
+          setExerciseHistoryError(true);
         }
-
-        nextHistory[exerciseId] = items;
+      } finally {
+        if (!cancelled) setExerciseHistoryLoading(false);
       }
-
-      if (!cancelled) setHistoryByExercise(nextHistory);
     }
 
-    loadExerciseHistory();
+    void loadExerciseHistory();
     return () => { cancelled = true; };
-  }, [activeClientId, exerciseHistoryKey]);
+  }, [activeClientId, exerciseHistoryKey, workoutId]);
 
   // Load existing workout if workoutId provided
   useEffect(() => {
@@ -662,7 +624,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       suppressExerciseClick.current = true;
       triggerLightHaptic();
       setExerciseMenu({ exercise, hidden, x: event.clientX, y: event.clientY });
-    }, 380);
+    }, LONG_PRESS_DELAY_MS);
   };
 
   const moveExercisePress = (event: PointerEvent<HTMLButtonElement>) => {
@@ -1032,6 +994,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                               <p className="text-xs font-medium text-gray-800 truncate">{item.workoutName}</p>
                               <span className="text-[10px] text-gray-400 shrink-0">{item.date ?? 'Без даты'}</span>
                             </div>
+                            {historyIndex === 0 && (
+                              <p className="mt-1 text-xs font-medium text-gray-700">
+                                Последний раз: {item.lastWeight > 0 ? `${item.lastWeight} кг × ${item.lastReps}` : `${item.lastReps} повт.`}
+                              </p>
+                            )}
                             <p className="text-xs text-gray-500 mt-1">
                               {item.setCount} подх. · {item.avgWeight ? `${item.avgWeight} кг ср.` : 'вес не указан'} · повт. {item.repsRange}
                             </p>
@@ -1048,7 +1015,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-gray-400">Предыдущих показателей по упражнению пока нет.</p>
+                      <p className={`text-xs ${exerciseHistoryError ? 'text-red-400' : 'text-gray-400'}`}>
+                        {exerciseHistoryLoading
+                          ? 'Проверяем историю…'
+                          : exerciseHistoryError
+                            ? 'Не удалось загрузить историю'
+                            : 'Ранее не выполнялось'}
+                      </p>
                     )}
                   </div>
                   {s && (
@@ -1103,10 +1076,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       )}
 
       {entries.length === 0 && (
-        <div className="px-4 mt-8 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3"><Dumbbell className="w-7 h-7 text-gray-300" /></div>
-          <p className="text-sm font-medium text-gray-600">Начните создавать тренировку</p>
-          <p className="text-xs text-gray-400 mt-1">Добавьте упражнения или выберите шаблон</p>
+        <div className="px-4 mt-8">
+          <div className="text-center">
+            <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3"><Dumbbell className="w-7 h-7 text-gray-300" /></div>
+            <p className="text-sm font-medium text-gray-600">Начните создавать тренировку</p>
+            <p className="text-xs text-gray-400 mt-1">Добавьте упражнения или выберите шаблон</p>
+          </div>
+          {activeClientId && <PreviousWorkoutsStrip clientId={activeClientId} excludeWorkoutId={workoutId} />}
         </div>
       )}
 

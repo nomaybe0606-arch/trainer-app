@@ -155,6 +155,13 @@ Object.assign(textDictionary, {
   'Данные не заполнены': 'No data added',
   'Следующая тренировка': 'Next workout',
   'Предыдущая тренировка': 'Previous workout',
+  'Предыдущие тренировки': 'Previous workouts',
+  'Удерживайте для просмотра': 'Hold to preview',
+  'В тренировке нет упражнений': 'No exercises in this workout',
+  'Проверяем историю…': 'Checking history…',
+  'Не удалось загрузить историю': 'Could not load history',
+  'Ранее не выполнялось': 'Not performed before',
+  'История временно недоступна': 'History is temporarily unavailable',
   'История тренировок': 'Workout history',
   'Показать историю': 'Show history',
   'Свернуть историю': 'Hide history',
@@ -356,6 +363,9 @@ const translateRaw = (value: string, language: AppLanguage) => {
     if (value.includes(' подх.')) return value.replace(' подх.', ' sets').replace(' кг ср.', ' kg avg.').replace('повт.', 'reps');
     if (value.startsWith('Было:')) return value.replace(/^Было:/, 'Previous:');
     if (value.startsWith('Предлагаю:')) return value.replace(/^Предлагаю:/, 'Suggested:');
+    if (value.startsWith('Последний раз:')) return value.replace(/^Последний раз:/, 'Last time:');
+    if (value.startsWith('Завершена ·')) return value.replace(/^Завершена/, 'Completed');
+    if (value.startsWith('Ещё ')) return value.replace(/^Ещё /, 'More: ');
     if (value.endsWith(' упр.')) return value.replace(' упр.', ' exercises');
     if (value.includes(' подходов')) return value.replace('подходов', 'sets');
   } else {
@@ -368,6 +378,9 @@ const translateRaw = (value: string, language: AppLanguage) => {
     if (value.includes(' sets')) return value.replace(' sets', ' подх.').replace(' kg avg.', ' кг ср.').replace('reps', 'повт.');
     if (value.startsWith('Previous:')) return value.replace(/^Previous:/, 'Было:');
     if (value.startsWith('Suggested:')) return value.replace(/^Suggested:/, 'Предлагаю:');
+    if (value.startsWith('Last time:')) return value.replace(/^Last time:/, 'Последний раз:');
+    if (value.startsWith('Completed ·')) return value.replace(/^Completed/, 'Завершена');
+    if (value.startsWith('More: ')) return value.replace(/^More: /, 'Ещё ');
     if (value.endsWith(' exercises')) return value.replace(' exercises', ' упр.');
   }
 

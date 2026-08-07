@@ -10,6 +10,8 @@ import TimeWheelField from './TimeWheelField';
 import DatePickerField from './DatePickerField';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
+import WorkoutHoldPreview from './WorkoutHoldPreview';
+import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import {
   loadClientMeasurements,
   deleteClientMeasurement,
@@ -74,6 +76,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const { workouts } = useClientWorkouts(clientId);
   const { templates, reload: reloadTemplates } = useTemplates();
   const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
+  const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
   const [showEditProfile, setShowEditProfile] = useState(false);
@@ -84,7 +87,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [showDateSearch, setShowDateSearch] = useState(false);
   const [searchDate, setSearchDate] = useState('');
-  const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; name: string; scheduled_date: string }[]>([]);
+  const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; name: string; scheduled_date: string; completed_at: string | null; status: string }[]>([]);
   const [showCompletedModal, setShowCompletedModal] = useState(false);
   const [showMeasurementsModal, setShowMeasurementsModal] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<{ workoutId: string; date: string; time: string } | null>(null);
@@ -370,7 +373,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const searchByDate = async () => {
     if (!searchDate) return;
     const { data } = await supabase.from('workouts')
-      .select('id, name, scheduled_date')
+      .select('id, name, scheduled_date, completed_at, status')
       .eq('client_id', clientId)
       .eq('trainer_id', getTrainerId())
       .eq('scheduled_date', searchDate);
@@ -555,7 +558,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         {lastWorkout && lastWorkout.id !== nextWorkout?.id && (
           <div>
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Предыдущая тренировка</h3>
-            <button onClick={() => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id })}
+            <button {...bindWorkoutPress(lastWorkout, () => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id }))}
               className="card p-4 w-full text-left hover:border-gray-200 active:bg-gray-50 transition-colors">
               <div className="flex items-center justify-between">
                 <div className="flex-1 min-w-0">
@@ -581,32 +584,36 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
               <>
                 <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">История тренировок</h3>
                 <div className="card divide-y divide-gray-50">
-                  {historyWorkouts.map(w => (
-                    <div key={w.id} className="flex items-center gap-2 p-3.5 hover:bg-gray-50 transition-colors">
-                      <button
-                        onClick={() => onNavigate('progression', { workoutId: w.id, clientId: client.id })}
-                        className="flex-1 min-w-0 text-left"
-                      >
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium text-gray-900 truncate">{w.name}</p>
-                          <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <Calendar className="w-3 h-3 text-gray-300" />
-                          <p className="text-xs text-gray-400">{w.scheduled_date ?? 'Без даты'}</p>
-                        </div>
-                      </button>
-                      {w.status === 'draft' && (
+                  {historyWorkouts.map(w => {
+                    const openWorkout = () => onNavigate('progression', { workoutId: w.id, clientId: client.id });
+                    const pressProps = w.status === 'completed' ? bindWorkoutPress(w, openWorkout) : { onClick: openWorkout };
+                    return (
+                      <div key={w.id} className="flex items-center gap-2 p-3.5 hover:bg-gray-50 transition-colors">
                         <button
-                          onClick={() => setDeleteTemplateId(w.id)}
-                          className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
-                          aria-label="Удалить черновик"
+                          {...pressProps}
+                          className="flex-1 min-w-0 text-left"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-gray-900 truncate">{w.name}</p>
+                            <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <Calendar className="w-3 h-3 text-gray-300" />
+                            <p className="text-xs text-gray-400">{w.scheduled_date ?? 'Без даты'}</p>
+                          </div>
                         </button>
-                      )}
-                    </div>
-                  ))}
+                        {w.status === 'draft' && (
+                          <button
+                            onClick={() => setDeleteTemplateId(w.id)}
+                            className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                            aria-label="Удалить черновик"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -939,7 +946,9 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                   {foundWorkouts.map(w => (
                     <button
                       key={w.id}
-                      onClick={() => { setShowDateSearch(false); setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); }}
+                      {...(w.status === 'completed'
+                        ? bindWorkoutPress(w, () => { setShowDateSearch(false); setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); })
+                        : { onClick: () => { setShowDateSearch(false); setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); } })}
                       className="card p-3 w-full text-left hover:border-gray-200"
                     >
                       <p className="text-sm font-medium text-gray-900">{w.name}</p>
@@ -1009,7 +1018,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 completedWorkouts.map(w => (
                   <div key={w.id} className="card p-3 flex items-center gap-2 group">
                     <button
-                      onClick={() => { setShowCompletedModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); }}
+                      {...bindWorkoutPress(w, () => { setShowCompletedModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); })}
                       className="flex-1 text-left"
                     >
                       <p className="text-sm font-medium text-gray-900">{w.name}</p>
@@ -1190,6 +1199,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       )}
 
       <TemplateHoldPreview preview={templatePreview} />
+      <WorkoutHoldPreview preview={workoutPreview} />
     </div>
   );
 }
