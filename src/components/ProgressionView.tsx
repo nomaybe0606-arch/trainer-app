@@ -130,6 +130,7 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 
 export default function ProgressionView({ workoutId, clientId, returnTo, onNavigate }: Props) {
   const visualViewportStyle = useVisualViewportStyle();
+  const [activeClientId, setActiveClientId] = useState(clientId);
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
@@ -165,7 +166,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const { exercises: libraryExercises, hiddenExercises, reload: reloadExercises, showExercise } = useExercises();
-  const { client } = useClient(clientId);
+  const { client } = useClient(activeClientId);
 
   const replacementWorkoutExercise = exercises.find(exercise => exercise.id === replacementExerciseId) ?? null;
   const replacementSource = replacementWorkoutExercise
@@ -202,7 +203,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   }, [variationPickerKey]);
   const queryClient = useQueryClient();
   const backScreen = returnTo ?? 'client';
-  const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId } : undefined);
+  const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
 
   useEffect(() => {
     exercisesRef.current = exercises;
@@ -270,7 +271,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       try {
       const { data: w, error: workoutError } = await supabase
         .from('workouts')
-        .select('name, status, scheduled_date, scheduled_time, template_id')
+        .select('name, status, scheduled_date, scheduled_time, template_id, client_id')
         .eq('id', workoutId)
         .eq('trainer_id', getTrainerId())
         .maybeSingle();
@@ -287,6 +288,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         return;
       }
 
+      const workoutClientId = w.client_id ?? clientId;
+      setActiveClientId(workoutClientId);
       setName(w.name);
       setStatus(w.status);
       setScheduledDate(w.scheduled_date);
@@ -337,7 +340,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       let historyByExercise: Awaited<ReturnType<typeof loadClientExerciseHistory>> = {};
       try {
         historyByExercise = await loadClientExerciseHistory({
-          clientId,
+          clientId: workoutClientId,
           targets: workoutExercises.map(exercise => ({
             id: exercise.exercise_id,
             name: exercise.exercise?.name ?? libraryExercises.find(item => item.id === exercise.exercise_id)?.name ?? '',
@@ -543,7 +546,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const loadLatestExercisePerformance = async (exercise: LibraryExercise) => {
     try {
       const history = await loadClientExerciseHistory({
-        clientId,
+        clientId: activeClientId,
         targets: [{ id: exercise.id, name: exercise.name, isCustom: exercise.is_custom }],
         excludeWorkoutId: workoutId,
         limitPerExercise: 1,
@@ -820,7 +823,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       if (resultingWorkoutId !== workoutId) {
         onNavigate('progression', {
           workoutId: resultingWorkoutId,
-          clientId,
+          clientId: activeClientId,
           ...(returnTo ? { returnTo } : {}),
         });
       }
@@ -869,7 +872,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               Добавить упражнение
             </button>
           </div>
-          <PreviousWorkoutsStrip clientId={clientId} excludeWorkoutId={workoutId} />
+          <PreviousWorkoutsStrip clientId={activeClientId} excludeWorkoutId={workoutId} />
         </div>
       ) : (
         <div className="px-4 pt-4 space-y-3">

@@ -16,14 +16,21 @@ interface PreviousWorkout {
   }[];
 }
 
+interface PreviousWorkoutExercise {
+  id: string;
+  workout_id: string;
+  order_index: number;
+  exercise: { name: string } | null;
+}
+
 export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId }: { clientId: string; excludeWorkoutId?: string }) {
   const { preview, bindWorkoutPress } = useWorkoutHoldPreview();
-  const { data: workouts = [], isLoading } = useQuery({
+  const { data: workouts = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['previous-workout-previews', getTrainerId(), clientId, excludeWorkoutId],
     queryFn: async () => {
       let query = supabase
         .from('workouts')
-        .select('id, name, scheduled_date, completed_at, workout_exercises(id, order_index, exercise:exercise_library!workout_exercises_exercise_id_fkey(name))')
+        .select('id, name, scheduled_date, completed_at')
         .eq('trainer_id', getTrainerId())
         .eq('client_id', clientId)
         .eq('status', 'completed')
@@ -32,15 +39,33 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId }: { 
       if (excludeWorkoutId) query = query.neq('id', excludeWorkoutId);
       const { data, error } = await query;
       if (error) throw error;
-      return ((data as unknown as PreviousWorkout[] | null) ?? []).map(workout => ({
+      const previousWorkouts = data ?? [];
+      if (previousWorkouts.length === 0) return [];
+
+      const { data: exerciseRows, error: exercisesError } = await supabase
+        .from('workout_exercises')
+        .select('id, workout_id, order_index, exercise:exercise_library!workout_exercises_exercise_id_fkey(name)')
+        .in('workout_id', previousWorkouts.map(workout => workout.id))
+        .order('order_index');
+      if (exercisesError) throw exercisesError;
+
+      const exercisesByWorkout = new Map<string, PreviousWorkoutExercise[]>();
+      for (const row of (exerciseRows as unknown as PreviousWorkoutExercise[] | null) ?? []) {
+        const rows = exercisesByWorkout.get(row.workout_id) ?? [];
+        rows.push(row);
+        exercisesByWorkout.set(row.workout_id, rows);
+      }
+
+      return previousWorkouts.map(workout => ({
         ...workout,
-        workout_exercises: [...(workout.workout_exercises ?? [])].sort((left, right) => left.order_index - right.order_index),
-      }));
+        workout_exercises: exercisesByWorkout.get(workout.id) ?? [],
+      })) satisfies PreviousWorkout[];
     },
     enabled: Boolean(clientId),
   });
 
-  if (!isLoading && workouts.length === 0) return null;
+  if (!clientId) return null;
+  if (!isLoading && !isError && workouts.length === 0) return null;
 
   return (
     <section className="mt-4">
@@ -49,7 +74,16 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId }: { 
         <span className="text-[10px] text-gray-300">Удерживайте для просмотра</span>
       </div>
       <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 scrollbar-none">
-        {isLoading ? [1, 2].map(item => <div key={item} className="h-28 w-56 shrink-0 animate-pulse rounded-xl bg-gray-100" />) : workouts.map(workout => (
+        {isLoading ? [1, 2].map(item => <div key={item} className="h-28 w-56 shrink-0 animate-pulse rounded-xl bg-gray-100" />) : isError ? (
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="pressable w-56 shrink-0 rounded-xl border border-red-100 bg-red-50 p-3 text-left"
+          >
+            <p className="text-sm font-medium text-red-700">Не удалось загрузить историю</p>
+            <p className="mt-1 text-xs text-red-500">Нажмите, чтобы повторить</p>
+          </button>
+        ) : workouts.map(workout => (
           <button
             key={workout.id}
             type="button"
