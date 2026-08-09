@@ -2,7 +2,7 @@ import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X,
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { useClient, useExercises } from '../lib/hooks';
-import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type ExerciseVariationType, type ExerciseVariationValue, type Screen } from '../lib/types';
+import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type ExerciseVariationValue, type Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   addWorkoutSet,
@@ -31,6 +31,8 @@ import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
 import { loadClientExerciseHistory } from '../lib/exerciseHistoryService';
+import SimilarExerciseField from './SimilarExerciseField';
+import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -162,10 +164,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [newExerciseEquipment, setNewExerciseEquipment] = useState<ExerciseEquipment>('Без оборудования');
   const [newExerciseVariationType, setNewExerciseVariationType] = useState<ExerciseVariationType>('none');
   const [newExerciseNotes, setNewExerciseNotes] = useState('');
+  const [newExerciseSimilarId, setNewExerciseSimilarId] = useState<string | null>(null);
+  const [newExerciseSimilarityProfile, setNewExerciseSimilarityProfile] = useState<ExerciseSimilarityProfile | null>(null);
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const { exercises: libraryExercises, hiddenExercises, reload: reloadExercises, showExercise } = useExercises();
+  const standardExercises = useMemo(() => libraryExercises.filter(exercise => !exercise.is_custom), [libraryExercises]);
   const { client } = useClient(activeClientId);
 
   const replacementWorkoutExercise = exercises.find(exercise => exercise.id === replacementExerciseId) ?? null;
@@ -234,6 +239,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setNewExerciseEquipment('Без оборудования');
     setNewExerciseVariationType('none');
     setNewExerciseNotes('');
+    setNewExerciseSimilarId(null);
+    setNewExerciseSimilarityProfile(null);
   };
 
   const openCreateExercise = () => {
@@ -736,6 +743,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         notes: newExerciseNotes.trim(),
         is_custom: true,
         is_archived: false,
+        similar_exercise_id: newExerciseSimilarId,
+        similarity_profile: newExerciseSimilarityProfile,
       }).select().single();
       if (error) throw error;
 
@@ -1257,6 +1266,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   <option value="stance_width">Постановка ног</option>
                 </select>
               </div>
+              <SimilarExerciseField
+                exerciseName={newExerciseName}
+                exercises={standardExercises}
+                selectedId={newExerciseSimilarId}
+                selectedProfile={newExerciseSimilarityProfile}
+                onChange={exercise => {
+                  setNewExerciseSimilarId(exercise?.id ?? null);
+                  setNewExerciseSimilarityProfile(exercise ? buildExerciseSimilarityProfile(exercise) : null);
+                }}
+              />
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительные заметки <span className="text-gray-300">(необязательно)</span></label>
                 <textarea value={newExerciseNotes} onChange={event => setNewExerciseNotes(event.target.value)} className="input-field mt-0.5 resize-none" rows={3} placeholder="Техника выполнения, особенности..." />

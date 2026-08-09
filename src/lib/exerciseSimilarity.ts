@@ -1,5 +1,5 @@
 import { normalizeExerciseSearchText, scoreExerciseSearch, tokenizeExerciseSearch } from './exerciseSearch.ts';
-import type { Exercise } from './types';
+import type { Exercise, ExerciseMovement, ExerciseSimilarityProfile } from './types';
 
 export type ExerciseSimilarityTier = 'direct' | 'close' | 'conditional';
 
@@ -10,16 +10,8 @@ export interface ExerciseReplacement<T extends Exercise = Exercise> {
   reasons: string[];
 }
 
-type Movement =
-  | 'horizontal_push' | 'vertical_push' | 'vertical_pull' | 'horizontal_pull'
-  | 'squat' | 'lunge' | 'hip_hinge' | 'hip_extension'
-  | 'knee_extension' | 'knee_flexion' | 'calf_raise'
-  | 'elbow_flexion' | 'elbow_extension' | 'shoulder_abduction'
-  | 'chest_adduction' | 'hip_abduction' | 'hip_adduction'
-  | 'core_flexion' | 'core_stability' | 'cardio' | 'other';
-
 interface Metadata {
-  movement: Movement;
+  movement: ExerciseMovement;
   trajectory: string;
   muscle: string;
   equipment: string;
@@ -49,7 +41,7 @@ const normalizeMuscle = (value: string) => {
   return text || 'unknown';
 };
 
-const inferMovement = (exercise: Exercise): Movement => {
+const inferMovement = (exercise: Exercise): ExerciseMovement => {
   const value = normalizeExerciseSearchText(`${exercise.name} ${exercise.pattern} ${exercise.goal}`);
   if (includesAny(value, ['жим ног', 'жим платформ', 'гакк', 'присед'])) return 'squat';
   if (includesAny(value, ['выпад', 'сплит присед', 'зашагив'])) return 'lunge';
@@ -76,7 +68,7 @@ const inferMovement = (exercise: Exercise): Movement => {
   return 'other';
 };
 
-const inferTrajectory = (exercise: Exercise, movement: Movement) => {
+const inferTrajectory = (exercise: Exercise, movement: ExerciseMovement) => {
   const value = normalizeExerciseSearchText(exercise.name);
   if (movement === 'squat') {
     if (includesAny(value, ['жим ног', 'жим платформ'])) return 'leg_press';
@@ -102,7 +94,21 @@ const normalizeEquipment = (exercise: Exercise) => {
   return normalizeExerciseSearchText(exercise.equipment) || 'other';
 };
 
-const inferMetadata = (exercise: Exercise): Metadata => {
+const isSimilarityProfile = (value: unknown): value is ExerciseSimilarityProfile => {
+  if (!value || typeof value !== 'object') return false;
+  const profile = value as Partial<ExerciseSimilarityProfile>;
+  return profile.version === 1
+    && typeof profile.sourceExerciseName === 'string'
+    && typeof profile.movement === 'string'
+    && typeof profile.trajectory === 'string'
+    && typeof profile.position === 'string'
+    && typeof profile.unilateral === 'boolean'
+    && typeof profile.compound === 'boolean'
+    && typeof profile.complexity === 'number'
+    && typeof profile.axialLoad === 'number';
+};
+
+const inferMetadataFromExercise = (exercise: Exercise): Metadata => {
   const text = normalizeExerciseSearchText(`${exercise.name} ${exercise.notes}`);
   const equipment = normalizeEquipment(exercise);
   const movement = inferMovement(exercise);
@@ -121,7 +127,37 @@ const inferMetadata = (exercise: Exercise): Metadata => {
   };
 };
 
-const RELATED_MOVEMENTS: Partial<Record<Movement, Movement[]>> = {
+const inferMetadata = (exercise: Exercise): Metadata => {
+  const inferred = inferMetadataFromExercise(exercise);
+  const profile = exercise.is_custom && isSimilarityProfile(exercise.similarity_profile)
+    ? exercise.similarity_profile
+    : null;
+  if (!profile) return inferred;
+
+  return {
+    movement: profile.movement,
+    trajectory: profile.trajectory,
+    position: profile.position,
+    unilateral: profile.unilateral,
+    compound: profile.compound,
+    complexity: profile.complexity,
+    axialLoad: profile.axialLoad,
+    // Category and equipment remain owned by the custom exercise form.
+    muscle: inferred.muscle,
+    equipment: inferred.equipment,
+  };
+};
+
+export const buildExerciseSimilarityProfile = (exercise: Exercise): ExerciseSimilarityProfile => {
+  const metadata = inferMetadataFromExercise(exercise);
+  return {
+    version: 1,
+    sourceExerciseName: exercise.name,
+    ...metadata,
+  };
+};
+
+const RELATED_MOVEMENTS: Partial<Record<ExerciseMovement, ExerciseMovement[]>> = {
   squat: ['lunge', 'knee_extension'], lunge: ['squat'], hip_hinge: ['hip_extension', 'knee_flexion'],
   hip_extension: ['hip_hinge'], vertical_pull: ['horizontal_pull'], horizontal_pull: ['vertical_pull'],
   horizontal_push: ['chest_adduction'], chest_adduction: ['horizontal_push'],

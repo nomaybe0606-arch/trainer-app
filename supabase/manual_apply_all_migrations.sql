@@ -1590,3 +1590,19 @@ CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
   ON public.feedback (created_at DESC)
   WHERE archived_at IS NULL;
 
+/* 20260809170000_add_custom_exercise_similarity.sql */
+ALTER TABLE public.exercise_library
+  ADD COLUMN IF NOT EXISTS similar_exercise_id uuid
+    REFERENCES public.exercise_library(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS similarity_profile jsonb;
+
+CREATE INDEX IF NOT EXISTS exercise_library_similar_exercise_idx
+  ON public.exercise_library (trainer_id, similar_exercise_id)
+  WHERE is_custom = true AND similar_exercise_id IS NOT NULL;
+
+COMMENT ON COLUMN public.exercise_library.similar_exercise_id IS
+  'Optional standard exercise selected as the closest analogue for replacement matching.';
+
+COMMENT ON COLUMN public.exercise_library.similarity_profile IS
+  'Stable versioned snapshot of internal replacement metadata derived from the selected analogue.';
+

@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbb
 import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
-import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseVariationType, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
+import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
 import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, saveWorkoutPlan } from '../lib/workoutService';
@@ -25,6 +25,8 @@ import { replaceExercisePreservingPlan } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
 import { loadClientExerciseHistory, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
 import { LONG_PRESS_DELAY_MS } from '../lib/interactionTimings';
+import SimilarExerciseField from './SimilarExerciseField';
+import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -150,6 +152,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [newExEquipment, setNewExEquipment] = useState<ExerciseEquipment>('Без оборудования');
   const [newExVariationType, setNewExVariationType] = useState<ExerciseVariationType>('none');
   const [newExNotes, setNewExNotes] = useState('');
+  const [newExSimilarId, setNewExSimilarId] = useState<string | null>(null);
+  const [newExSimilarityProfile, setNewExSimilarityProfile] = useState<ExerciseSimilarityProfile | null>(null);
   const [addingEx, setAddingEx] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const [exerciseMenu, setExerciseMenu] = useState<{ exercise: Exercise; hidden: boolean; x: number; y: number } | null>(null);
@@ -165,6 +169,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     const usedExerciseIds = new Set(entries.filter(entry => entry.tempId !== replacementEntryId).map(entry => entry.exercise.id));
     return exercises.filter(exercise => !usedExerciseIds.has(exercise.id));
   }, [entries, exercises, replacementEntryId]);
+  const standardExercises = useMemo(() => exercises.filter(exercise => !exercise.is_custom), [exercises]);
 
   const replaceBuilderExercise = (exercise: Exercise) => {
     if (!replacementEntryId) return;
@@ -560,6 +565,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExEquipment('Без оборудования');
     setNewExVariationType('none');
     setNewExNotes('');
+    setNewExSimilarId(null);
+    setNewExSimilarityProfile(null);
   };
 
   const openCreateExercise = () => {
@@ -576,6 +583,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setNewExEquipment(EXERCISE_EQUIPMENT_OPTIONS.includes(exercise.equipment) ? exercise.equipment : 'Без оборудования');
     setNewExVariationType(exercise.variation_type ?? 'none');
     setNewExNotes(exercise.notes || '');
+    setNewExSimilarId(exercise.similar_exercise_id ?? null);
+    setNewExSimilarityProfile(exercise.similarity_profile ?? null);
     setExerciseMenu(null);
     setShowExPicker(false);
     setShowNewExercise(true);
@@ -658,6 +667,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           : newExVariationType,
         is_custom: true,
         is_archived: false,
+        similar_exercise_id: newExSimilarId,
+        similarity_profile: newExSimilarityProfile,
       };
       const query = editingExercise
         ? supabase.from('exercise_library').update(payload).eq('id', editingExercise.id).eq('trainer_id', getTrainerId())
@@ -1233,6 +1244,16 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   <option value="stance_width">Постановка ног</option>
                 </select>
               </div>
+              <SimilarExerciseField
+                exerciseName={newExName}
+                exercises={standardExercises}
+                selectedId={newExSimilarId}
+                selectedProfile={newExSimilarityProfile}
+                onChange={exercise => {
+                  setNewExSimilarId(exercise?.id ?? null);
+                  setNewExSimilarityProfile(exercise ? buildExerciseSimilarityProfile(exercise) : null);
+                }}
+              />
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительные заметки <span className="text-gray-300">(необязательно)</span></label>
                 <textarea value={newExNotes} onChange={e => setNewExNotes(e.target.value)} placeholder="Техника выполнения, особенности..." className="input-field mt-0.5 resize-none" rows={3} />

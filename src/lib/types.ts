@@ -15,6 +15,28 @@ export type ExerciseVariationType = typeof EXERCISE_VARIATION_TYPES[number];
 export const EXERCISE_VARIATION_VALUES = ['narrow', 'medium', 'wide'] as const;
 export type ExerciseVariationValue = typeof EXERCISE_VARIATION_VALUES[number];
 
+export type ExerciseMovement =
+  | 'horizontal_push' | 'vertical_push' | 'vertical_pull' | 'horizontal_pull'
+  | 'squat' | 'lunge' | 'hip_hinge' | 'hip_extension'
+  | 'knee_extension' | 'knee_flexion' | 'calf_raise'
+  | 'elbow_flexion' | 'elbow_extension' | 'shoulder_abduction'
+  | 'chest_adduction' | 'hip_abduction' | 'hip_adduction'
+  | 'core_flexion' | 'core_stability' | 'cardio' | 'other';
+
+export interface ExerciseSimilarityProfile {
+  version: 1;
+  sourceExerciseName: string;
+  movement: ExerciseMovement;
+  trajectory: string;
+  muscle: string;
+  equipment: string;
+  position: string;
+  unilateral: boolean;
+  compound: boolean;
+  complexity: number;
+  axialLoad: number;
+}
+
 export interface NavData {
   clientId?: string;
   workoutId?: string;
@@ -57,6 +79,8 @@ export interface Exercise {
   notes: string;
   is_custom: boolean;
   is_archived?: boolean;
+  similar_exercise_id?: string | null;
+  similarity_profile?: ExerciseSimilarityProfile | null;
   created_at: string;
 }
 

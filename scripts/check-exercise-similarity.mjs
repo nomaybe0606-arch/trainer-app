@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { findExerciseReplacements } from '../src/lib/exerciseSimilarity.ts';
+import { buildExerciseSimilarityProfile, findExerciseReplacements } from '../src/lib/exerciseSimilarity.ts';
 import { partitionCompletedExerciseSets, replaceExercisePreservingPlan } from '../src/lib/exerciseReplacement.ts';
 import { searchExercises } from '../src/lib/exerciseSearch.ts';
 
@@ -59,6 +59,21 @@ const customResults = findExerciseReplacements(custom, [verticalPull, ...pullRes
 assert(customResults.length > 0, 'custom exercises with sparse metadata should participate');
 assert(customResults.every(result => result.exercise.id !== custom.id));
 
+const opaqueCustom = exercise('opaque-custom', 'Custom movement 42', verticalPull.muscle_group, verticalPull.equipment, '', {
+  is_custom: true,
+  similar_exercise_id: verticalPull.id,
+  similarity_profile: buildExerciseSimilarityProfile(verticalPull),
+});
+const opaqueCustomResults = findExerciseReplacements(opaqueCustom, [
+  exercise('opaque-candidate', `${verticalPull.name} 2`, verticalPull.muscle_group, verticalPull.equipment),
+  exercise('opaque-row', `${verticalPull.name} seated`, verticalPull.muscle_group, 'РўСЂРµРЅР°Р¶С‘СЂ'),
+  chestPress,
+]);
+assert(opaqueCustomResults.some(result => result.exercise.id === 'opaque-candidate'), 'saved analogue profile must classify an opaque custom name');
+assert(!opaqueCustomResults.some(result => result.exercise.id === chestPress.id), 'explicit custom muscle group must still constrain replacements');
+const customAsCandidate = findExerciseReplacements(verticalPull, [opaqueCustom, chestPress]);
+assert(customAsCandidate.some(result => result.exercise.id === opaqueCustom.id), 'custom exercise must participate as a replacement candidate');
+
 const duplicates = findExerciseReplacements(legPress, [
   exercise('duplicate-name', 'Жим ногами в тренажере', 'Квадрицепс'),
   ...legCandidates,
@@ -92,4 +107,4 @@ assert.deepEqual(split.remaining.map(set => set.id), ['set-2'], 'only remaining 
 const manualSearch = searchExercises([legPress, ...legCandidates], 'присед гакк');
 assert.equal(manualSearch[0]?.exercise.name, 'Гакк-приседания', 'context search must remain available in replacement UI');
 
-console.log('Exercise similarity checks passed: 20 scenarios.');
+console.log('Exercise similarity checks passed, including custom analogue profiles.');
