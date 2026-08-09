@@ -126,7 +126,8 @@ export default function SettingsScreen({ onNavigate }: Props) {
 
         <div className="card divide-y divide-gray-50">
           <button
-            className="pressable-none w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
+            onClick={() => onNavigate('help', { returnTo: 'settings', sourceScreen: 'settings' })}
+            className="pressable w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
           >
             <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
               <HelpCircle className="w-4 h-4 text-gray-500" />

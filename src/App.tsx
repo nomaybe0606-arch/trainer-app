@@ -17,9 +17,13 @@ import SubscriptionCheckoutScreen from './components/SubscriptionCheckoutScreen'
 import PaymentStatusScreen from './components/PaymentStatusScreen';
 import NotificationsScreen from './components/NotificationsScreen';
 import TemplatesScreen from './components/TemplatesScreen';
+import HelpScreen from './components/HelpScreen';
+import AdminDashboard from './components/AdminDashboard';
+import AdminModeSwitch from './components/AdminModeSwitch';
 import BottomNav from './components/BottomNav';
 import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange } from './lib/supabase';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { loadCurrentUserRole, loadNewFeedbackCount } from './lib/feedbackService';
 
 type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
 type RouteState = { screen: Screen; data: NavData };
@@ -40,6 +44,7 @@ const routeKeyFor = (screen: Screen, data: NavData) => [
   data.returnTo ?? '',
   data.clientReturnTo ?? '',
   data.billingPeriod ?? '',
+  data.sourceScreen ?? '',
 ].join(':');
 
 const createInitialTabMemory = (): TabMemory => ({
@@ -78,6 +83,7 @@ const getTabForScreen = (screen: Screen, data: NavData): TabScreen => {
     screen === 'payment-placeholder' ||
     screen === 'payment-success' ||
     screen === 'payment-failed' ||
+    screen === 'help' ||
     screen === 'notifications'
   ) {
     return tabForReturnTo(data.returnTo, data) ?? 'settings';
@@ -129,6 +135,22 @@ export default function App() {
   const [workoutDrafts, setWorkoutDrafts] = useState<Record<string, WorkoutBuilderDraft>>({});
   const [authReady, setAuthReady] = useState(false);
   const [activeTrainerId, setActiveTrainerId] = useState('');
+  const [appMode, setAppMode] = useState<'user' | 'admin'>('user');
+  const [userRouteBeforeAdmin, setUserRouteBeforeAdmin] = useState<RouteState | null>(null);
+
+  const { data: userRole = 'user' } = useQuery({
+    queryKey: ['user-role', activeTrainerId],
+    queryFn: loadCurrentUserRole,
+    enabled: authReady && Boolean(activeTrainerId),
+    staleTime: 5 * 60_000,
+  });
+  const isAdmin = userRole === 'admin';
+  const { data: newFeedbackCount = 0 } = useQuery({
+    queryKey: ['new-feedback-count', activeTrainerId],
+    queryFn: loadNewFeedbackCount,
+    enabled: authReady && Boolean(activeTrainerId) && isAdmin,
+    refetchInterval: 30_000,
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -155,6 +177,8 @@ export default function App() {
       setNavData({});
       setTabMemory(createInitialTabMemory());
       setWorkoutDrafts({});
+      setAppMode('user');
+      setUserRouteBeforeAdmin(null);
       setScreen(isAuthenticated ? 'dashboard' : 'login');
     });
 
@@ -163,6 +187,14 @@ export default function App() {
       unsubscribe();
     };
   }, [activeTrainerId, authReady, queryClient]);
+
+  useEffect(() => {
+    if (appMode === 'admin' && !isAdmin) {
+      setAppMode('user');
+      setScreen('dashboard');
+      setNavData({});
+    }
+  }, [appMode, isAdmin]);
 
   const navigate = useCallback((next: Screen, data?: Record<string, string>) => {
     const nextData = withNavigationContext(next, data as NavData | undefined, screen, navData);
@@ -270,17 +302,35 @@ export default function App() {
       case 'payment-failed': return <PaymentStatusScreen state="failed" onNavigate={navigate} />;
       case 'notifications': return <NotificationsScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'templates': return <TemplatesScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
+      case 'help': return <HelpScreen returnTo={navData.returnTo as Screen | undefined} sourceScreen={navData.sourceScreen} onNavigate={navigate} />;
+      case 'admin': return isAdmin ? <AdminDashboard /> : <Dashboard onNavigate={navigate} />;
       default: return <Dashboard onNavigate={navigate} />;
     }
   };
 
-  const showBottomNav = !isAuthScreen(screen) && ![
+  const showBottomNav = appMode === 'user' && !isAuthScreen(screen) && ![
     'subscription-checkout',
     'payment-placeholder',
     'payment-success',
     'payment-failed',
   ].includes(screen);
   const activeTab = getTabForScreen(screen, navData);
+
+  const switchAppMode = (nextMode: 'user' | 'admin') => {
+    if (nextMode === appMode || (nextMode === 'admin' && !isAdmin)) return;
+    if (nextMode === 'admin') {
+      setUserRouteBeforeAdmin({ screen, data: navData });
+      setAppMode('admin');
+      setScreen('admin');
+      setNavData({});
+      return;
+    }
+
+    const route = userRouteBeforeAdmin ?? rootRouteForTab('dashboard');
+    setAppMode('user');
+    setScreen(route.screen === 'admin' ? 'dashboard' : route.screen);
+    setNavData(route.screen === 'admin' ? {} : route.data);
+  };
 
   if (!authReady) {
     return (
@@ -291,7 +341,10 @@ export default function App() {
   }
 
   return (
-    <div key={activeTrainerId || 'anonymous'} className="max-w-lg mx-auto min-h-screen bg-gray-50">
+    <div key={activeTrainerId || 'anonymous'} className={`max-w-lg mx-auto min-h-screen bg-gray-50 ${isAdmin && !isAuthScreen(screen) ? 'admin-role-shell pt-10' : ''}`}>
+      {isAdmin && !isAuthScreen(screen) && (
+        <AdminModeSwitch mode={appMode} newFeedbackCount={newFeedbackCount} onChange={switchAppMode} />
+      )}
       {renderScreen()}
       {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
     </div>

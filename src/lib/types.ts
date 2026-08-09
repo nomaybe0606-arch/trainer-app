@@ -1,4 +1,4 @@
-export type Screen = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'privacy' | 'dashboard' | 'clients' | 'client' | 'workout-builder' | 'progression' | 'settings' | 'trainer-profile' | 'subscription' | 'subscription-checkout' | 'payment-placeholder' | 'payment-success' | 'payment-failed' | 'notifications' | 'templates';
+export type Screen = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'privacy' | 'dashboard' | 'clients' | 'client' | 'workout-builder' | 'progression' | 'settings' | 'trainer-profile' | 'subscription' | 'subscription-checkout' | 'payment-placeholder' | 'payment-success' | 'payment-failed' | 'notifications' | 'templates' | 'help' | 'admin';
 
 export const EXERCISE_EQUIPMENT_OPTIONS = [
   'Без оборудования',
@@ -24,6 +24,7 @@ export interface NavData {
   returnTo?: Screen;
   clientReturnTo?: Screen;
   billingPeriod?: 'monthly' | 'yearly';
+  sourceScreen?: string;
 }
 
 export interface Client {

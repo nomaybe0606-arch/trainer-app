@@ -1,0 +1,202 @@
+import { ChevronRight, Inbox, Lightbulb, MessageSquareWarning, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  loadFeedback,
+  updateFeedbackStatus,
+  type FeedbackItem,
+  type FeedbackStatus,
+  type FeedbackType,
+} from '../lib/feedbackService';
+
+type FeedbackFilter = 'all' | FeedbackType;
+
+const ADMIN_NAVIGATION = [
+  { id: 'feedback', label: 'Обращения', enabled: true },
+  { id: 'users', label: 'Пользователи', enabled: false },
+  { id: 'subscriptions', label: 'Подписки', enabled: false },
+  { id: 'payments', label: 'Платежи', enabled: false },
+  { id: 'statistics', label: 'Статистика', enabled: false },
+  { id: 'ai', label: 'AI', enabled: false },
+] as const;
+
+const STATUS_LABELS: Record<FeedbackStatus, string> = {
+  new: 'Новое',
+  in_progress: 'В работе',
+  resolved: 'Решено',
+};
+
+const STATUS_CLASSES: Record<FeedbackStatus, string> = {
+  new: 'bg-red-50 text-red-600',
+  in_progress: 'bg-amber-50 text-amber-600',
+  resolved: 'bg-emerald-50 text-emerald-600',
+};
+
+export default function AdminDashboard() {
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState<FeedbackFilter>('all');
+  const [selectedFeedback, setSelectedFeedback] = useState<FeedbackItem | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  const { data: feedback = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin-feedback'],
+    queryFn: loadFeedback,
+    refetchInterval: 30_000,
+  });
+
+  const stats = useMemo(() => ({
+    new: feedback.filter(item => item.status === 'new').length,
+    inProgress: feedback.filter(item => item.status === 'in_progress').length,
+    resolved: feedback.filter(item => item.status === 'resolved').length,
+  }), [feedback]);
+
+  const filteredFeedback = filter === 'all' ? feedback : feedback.filter(item => item.type === filter);
+
+  const changeStatus = async (status: FeedbackStatus) => {
+    if (!selectedFeedback || selectedFeedback.status === status) return;
+    setUpdatingStatus(true);
+    try {
+      await updateFeedbackStatus(selectedFeedback.id, status);
+      setSelectedFeedback(current => current ? { ...current, status } : current);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-feedback'] }),
+        queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] }),
+      ]);
+    } catch (error) {
+      console.error('Update feedback status error:', error);
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-8">
+      <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/90 px-4 py-4 backdrop-blur-xl">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-500">CoachFlow Admin</p>
+        <h1 className="mt-0.5 text-lg font-bold text-gray-900">Обращения</h1>
+      </header>
+
+      <main className="space-y-4 px-4 pt-4">
+        <nav className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" aria-label="Разделы админки">
+          {ADMIN_NAVIGATION.filter(item => item.enabled).map(item => (
+            <button key={item.id} type="button" className="shrink-0 rounded-lg bg-gray-900 px-3 py-2 text-xs font-medium text-white">
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <section className="grid grid-cols-3 gap-2">
+          <StatCard label="Новые" value={stats.new} tone="text-red-500" />
+          <StatCard label="В работе" value={stats.inProgress} tone="text-amber-500" />
+          <StatCard label="Решённые" value={stats.resolved} tone="text-emerald-500" />
+        </section>
+
+        <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
+          {([['all', 'Все'], ['bug', 'Проблемы'], ['idea', 'Идеи']] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setFilter(value)}
+              aria-pressed={filter === value}
+              className={`pressable flex-1 rounded-lg py-2 text-xs font-medium ${filter === value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <section className="space-y-2">
+          {isLoading ? (
+            [1, 2, 3].map(item => <div key={item} className="h-24 animate-pulse rounded-xl bg-white" />)
+          ) : isError ? (
+            <div className="card p-5 text-center">
+              <p className="text-sm font-medium text-gray-700">Не удалось загрузить обращения</p>
+              <button type="button" onClick={() => void refetch()} className="btn-secondary mt-3 px-4 py-2 text-sm">Повторить</button>
+            </div>
+          ) : filteredFeedback.length === 0 ? (
+            <div className="py-12 text-center">
+              <Inbox className="mx-auto h-9 w-9 text-gray-300" />
+              <p className="mt-3 text-sm text-gray-400">Обращений пока нет</p>
+            </div>
+          ) : filteredFeedback.map(item => (
+            <button key={item.id} type="button" onClick={() => setSelectedFeedback(item)} className="pressable card flex w-full items-center gap-3 p-4 text-left">
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.type === 'bug' ? 'bg-red-50 text-red-500' : 'bg-amber-50 text-amber-500'}`}>
+                {item.type === 'bug' ? <MessageSquareWarning className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-gray-800">{item.type === 'bug' ? 'Проблема' : 'Идея'}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATUS_CLASSES[item.status]}`}>{STATUS_LABELS[item.status]}</span>
+                  <time className="ml-auto shrink-0 text-[10px] text-gray-300">{formatDate(item.created_at)}</time>
+                </div>
+                <p className="mt-1 truncate text-sm text-gray-600">{item.message}</p>
+                <p className="mt-1 truncate text-[10px] text-gray-400">{feedbackUserName(item)}</p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
+            </button>
+          ))}
+        </section>
+      </main>
+
+      {selectedFeedback && (
+        <div className="fixed inset-0 z-[120] flex items-end bg-black/40 sm:items-center sm:p-4">
+          <div className="mx-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-bold text-gray-900">{selectedFeedback.type === 'bug' ? 'Проблема' : 'Идея'}</h2>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_CLASSES[selectedFeedback.status]}`}>{STATUS_LABELS[selectedFeedback.status]}</span>
+                </div>
+                <p className="mt-1 text-xs text-gray-400">{feedbackUserName(selectedFeedback)} · {formatDate(selectedFeedback.created_at)}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedFeedback(null)} className="btn-ghost p-1.5" aria-label="Закрыть"><X className="h-5 w-5" /></button>
+            </div>
+
+            <div className="mt-5 rounded-xl bg-gray-50 p-4">
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">{selectedFeedback.message}</p>
+              {selectedFeedback.additional_context && (
+                <div className="mt-4 border-t border-gray-200 pt-4">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Почему это полезно</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{selectedFeedback.additional_context}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-lg border border-gray-100 p-3"><p className="text-gray-400">Экран</p><p className="mt-1 truncate font-medium text-gray-700">{selectedFeedback.source_screen || 'Не указан'}</p></div>
+              <div className="rounded-lg border border-gray-100 p-3"><p className="text-gray-400">Устройство</p><p className="mt-1 truncate font-medium text-gray-700">{String(selectedFeedback.technical_info?.platform || 'Не указано')}</p></div>
+            </div>
+
+            <p className="mb-2 mt-5 text-xs font-semibold text-gray-500">Изменить статус</p>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(STATUS_LABELS) as FeedbackStatus[]).map(status => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => void changeStatus(status)}
+                  disabled={updatingStatus}
+                  className={`pressable rounded-lg border px-2 py-2.5 text-xs font-medium disabled:opacity-50 ${selectedFeedback.status === status ? `${STATUS_CLASSES[status]} border-current` : 'border-gray-200 text-gray-500'}`}
+                >
+                  {STATUS_LABELS[status]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatCard({ label, value, tone }: { label: string; value: number; tone: string }) {
+  return <div className="card p-3 text-center"><p className={`text-xl font-bold ${tone}`}>{value}</p><p className="mt-0.5 text-[10px] text-gray-400">{label}</p></div>;
+}
+
+function feedbackUserName(item: FeedbackItem) {
+  const fullName = [item.user?.first_name, item.user?.last_name].filter(Boolean).join(' ');
+  return fullName || item.user?.email || item.user_id;
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+}
