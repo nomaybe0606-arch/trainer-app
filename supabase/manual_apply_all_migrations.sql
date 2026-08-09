@@ -1582,3 +1582,11 @@ CREATE POLICY "Admins can read trainer profiles"
 REVOKE ALL ON public.feedback FROM anon;
 GRANT SELECT, INSERT, UPDATE ON public.feedback TO authenticated;
 
+/* 20260809150000_add_feedback_archive.sql */
+ALTER TABLE public.feedback
+  ADD COLUMN IF NOT EXISTS archived_at timestamptz;
+
+CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
+  ON public.feedback (created_at DESC)
+  WHERE archived_at IS NULL;
+

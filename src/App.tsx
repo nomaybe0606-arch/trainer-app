@@ -21,7 +21,7 @@ import HelpScreen from './components/HelpScreen';
 import AdminDashboard from './components/AdminDashboard';
 import AdminModeSwitch from './components/AdminModeSwitch';
 import BottomNav from './components/BottomNav';
-import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange } from './lib/supabase';
+import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange, supabase } from './lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadCurrentUserRole, loadNewFeedbackCount } from './lib/feedbackService';
 
@@ -149,7 +149,9 @@ export default function App() {
     queryKey: ['new-feedback-count', activeTrainerId],
     queryFn: loadNewFeedbackCount,
     enabled: authReady && Boolean(activeTrainerId) && isAdmin,
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
@@ -195,6 +197,20 @@ export default function App() {
       setNavData({});
     }
   }, [appMode, isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin || !activeTrainerId) return;
+    const channel = supabase
+      .channel(`admin-feedback-badge:${activeTrainerId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'feedback' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['new-feedback-count', activeTrainerId] });
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [activeTrainerId, isAdmin, queryClient]);
 
   const navigate = useCallback((next: Screen, data?: Record<string, string>) => {
     const nextData = withNavigationContext(next, data as NavData | undefined, screen, navData);
@@ -268,6 +284,9 @@ export default function App() {
 
   const renderScreen = () => {
     const routeKey = currentRouteKey;
+    const adminModeControl = isAdmin ? (
+      <AdminModeSwitch mode={appMode} newFeedbackCount={newFeedbackCount} onChange={switchAppMode} />
+    ) : undefined;
 
     switch (screen) {
       case 'login': return <LoginScreen onNavigate={navigate} />;
@@ -303,8 +322,8 @@ export default function App() {
       case 'notifications': return <NotificationsScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'templates': return <TemplatesScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'help': return <HelpScreen returnTo={navData.returnTo as Screen | undefined} sourceScreen={navData.sourceScreen} onNavigate={navigate} />;
-      case 'admin': return isAdmin ? <AdminDashboard /> : <Dashboard onNavigate={navigate} />;
-      default: return <Dashboard onNavigate={navigate} />;
+      case 'admin': return isAdmin ? <AdminDashboard adminModeControl={adminModeControl} /> : <Dashboard onNavigate={navigate} />;
+      default: return <Dashboard onNavigate={navigate} adminModeControl={adminModeControl} />;
     }
   };
 
@@ -341,10 +360,7 @@ export default function App() {
   }
 
   return (
-    <div key={activeTrainerId || 'anonymous'} className={`max-w-lg mx-auto min-h-screen bg-gray-50 ${isAdmin && !isAuthScreen(screen) ? 'admin-role-shell pt-10' : ''}`}>
-      {isAdmin && !isAuthScreen(screen) && (
-        <AdminModeSwitch mode={appMode} newFeedbackCount={newFeedbackCount} onChange={switchAppMode} />
-      )}
+    <div key={activeTrainerId || 'anonymous'} className="max-w-lg mx-auto min-h-screen bg-gray-50">
       {renderScreen()}
       {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
     </div>

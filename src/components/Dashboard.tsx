@@ -1,5 +1,5 @@
 import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
-import { useState, useEffect, useMemo, useCallback, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useClients } from '../lib/hooks';
 import { supabase, getTrainerId, getTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
@@ -26,7 +26,7 @@ interface TodayWorkout {
 const hasWorkoutContent = (workout: TodayWorkout) =>
   workout.status === 'completed' || Boolean(workout.workout_exercises?.length);
 
-interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
+interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; adminModeControl?: ReactNode; }
 
 const toDateValue = (date: Date) => {
   const year = date.getFullYear();
@@ -96,7 +96,7 @@ const buildDashboardGreeting = (date = new Date()) => {
   return { period, label: `${config.text} ${emoji}` };
 };
 
-export default function Dashboard({ onNavigate }: Props) {
+export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const { language } = usePreferences();
   const locale = language === 'en' ? 'en-US' : 'ru-RU';
   const { clients } = useClients();
@@ -425,6 +425,7 @@ export default function Dashboard({ onNavigate }: Props) {
             {isPro ? 'Pro' : 'Free'}
           </button>
         </div>
+        {adminModeControl && <div className="border-t border-gray-100 px-4 py-2.5">{adminModeControl}</div>}
       </div>
 
       {/* Stats */}

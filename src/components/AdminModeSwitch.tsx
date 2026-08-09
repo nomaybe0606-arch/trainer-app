@@ -8,7 +8,7 @@ interface Props {
 
 export default function AdminModeSwitch({ mode, newFeedbackCount, onChange }: Props) {
   return (
-    <div className="fixed inset-x-0 top-0 z-[100] mx-auto flex h-10 max-w-lg items-center justify-center border-b border-gray-100 bg-white/95 px-3 backdrop-blur-xl">
+    <div className="flex items-center justify-center">
       <div className="inline-flex rounded-lg bg-gray-100 p-0.5" aria-label="Режим приложения">
         <button
           type="button"

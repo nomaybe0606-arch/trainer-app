@@ -1,8 +1,10 @@
-import { ChevronRight, Inbox, Lightbulb, MessageSquareWarning, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Archive, ChevronRight, History, Inbox, Lightbulb, MessageSquareWarning, X } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadFeedback,
+  archiveFeedback,
+  archiveResolvedFeedback,
   updateFeedbackStatus,
   type FeedbackItem,
   type FeedbackStatus,
@@ -32,11 +34,13 @@ const STATUS_CLASSES: Record<FeedbackStatus, string> = {
   resolved: 'bg-emerald-50 text-emerald-600',
 };
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ adminModeControl }: { adminModeControl?: ReactNode }) {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<FeedbackFilter>('all');
+  const [view, setView] = useState<'inbox' | 'history'>('inbox');
   const [selectedFeedback, setSelectedFeedback] = useState<FeedbackItem | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [archiving, setArchiving] = useState(false);
 
   const { data: feedback = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-feedback'],
@@ -44,13 +48,15 @@ export default function AdminDashboard() {
     refetchInterval: 30_000,
   });
 
+  const inboxFeedback = useMemo(() => feedback.filter(item => !item.archived_at), [feedback]);
   const stats = useMemo(() => ({
-    new: feedback.filter(item => item.status === 'new').length,
-    inProgress: feedback.filter(item => item.status === 'in_progress').length,
-    resolved: feedback.filter(item => item.status === 'resolved').length,
-  }), [feedback]);
+    new: inboxFeedback.filter(item => item.status === 'new').length,
+    inProgress: inboxFeedback.filter(item => item.status === 'in_progress').length,
+    resolved: inboxFeedback.filter(item => item.status === 'resolved').length,
+  }), [inboxFeedback]);
 
-  const filteredFeedback = filter === 'all' ? feedback : feedback.filter(item => item.type === filter);
+  const currentFeedback = view === 'inbox' ? inboxFeedback : feedback;
+  const filteredFeedback = filter === 'all' ? currentFeedback : currentFeedback.filter(item => item.type === filter);
 
   const changeStatus = async (status: FeedbackStatus) => {
     if (!selectedFeedback || selectedFeedback.status === status) return;
@@ -69,11 +75,38 @@ export default function AdminDashboard() {
     }
   };
 
+  const archiveResolved = async () => {
+    setArchiving(true);
+    try {
+      await archiveResolvedFeedback();
+      await queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
+    } catch (error) {
+      console.error('Archive resolved feedback error:', error);
+    } finally {
+      setArchiving(false);
+    }
+  };
+
+  const archiveSelected = async () => {
+    if (!selectedFeedback) return;
+    setArchiving(true);
+    try {
+      await archiveFeedback(selectedFeedback.id);
+      setSelectedFeedback(null);
+      await queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
+    } catch (error) {
+      console.error('Archive feedback error:', error);
+    } finally {
+      setArchiving(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 pb-8">
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/90 px-4 py-4 backdrop-blur-xl">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-500">CoachFlow Admin</p>
         <h1 className="mt-0.5 text-lg font-bold text-gray-900">Обращения</h1>
+        {adminModeControl && <div className="mt-3 border-t border-gray-100 pt-2.5">{adminModeControl}</div>}
       </header>
 
       <main className="space-y-4 px-4 pt-4">
@@ -90,6 +123,32 @@ export default function AdminDashboard() {
           <StatCard label="В работе" value={stats.inProgress} tone="text-amber-500" />
           <StatCard label="Решённые" value={stats.resolved} tone="text-emerald-500" />
         </section>
+
+        <div>
+          <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
+            <button
+              type="button"
+              onClick={() => setView('inbox')}
+              aria-pressed={view === 'inbox'}
+              className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium ${view === 'inbox' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400'}`}
+            >
+              <Inbox className="h-3.5 w-3.5" /> Входящие
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('history')}
+              aria-pressed={view === 'history'}
+              className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium ${view === 'history' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400'}`}
+            >
+              <History className="h-3.5 w-3.5" /> История
+            </button>
+          </div>
+          {view === 'inbox' && stats.resolved > 0 && (
+            <button type="button" onClick={() => void archiveResolved()} disabled={archiving} className="pressable mt-2 ml-auto flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium text-gray-400 disabled:opacity-50">
+              <Archive className="h-3.5 w-3.5" /> Очистить решённые
+            </button>
+          )}
+        </div>
 
         <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
           {([['all', 'Все'], ['bug', 'Проблемы'], ['idea', 'Идеи']] as const).map(([value, label]) => (
@@ -127,6 +186,7 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-gray-800">{item.type === 'bug' ? 'Проблема' : 'Идея'}</span>
                   <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATUS_CLASSES[item.status]}`}>{STATUS_LABELS[item.status]}</span>
+                  {view === 'history' && item.archived_at && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[9px] font-semibold text-gray-400">В архиве</span>}
                   <time className="ml-auto shrink-0 text-[10px] text-gray-300">{formatDate(item.created_at)}</time>
                 </div>
                 <p className="mt-1 truncate text-sm text-gray-600">{item.message}</p>
@@ -181,6 +241,11 @@ export default function AdminDashboard() {
                 </button>
               ))}
             </div>
+            {!selectedFeedback.archived_at && selectedFeedback.status === 'resolved' && (
+              <button type="button" onClick={() => void archiveSelected()} disabled={archiving} className="btn-secondary mt-3 w-full gap-2 py-3 disabled:opacity-50">
+                <Archive className="h-4 w-4" /> Убрать из входящих
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 import { ArrowLeft, Bug, ChevronDown, Lightbulb, Paperclip, Send, X } from 'lucide-react';
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Screen } from '../lib/types';
 import { submitFeedback, type FeedbackType } from '../lib/feedbackService';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
@@ -22,6 +23,7 @@ const FAQ_ITEMS = [
 ] as const;
 
 export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props) {
+  const queryClient = useQueryClient();
   const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
   const [feedbackType, setFeedbackType] = useState<FeedbackType | null>(null);
   const [message, setMessage] = useState('');
@@ -50,6 +52,7 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
         additionalContext: feedbackType === 'idea' ? additionalContext : undefined,
         sourceScreen: sourceScreen ?? returnTo ?? 'help',
       });
+      await queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] });
       closeForm();
       setFeedbackType(null);
       setMessage('');

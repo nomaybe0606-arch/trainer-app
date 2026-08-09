@@ -14,6 +14,7 @@ export interface FeedbackItem {
   source_screen: string | null;
   technical_info: Record<string, unknown>;
   attachment_url: string | null;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
   user?: {
@@ -83,7 +84,8 @@ export async function loadNewFeedbackCount(): Promise<number> {
   const { count, error } = await supabase
     .from('feedback')
     .select('id', { count: 'exact', head: true })
-    .eq('status', 'new');
+    .eq('status', 'new')
+    .is('archived_at', null);
 
   if (error) throw error;
   return count ?? 0;
@@ -94,6 +96,25 @@ export async function updateFeedbackStatus(id: string, status: FeedbackStatus) {
     .from('feedback')
     .update({ status })
     .eq('id', id);
+
+  if (error) throw error;
+}
+
+export async function archiveFeedback(id: string) {
+  const { error } = await supabase
+    .from('feedback')
+    .update({ archived_at: new Date().toISOString() })
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
+export async function archiveResolvedFeedback() {
+  const { error } = await supabase
+    .from('feedback')
+    .update({ archived_at: new Date().toISOString() })
+    .eq('status', 'resolved')
+    .is('archived_at', null);
 
   if (error) throw error;
 }
