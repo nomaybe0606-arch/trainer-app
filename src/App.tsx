@@ -13,6 +13,8 @@ import ProgressionView from './components/ProgressionView';
 import SettingsScreen from './components/SettingsScreen';
 import TrainerProfile from './components/TrainerProfile';
 import SubscriptionScreen from './components/SubscriptionScreen';
+import SubscriptionCheckoutScreen from './components/SubscriptionCheckoutScreen';
+import PaymentStatusScreen from './components/PaymentStatusScreen';
 import NotificationsScreen from './components/NotificationsScreen';
 import TemplatesScreen from './components/TemplatesScreen';
 import BottomNav from './components/BottomNav';
@@ -37,6 +39,7 @@ const routeKeyFor = (screen: Screen, data: NavData) => [
   data.scheduledTime ?? '',
   data.returnTo ?? '',
   data.clientReturnTo ?? '',
+  data.billingPeriod ?? '',
 ].join(':');
 
 const createInitialTabMemory = (): TabMemory => ({
@@ -68,7 +71,15 @@ const getTabForScreen = (screen: Screen, data: NavData): TabScreen => {
     return 'workout-builder';
   }
   if (isTabScreen(screen)) return screen;
-  if (screen === 'trainer-profile' || screen === 'subscription' || screen === 'notifications') {
+  if (
+    screen === 'trainer-profile' ||
+    screen === 'subscription' ||
+    screen === 'subscription-checkout' ||
+    screen === 'payment-placeholder' ||
+    screen === 'payment-success' ||
+    screen === 'payment-failed' ||
+    screen === 'notifications'
+  ) {
     return tabForReturnTo(data.returnTo, data) ?? 'settings';
   }
   if (screen === 'client') return tabForReturnTo(data.returnTo, data) ?? 'clients';
@@ -253,13 +264,22 @@ export default function App() {
       case 'settings': return <SettingsScreen onNavigate={navigate} />;
       case 'trainer-profile': return <TrainerProfile returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'subscription': return <SubscriptionScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
+      case 'subscription-checkout': return <SubscriptionCheckoutScreen billingPeriod={navData.billingPeriod} onNavigate={navigate} />;
+      case 'payment-placeholder': return <PaymentStatusScreen state="placeholder" onNavigate={navigate} />;
+      case 'payment-success': return <PaymentStatusScreen state="success" onNavigate={navigate} />;
+      case 'payment-failed': return <PaymentStatusScreen state="failed" onNavigate={navigate} />;
       case 'notifications': return <NotificationsScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'templates': return <TemplatesScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       default: return <Dashboard onNavigate={navigate} />;
     }
   };
 
-  const showBottomNav = !isAuthScreen(screen);
+  const showBottomNav = !isAuthScreen(screen) && ![
+    'subscription-checkout',
+    'payment-placeholder',
+    'payment-success',
+    'payment-failed',
+  ].includes(screen);
   const activeTab = getTabForScreen(screen, navData);
 
   if (!authReady) {

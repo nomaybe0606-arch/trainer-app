@@ -3,6 +3,7 @@ import { Plus, Search, X, ChevronRight, AlertTriangle, UserPlus, Weight, Trash2 
 import { useClients } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
+import { FREE_ACTIVE_CLIENT_LIMIT, getCurrentSubscriptionPlan } from '../lib/subscriptionConfig';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -17,6 +18,16 @@ export default function ClientsScreen({ onNavigate }: Props) {
   const [newLimitations, setNewLimitations] = useState('');
   const [adding, setAdding] = useState(false);
   const [deleteClientId, setDeleteClientId] = useState<string | null>(null);
+  const [showClientLimit, setShowClientLimit] = useState(false);
+
+  const openAddClient = () => {
+    const freeLimitReached = getCurrentSubscriptionPlan() === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT;
+    if (freeLimitReached) {
+      setShowClientLimit(true);
+      return;
+    }
+    setShowAdd(true);
+  };
 
   const filtered = search
     ? clients.filter(c => `${c.first_name} ${c.last_name}`.toLowerCase().includes(search.toLowerCase()))
@@ -24,6 +35,11 @@ export default function ClientsScreen({ onNavigate }: Props) {
 
   const addClient = async () => {
     if (!newFirst.trim()) return;
+    if (getCurrentSubscriptionPlan() === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT) {
+      setShowAdd(false);
+      setShowClientLimit(true);
+      return;
+    }
     setAdding(true);
     try {
       await ensureTrainerProfile();
@@ -60,7 +76,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4 flex items-center gap-3">
           <h1 className="text-lg font-bold text-gray-900 flex-1">Клиенты</h1>
-          <button onClick={() => setShowAdd(true)} className="btn-primary gap-1.5 text-sm px-3.5 py-2">
+          <button onClick={openAddClient} className="btn-primary gap-1.5 text-sm px-3.5 py-2">
             <UserPlus className="w-4 h-4" />Добавить
           </button>
         </div>
@@ -79,7 +95,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
           <div className="text-center py-12">
             <UserPlus className="w-10 h-10 text-gray-300 mx-auto mb-3" />
             <p className="text-sm text-gray-400">{search ? 'Ничего не найдено' : 'Клиентов пока нет'}</p>
-            {!search && <button onClick={() => setShowAdd(true)} className="btn-primary mt-3 gap-1.5 text-sm px-4 py-2"><Plus className="w-4 h-4" />Добавить клиента</button>}
+            {!search && <button onClick={openAddClient} className="btn-primary mt-3 gap-1.5 text-sm px-4 py-2"><Plus className="w-4 h-4" />Добавить клиента</button>}
           </div>
         ) : (
           filtered.map(c => (
@@ -179,6 +195,33 @@ export default function ClientsScreen({ onNavigate }: Props) {
                 Удалить клиента
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showClientLimit && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+              <UserPlus className="h-5 w-5" />
+            </div>
+            <h3 className="mt-4 text-lg font-bold text-gray-900">Достигнут лимит Free</h3>
+            <p className="mt-2 text-sm leading-relaxed text-gray-500">
+              На тарифе Free можно вести до {FREE_ACTIVE_CLIENT_LIMIT} активных клиентов. В Pro количество клиентов не ограничено.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowClientLimit(false);
+                onNavigate('subscription', { returnTo: 'clients' });
+              }}
+              className="btn-primary mt-5 w-full py-3"
+            >
+              Посмотреть Pro
+            </button>
+            <button type="button" onClick={() => setShowClientLimit(false)} className="btn-secondary mt-2 w-full py-3">
+              Пока остаться на Free
+            </button>
           </div>
         </div>
       )}

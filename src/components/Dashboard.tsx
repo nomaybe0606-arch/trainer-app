@@ -643,15 +643,15 @@ export default function Dashboard({ onNavigate }: Props) {
       </div>
 
       {/* Upgrade Card */}
-      <div className="px-4 mt-6">
+      {!isPro && <div className="px-4 mt-6">
         <button onClick={() => onNavigate('subscription')} className="card p-4 w-full text-left hover:border-primary-200 transition-colors group">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center"><Zap className="w-5 h-5 text-white" /></div>
-            <div className="flex-1"><p className="text-sm font-semibold text-gray-900">Обновить до Pro</p><p className="text-xs text-gray-400">Безлимит клиентов и AI-подсказки</p></div>
+            <div className="flex-1"><p className="text-sm font-semibold text-gray-900">Обновить до Pro</p><p className="text-xs text-gray-400">Безлимит клиентов и весь конструктор</p></div>
             <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary-400 transition-colors" />
           </div>
         </button>
-      </div>
+      </div>}
 
       {pendingClientChangeWorkout && (
         <div className="fixed inset-0 z-[70] flex items-end bg-black/40">

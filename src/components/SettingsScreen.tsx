@@ -3,12 +3,14 @@ import { useState } from 'react';
 import type { Screen } from '../lib/types';
 import { clearTrainerSession } from '../lib/supabase';
 import { usePreferences } from '../lib/preferencesContext';
+import { getCurrentSubscriptionPlan } from '../lib/subscriptionConfig';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function SettingsScreen({ onNavigate }: Props) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { theme, language, setTheme, setLanguage } = usePreferences();
+  const currentPlan = getCurrentSubscriptionPlan();
   return (
     <div className="pb-20 min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
@@ -44,9 +46,9 @@ export default function SettingsScreen({ onNavigate }: Props) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold text-gray-900">Подписка</p>
-              <span className="text-[10px] text-gray-400 font-medium px-1.5 py-0.5 bg-gray-100 rounded">Free</span>
+              <span className="text-[10px] text-gray-400 font-medium px-1.5 py-0.5 bg-gray-100 rounded">{currentPlan === 'pro' ? 'Pro' : 'Free'}</span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">Upgrade до Pro для безлимита клиентов</p>
+            <p className="text-xs text-gray-500 mt-0.5">{currentPlan === 'pro' ? 'Текущий тариф Pro' : 'Upgrade до Pro для безлимита клиентов'}</p>
           </div>
           <ChevronRight className="w-4 h-4 text-amber-400 shrink-0" />
         </button>
