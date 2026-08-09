@@ -1,5 +1,5 @@
-import { Archive, ChevronRight, History, Inbox, Lightbulb, MessageSquareWarning, X } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Archive, ChevronRight, History, Inbox, Lightbulb, MessageSquareWarning, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadFeedback,
@@ -10,6 +10,8 @@ import {
   type FeedbackStatus,
   type FeedbackType,
 } from '../lib/feedbackService';
+import { triggerLightHaptic } from '../lib/haptics';
+import { LONG_PRESS_DELAY_MS, LONG_PRESS_MOVE_TOLERANCE_PX } from '../lib/interactionTimings';
 
 type FeedbackFilter = 'all' | FeedbackType;
 
@@ -38,9 +40,15 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<FeedbackFilter>('all');
   const [view, setView] = useState<'inbox' | 'history'>('inbox');
+  const [historySearch, setHistorySearch] = useState('');
   const [selectedFeedback, setSelectedFeedback] = useState<FeedbackItem | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<FeedbackItem | null>(null);
+  const [archiveConfirmFeedback, setArchiveConfirmFeedback] = useState<FeedbackItem | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressStart = useRef({ x: 0, y: 0 });
+  const suppressNextClick = useRef(false);
 
   const { data: feedback = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-feedback'],
@@ -56,14 +64,75 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
   }), [inboxFeedback]);
 
   const currentFeedback = view === 'inbox' ? inboxFeedback : feedback;
-  const filteredFeedback = filter === 'all' ? currentFeedback : currentFeedback.filter(item => item.type === filter);
+  const filteredFeedback = useMemo(() => {
+    const byType = filter === 'all' ? currentFeedback : currentFeedback.filter(item => item.type === filter);
+    const query = historySearch.trim().toLocaleLowerCase('ru-RU');
+    if (view !== 'history' || !query) return byType;
+    return byType.filter(item => {
+      const searchable = [item.user?.first_name, item.user?.last_name, item.user?.email]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase('ru-RU');
+      return searchable.includes(query);
+    });
+  }, [currentFeedback, filter, historySearch, view]);
 
-  const changeStatus = async (status: FeedbackStatus) => {
-    if (!selectedFeedback || selectedFeedback.status === status) return;
+  useEffect(() => () => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+  }, []);
+
+  const clearLongPressTimer = () => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressTimer.current = null;
+  };
+
+  const bindFeedbackPress = (item: FeedbackItem) => ({
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) return;
+      clearLongPressTimer();
+      suppressNextClick.current = false;
+      longPressStart.current = { x: event.clientX, y: event.clientY };
+      longPressTimer.current = setTimeout(() => {
+        suppressNextClick.current = true;
+        triggerLightHaptic();
+        setActionFeedback(item);
+        longPressTimer.current = null;
+      }, LONG_PRESS_DELAY_MS);
+    },
+    onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
+      if (!longPressTimer.current) return;
+      if (Math.hypot(event.clientX - longPressStart.current.x, event.clientY - longPressStart.current.y) > LONG_PRESS_MOVE_TOLERANCE_PX) {
+        clearLongPressTimer();
+      }
+    },
+    onPointerUp: clearLongPressTimer,
+    onPointerCancel: clearLongPressTimer,
+    onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      clearLongPressTimer();
+      suppressNextClick.current = true;
+      setActionFeedback(item);
+    },
+    onClick: (event: MouseEvent<HTMLButtonElement>) => {
+      if (suppressNextClick.current) {
+        event.preventDefault();
+        suppressNextClick.current = false;
+        return;
+      }
+      setSelectedFeedback(item);
+    },
+  });
+
+  const changeItemStatus = async (item: FeedbackItem, status: FeedbackStatus) => {
+    if (item.status === status) {
+      setActionFeedback(null);
+      return;
+    }
     setUpdatingStatus(true);
     try {
-      await updateFeedbackStatus(selectedFeedback.id, status);
-      setSelectedFeedback(current => current ? { ...current, status } : current);
+      await updateFeedbackStatus(item.id, status);
+      setSelectedFeedback(current => current?.id === item.id ? { ...current, status } : current);
+      setActionFeedback(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-feedback'] }),
         queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] }),
@@ -73,6 +142,11 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
     } finally {
       setUpdatingStatus(false);
     }
+  };
+
+  const changeStatus = async (status: FeedbackStatus) => {
+    if (!selectedFeedback) return;
+    await changeItemStatus(selectedFeedback, status);
   };
 
   const archiveResolved = async () => {
@@ -87,18 +161,31 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
     }
   };
 
-  const archiveSelected = async () => {
-    if (!selectedFeedback) return;
+  const archiveItem = async (item: FeedbackItem) => {
     setArchiving(true);
     try {
-      await archiveFeedback(selectedFeedback.id);
-      setSelectedFeedback(null);
-      await queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
+      await archiveFeedback(item.id);
+      setSelectedFeedback(current => current?.id === item.id ? null : current);
+      setActionFeedback(null);
+      setArchiveConfirmFeedback(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-feedback'] }),
+        queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] }),
+      ]);
     } catch (error) {
       console.error('Archive feedback error:', error);
     } finally {
       setArchiving(false);
     }
+  };
+
+  const requestArchive = (item: FeedbackItem) => {
+    setActionFeedback(null);
+    if (item.status === 'resolved') {
+      void archiveItem(item);
+      return;
+    }
+    setArchiveConfirmFeedback(item);
   };
 
   return (
@@ -150,6 +237,20 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
           )}
         </div>
 
+        {view === 'history' && (
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={historySearch}
+              onChange={event => setHistorySearch(event.target.value)}
+              className="input-field pl-9"
+              placeholder="Поиск по имени или email"
+              aria-label="Поиск обращений по имени или email"
+            />
+          </div>
+        )}
+
         <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
           {([['all', 'Все'], ['bug', 'Проблемы'], ['idea', 'Идеи']] as const).map(([value, label]) => (
             <button
@@ -178,7 +279,7 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
               <p className="mt-3 text-sm text-gray-400">Обращений пока нет</p>
             </div>
           ) : filteredFeedback.map(item => (
-            <button key={item.id} type="button" onClick={() => setSelectedFeedback(item)} className="pressable card flex w-full items-center gap-3 p-4 text-left">
+            <button key={item.id} type="button" {...bindFeedbackPress(item)} className="pressable card flex w-full select-none items-center gap-3 p-4 text-left [-webkit-touch-callout:none]">
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.type === 'bug' ? 'bg-red-50 text-red-500' : 'bg-amber-50 text-amber-500'}`}>
                 {item.type === 'bug' ? <MessageSquareWarning className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
               </div>
@@ -190,13 +291,74 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
                   <time className="ml-auto shrink-0 text-[10px] text-gray-300">{formatDate(item.created_at)}</time>
                 </div>
                 <p className="mt-1 truncate text-sm text-gray-600">{item.message}</p>
-                <p className="mt-1 truncate text-[10px] text-gray-400">{feedbackUserName(item)}</p>
+                <p className="mt-1 truncate text-[11px] font-medium text-gray-500">{feedbackUserName(item)}</p>
+                {item.user?.email && <p className="truncate text-[10px] text-gray-400">{item.user.email}</p>}
               </div>
               <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
             </button>
           ))}
         </section>
       </main>
+
+      {actionFeedback && (
+        <div className="fixed inset-0 z-[130] flex items-end bg-black/40" onClick={() => setActionFeedback(null)}>
+          <div className="mx-auto w-full max-w-lg rounded-t-2xl bg-white p-4" onClick={event => event.stopPropagation()}>
+            <div className="mb-3 px-1">
+              <p className="truncate text-sm font-semibold text-gray-900">{feedbackUserName(actionFeedback)}</p>
+              {actionFeedback.user?.email && <p className="truncate text-xs text-gray-400">{actionFeedback.user.email}</p>}
+            </div>
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => void changeItemStatus(actionFeedback, 'in_progress')}
+                disabled={updatingStatus || actionFeedback.status === 'in_progress'}
+                className="pressable flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-gray-700 disabled:opacity-40"
+              >
+                В работе <span className="h-2 w-2 rounded-full bg-amber-400" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void changeItemStatus(actionFeedback, 'resolved')}
+                disabled={updatingStatus || actionFeedback.status === 'resolved'}
+                className="pressable flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-gray-700 disabled:opacity-40"
+              >
+                Решено <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              </button>
+              {!actionFeedback.archived_at && (
+                <button
+                  type="button"
+                  onClick={() => requestArchive(actionFeedback)}
+                  disabled={archiving}
+                  className="pressable flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm text-red-500 disabled:opacity-40"
+                >
+                  <Archive className="h-4 w-4" /> Убрать из входящих
+                </button>
+              )}
+            </div>
+            <button type="button" onClick={() => setActionFeedback(null)} className="btn-secondary mt-2 w-full py-3">Отмена</button>
+          </div>
+        </div>
+      )}
+
+      {archiveConfirmFeedback && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+              <Archive className="h-5 w-5" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-gray-900">Убрать нерешённое обращение?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-gray-500">
+              Обращение ещё имеет статус «{STATUS_LABELS[archiveConfirmFeedback.status]}». Оно исчезнет из входящих, но останется в общей истории.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button type="button" onClick={() => setArchiveConfirmFeedback(null)} className="btn-secondary flex-1 py-3">Отмена</button>
+              <button type="button" onClick={() => void archiveItem(archiveConfirmFeedback)} disabled={archiving} className="flex-1 rounded-lg bg-red-500 px-3 py-3 text-sm font-medium text-white disabled:opacity-50">
+                Убрать
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selectedFeedback && (
         <div className="fixed inset-0 z-[120] flex items-end bg-black/40 sm:items-center sm:p-4">
@@ -208,6 +370,7 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_CLASSES[selectedFeedback.status]}`}>{STATUS_LABELS[selectedFeedback.status]}</span>
                 </div>
                 <p className="mt-1 text-xs text-gray-400">{feedbackUserName(selectedFeedback)} · {formatDate(selectedFeedback.created_at)}</p>
+                {selectedFeedback.user?.email && <p className="mt-0.5 text-xs text-gray-400">{selectedFeedback.user.email}</p>}
               </div>
               <button type="button" onClick={() => setSelectedFeedback(null)} className="btn-ghost p-1.5" aria-label="Закрыть"><X className="h-5 w-5" /></button>
             </div>
@@ -241,8 +404,8 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
                 </button>
               ))}
             </div>
-            {!selectedFeedback.archived_at && selectedFeedback.status === 'resolved' && (
-              <button type="button" onClick={() => void archiveSelected()} disabled={archiving} className="btn-secondary mt-3 w-full gap-2 py-3 disabled:opacity-50">
+            {!selectedFeedback.archived_at && (
+              <button type="button" onClick={() => requestArchive(selectedFeedback)} disabled={archiving} className="btn-secondary mt-3 w-full gap-2 py-3 disabled:opacity-50">
                 <Archive className="h-4 w-4" /> Убрать из входящих
               </button>
             )}
@@ -259,7 +422,7 @@ function StatCard({ label, value, tone }: { label: string; value: number; tone: 
 
 function feedbackUserName(item: FeedbackItem) {
   const fullName = [item.user?.first_name, item.user?.last_name].filter(Boolean).join(' ');
-  return fullName || item.user?.email || item.user_id;
+  return fullName || 'Без имени';
 }
 
 function formatDate(value: string) {
