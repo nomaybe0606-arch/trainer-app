@@ -1,5 +1,5 @@
 import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
-import { useState, useEffect, useMemo, useCallback, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react';
 import { useClients } from '../lib/hooks';
 import { supabase, getTrainerId, getTrainerProfile } from '../lib/supabase';
 import type { Screen } from '../lib/types';
@@ -7,10 +7,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unscheduleWorkout } from '../lib/workoutService';
 import TimeWheel from './TimeWheel';
 import { usePreferences } from '../lib/preferencesContext';
-import { triggerLightHaptic } from '../lib/haptics';
-import { LONG_PRESS_DELAY_MS } from '../lib/interactionTimings';
 import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import WorkoutHoldPreview from './WorkoutHoldPreview';
+import HoldActionMenu from './HoldActionMenu';
+import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 
 interface TodayWorkout {
   id: string;
@@ -102,6 +102,8 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const { clients } = useClients();
   const queryClient = useQueryClient();
   const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
+  const { menu: workoutActionMenu, bindHoldActions: bindWorkoutActions, closeMenu: closeWorkoutActions, chooseAction: chooseWorkoutAction } = useHoldActionMenu();
+  const { menu: clientActionMenu, bindHoldActions: bindClientActions, closeMenu: closeClientActions, chooseAction: chooseClientAction } = useHoldActionMenu();
   const [todayWorkouts, setTodayWorkouts] = useState<TodayWorkout[]>([]);
   const [todayLoading, setTodayLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(initialDashboardDate);
@@ -124,13 +126,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const [editingTimeValue, setEditingTimeValue] = useState('');
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
   const [changingClientWorkoutId, setChangingClientWorkoutId] = useState<string | null>(null);
-  const [workoutActionMenu, setWorkoutActionMenu] = useState<{ workoutId: string; x: number; y: number } | null>(null);
-  const clientPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clientPressStart = useRef({ x: 0, y: 0 });
-  const suppressClientClick = useRef(false);
-  const workoutPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const workoutPressStart = useRef({ x: 0, y: 0 });
-  const suppressWorkoutClick = useRef(false);
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
   const [trainerName, setTrainerName] = useState('');
   const [trainerNameLoading, setTrainerNameLoading] = useState(true);
@@ -311,73 +306,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     setEditingTimeValue('');
   };
 
-  const cancelClientPress = () => {
-    if (clientPressTimer.current) clearTimeout(clientPressTimer.current);
-    clientPressTimer.current = null;
-  };
-
-  const startClientPress = (event: ReactPointerEvent, workoutId: string) => {
-    if (!event.isPrimary || event.button !== 0) return;
-    cancelClientPress();
-    suppressClientClick.current = false;
-    clientPressStart.current = { x: event.clientX, y: event.clientY };
-    clientPressTimer.current = setTimeout(() => {
-      suppressClientClick.current = true;
-      triggerLightHaptic();
-      setChangingClientWorkoutId(workoutId);
-      clientPressTimer.current = null;
-    }, LONG_PRESS_DELAY_MS);
-  };
-
-  const moveClientPress = (event: ReactPointerEvent) => {
-    if (Math.hypot(event.clientX - clientPressStart.current.x, event.clientY - clientPressStart.current.y) > 8) cancelClientPress();
-  };
-
-  const cancelWorkoutPress = () => {
-    if (workoutPressTimer.current) clearTimeout(workoutPressTimer.current);
-    workoutPressTimer.current = null;
-  };
-
-  const startWorkoutPress = (event: ReactPointerEvent, workoutId: string) => {
-    if (!event.isPrimary || event.button !== 0) return;
-    cancelWorkoutPress();
-    suppressWorkoutClick.current = false;
-    const x = event.clientX;
-    const y = event.clientY;
-    workoutPressStart.current = { x, y };
-    workoutPressTimer.current = setTimeout(() => {
-      suppressWorkoutClick.current = true;
-      triggerLightHaptic();
-      setWorkoutActionMenu({ workoutId, x, y });
-      workoutPressTimer.current = null;
-    }, LONG_PRESS_DELAY_MS);
-  };
-
-  const moveWorkoutPress = (event: ReactPointerEvent) => {
-    if (Math.hypot(event.clientX - workoutPressStart.current.x, event.clientY - workoutPressStart.current.y) > 8) cancelWorkoutPress();
-  };
-
-  const closeWorkoutActionMenu = () => {
-    setWorkoutActionMenu(null);
-    suppressWorkoutClick.current = false;
-  };
-
-  useEffect(() => {
-    const cancelPendingPresses = () => {
-      cancelClientPress();
-      cancelWorkoutPress();
-    };
-    window.addEventListener('pointerup', cancelPendingPresses);
-    window.addEventListener('pointercancel', cancelPendingPresses);
-    window.addEventListener('scroll', cancelPendingPresses, true);
-    return () => {
-      cancelPendingPresses();
-      window.removeEventListener('pointerup', cancelPendingPresses);
-      window.removeEventListener('pointercancel', cancelPendingPresses);
-      window.removeEventListener('scroll', cancelPendingPresses, true);
-    };
-  }, []);
-
   const changeWorkoutClient = async (nextClientId: string) => {
     if (!changingClientWorkoutId) return;
     const workout = todayWorkouts.find(item => item.id === changingClientWorkoutId);
@@ -418,9 +346,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const statusRu: Record<string, string> = { completed: 'Завершена', scheduled: 'Запланировано', draft: 'Черновик', skipped: 'Пропущена' };
   const pendingDeleteWorkout = deleteId ? todayWorkouts.find(w => w.id === deleteId) : null;
   const pendingClientChangeWorkout = changingClientWorkoutId ? todayWorkouts.find(w => w.id === changingClientWorkoutId) : null;
-  const pendingWorkoutAction = workoutActionMenu
-    ? todayWorkouts.find(workout => workout.id === workoutActionMenu.workoutId) ?? null
-    : null;
 
   return (
     <div className="pb-20">
@@ -547,21 +472,17 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
               const hasWorkout = hasWorkoutContent(w);
               const workoutPressProps = w.status === 'completed'
                 ? bindWorkoutPress(w, () => openWorkoutFromRow(w))
-                : {
-                    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => startWorkoutPress(event, w.id),
-                    onPointerMove: moveWorkoutPress,
-                    onPointerUp: cancelWorkoutPress,
-                    onPointerCancel: cancelWorkoutPress,
-                    onPointerLeave: cancelWorkoutPress,
-                    onContextMenu: (event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault(),
-                    onClick: () => {
-                      if (suppressWorkoutClick.current) {
-                        suppressWorkoutClick.current = false;
-                        return;
-                      }
-                      openWorkoutFromRow(w);
-                    },
-                  };
+                : bindWorkoutActions({
+                    onClick: () => openWorkoutFromRow(w),
+                    actions: hasWorkoutContent(w)
+                      ? [
+                          { id: 'edit', label: 'Редактировать', icon: <Pencil className="h-4 w-4" />, onSelect: () => openWorkoutBuilder(w) },
+                          { id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => setDeleteId(w.id) },
+                        ]
+                      : [
+                          { id: 'create', label: 'Создать', icon: <Dumbbell className="h-4 w-4" />, onSelect: () => openWorkoutBuilder(w) },
+                        ],
+                  });
               return (
                 <div key={w.id} className="card p-2.5 hover:border-gray-200 transition-colors">
                   <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem] items-stretch gap-1.5">
@@ -580,19 +501,15 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
 
                     <button
                       type="button"
-                      onPointerDown={event => startClientPress(event, w.id)}
-                      onPointerMove={moveClientPress}
-                      onPointerUp={cancelClientPress}
-                      onPointerCancel={cancelClientPress}
-                      onPointerLeave={cancelClientPress}
-                      onContextMenu={event => event.preventDefault()}
-                      onClick={() => {
-                        if (suppressClientClick.current) {
-                          suppressClientClick.current = false;
-                          return;
-                        }
-                        onNavigate('client', { clientId: w.client_id });
-                      }}
+                      {...bindClientActions({
+                        onClick: () => onNavigate('client', { clientId: w.client_id }),
+                        actions: [{
+                          id: 'replace-client',
+                          label: 'Заменить клиента',
+                          icon: <UserRound className="h-4 w-4" />,
+                          onSelect: () => setChangingClientWorkoutId(w.id),
+                        }],
+                      })}
                       className="pressable group/client flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
                       aria-label={`Открыть клиента: ${clientName}`}
                       title={clientName}
@@ -607,7 +524,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                     <button
                       type="button"
                       {...workoutPressProps}
-                      className={`group/workout flex h-14 min-w-0 select-none flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50 [-webkit-touch-callout:none] ${workoutActionMenu?.workoutId === w.id ? 'pressable-none' : 'pressable'}`}
+                      className="pressable group/workout flex h-14 min-w-0 select-none flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50 [-webkit-touch-callout:none]"
                       aria-label={`Открыть тренировку: ${hasWorkout ? w.name : 'Тренировка'}`}
                       title={hasWorkout ? w.name : 'Тренировка'}
                     >
@@ -708,59 +625,8 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       )}
 
       <WorkoutHoldPreview preview={workoutPreview} />
-
-      {workoutActionMenu && pendingWorkoutAction && (
-        <div className="fixed inset-0 z-[70]" onClick={closeWorkoutActionMenu}>
-          <div
-            className="absolute w-44 overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 shadow-xl"
-            style={{
-              left: Math.max(12, Math.min(workoutActionMenu.x - 20, window.innerWidth - 188)),
-              top: Math.max(
-                12,
-                Math.min(
-                  workoutActionMenu.y + 12,
-                  window.innerHeight - (hasWorkoutContent(pendingWorkoutAction) ? 116 : 68)
-                )
-              ),
-            }}
-            onClick={event => event.stopPropagation()}
-          >
-            {hasWorkoutContent(pendingWorkoutAction) ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openWorkoutBuilder(pendingWorkoutAction)}
-                  className="pressable flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
-                >
-                  <Pencil className="h-4 w-4 text-gray-400" />
-                  Редактировать
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkoutActionMenu(null);
-                    suppressWorkoutClick.current = false;
-                    setDeleteId(pendingWorkoutAction.id);
-                  }}
-                  className="pressable flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Удалить
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openWorkoutBuilder(pendingWorkoutAction)}
-                className="pressable flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
-              >
-                <Dumbbell className="h-4 w-4 text-gray-400" />
-                Создать
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      <HoldActionMenu menu={workoutActionMenu} onClose={closeWorkoutActions} onChoose={chooseWorkoutAction} />
+      <HoldActionMenu menu={clientActionMenu} onClose={closeClientActions} onChoose={chooseClientAction} />
 
       {/* Delete Confirmation Modal */}
       {deleteId && (

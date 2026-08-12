@@ -1,5 +1,5 @@
 import { Archive, ChevronRight, History, Inbox, Lightbulb, MessageSquareWarning, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadFeedback,
@@ -10,8 +10,8 @@ import {
   type FeedbackStatus,
   type FeedbackType,
 } from '../lib/feedbackService';
-import { triggerLightHaptic } from '../lib/haptics';
-import { LONG_PRESS_DELAY_MS, LONG_PRESS_MOVE_TOLERANCE_PX } from '../lib/interactionTimings';
+import HoldActionMenu from './HoldActionMenu';
+import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 
 type FeedbackFilter = 'all' | FeedbackType;
 
@@ -42,13 +42,10 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
   const [view, setView] = useState<'inbox' | 'history'>('inbox');
   const [historySearch, setHistorySearch] = useState('');
   const [selectedFeedback, setSelectedFeedback] = useState<FeedbackItem | null>(null);
-  const [actionFeedback, setActionFeedback] = useState<FeedbackItem | null>(null);
   const [archiveConfirmFeedback, setArchiveConfirmFeedback] = useState<FeedbackItem | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const longPressStart = useRef({ x: 0, y: 0 });
-  const suppressNextClick = useRef(false);
+  const { menu: feedbackActionMenu, bindHoldActions: bindFeedbackActions, closeMenu: closeFeedbackActions, chooseAction: chooseFeedbackAction } = useHoldActionMenu();
 
   const { data: feedback = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-feedback'],
@@ -77,75 +74,14 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
     });
   }, [currentFeedback, filter, historySearch, view]);
 
-  useEffect(() => {
-    const cancelPendingPress = () => {
-      if (longPressTimer.current) clearTimeout(longPressTimer.current);
-      longPressTimer.current = null;
-    };
-    window.addEventListener('pointerup', cancelPendingPress);
-    window.addEventListener('pointercancel', cancelPendingPress);
-    window.addEventListener('scroll', cancelPendingPress, true);
-    return () => {
-      cancelPendingPress();
-      window.removeEventListener('pointerup', cancelPendingPress);
-      window.removeEventListener('pointercancel', cancelPendingPress);
-      window.removeEventListener('scroll', cancelPendingPress, true);
-    };
-  }, []);
-
-  const clearLongPressTimer = () => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
-    longPressTimer.current = null;
-  };
-
-  const bindFeedbackPress = (item: FeedbackItem) => ({
-    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-      if (!event.isPrimary || event.button !== 0) return;
-      clearLongPressTimer();
-      suppressNextClick.current = false;
-      longPressStart.current = { x: event.clientX, y: event.clientY };
-      longPressTimer.current = setTimeout(() => {
-        suppressNextClick.current = true;
-        triggerLightHaptic();
-        setActionFeedback(item);
-        longPressTimer.current = null;
-      }, LONG_PRESS_DELAY_MS);
-    },
-    onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
-      if (!longPressTimer.current) return;
-      if (Math.hypot(event.clientX - longPressStart.current.x, event.clientY - longPressStart.current.y) > LONG_PRESS_MOVE_TOLERANCE_PX) {
-        clearLongPressTimer();
-      }
-    },
-    onPointerUp: clearLongPressTimer,
-    onPointerCancel: clearLongPressTimer,
-    onPointerLeave: clearLongPressTimer,
-    onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      clearLongPressTimer();
-      suppressNextClick.current = true;
-      setActionFeedback(item);
-    },
-    onClick: (event: MouseEvent<HTMLButtonElement>) => {
-      if (suppressNextClick.current) {
-        event.preventDefault();
-        suppressNextClick.current = false;
-        return;
-      }
-      setSelectedFeedback(item);
-    },
-  });
-
   const changeItemStatus = async (item: FeedbackItem, status: FeedbackStatus) => {
     if (item.status === status) {
-      setActionFeedback(null);
       return;
     }
     setUpdatingStatus(true);
     try {
       await updateFeedbackStatus(item.id, status);
       setSelectedFeedback(current => current?.id === item.id ? { ...current, status } : current);
-      setActionFeedback(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-feedback'] }),
         queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] }),
@@ -179,7 +115,6 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
     try {
       await archiveFeedback(item.id);
       setSelectedFeedback(current => current?.id === item.id ? null : current);
-      setActionFeedback(null);
       setArchiveConfirmFeedback(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-feedback'] }),
@@ -193,7 +128,6 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
   };
 
   const requestArchive = (item: FeedbackItem) => {
-    setActionFeedback(null);
     if (item.status === 'resolved') {
       void archiveItem(item);
       return;
@@ -292,7 +226,19 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
               <p className="mt-3 text-sm text-gray-400">Обращений пока нет</p>
             </div>
           ) : filteredFeedback.map(item => (
-            <button key={item.id} type="button" {...bindFeedbackPress(item)} className="pressable card flex w-full select-none items-center gap-3 p-4 text-left [-webkit-touch-callout:none]">
+            <button
+              key={item.id}
+              type="button"
+              {...bindFeedbackActions({
+                onClick: () => setSelectedFeedback(item),
+                actions: [
+                  { id: 'in_progress', label: 'В работе', icon: <span className="h-2 w-2 rounded-full bg-amber-400" />, disabled: updatingStatus || item.status === 'in_progress', onSelect: () => void changeItemStatus(item, 'in_progress') },
+                  { id: 'resolved', label: 'Решено', icon: <span className="h-2 w-2 rounded-full bg-emerald-500" />, disabled: updatingStatus || item.status === 'resolved', onSelect: () => void changeItemStatus(item, 'resolved') },
+                  ...(!item.archived_at ? [{ id: 'archive', label: 'Убрать из входящих', icon: <Archive className="h-4 w-4" />, danger: true, disabled: archiving, onSelect: () => requestArchive(item) }] : []),
+                ],
+              })}
+              className="pressable card flex w-full select-none items-center gap-3 p-4 text-left [-webkit-touch-callout:none]"
+            >
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.type === 'bug' ? 'bg-red-50 text-red-500' : 'bg-amber-50 text-amber-500'}`}>
                 {item.type === 'bug' ? <MessageSquareWarning className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
               </div>
@@ -313,45 +259,7 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
         </section>
       </main>
 
-      {actionFeedback && (
-        <div className="fixed inset-0 z-[130] flex items-end bg-black/40" onClick={() => setActionFeedback(null)}>
-          <div className="mx-auto w-full max-w-lg rounded-t-2xl bg-white p-4" onClick={event => event.stopPropagation()}>
-            <div className="mb-3 px-1">
-              <p className="truncate text-sm font-semibold text-gray-900">{feedbackUserName(actionFeedback)}</p>
-              {actionFeedback.user?.email && <p className="truncate text-xs text-gray-400">{actionFeedback.user.email}</p>}
-            </div>
-            <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => void changeItemStatus(actionFeedback, 'in_progress')}
-                disabled={updatingStatus || actionFeedback.status === 'in_progress'}
-                className="pressable flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-gray-700 disabled:opacity-40"
-              >
-                В работе <span className="h-2 w-2 rounded-full bg-amber-400" />
-              </button>
-              <button
-                type="button"
-                onClick={() => void changeItemStatus(actionFeedback, 'resolved')}
-                disabled={updatingStatus || actionFeedback.status === 'resolved'}
-                className="pressable flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-gray-700 disabled:opacity-40"
-              >
-                Решено <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              </button>
-              {!actionFeedback.archived_at && (
-                <button
-                  type="button"
-                  onClick={() => requestArchive(actionFeedback)}
-                  disabled={archiving}
-                  className="pressable flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm text-red-500 disabled:opacity-40"
-                >
-                  <Archive className="h-4 w-4" /> Убрать из входящих
-                </button>
-              )}
-            </div>
-            <button type="button" onClick={() => setActionFeedback(null)} className="btn-secondary mt-2 w-full py-3">Отмена</button>
-          </div>
-        </div>
-      )}
+      <HoldActionMenu menu={feedbackActionMenu} onClose={closeFeedbackActions} onChoose={chooseFeedbackAction} />
 
       {archiveConfirmFeedback && (
         <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/40 p-4">
