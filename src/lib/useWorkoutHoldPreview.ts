@@ -134,6 +134,7 @@ export function useWorkoutHoldPreview() {
   }, []);
 
   const bindWorkoutPress = useCallback((workout: WorkoutPreviewSource, onClick?: () => void) => ({
+    'data-interactive-gesture': true,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (!event.isPrimary || event.button !== 0) return;
       clearTimer();

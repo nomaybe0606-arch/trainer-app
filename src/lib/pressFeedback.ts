@@ -22,6 +22,12 @@ export function cancelPressFeedback() {
 const isDisabled = (element: HTMLElement) =>
   element.matches(':disabled, [aria-disabled="true"]');
 
+const isEditable = (element: Element | null) =>
+  element instanceof HTMLInputElement ||
+  element instanceof HTMLTextAreaElement ||
+  element instanceof HTMLSelectElement ||
+  (element instanceof HTMLElement && element.isContentEditable);
+
 /**
  * Drives the shared pressed state with pointer events instead of CSS :active.
  * Mobile browsers may keep :active painted after a gesture becomes scrolling;
@@ -30,12 +36,22 @@ const isDisabled = (element: HTMLElement) =>
 export function installPressFeedback() {
   let activePress: ActivePress | null = null;
 
-  const clear = (pointerId?: number) => {
+  const clear = (pointerId?: number, cancelled = false) => {
     if (!activePress || (pointerId !== undefined && activePress.pointerId !== pointerId)) return;
-    activePress.element.removeAttribute('data-pressed');
+    const pressedElement = activePress.element;
+    pressedElement.removeAttribute('data-pressed');
     activePress = null;
+
+    if (cancelled) {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && !isEditable(focused) && (focused === pressedElement || pressedElement.contains(focused))) {
+        focused.blur();
+      }
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed) selection.removeAllRanges();
+    }
   };
-  clearInstalledPress = clear;
+  clearInstalledPress = () => clear(undefined, true);
 
   const handlePointerDown = (event: PointerEvent) => {
     if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
@@ -61,11 +77,12 @@ export function installPressFeedback() {
     const rect = activePress.element.getBoundingClientRect();
     const outside = event.clientX < rect.left || event.clientX > rect.right ||
       event.clientY < rect.top || event.clientY > rect.bottom;
-    if (moved > MOVE_TOLERANCE_PX || outside) clear(event.pointerId);
+    if (moved > MOVE_TOLERANCE_PX || outside) clear(event.pointerId, true);
   };
 
   const handlePointerEnd = (event: PointerEvent) => clear(event.pointerId);
-  const handleScroll = () => clear();
+  const handlePointerCancel = (event: PointerEvent) => clear(event.pointerId, true);
+  const handleScroll = () => clear(undefined, true);
   const handleVisibilityChange = () => {
     if (document.visibilityState !== 'visible') clear();
   };
@@ -73,8 +90,8 @@ export function installPressFeedback() {
   document.addEventListener('pointerdown', handlePointerDown, true);
   document.addEventListener('pointermove', handlePointerMove, true);
   document.addEventListener('pointerup', handlePointerEnd, true);
-  document.addEventListener('pointercancel', handlePointerEnd, true);
-  document.addEventListener('lostpointercapture', handlePointerEnd, true);
+  document.addEventListener('pointercancel', handlePointerCancel, true);
+  document.addEventListener('lostpointercapture', handlePointerCancel, true);
   document.addEventListener('scroll', handleScroll, true);
   document.addEventListener('contextmenu', handleScroll, true);
   document.addEventListener('visibilitychange', handleVisibilityChange);

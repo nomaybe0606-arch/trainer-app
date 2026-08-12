@@ -108,6 +108,7 @@ export function useTemplateHoldPreview() {
   }, []);
 
   const bindTemplatePress = useCallback((template: PreviewTemplate, onClick?: () => void) => ({
+    'data-interactive-gesture': true,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (!event.isPrimary || event.button !== 0) return;
       clearTimer();

@@ -128,6 +128,7 @@ export function useHoldActionMenu() {
   }, [clearPending, closeMenu]);
 
   const bindHoldActions = useCallback(({ actions, onClick }: BindOptions) => ({
+    'data-interactive-gesture': true,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (!event.isPrimary || event.button !== 0 || actions.length === 0) return;
       clearPending();

@@ -17,9 +17,12 @@
 }
 
 @layer components {
-  .btn-primary { @apply inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-primary-600 text-white font-medium text-sm hover:bg-primary-700 active:bg-primary-800 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-secondary { @apply inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-white text-gray-700 font-medium text-sm border border-gray-200 hover:bg-gray-50 active:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-ghost { @apply inline-flex items-center justify-center px-3 py-2 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-100 active:bg-gray-200 transition-colors duration-150 focus:outline-none; }
+  .btn-primary { @apply inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-primary-600 text-white font-medium text-sm hover:bg-primary-700 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-secondary { @apply inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-white text-gray-700 font-medium text-sm border border-gray-200 hover:bg-gray-50 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-ghost { @apply inline-flex items-center justify-center px-3 py-2 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-100 transition-colors duration-150 focus-visible:outline-none; }
+  .btn-primary[data-pressed='true'] { @apply bg-primary-800; }
+  .btn-secondary[data-pressed='true'] { @apply bg-gray-100; }
+  .btn-ghost[data-pressed='true'] { @apply bg-gray-200; }
   .card { @apply bg-white rounded-xl border border-gray-100 shadow-sm; }
   .input-field { @apply w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-150; }
   .badge { @apply inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium; }
@@ -39,6 +42,22 @@
     transition-property: scale, opacity, background-color, border-color, color, box-shadow;
     transition-duration: 90ms, 90ms, 150ms, 150ms, 150ms, 150ms;
     transition-timing-function: ease-out;
+  }
+
+  :where(button, a[href], [role='button'], [data-interactive-gesture], [data-drag-handle], .pressable, .pressable-icon, .pressable-none) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :where(input, textarea, select, [contenteditable='true'], [data-allow-text-selection]) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  :where(button, a[href], [role='button'], .pressable, .pressable-icon):focus:not(:focus-visible) {
+    outline: none;
   }
 
   :where(button:not(.pressable-none), .pressable)[data-pressed='true']:not(:disabled):not([aria-disabled='true']):not(:has(button[data-pressed='true'])):not(:has([data-drag-handle][data-pressed='true'])) {
@@ -142,16 +161,13 @@
   .dark textarea { background-color: #101113; border-color: #34373d; color: #f4f4f5; }
   .dark .btn-secondary { background-color: #17191c; border-color: #34373d; color: #e5e7eb; }
   .dark .btn-secondary:hover { background-color: #222428; }
-  .dark .btn-secondary:active { background-color: #2b2e33; }
+  .dark .btn-secondary[data-pressed='true'] { background-color: #2b2e33; }
   .dark .btn-ghost { color: #cbd5e1; }
   .dark .btn-ghost:hover { background-color: #222428; }
-  .dark .btn-ghost:active { background-color: #2b2e33; }
+  .dark .btn-ghost[data-pressed='true'] { background-color: #2b2e33; }
 
   .dark .hover\:bg-gray-50:hover { background-color: #202226; }
   .dark .hover\:bg-gray-100:hover { background-color: #282a2f; }
-  .dark .active\:bg-gray-50:active,
-  .dark .active\:bg-gray-100:active { background-color: #2b2e33; }
-
   .dark .badge-gray { background-color: #1f2937; color: #d1d5db; }
   .dark .badge-green { background-color: rgb(6 78 59 / 0.42); color: #86efac; }
   .dark .badge-blue { background-color: rgb(30 58 138 / 0.42); color: #bfdbfe; }
