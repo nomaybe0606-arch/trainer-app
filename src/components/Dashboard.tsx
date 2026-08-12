@@ -370,24 +370,26 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       </div>
 
       {/* Stats */}
-      <div className="px-4 pt-4 grid grid-cols-3 gap-3">
+      <div className="mx-4 mt-3 flex items-center justify-center rounded-lg border border-gray-100 bg-white/60 px-2 py-2">
         {[
           { icon: Users, bg: 'bg-primary-50', ic: 'text-primary-600', val: todayStats.uniqueClients, label: 'Клиентов' },
           { icon: Calendar, bg: 'bg-emerald-50', ic: 'text-emerald-600', val: todayStats.total, label: 'Записей' },
           { icon: TrendingUp, bg: 'bg-amber-50', ic: 'text-amber-600', val: todayWorkouts.filter(w => w.status === 'completed').length, label: 'Завершено' },
         ].map((s, i) => (
-          <div key={i} className="card p-3.5">
-            <div className={`w-7 h-7 rounded-lg ${s.bg} flex items-center justify-center mb-1.5`}>
-              <s.icon className={`w-3.5 h-3.5 ${s.ic}`} />
+          <div key={i} className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 px-1.5 ${i > 0 ? 'border-l border-gray-100' : ''}`}>
+            <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${s.bg}`}>
+              <s.icon className={`h-3 w-3 ${s.ic}`} />
             </div>
-            <p className="text-2xl font-bold text-gray-900">{s.val}</p>
-            <p className="text-[10px] text-gray-400 mt-0.5">{s.label}</p>
+            <div className="min-w-0 leading-none">
+              <span className="text-sm font-semibold text-gray-800">{s.val}</span>
+              <span className="ml-1 text-[9px] text-gray-400">{s.label}</span>
+            </div>
           </div>
         ))}
       </div>
 
       {/* Today Schedule */}
-      <div className="px-4 mt-6">
+      <div className="px-4 mt-4">
         <div ref={calendarRef} className="relative mb-3 flex min-h-7 items-center justify-between gap-3">
           <button
             onClick={() => setShowCalendar(prev => !prev)}

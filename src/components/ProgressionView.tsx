@@ -33,6 +33,7 @@ import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
 import { loadClientExerciseHistory } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
+import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -724,6 +725,72 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
+  const copyPreviousWorkout = async (workout: PreviousWorkoutPlan) => {
+    if (exercisesRef.current.length > 0 || workout.exercises.length === 0) return;
+    setAutosaveStatus('saving');
+    const createdIds: string[] = [];
+    try {
+      const copiedExercises: Exercise[] = [];
+      for (const [index, item] of workout.exercises.entries()) {
+        const created = await addWorkoutExerciseToPlan(workoutId, item.exercise.id, index, {
+          sets: item.sets,
+          reps: 0,
+          rpe: null,
+          rest: item.rest,
+        });
+        if (!created) throw new Error('Workout exercise was not copied');
+        createdIds.push(created.id);
+        const latestPerformance = await loadLatestExercisePerformance(item.exercise);
+        copiedExercises.push({
+          id: created.id,
+          exerciseId: item.exercise.id,
+          exerciseName: item.exercise.name,
+          muscleGroup: item.exercise.muscle_group,
+          equipment: item.exercise.equipment,
+          variationType: normalizedVariationType(item.exercise),
+          notes: '',
+          historyState: latestPerformance.state,
+          sets: created.sets.map(set => ({
+            id: set.id,
+            set_number: set.set_number,
+            weight: 0,
+            reps: 0,
+            rpe: null,
+            variation_value: null,
+            completed: false,
+            baseWeight: latestPerformance.item?.lastWeight || undefined,
+            baseReps: latestPerformance.item?.lastReps || undefined,
+          })),
+        });
+      }
+
+      const { data: updatedWorkout, error: nameError } = await supabase
+        .from('workouts')
+        .update({ name: workout.name, template_id: null })
+        .eq('id', workoutId)
+        .eq('trainer_id', getTrainerId())
+        .select('id')
+        .maybeSingle();
+      if (nameError) throw nameError;
+      if (!updatedWorkout) throw new Error('Copied workout was not saved');
+
+      exercisesRef.current = copiedExercises;
+      setExercises(copiedExercises);
+      setName(workout.name);
+      setExpandedExercise(null);
+      setAutosaveStatus('saved');
+      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
+      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    } catch (error) {
+      for (const createdId of createdIds.reverse()) {
+        await supabase.from('workout_exercise_sets').delete().eq('workout_exercise_id', createdId);
+        await supabase.from('workout_exercises').delete().eq('id', createdId);
+      }
+      setAutosaveStatus('error');
+      throw error;
+    }
+  };
+
   const createAndAddExercise = async () => {
     if (!newExerciseName.trim() || !newExerciseCategory) return;
     setCreatingExercise(true);
@@ -881,7 +948,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               Добавить упражнение
             </button>
           </div>
-          <PreviousWorkoutsStrip clientId={activeClientId} excludeWorkoutId={workoutId} />
+          <PreviousWorkoutsStrip
+            clientId={activeClientId}
+            excludeWorkoutId={workoutId}
+            onCopyWorkout={copyPreviousWorkout}
+          />
         </div>
       ) : (
         <div className="px-4 pt-4 space-y-3">
@@ -967,14 +1038,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     return (
                       <div key={set.id} className={`flex items-center gap-2 p-2 rounded-lg ${set.completed ? 'bg-emerald-50' : 'bg-gray-50'}`}>
                         <button
+                          type="button"
                           onClick={() => toggleComplete(ex.id, set.id, !set.completed)}
-                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                            set.completed ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-400'
-                          } hover:bg-emerald-400`}
+                          className="pressable flex h-9 min-w-16 shrink-0 items-center gap-1 rounded-lg px-1"
+                          aria-label={`${set.completed ? 'Снять выполнение' : 'Отметить выполненным'}, подход ${set.set_number}`}
                         >
-                          {set.completed && <Check className="w-3.5 h-3.5" />}
+                          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                            set.completed ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-400'
+                          }`}>
+                            {set.completed && <Check className="h-3.5 w-3.5" />}
+                          </span>
+                          <span className="min-w-5 text-center text-xs text-gray-500"><span className="hidden sm:inline">Подх </span>{set.set_number}</span>
                         </button>
-                        <span className="w-7 shrink-0 text-center text-xs text-gray-500"><span className="hidden sm:inline">Подх </span>{set.set_number}</span>
                         <div className="flex-1 flex items-center gap-1.5 min-w-0">
                           <ZeroClearingNumberInput
                             value={set.weight}

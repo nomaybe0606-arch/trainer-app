@@ -27,6 +27,7 @@ import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
+import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -482,6 +483,22 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setTemplateNameError('');
     setDirty(false);
     setShowTplPicker(false);
+  };
+
+  const copyPreviousWorkout = (workout: PreviousWorkoutPlan) => {
+    setEntries(workout.exercises.map(item => ({
+      tempId: crypto.randomUUID(),
+      exercise: item.exercise,
+      sets: item.sets,
+      reps: 0,
+      rpe: null,
+      rest: item.rest,
+      weight: null,
+    })));
+    setWorkoutName(workout.name);
+    setSelectedTemplateId('');
+    setExpanded(null);
+    setDirty(true);
   };
 
   useEffect(() => {
@@ -1039,7 +1056,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             <p className="text-sm font-medium text-gray-600">Начните создавать тренировку</p>
             <p className="text-xs text-gray-400 mt-1">Добавьте упражнения или выберите шаблон</p>
           </div>
-          {activeClientId && <PreviousWorkoutsStrip clientId={activeClientId} excludeWorkoutId={workoutId} />}
+          {activeClientId && (
+            <PreviousWorkoutsStrip
+              clientId={activeClientId}
+              excludeWorkoutId={workoutId}
+              onCopyWorkout={copyPreviousWorkout}
+            />
+          )}
         </div>
       )}
 

@@ -1,8 +1,10 @@
-import { Calendar, Dumbbell } from 'lucide-react';
+import { Calendar, Copy, Dumbbell, Loader2 } from 'lucide-react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getTrainerId, supabase } from '../lib/supabase';
 import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import WorkoutHoldPreview from './WorkoutHoldPreview';
+import { loadPreviousWorkoutPlan, type PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
 
 interface PreviousWorkout {
   id: string;
@@ -23,8 +25,15 @@ interface PreviousWorkoutExercise {
   exercise: { name: string } | null;
 }
 
-export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId }: { clientId: string; excludeWorkoutId?: string }) {
+interface Props {
+  clientId: string;
+  excludeWorkoutId?: string;
+  onCopyWorkout?: (workout: PreviousWorkoutPlan) => void | Promise<void>;
+}
+
+export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCopyWorkout }: Props) {
   const { preview, bindWorkoutPress } = useWorkoutHoldPreview();
+  const [copyingId, setCopyingId] = useState<string | null>(null);
   const { data: workouts = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['previous-workout-previews', getTrainerId(), clientId, excludeWorkoutId],
     queryFn: async () => {
@@ -67,11 +76,24 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId }: { 
   if (!clientId) return null;
   if (!isLoading && !isError && workouts.length === 0) return null;
 
+  const copyWorkout = async (workoutId: string) => {
+    if (!onCopyWorkout || copyingId) return;
+    setCopyingId(workoutId);
+    try {
+      await onCopyWorkout(await loadPreviousWorkoutPlan(workoutId));
+    } catch (error) {
+      console.error('Copy previous workout error:', error);
+      alert('Не удалось повторить тренировку. Проверьте подключение и попробуйте ещё раз.');
+    } finally {
+      setCopyingId(null);
+    }
+  };
+
   return (
     <section className="mt-4">
       <div className="mb-2 flex items-center justify-between px-0.5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Предыдущие тренировки</h3>
-        <span className="text-[10px] text-gray-300">Удерживайте для просмотра</span>
+        <span className="text-[10px] text-gray-300">Тап — повторить · удержание — просмотр</span>
       </div>
       <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 scrollbar-none">
         {isLoading ? [1, 2].map(item => <div key={item} className="h-28 w-56 shrink-0 animate-pulse rounded-xl bg-gray-100" />) : isError ? (
@@ -87,14 +109,19 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId }: { 
           <button
             key={workout.id}
             type="button"
-            {...bindWorkoutPress(workout)}
+            {...bindWorkoutPress(workout, () => void copyWorkout(workout.id))}
+            disabled={Boolean(copyingId)}
             className="pressable w-56 shrink-0 snap-start select-none rounded-xl border border-gray-100 bg-white p-3 text-left [-webkit-touch-callout:none]"
+            aria-label={`Повторить тренировку ${workout.name || 'Тренировка'}`}
           >
             <div className="flex items-center gap-1.5 text-[10px] text-gray-400">
               <Calendar className="h-3 w-3" />
               <span>{workout.scheduled_date ?? workout.completed_at?.slice(0, 10) ?? 'Без даты'}</span>
             </div>
-            <p className="mt-1 truncate text-sm font-semibold text-gray-900">{workout.name || 'Тренировка'}</p>
+            <div className="mt-1 flex items-center gap-1.5">
+              <p className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">{workout.name || 'Тренировка'}</p>
+              {copyingId === workout.id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-500" /> : <Copy className="h-3.5 w-3.5 text-gray-300" />}
+            </div>
             <div className="mt-2 space-y-1">
               {workout.workout_exercises.slice(0, 3).map((item, index) => (
                 <p key={item.id} className="flex items-center gap-1.5 truncate text-[11px] text-gray-400">

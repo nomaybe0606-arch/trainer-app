@@ -269,6 +269,7 @@ Object.assign(textDictionary, {
   'Предыдущая тренировка': 'Previous workout',
   'Предыдущие тренировки': 'Previous workouts',
   'Удерживайте для просмотра': 'Hold to preview',
+  'Тап — повторить · удержание — просмотр': 'Tap to repeat · hold to preview',
   'В тренировке нет упражнений': 'No exercises in this workout',
   'Проверяем историю…': 'Checking history…',
   'Не удалось загрузить историю': 'Could not load history',
