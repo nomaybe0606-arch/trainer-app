@@ -109,6 +109,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const queryClient = useQueryClient();
   const visualViewportStyle = useVisualViewportStyle();
   const restoredDraft = useRef(Boolean(initialDraft));
+  const entriesRef = useRef<WorkoutEntry[]>(initialDraft?.entries ?? []);
+  const dirtyRef = useRef(initialDraft?.dirty ?? false);
+  const builderRevisionRef = useRef(0);
+  const entryEditsRevisionRef = useRef(0);
+  const workoutLoadRequestRef = useRef(0);
+  const templateApplyRequestRef = useRef(0);
   const [selectedClientId, setSelectedClientId] = useState(initialDraft?.selectedClientId ?? clientId ?? '');
   const activeClientId = clientId ?? (selectedClientId || undefined);
   const { client } = useClient(activeClientId ?? null);
@@ -158,7 +164,20 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const backScreen = returnTo ?? (activeClientId ? 'client' : 'workout-builder');
   const showBackButton = Boolean(returnTo || clientId || workoutId || templateId);
-  const markDirty = () => setDirty(true);
+  const markDirty = () => {
+    builderRevisionRef.current += 1;
+    dirtyRef.current = true;
+    setDirty(true);
+  };
+
+  const markEntriesDirty = () => {
+    entryEditsRevisionRef.current += 1;
+    markDirty();
+  };
+
+  useEffect(() => {
+    entriesRef.current = entries;
+  }, [entries]);
 
   const replacementEntry = entries.find(entry => entry.tempId === replacementEntryId) ?? null;
   const replacementCandidates = useMemo(() => {
@@ -172,7 +191,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setEntries(current => current.map(entry => entry.tempId === replacementEntryId
       ? { ...replaceExercisePreservingPlan(entry, exercise), suggestion: undefined }
       : entry));
-    setDirty(true);
+    markEntriesDirty();
     setReplacementEntryId(null);
   };
 
@@ -201,6 +220,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setTemplateName('');
     setTemplateNameError('');
     setShowSaveAsTemplate(false);
+    dirtyRef.current = false;
     setDirty(false);
     setExpanded(null);
   };
@@ -356,15 +376,21 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   // Load existing workout if workoutId provided
   useEffect(() => {
     if (restoredDraft.current) return;
+    const requestId = ++workoutLoadRequestRef.current;
+    const entryEditsRevision = entryEditsRevisionRef.current;
+    let cancelled = false;
     setEntries([]);
+    entriesRef.current = [];
     setWorkoutName('');
     setWorkoutDate(scheduledDate ?? '');
     setWorkoutTime(scheduledTime ? scheduledTime.substring(0, 5) : '');
     setTemplateName('');
     setTemplateNameError('');
+    dirtyRef.current = false;
     setDirty(false);
 
-    if (!workoutId) return;
+    if (!workoutId) return () => { cancelled = true; };
+    const isCurrentRequest = () => !cancelled && workoutLoadRequestRef.current === requestId;
     async function loadWorkout() {
       const { data: w } = await supabase
         .from('workouts')
@@ -372,7 +398,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         .eq('id', workoutId)
         .eq('trainer_id', getTrainerId())
         .maybeSingle();
-      if (w) {
+      if (!isCurrentRequest()) return;
+      if (w && !dirtyRef.current) {
         setWorkoutName(w.name);
         setSelectedTemplateId(w.template_id ?? '');
         if (scheduledDate === undefined) setWorkoutDate(w.scheduled_date ?? '');
@@ -382,8 +409,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       const { data: exs } = await supabase.from('workout_exercises')
         .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(*)')
         .eq('workout_id', workoutId).order('order_index');
+      if (!isCurrentRequest() || entryEditsRevisionRef.current !== entryEditsRevision) return;
       if (exs && (exs as any).length > 0) {
-        setEntries((exs as any).map((ex: any) => ({
+        const loadedEntries = (exs as any).map((ex: any) => ({
           tempId: crypto.randomUUID(),
           workoutExerciseId: ex.id,
           exercise: ex.exercise,
@@ -392,21 +420,24 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           rpe: ex.prescribed_rpe,
           rest: ex.rest_seconds,
           weight: null,
-        })));
+        }));
+        entriesRef.current = loadedEntries;
+        setEntries(loadedEntries);
       }
     }
-    loadWorkout();
+    void loadWorkout();
+    return () => { cancelled = true; };
   }, [workoutId, scheduledDate, scheduledTime]);
 
   const addExercise = (exercise: Exercise) => {
     setEntries(prev => [...prev, { tempId: crypto.randomUUID(), exercise, sets: 3, reps: 10, rpe: null, rest: 90, weight: null }]);
-    markDirty();
+    markEntriesDirty();
     setShowExPicker(false);
     setSearch('');
   };
 
   const removeEntry = (tempId: string) => {
-    markDirty();
+    markEntriesDirty();
     setEntries(prev => prev.filter(e => e.tempId !== tempId));
   };
 
@@ -415,7 +446,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     if (idx < 0) return prev;
     const ni = dir === 'up' ? idx - 1 : idx + 1;
     if (ni < 0 || ni >= prev.length) return prev;
-    markDirty();
+    markEntriesDirty();
     const copy = [...prev];
     const a = copy[idx]!;
     const b = copy[ni]!;
@@ -425,7 +456,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   });
 
   const updateEntry = (tempId: string, field: keyof WorkoutEntry, value: WorkoutEntry[keyof WorkoutEntry]) => {
-    markDirty();
+    markEntriesDirty();
     setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, [field]: value } : e));
   };
 
@@ -451,8 +482,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const applyTemplate = async (template: WorkoutTemplate) => {
+    const requestId = ++templateApplyRequestRef.current;
+    const entryEditsRevision = entryEditsRevisionRef.current;
     const { data: te, error } = await supabase.from('workout_template_exercises')
       .select('*, exercise:exercise_library(*)').eq('template_id', template.id).order('order_index');
+    if (templateApplyRequestRef.current !== requestId || entryEditsRevisionRef.current !== entryEditsRevision) return;
     if (error) {
       console.warn('Load template exercises error, using fallback if possible:', error);
     }
@@ -476,11 +510,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       return;
     }
 
+    entryEditsRevisionRef.current += 1;
+    entriesRef.current = nextEntries;
     setEntries(nextEntries);
     setWorkoutName(template.name);
     setSelectedTemplateId(template.id);
     setTemplateName('');
     setTemplateNameError('');
+    dirtyRef.current = false;
     setDirty(false);
     setShowTplPicker(false);
   };
@@ -498,7 +535,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setWorkoutName(workout.name);
     setSelectedTemplateId('');
     setExpanded(null);
-    setDirty(true);
+    markEntriesDirty();
   };
 
   useEffect(() => {
@@ -530,10 +567,21 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const fetchSuggestions = async () => {
-    if (!activeClientId || entries.length === 0) return;
+    const baselineEntries = entriesRef.current;
+    if (!activeClientId || baselineEntries.length === 0) return;
+    const baselineById = new Map(baselineEntries.map(entry => [entry.tempId, {
+      exerciseId: entry.exercise.id,
+      sets: entry.sets,
+      reps: entry.reps,
+      rpe: entry.rpe,
+    }]));
     setLoadingSuggestions(true);
-    const sugs = await getProgressionSuggestions(activeClientId, entries.map(e => e.exercise.id));
+    const sugs = await getProgressionSuggestions(activeClientId, baselineEntries.map(entry => entry.exercise.id));
     setEntries(prev => prev.map(entry => {
+      const baseline = baselineById.get(entry.tempId);
+      if (!baseline || baseline.exerciseId !== entry.exercise.id || baseline.sets !== entry.sets || baseline.reps !== entry.reps || baseline.rpe !== entry.rpe) {
+        return entry;
+      }
       const s = sugs.find(s => s.exerciseId === entry.exercise.id);
       return s ? { ...entry, sets: 3, reps: s.suggestedReps, rpe: 7.5, suggestion: s } : entry;
     }));
@@ -655,7 +703,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const saveWorkout = async (saveTemplate = false) => {
-    if (entries.length === 0) return;
+    if (entriesRef.current.length === 0) return;
+    const saveRevision = builderRevisionRef.current;
+    const entriesToSave = entriesRef.current;
     if (activeClientId && saveTemplate && templateName.trim()) {
       if (await clientTemplateNameExists(activeClientId, templateName.trim())) {
         const message = 'Такое название шаблона уже есть. Пожалуйста, выберите другое.';
@@ -664,6 +714,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         return;
       }
     }
+    if (builderRevisionRef.current !== saveRevision) return;
     setSaving(true);
     try {
       if (activeClientId) {
@@ -674,26 +725,29 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           name: workoutName || 'Новая тренировка',
           scheduledDate: workoutDate || null,
           scheduledTime: workoutTime || null,
-          entries,
+          entries: entriesToSave,
         });
 
         if (finalWorkoutId) {
+          if (builderRevisionRef.current !== saveRevision) return;
           onDraftClear?.();
           // Save as CLIENT template if requested (from client profile context)
           if (saveTemplate && templateName.trim()) {
-            const savedTemplate = await saveTemplateEntries(templateName.trim(), 'client', activeClientId);
+            const savedTemplate = await saveTemplateEntries(templateName.trim(), 'client', activeClientId, entriesToSave);
             if (!savedTemplate) return;
             setShowSaveAsTemplate(false);
             setTemplateName('');
           }
 
+          dirtyRef.current = false;
           setDirty(false);
           const targetScreen = returnTo ?? 'client';
           onNavigate(targetScreen, targetScreen === 'client' ? { clientId: activeClientId } : undefined);
         }
       } else if (saveTemplate && templateName.trim()) {
-        const savedTemplate = await saveTemplateEntries(templateName.trim(), 'trainer');
+        const savedTemplate = await saveTemplateEntries(templateName.trim(), 'trainer', undefined, entriesToSave);
         if (!savedTemplate) return;
+        if (builderRevisionRef.current !== saveRevision) return;
         resetBuilderDraft();
       }
     } catch (err) {
@@ -703,8 +757,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     finally { setSaving(false); }
   };
 
-  const saveTemplateEntries = async (name: string, category: 'trainer' | 'client', cid?: string) => {
-    const result = await createWorkoutTemplate(name, category, entries, cid);
+  const saveTemplateEntries = async (
+    name: string,
+    category: 'trainer' | 'client',
+    cid?: string,
+    entriesToSave = entriesRef.current,
+  ) => {
+    const result = await createWorkoutTemplate(name, category, entriesToSave, cid);
     if (!result.ok) {
       if (result.reason === 'duplicate-name') {
         const message = 'Такое название шаблона уже есть. Пожалуйста, выберите другое.';
@@ -722,8 +781,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     if (!templateName.trim() || entries.length === 0) return;
     setSavingTemplate(true);
     try {
-      const savedTemplate = await saveTemplateEntries(templateName.trim(), 'trainer');
+      const saveRevision = builderRevisionRef.current;
+      const entriesToSave = entriesRef.current;
+      const savedTemplate = await saveTemplateEntries(templateName.trim(), 'trainer', undefined, entriesToSave);
       if (!savedTemplate) return;
+      if (builderRevisionRef.current !== saveRevision) return;
       resetBuilderDraft();
     } catch (err) { console.error('Save template error:', err); }
     finally { setSavingTemplate(false); }
@@ -733,14 +795,17 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     if (!activeClientId || !templateName.trim() || entries.length === 0) return;
     setSavingTemplate(true);
     try {
+      const saveRevision = builderRevisionRef.current;
+      const entriesToSave = entriesRef.current;
       if (await clientTemplateNameExists(activeClientId, templateName.trim())) {
         const message = 'Такое название шаблона уже есть. Пожалуйста, выберите другое.';
         setTemplateNameError(message);
         alert(message);
         return;
       }
-      const savedTemplate = await saveTemplateEntries(templateName.trim(), 'client', activeClientId);
+      const savedTemplate = await saveTemplateEntries(templateName.trim(), 'client', activeClientId, entriesToSave);
       if (!savedTemplate) return;
+      if (builderRevisionRef.current !== saveRevision) return;
       setShowSaveAsTemplate(false);
       setTemplateName('');
       setTemplateNameError('');

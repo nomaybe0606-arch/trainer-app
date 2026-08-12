@@ -11,6 +11,7 @@
     "check:exercise-similarity": "node --experimental-strip-types scripts/check-exercise-similarity.mjs",
     "check:exercise-library": "node --experimental-strip-types scripts/check-exercise-library-expansion.mjs",
     "check:exercise-history": "node --experimental-strip-types scripts/check-exercise-history.mjs",
+    "check:workout-state": "node --experimental-strip-types scripts/check-workout-state.mjs",
     "ios:sync": "cap sync ios",
     "ios:open": "cap open ios",
     "lint": "eslint .",

@@ -34,6 +34,14 @@ import { loadClientExerciseHistory } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
+import {
+  appendWorkoutSetState,
+  KeyedAsyncQueue,
+  removeWorkoutExerciseState,
+  removeWorkoutSetState,
+  updateWorkoutExerciseState,
+  updateWorkoutSetState,
+} from '../lib/workoutState';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -140,8 +148,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [scheduledTime, setScheduledTime] = useState<string | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const exercisesRef = useRef<Exercise[]>([]);
-  const setSaveQueuesRef = useRef<Map<string, Promise<void>>>(new Map());
-  const pendingSetSavesRef = useRef(0);
+  const exercisesRevisionRef = useRef(0);
+  const exerciseLibraryInitializedRef = useRef(false);
+  const setSaveQueueRef = useRef(new KeyedAsyncQueue());
+  const noteSaveQueueRef = useRef(new KeyedAsyncQueue());
+  const structuralSaveQueueRef = useRef(new KeyedAsyncQueue());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -170,7 +181,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
-  const { exercises: libraryExercises, hiddenExercises, reload: reloadExercises, showExercise } = useExercises();
+  const { exercises: libraryExercises, hiddenExercises, loading: exerciseLibraryLoading, reload: reloadExercises, showExercise } = useExercises();
+  if (!exerciseLibraryLoading) exerciseLibraryInitializedRef.current = true;
+  const exerciseLibraryReady = exerciseLibraryInitializedRef.current;
   const standardExercises = useMemo(() => libraryExercises.filter(exercise => !exercise.is_custom), [libraryExercises]);
   const { client } = useClient(activeClientId);
 
@@ -211,9 +224,24 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const backScreen = returnTo ?? 'client';
   const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
 
-  useEffect(() => {
-    exercisesRef.current = exercises;
-  }, [exercises]);
+  const replaceExercisesState = (next: Exercise[]) => {
+    exercisesRef.current = next;
+    exercisesRevisionRef.current += 1;
+    setExercises(next);
+  };
+
+  const updateExercisesState = (update: (current: Exercise[]) => Exercise[]) => {
+    replaceExercisesState(update(exercisesRef.current));
+  };
+
+  const hasPendingWorkoutSaves = () =>
+    setSaveQueueRef.current.size > 0 ||
+    noteSaveQueueRef.current.size > 0 ||
+    structuralSaveQueueRef.current.size > 0;
+
+  const markSavedIfIdle = () => {
+    if (!hasPendingWorkoutSaves()) setAutosaveStatus('saved');
+  };
 
   const muscleGroups = useMemo(() => {
     const groups = new Set(['Приводящие', ...[...libraryExercises, ...hiddenExercises].map(e => e.muscle_group)]);
@@ -257,6 +285,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   useEffect(() => {
+    if (!exerciseLibraryReady) return;
     let cancelled = false;
 
     async function load() {
@@ -269,7 +298,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           setStatus('');
           setScheduledDate(null);
           setScheduledTime(null);
-          setExercises([]);
+          replaceExercisesState([]);
           setLoadError('Не передан id тренировки.');
           setLoading(false);
         }
@@ -290,7 +319,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           setStatus('');
           setScheduledDate(null);
           setScheduledTime(null);
-          setExercises([]);
+          replaceExercisesState([]);
           setLoadError('Тренировка не найдена.');
         }
         return;
@@ -312,6 +341,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       let workoutExercises = (exs as any[]) ?? [];
 
       if (workoutExercises.length === 0 && w) {
+        if (cancelled) return;
         const created = await materializeMissingExercises(w.template_id, w.name);
         workoutExercises = created;
       }
@@ -351,8 +381,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           clientId: workoutClientId,
           targets: workoutExercises.map(exercise => ({
             id: exercise.exercise_id,
-            name: exercise.exercise?.name ?? libraryExercises.find(item => item.id === exercise.exercise_id)?.name ?? '',
-            isCustom: exercise.exercise?.is_custom ?? libraryExercises.find(item => item.id === exercise.exercise_id)?.is_custom,
+            name: exercise.exercise?.name ?? '',
+            isCustom: exercise.exercise?.is_custom,
           })),
           excludeWorkoutId: workoutId,
           limitPerExercise: 1,
@@ -373,11 +403,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           })),
         };
       });
-      if (!cancelled) setExercises(resultsWithHistory);
+      if (!cancelled) replaceExercisesState(resultsWithHistory);
       } catch (err) {
         console.error('Load workout progression error:', err);
         if (!cancelled) {
-          setExercises([]);
+          replaceExercisesState([]);
           setLoadError('Не удалось открыть тренировку.');
         }
       } finally {
@@ -387,7 +417,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     load();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workoutId, clientId, libraryExercises]);
+  }, [workoutId, clientId, exerciseLibraryReady]);
 
   const materializeMissingExercises = async (templateId: string | null, workoutName: string) => {
     if (templateId) {
@@ -458,66 +488,104 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateSet = (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
-    setExercises(prev => prev.map(ex =>
-      ex.id === exerciseId
-        ? { ...ex, sets: ex.sets.map(s => s.id === setId ? { ...s, [field]: value } : s) }
-        : ex
+    updateExercisesState(current => updateWorkoutSetState(
+      current,
+      exerciseId,
+      setId,
+      set => ({ ...set, [field]: value }),
     ));
     setAutosaveStatus('saving');
-    pendingSetSavesRef.current += 1;
     const queueKey = `${setId}:${field}`;
-    const previousSave = setSaveQueuesRef.current.get(queueKey) ?? Promise.resolve();
-    const currentSave = previousSave
-      .catch(() => undefined)
-      .then(() => updateWorkoutSetValue(setId, field, value));
-    setSaveQueuesRef.current.set(queueKey, currentSave);
+    const currentSave = setSaveQueueRef.current.enqueue(
+      queueKey,
+      () => updateWorkoutSetValue(setId, field, value),
+    );
 
     return currentSave
       .then(() => {
-        pendingSetSavesRef.current -= 1;
-        if (setSaveQueuesRef.current.get(queueKey) === currentSave) {
-          setSaveQueuesRef.current.delete(queueKey);
-        }
-        if (pendingSetSavesRef.current === 0) setAutosaveStatus('saved');
+        markSavedIfIdle();
       })
       .catch(err => {
-        pendingSetSavesRef.current -= 1;
-        if (setSaveQueuesRef.current.get(queueKey) === currentSave) {
-          setSaveQueuesRef.current.delete(queueKey);
-        }
         console.error('Autosave set error:', err);
         setAutosaveStatus('error');
       });
   };
 
   const updateExerciseNote = (exerciseId: string, notes: string) => {
-    setExercises(current => current.map(exercise => exercise.id === exerciseId ? { ...exercise, notes } : exercise));
+    updateExercisesState(current => updateWorkoutExerciseState(
+      current,
+      exerciseId,
+      exercise => ({ ...exercise, notes }),
+    ));
   };
 
-  const saveExerciseNote = async (exerciseId: string, notes: string) => {
+  const saveExerciseNote = (exerciseId: string, notes: string) => {
     setAutosaveStatus('saving');
-    const { error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId);
-    if (error) {
+    return noteSaveQueueRef.current.enqueue(exerciseId, async () => {
+      const { error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId);
+      if (error) throw error;
+    }).then(() => {
+      markSavedIfIdle();
+    }).catch(error => {
       console.error('Save exercise comment error:', error);
       setAutosaveStatus('error');
-      return;
-    }
-    setExercises(current => current.map(exercise => exercise.id === exerciseId ? { ...exercise, notes } : exercise));
-    setAutosaveStatus('saved');
+    });
   };
 
   const toggleComplete = async (exerciseId: string, setId: string, completed: boolean) => {
     await updateSet(exerciseId, setId, 'completed', completed);
   };
 
+  const removeSetFromExercise = async (exerciseId: string, setId: string) => {
+    setAutosaveStatus('saving');
+    try {
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        const current = exercisesRef.current.find(exercise => exercise.id === exerciseId);
+        if (!current?.sets.some(set => set.id === setId)) return;
+        await deleteWorkoutSet(setId, exerciseId, current.sets.length - 1);
+        updateExercisesState(exercises => removeWorkoutSetState(exercises, exerciseId, setId));
+      });
+      markSavedIfIdle();
+    } catch (error) {
+      console.error('Delete set error:', error);
+      setAutosaveStatus('error');
+    }
+  };
+
+  const addSetToExercise = async (exerciseId: string) => {
+    setAutosaveStatus('saving');
+    try {
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        const current = exercisesRef.current.find(exercise => exercise.id === exerciseId);
+        if (!current) return;
+        const newSetNumber = (current.sets[current.sets.length - 1]?.set_number || 0) + 1;
+        const newSet = await addWorkoutSet(exerciseId, newSetNumber, current.sets.length + 1);
+        if (!newSet) throw new Error('Workout set was not created');
+        const createdSet: ExerciseSet = {
+          id: newSet.id,
+          set_number: newSetNumber,
+          weight: 0,
+          reps: 0,
+          rpe: null,
+          variation_value: null,
+          completed: false,
+        };
+        updateExercisesState(exercises => appendWorkoutSetState(exercises, exerciseId, createdSet));
+      });
+      markSavedIfIdle();
+    } catch (error) {
+      console.error('Add set error:', error);
+      setAutosaveStatus('error');
+    }
+  };
+
   const moveExercise = (exerciseId: string, dir: 'up' | 'down') => {
-    setExercises(currentExercises => {
+    updateExercisesState(currentExercises => {
       const currentIndex = currentExercises.findIndex(exercise => exercise.id === exerciseId);
       const nextIndex = dir === 'up' ? currentIndex - 1 : currentIndex + 1;
       if (currentIndex < 0 || nextIndex < 0 || nextIndex >= currentExercises.length) return currentExercises;
       const next = [...currentExercises];
       [next[currentIndex], next[nextIndex]] = [next[nextIndex]!, next[currentIndex]!];
-      exercisesRef.current = next;
       return next;
     });
   };
@@ -525,8 +593,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const saveExerciseOrder = async () => {
     setAutosaveStatus('saving');
     try {
-      await reorderWorkoutExercises(exercisesRef.current.map(exercise => exercise.id));
-      setAutosaveStatus('saved');
+      await structuralSaveQueueRef.current.enqueue('workout-structure', () =>
+        reorderWorkoutExercises(exercisesRef.current.map(exercise => exercise.id))
+      );
+      markSavedIfIdle();
     } catch (err) {
       console.error('Reorder exercise error:', err);
       setAutosaveStatus('error');
@@ -534,12 +604,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const removeExercise = async (exerciseId: string) => {
-    const nextExercises = exercises.filter(exercise => exercise.id !== exerciseId);
     setAutosaveStatus('saving');
     try {
-      await deleteWorkoutExercise(exerciseId, nextExercises.map(exercise => exercise.id));
-      setExercises(nextExercises);
-      setAutosaveStatus('saved');
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        const remainingIds = exercisesRef.current
+          .filter(exercise => exercise.id !== exerciseId)
+          .map(exercise => exercise.id);
+        await deleteWorkoutExercise(exerciseId, remainingIds);
+        updateExercisesState(current => removeWorkoutExerciseState(current, exerciseId));
+      });
+      markSavedIfIdle();
     } catch (error) {
       console.error('Delete exercise error:', error);
       setAutosaveStatus('error');
@@ -567,34 +641,37 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const replaceAllExerciseSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
-    const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
-    if (!current) return;
+    if (!exercisesRef.current.some(exercise => exercise.id === workoutExerciseId)) return;
     setReplacingExercise(true);
     setAutosaveStatus('saving');
     try {
-      await Promise.all([...setSaveQueuesRef.current.values()]);
-      const latestPerformance = await loadLatestExercisePerformance(replacement);
-      await replaceWorkoutExercise(workoutExerciseId, replacement.id, current.exerciseId);
-      const variationType = normalizedVariationType(replacement);
-      if (variationType !== current.variationType) {
-        await Promise.all(current.sets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
-      }
-      setExercises(list => list.map(exercise => exercise.id === workoutExerciseId ? {
-        ...exercise,
-        exerciseId: replacement.id,
-        exerciseName: replacement.name,
-        muscleGroup: replacement.muscle_group,
-        equipment: replacement.equipment,
-        variationType,
-        historyState: latestPerformance.state,
-        sets: exercise.sets.map(set => ({
-          ...set,
-          variation_value: variationType === exercise.variationType ? set.variation_value : null,
-          baseWeight: latestPerformance.item?.lastWeight || undefined,
-          baseReps: latestPerformance.item?.lastReps || undefined,
-        })),
-      } : exercise));
-      setAutosaveStatus('saved');
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        await setSaveQueueRef.current.drain();
+        const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
+        if (!current) return;
+        const latestPerformance = await loadLatestExercisePerformance(replacement);
+        await replaceWorkoutExercise(workoutExerciseId, replacement.id, current.exerciseId);
+        const variationType = normalizedVariationType(replacement);
+        if (variationType !== current.variationType) {
+          await Promise.all(current.sets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
+        }
+        updateExercisesState(list => updateWorkoutExerciseState(list, workoutExerciseId, exercise => ({
+          ...exercise,
+          exerciseId: replacement.id,
+          exerciseName: replacement.name,
+          muscleGroup: replacement.muscle_group,
+          equipment: replacement.equipment,
+          variationType,
+          historyState: latestPerformance.state,
+          sets: exercise.sets.map(set => ({
+            ...set,
+            variation_value: variationType === exercise.variationType ? set.variation_value : null,
+            baseWeight: latestPerformance.item?.lastWeight || undefined,
+            baseReps: latestPerformance.item?.lastReps || undefined,
+          })),
+        })));
+      });
+      markSavedIfIdle();
       await queryClient.invalidateQueries({ queryKey: ['workouts'] });
       await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
     } catch (error) {
@@ -608,55 +685,67 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const replaceRemainingSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
-    const currentIndex = exercisesRef.current.findIndex(exercise => exercise.id === workoutExerciseId);
-    const current = exercisesRef.current[currentIndex];
+    const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
     if (!current) return;
-    const { completed: completedSets, remaining: remainingSets } = partitionCompletedExerciseSets(current.sets);
+    const { remaining: remainingSets } = partitionCompletedExerciseSets(current.sets);
     if (remainingSets.length === 0) return;
 
     setReplacingExercise(true);
     setAutosaveStatus('saving');
     try {
-      await Promise.all([...setSaveQueuesRef.current.values()]);
-      const latestPerformance = await loadLatestExercisePerformance(replacement);
-      const replacementId = await replaceRemainingWorkoutExerciseSets(
-        workoutExerciseId,
-        replacement.id,
-        exercisesRef.current.map(exercise => exercise.id),
-      );
-      const variationType = normalizedVariationType(replacement);
-      if (variationType !== current.variationType) {
-        await Promise.all(remainingSets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
-      }
-      setExercises(list => {
-        const next = [...list];
-        const sourceIndex = next.findIndex(exercise => exercise.id === workoutExerciseId);
-        if (sourceIndex < 0) return list;
-        next[sourceIndex] = {
-          ...next[sourceIndex]!,
-          sets: completedSets.map((set, index) => ({ ...set, set_number: index + 1 })),
-        };
-        next.splice(sourceIndex + 1, 0, {
-          id: replacementId,
-          exerciseId: replacement.id,
-          exerciseName: replacement.name,
-          muscleGroup: replacement.muscle_group,
-          equipment: replacement.equipment,
-          variationType,
-          notes: current.notes,
-          historyState: latestPerformance.state,
-          sets: remainingSets.map((set, index) => ({
-            ...set,
-            set_number: index + 1,
-            variation_value: variationType === current.variationType ? set.variation_value : null,
-            baseWeight: latestPerformance.item?.lastWeight || undefined,
-            baseReps: latestPerformance.item?.lastReps || undefined,
-          })),
+      let replacementId = '';
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        await setSaveQueueRef.current.drain();
+        const latestCurrent = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
+        if (!latestCurrent) return;
+        const { completed: latestCompletedSets, remaining: latestRemainingSets } = partitionCompletedExerciseSets(latestCurrent.sets);
+        if (latestRemainingSets.length === 0) return;
+        const completedIds = new Set(latestCompletedSets.map(set => set.id));
+        const remainingIds = new Set(latestRemainingSets.map(set => set.id));
+        const latestPerformance = await loadLatestExercisePerformance(replacement);
+        replacementId = await replaceRemainingWorkoutExerciseSets(
+          workoutExerciseId,
+          replacement.id,
+          exercisesRef.current.map(exercise => exercise.id),
+        );
+        const variationType = normalizedVariationType(replacement);
+        if (variationType !== latestCurrent.variationType) {
+          await Promise.all(latestRemainingSets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
+        }
+        updateExercisesState(list => {
+          const next = [...list];
+          const sourceIndex = next.findIndex(exercise => exercise.id === workoutExerciseId);
+          const source = next[sourceIndex];
+          if (sourceIndex < 0 || !source) return list;
+          const currentCompletedSets = source.sets
+            .filter(set => completedIds.has(set.id))
+            .map((set, index) => ({ ...set, set_number: index + 1 }));
+          const currentRemainingSets = source.sets
+            .filter(set => remainingIds.has(set.id))
+            .map((set, index) => ({
+              ...set,
+              set_number: index + 1,
+              variation_value: variationType === source.variationType ? set.variation_value : null,
+              baseWeight: latestPerformance.item?.lastWeight || undefined,
+              baseReps: latestPerformance.item?.lastReps || undefined,
+            }));
+          next[sourceIndex] = { ...source, sets: currentCompletedSets };
+          next.splice(sourceIndex + 1, 0, {
+            id: replacementId,
+            exerciseId: replacement.id,
+            exerciseName: replacement.name,
+            muscleGroup: replacement.muscle_group,
+            equipment: replacement.equipment,
+            variationType,
+            notes: source.notes,
+            historyState: latestPerformance.state,
+            sets: currentRemainingSets,
+          });
+          return next;
         });
-        return next;
       });
-      setExpandedExercise(replacementId);
-      setAutosaveStatus('saved');
+      if (replacementId) setExpandedExercise(replacementId);
+      markSavedIfIdle();
       await queryClient.invalidateQueries({ queryKey: ['workouts'] });
       await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
     } catch (error) {
@@ -683,39 +772,40 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const addExerciseToWorkout = async (exercise: LibraryExercise) => {
     setAutosaveStatus('saving');
     try {
-      const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercises.length);
-      if (!workoutExercise) {
-        throw new Error('Workout exercise was not created');
-      }
-      const latestPerformance = await loadLatestExercisePerformance(exercise);
-
-      setExercises(prev => [...prev, {
-        id: workoutExercise.id,
-        exerciseId: exercise.id,
-        exerciseName: exercise.name,
-        muscleGroup: exercise.muscle_group,
-        equipment: exercise.equipment,
-        variationType: isUpperBodyDumbbellExercise(exercise.equipment, exercise.muscle_group) && exercise.variation_type === 'grip_width'
-          ? 'none'
-          : exercise.variation_type ?? 'none',
-        notes: '',
-        historyState: latestPerformance.state,
-        sets: workoutExercise.sets.map(set => ({
-          id: set.id,
-          set_number: set.set_number,
-          weight: Number(set.weight) || 0,
-          reps: set.reps,
-          rpe: set.rpe,
-          variation_value: set.variation_value ?? null,
-          completed: set.completed,
-          baseWeight: latestPerformance.item?.lastWeight || undefined,
-          baseReps: latestPerformance.item?.lastReps || undefined,
-        })),
-      }]);
-      setExpandedExercise(workoutExercise.id);
+      let addedExerciseId = '';
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length);
+        if (!workoutExercise) throw new Error('Workout exercise was not created');
+        const latestPerformance = await loadLatestExercisePerformance(exercise);
+        addedExerciseId = workoutExercise.id;
+        updateExercisesState(current => [...current, {
+          id: workoutExercise.id,
+          exerciseId: exercise.id,
+          exerciseName: exercise.name,
+          muscleGroup: exercise.muscle_group,
+          equipment: exercise.equipment,
+          variationType: isUpperBodyDumbbellExercise(exercise.equipment, exercise.muscle_group) && exercise.variation_type === 'grip_width'
+            ? 'none'
+            : exercise.variation_type ?? 'none',
+          notes: '',
+          historyState: latestPerformance.state,
+          sets: workoutExercise.sets.map(set => ({
+            id: set.id,
+            set_number: set.set_number,
+            weight: Number(set.weight) || 0,
+            reps: set.reps,
+            rpe: set.rpe,
+            variation_value: set.variation_value ?? null,
+            completed: set.completed,
+            baseWeight: latestPerformance.item?.lastWeight || undefined,
+            baseReps: latestPerformance.item?.lastReps || undefined,
+          })),
+        }]);
+      });
+      if (addedExerciseId) setExpandedExercise(addedExerciseId);
       setShowExercisePicker(false);
       setExerciseSearch('');
-      setAutosaveStatus('saved');
+      markSavedIfIdle();
       await queryClient.invalidateQueries({ queryKey: ['workouts'] });
       await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
     } catch (err) {
@@ -729,56 +819,64 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (exercisesRef.current.length > 0 || workout.exercises.length === 0) return;
     setAutosaveStatus('saving');
     const createdIds: string[] = [];
+    let copied = false;
     try {
-      const copiedExercises: Exercise[] = [];
-      for (const [index, item] of workout.exercises.entries()) {
-        const created = await addWorkoutExerciseToPlan(workoutId, item.exercise.id, index, {
-          sets: item.sets,
-          reps: 0,
-          rpe: null,
-          rest: item.rest,
-        });
-        if (!created) throw new Error('Workout exercise was not copied');
-        createdIds.push(created.id);
-        const latestPerformance = await loadLatestExercisePerformance(item.exercise);
-        copiedExercises.push({
-          id: created.id,
-          exerciseId: item.exercise.id,
-          exerciseName: item.exercise.name,
-          muscleGroup: item.exercise.muscle_group,
-          equipment: item.exercise.equipment,
-          variationType: normalizedVariationType(item.exercise),
-          notes: '',
-          historyState: latestPerformance.state,
-          sets: created.sets.map(set => ({
-            id: set.id,
-            set_number: set.set_number,
-            weight: 0,
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        if (exercisesRef.current.length > 0) return;
+        const copiedExercises: Exercise[] = [];
+        for (const [index, item] of workout.exercises.entries()) {
+          const created = await addWorkoutExerciseToPlan(workoutId, item.exercise.id, index, {
+            sets: item.sets,
             reps: 0,
             rpe: null,
-            variation_value: null,
-            completed: false,
-            baseWeight: latestPerformance.item?.lastWeight || undefined,
-            baseReps: latestPerformance.item?.lastReps || undefined,
-          })),
-        });
+            rest: item.rest,
+          });
+          if (!created) throw new Error('Workout exercise was not copied');
+          createdIds.push(created.id);
+          const latestPerformance = await loadLatestExercisePerformance(item.exercise);
+          copiedExercises.push({
+            id: created.id,
+            exerciseId: item.exercise.id,
+            exerciseName: item.exercise.name,
+            muscleGroup: item.exercise.muscle_group,
+            equipment: item.exercise.equipment,
+            variationType: normalizedVariationType(item.exercise),
+            notes: '',
+            historyState: latestPerformance.state,
+            sets: created.sets.map(set => ({
+              id: set.id,
+              set_number: set.set_number,
+              weight: 0,
+              reps: 0,
+              rpe: null,
+              variation_value: null,
+              completed: false,
+              baseWeight: latestPerformance.item?.lastWeight || undefined,
+              baseReps: latestPerformance.item?.lastReps || undefined,
+            })),
+          });
+        }
+
+        const { data: updatedWorkout, error: nameError } = await supabase
+          .from('workouts')
+          .update({ name: workout.name, template_id: null })
+          .eq('id', workoutId)
+          .eq('trainer_id', getTrainerId())
+          .select('id')
+          .maybeSingle();
+        if (nameError) throw nameError;
+        if (!updatedWorkout) throw new Error('Copied workout was not saved');
+
+        replaceExercisesState(copiedExercises);
+        copied = true;
+      });
+      if (!copied) {
+        markSavedIfIdle();
+        return;
       }
-
-      const { data: updatedWorkout, error: nameError } = await supabase
-        .from('workouts')
-        .update({ name: workout.name, template_id: null })
-        .eq('id', workoutId)
-        .eq('trainer_id', getTrainerId())
-        .select('id')
-        .maybeSingle();
-      if (nameError) throw nameError;
-      if (!updatedWorkout) throw new Error('Copied workout was not saved');
-
-      exercisesRef.current = copiedExercises;
-      setExercises(copiedExercises);
       setName(workout.name);
       setExpandedExercise(null);
-      setAutosaveStatus('saved');
+      markSavedIfIdle();
       await queryClient.invalidateQueries({ queryKey: ['workouts'] });
       await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
     } catch (error) {
@@ -827,25 +925,43 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
-  const saveAll = async (finish = false) => {
-    setSaving(true);
-    try {
-      await Promise.allSettled([...setSaveQueuesRef.current.values()]);
-      await Promise.all(exercises.map(exercise =>
+  const drainWorkoutSaveQueues = async () => {
+    await Promise.all([
+      setSaveQueueRef.current.drain(),
+      noteSaveQueueRef.current.drain(),
+      structuralSaveQueueRef.current.drain(),
+    ]);
+  };
+
+  const persistLatestWorkoutState = async () => {
+    while (true) {
+      await drainWorkoutSaveQueues();
+      const revision = exercisesRevisionRef.current;
+      const latestExercises = exercisesRef.current;
+      await Promise.all(latestExercises.map(exercise =>
         supabase.from('workout_exercises').update({ notes: exercise.notes }).eq('id', exercise.id).then(({ error }) => {
           if (error) throw error;
         })
       ));
-      const sets = exercises.flatMap(ex => ex.sets);
+      await saveWorkoutSets(latestExercises.flatMap(exercise => exercise.sets));
+      await drainWorkoutSaveQueues();
+      if (revision === exercisesRevisionRef.current && !hasPendingWorkoutSaves()) return;
+    }
+  };
+
+  const saveAll = async (finish = false) => {
+    setSaving(true);
+    try {
+      await persistLatestWorkoutState();
       if (finish && status !== 'completed') {
-        await finishWorkoutService(workoutId, sets);
+        await finishWorkoutService(workoutId);
+        await drainWorkoutSaveQueues();
         setStatus('completed');
         await queryClient.invalidateQueries({ queryKey: ['workouts'] });
         await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
         goBack();
-      } else {
-        await saveWorkoutSets(sets);
       }
+      setAutosaveStatus('saved');
     } catch (err) {
       console.error('Save error:', err);
       setAutosaveStatus('error');
@@ -1128,18 +1244,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           )}
                         </div>
                         <button
-                      onClick={async () => {
-                        const nextSets = ex.sets.filter(s => s.id !== set.id);
-                        setAutosaveStatus('saving');
-                        try {
-                          await deleteWorkoutSet(set.id, ex.id, nextSets.length);
-                          setExercises(exercises.map(e => e.id === ex.id ? {...e, sets: nextSets} : e));
-                          setAutosaveStatus('saved');
-                        } catch (err) {
-                          console.error('Delete set error:', err);
-                          setAutosaveStatus('error');
-                        }
-                      }}
+                          onClick={() => void removeSetFromExercise(ex.id, set.id)}
                           className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                           aria-label="Удалить подход"
                         >
@@ -1171,23 +1276,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   </div>
                 </div>}
                 <button
-                  onClick={async () => {
-                    const newSetNumber = (ex.sets[ex.sets.length - 1]?.set_number || 0) + 1;
-                    setAutosaveStatus('saving');
-                    try {
-                      const newSet = await addWorkoutSet(ex.id, newSetNumber, ex.sets.length + 1);
-                      if (newSet) {
-                        const nextSets = [...ex.sets, {id: newSet.id, set_number: newSetNumber, weight: 0, reps: 0, rpe: null, variation_value: null, completed: false}];
-                        setExercises(exercises.map(e => e.id === ex.id ? {...e, sets: nextSets} : e));
-                        setAutosaveStatus('saved');
-                      } else {
-                        setAutosaveStatus('error');
-                      }
-                    } catch (err) {
-                      console.error('Add set error:', err);
-                      setAutosaveStatus('error');
-                    }
-                  }}
+                  onClick={() => void addSetToExercise(ex.id)}
                   className="w-full p-3 flex items-center gap-2 justify-center text-xs text-primary-600 hover:bg-primary-50 border-t border-gray-100 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />

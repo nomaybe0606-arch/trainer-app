@@ -498,8 +498,7 @@ export async function deleteWorkoutExercise(workoutExerciseId: string, remaining
   await reorderWorkoutExercises(remainingWorkoutExerciseIds);
 }
 
-export async function finishWorkout(workoutId: string, sets: WorkoutSetInput[]) {
-  await saveWorkoutSets(sets);
+export async function finishWorkout(workoutId: string) {
   const { data, error } = await supabase
     .from('workouts')
     .update({ status: 'completed', completed_at: new Date().toISOString() })
