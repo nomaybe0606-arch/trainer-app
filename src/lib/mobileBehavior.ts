@@ -38,7 +38,9 @@ const focusNextEmptyField = (current: HTMLInputElement | HTMLSelectElement | HTM
 const handleEnterNavigation = (event: KeyboardEvent) => {
   if (event.key !== 'Enter' || event.isComposing) return;
   if (!isEditableField(event.target)) return;
-  if (event.target instanceof HTMLTextAreaElement && event.shiftKey) return;
+  // Textareas are intentionally multiline: Enter must always insert a line
+  // break. Only single-line fields participate in form focus navigation.
+  if (event.target instanceof HTMLTextAreaElement) return;
 
   event.preventDefault();
   focusNextEmptyField(event.target);
@@ -46,7 +48,7 @@ const handleEnterNavigation = (event: KeyboardEvent) => {
 
 const handleFocusIn = (event: FocusEvent) => {
   if (!isEditableField(event.target)) return;
-  event.target.setAttribute('enterkeyhint', 'next');
+  event.target.setAttribute('enterkeyhint', event.target instanceof HTMLTextAreaElement ? 'enter' : 'next');
 };
 
 const isModalOverlay = (element: HTMLElement) =>
