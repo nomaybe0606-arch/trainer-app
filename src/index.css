@@ -168,19 +168,21 @@
   .dark select,
   .dark textarea { background-color: #101113; border-color: #34373d; color: #f4f4f5; }
   .dark .btn-secondary { background-color: #17191c; border-color: #34373d; color: #e5e7eb; }
-  .dark .btn-secondary:hover { background-color: #222428; }
   .dark .btn-secondary[data-pressed='true'] { background-color: #2b2e33; }
   .dark .btn-ghost { color: #cbd5e1; }
-  .dark .btn-ghost:hover { background-color: #222428; }
   .dark .btn-ghost[data-pressed='true'] { background-color: #2b2e33; }
-
-  .dark .hover\:bg-gray-50:hover { background-color: #202226; }
-  .dark .hover\:bg-gray-100:hover { background-color: #282a2f; }
   .dark .badge-gray { background-color: #1f2937; color: #d1d5db; }
   .dark .badge-green { background-color: rgb(6 78 59 / 0.42); color: #86efac; }
   .dark .badge-blue { background-color: rgb(30 58 138 / 0.42); color: #bfdbfe; }
   .dark .badge-amber { background-color: rgb(120 53 15 / 0.42); color: #fcd34d; }
   .dark .badge-red { background-color: rgb(127 29 29 / 0.42); color: #fca5a5; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dark .btn-secondary:hover { background-color: #222428; }
+  .dark .btn-ghost:hover { background-color: #222428; }
+  .dark .hover\:bg-gray-50:hover { background-color: #202226; }
+  .dark .hover\:bg-gray-100:hover { background-color: #282a2f; }
 }
 
 @layer utilities {

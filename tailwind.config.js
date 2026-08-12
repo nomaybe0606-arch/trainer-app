@@ -1,5 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  future: {
+    // Mobile Safari can keep a synthetic :hover after a cancelled touch until
+    // the next tap. Generate hover utilities only for real hover pointers.
+    hoverOnlyWhenSupported: true,
+  },
   darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {

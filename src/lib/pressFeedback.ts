@@ -9,6 +9,7 @@ const MOVE_TOLERANCE_PX = 8;
 interface ActivePress {
   element: HTMLElement;
   pointerId: number;
+  pointerType: string;
   startX: number;
   startY: number;
 }
@@ -28,6 +29,12 @@ const isEditable = (element: Element | null) =>
   element instanceof HTMLSelectElement ||
   (element instanceof HTMLElement && element.isContentEditable);
 
+const clearPressedAttributes = () => {
+  document.querySelectorAll<HTMLElement>('[data-pressed="true"]').forEach(element => {
+    element.removeAttribute('data-pressed');
+  });
+};
+
 /**
  * Drives the shared pressed state with pointer events instead of CSS :active.
  * Mobile browsers may keep :active painted after a gesture becomes scrolling;
@@ -39,29 +46,35 @@ export function installPressFeedback() {
   const clear = (pointerId?: number, cancelled = false) => {
     if (!activePress || (pointerId !== undefined && activePress.pointerId !== pointerId)) return;
     const pressedElement = activePress.element;
-    pressedElement.removeAttribute('data-pressed');
+    const wasTouch = activePress.pointerType === 'touch';
     activePress = null;
+    clearPressedAttributes();
 
-    if (cancelled) {
+    if (cancelled && wasTouch) {
       const focused = document.activeElement;
-      if (focused instanceof HTMLElement && !isEditable(focused) && (focused === pressedElement || pressedElement.contains(focused))) {
+      if (focused instanceof HTMLElement && !isEditable(focused) &&
+        (focused === pressedElement || pressedElement.contains(focused))) {
         focused.blur();
       }
       const selection = window.getSelection();
       if (selection && !selection.isCollapsed) selection.removeAllRanges();
     }
   };
-  clearInstalledPress = () => clear(undefined, true);
+  clearInstalledPress = () => {
+    clear(undefined, true);
+    clearPressedAttributes();
+  };
 
   const handlePointerDown = (event: PointerEvent) => {
     if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
     const element = event.target.closest<HTMLElement>(PRESSABLE_SELECTOR);
     if (!element || isDisabled(element)) return;
 
-    clear();
+    clearPressedAttributes();
     activePress = {
       element,
       pointerId: event.pointerId,
+      pointerType: event.pointerType,
       startX: event.clientX,
       startY: event.clientY,
     };
@@ -80,11 +93,26 @@ export function installPressFeedback() {
     if (moved > MOVE_TOLERANCE_PX || outside) clear(event.pointerId, true);
   };
 
-  const handlePointerEnd = (event: PointerEvent) => clear(event.pointerId);
+  const handlePointerEnd = (event: PointerEvent) => {
+    if (!activePress || activePress.pointerId !== event.pointerId) {
+      clearPressedAttributes();
+      return;
+    }
+    const rect = activePress.element.getBoundingClientRect();
+    const cancelled = event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom;
+    clear(event.pointerId, cancelled);
+  };
   const handlePointerCancel = (event: PointerEvent) => clear(event.pointerId, true);
-  const handleScroll = () => clear(undefined, true);
+  const handleScroll = () => {
+    clear(undefined, true);
+    clearPressedAttributes();
+  };
   const handleVisibilityChange = () => {
-    if (document.visibilityState !== 'visible') clear();
+    if (document.visibilityState !== 'visible') {
+      clear();
+      clearPressedAttributes();
+    }
   };
 
   document.addEventListener('pointerdown', handlePointerDown, true);
