@@ -1,11 +1,19 @@
--- CoachFlow manual Supabase migration bundle
--- Generated from supabase/migrations in filename/date order.
--- Apply this file manually in Supabase SQL Editor on an empty/new project.
--- Do not run this file repeatedly without reading the repeat-run warnings in the assistant response.
-
+-- AUTO-GENERATED FILE. DO NOT EDIT.
+-- Canonical source: supabase/migrations/*.sql
+-- Generate: npm.cmd run db:bundle
+-- Verify: npm.cmd run check:db-migrations
+--
+-- DEPLOYMENT SAFETY
+-- 1. This bundle is only a convenience artifact for an EMPTY/NEW Supabase database.
+-- 2. NEVER rerun the complete history on an existing or production database.
+-- 3. Existing databases must apply only migrations not yet recorded in migration history.
+-- 4. Historical data-repair migrations can update or delete data by design.
+-- 5. This file intentionally does not wrap or rewrite the source migrations.
+-- 6. Manual SQL Editor execution does not automatically record Supabase migration versions.
 
 -- ============================================================================
 -- Migration: 20260526000000_initial_schema.sql
+-- Position: 01/29
 -- ============================================================================
 
 /*
@@ -256,6 +264,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260526143855_add_client_weight_and_measurements.sql
+-- Position: 02/29
 -- ============================================================================
 
 /*
@@ -287,9 +296,9 @@ BEGIN
   END IF;
 END $$;
 
-
 -- ============================================================================
 -- Migration: 20260526145349_add_anon_policies_for_demo.sql
+-- Position: 03/29
 -- ============================================================================
 
 /*
@@ -352,9 +361,9 @@ CREATE POLICY "Anon can insert workout sets" ON workout_exercise_sets FOR INSERT
 CREATE POLICY "Anon can update workout sets" ON workout_exercise_sets FOR UPDATE TO anon USING (true) WITH CHECK (true);
 CREATE POLICY "Anon can delete workout sets" ON workout_exercise_sets FOR DELETE TO anon USING (true);
 
-
 -- ============================================================================
 -- Migration: 20260526200005_add_exercise_fields_and_russian_data.sql
+-- Position: 04/29
 -- ============================================================================
 
 /*
@@ -471,9 +480,9 @@ INSERT INTO workout_templates (id, trainer_id, name, description, category, is_g
 -- Push Pull Legs
 ('11111111-1111-1111-1111-111111111107', NULL, 'Push Pull Legs', 'Классическая схема: День жимов, день тяг, день ног.', 'Push Pull Legs', true);
 
-
 -- ============================================================================
 -- Migration: 20260527214335_20260527_add_scheduled_time_to_workouts.sql
+-- Position: 05/29
 -- ============================================================================
 
 /*
@@ -491,9 +500,9 @@ INSERT INTO workout_templates (id, trainer_id, name, description, category, is_g
 
 ALTER TABLE workouts ADD COLUMN IF NOT EXISTS scheduled_time time;
 
-
 -- ============================================================================
 -- Migration: 20260606124401_add_client_id_and_fix_template_categories.sql
+-- Position: 06/29
 -- ============================================================================
 
 -- Add client_id column to workout_templates
@@ -507,9 +516,9 @@ UPDATE workout_templates SET category = 'trainer' WHERE category = 'Мои ша�
 
 -- RLS policy for the new client_id column (already covered by existing trainer_id policies)
 
-
 -- ============================================================================
 -- Migration: 20260630120000_add_client_measurement_history.sql
+-- Position: 07/29
 -- ============================================================================
 
 /*
@@ -556,9 +565,9 @@ BEGIN
   END IF;
 END $$;
 
-
 -- ============================================================================
 -- Migration: 20260630123000_add_domain_integrity_constraints.sql
+-- Position: 08/29
 -- ============================================================================
 
 /*
@@ -582,9 +591,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS workout_template_exercises_template_order_idx
 CREATE UNIQUE INDEX IF NOT EXISTS workout_exercises_workout_order_idx
   ON workout_exercises (workout_id, order_index);
 
-
 -- ============================================================================
 -- Migration: 20260701090000_update_exercise_categories.sql
+-- Position: 09/29
 -- ============================================================================
 
 /*
@@ -597,9 +606,9 @@ UPDATE exercise_library
 SET muscle_group = 'Плечи'
 WHERE muscle_group = 'Rear Delts';
 
-
 -- ============================================================================
 -- Migration: 20260704120000_enable_supabase_auth_rls.sql
+-- Position: 10/29
 -- ============================================================================
 
 /*
@@ -871,9 +880,9 @@ BEGIN
   );
 END $$;
 
-
 -- ============================================================================
 -- Migration: 20260705130000_add_trainer_profile_contact_fields.sql
+-- Position: 11/29
 -- ============================================================================
 
 /*
@@ -893,9 +902,9 @@ SET
   city = COALESCE(city, ''),
   bio = COALESCE(bio, '');
 
-
 -- ============================================================================
 -- Migration: 20260705143000_enforce_auth_owned_trainer_data.sql
+-- Position: 12/29
 -- ============================================================================
 
 /*
@@ -1097,7 +1106,594 @@ WHERE profile.id = auth_user.id
     OR profile.city = 'Москва'
   );
 
--- 20260716130000_default_exercise_equipment.sql
+-- ============================================================================
+-- Migration: 20260705160000_create_trainer_profile_on_auth_signup.sql
+-- Position: 13/29
+-- ============================================================================
+
+/*
+  # Create trainer profile on auth signup
+
+  Ensures every Supabase Auth user gets an isolated trainer profile row whose
+  primary key is the same value as auth.uid(). Optional contact fields stay
+  empty by default.
+*/
+
+CREATE OR REPLACE FUNCTION public.create_trainer_profile_for_auth_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  trainer_first_name text := COALESCE(NULLIF(btrim(NEW.raw_user_meta_data->>'first_name'), ''), '');
+  trainer_last_name text := COALESCE(NULLIF(btrim(NEW.raw_user_meta_data->>'last_name'), ''), '');
+  trainer_full_name text := btrim(concat_ws(' ', trainer_first_name, trainer_last_name));
+BEGIN
+  INSERT INTO public.trainer_profiles (
+    id,
+    email,
+    first_name,
+    last_name,
+    full_name,
+    phone,
+    city,
+    bio
+  )
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.email, ''),
+    trainer_first_name,
+    trainer_last_name,
+    trainer_full_name,
+    '',
+    '',
+    ''
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET
+    email = EXCLUDED.email,
+    first_name = EXCLUDED.first_name,
+    last_name = EXCLUDED.last_name,
+    full_name = EXCLUDED.full_name,
+    updated_at = now();
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS create_trainer_profile_on_auth_user ON auth.users;
+CREATE TRIGGER create_trainer_profile_on_auth_user
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.create_trainer_profile_for_auth_user();
+
+INSERT INTO public.trainer_profiles (
+  id,
+  email,
+  first_name,
+  last_name,
+  full_name,
+  phone,
+  city,
+  bio
+)
+SELECT
+  auth_user.id,
+  COALESCE(auth_user.email, ''),
+  COALESCE(NULLIF(btrim(auth_user.raw_user_meta_data->>'first_name'), ''), ''),
+  COALESCE(NULLIF(btrim(auth_user.raw_user_meta_data->>'last_name'), ''), ''),
+  btrim(concat_ws(
+    ' ',
+    COALESCE(NULLIF(btrim(auth_user.raw_user_meta_data->>'first_name'), ''), ''),
+    COALESCE(NULLIF(btrim(auth_user.raw_user_meta_data->>'last_name'), ''), '')
+  )),
+  '',
+  '',
+  ''
+FROM auth.users AS auth_user
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.trainer_profiles AS profile
+  WHERE profile.id = auth_user.id
+);
+
+-- ============================================================================
+-- Migration: 20260706120000_delete_trainer_account_rpc.sql
+-- Position: 14/29
+-- ============================================================================
+
+/*
+  # Delete current trainer account
+
+  Adds an authenticated RPC that deletes only the current auth user and the
+  trainer-owned application data connected to that user.
+*/
+
+CREATE OR REPLACE FUNCTION public.delete_trainer_account()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  current_user_id uuid := auth.uid();
+BEGIN
+  IF current_user_id IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated';
+  END IF;
+
+  DELETE FROM workout_exercise_sets AS workout_set
+  USING workout_exercises AS workout_exercise, workouts AS workout
+  WHERE workout_set.workout_exercise_id = workout_exercise.id
+    AND workout_exercise.workout_id = workout.id
+    AND workout.trainer_id = current_user_id;
+
+  DELETE FROM workout_exercises AS workout_exercise
+  USING workouts AS workout
+  WHERE workout_exercise.workout_id = workout.id
+    AND workout.trainer_id = current_user_id;
+
+  DELETE FROM workouts
+  WHERE trainer_id = current_user_id;
+
+  DELETE FROM workout_template_exercises AS template_exercise
+  USING workout_templates AS template
+  WHERE template_exercise.template_id = template.id
+    AND template.trainer_id = current_user_id;
+
+  DELETE FROM workout_templates
+  WHERE trainer_id = current_user_id;
+
+  IF to_regclass('public.client_measurements') IS NOT NULL THEN
+    DELETE FROM client_measurements AS measurement
+    USING clients AS client
+    WHERE measurement.client_id = client.id
+      AND client.trainer_id = current_user_id;
+  END IF;
+
+  DELETE FROM clients
+  WHERE trainer_id = current_user_id;
+
+  DELETE FROM exercise_library
+  WHERE trainer_id = current_user_id;
+
+  DELETE FROM trainer_profiles
+  WHERE id = current_user_id;
+
+  DELETE FROM auth.users
+  WHERE id = current_user_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_trainer_account() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.delete_trainer_account() TO authenticated;
+
+-- ============================================================================
+-- Migration: 20260706121000_repair_seed_cyrillic_text.sql
+-- Position: 15/29
+-- ============================================================================
+
+/*
+  # Repair seed Cyrillic text
+
+  Rewrites known global exercise/template seed rows with proper UTF-8 Russian
+  text so existing databases stop serving mojibake descriptions.
+*/
+
+UPDATE exercise_library AS exercise
+SET
+  name = seed.name,
+  muscle_group = seed.muscle_group,
+  category = seed.category,
+  equipment = seed.equipment,
+  pattern = seed.pattern,
+  goal = seed.goal
+FROM (
+  VALUES
+    ('22222222-2222-2222-2222-222222222201'::uuid, 'Жим лёжа', 'Грудь', 'Жим', 'Штанга', 'жим', 'сила'),
+    ('22222222-2222-2222-2222-222222222202'::uuid, 'Жим на наклонной скамье', 'Грудь', 'Жим', 'Штанга', 'жим', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222203'::uuid, 'Жим гантелей лёжа', 'Грудь', 'Жим', 'Гантели', 'жим', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222204'::uuid, 'Армейский жим', 'Плечи', 'Жим', 'Штанга', 'жим', 'сила'),
+    ('22222222-2222-2222-2222-222222222205'::uuid, 'Жим гантелей сидя', 'Плечи', 'Жим', 'Гантели', 'жим', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222206'::uuid, 'Махи гантелей в стороны', 'Плечи', 'Жим', 'Гантели', 'разгибание', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222207'::uuid, 'Разгибания на блоке', 'Трицепс', 'Жим', 'Блок', 'разгибание', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222208'::uuid, 'Французский жим лёжа', 'Трицепс', 'Жим', 'Штанга', 'разгибание', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222209'::uuid, 'Приседания со штангой', 'Квадрицепс', 'Присед', 'Штанга', 'приседание', 'сила'),
+    ('22222222-2222-2222-2222-222222222210'::uuid, 'Фронтальные приседания', 'Квадрицепс', 'Присед', 'Штанга', 'приседание', 'техника'),
+    ('22222222-2222-2222-2222-222222222211'::uuid, 'Жим ногами', 'Квадрицепс', 'Присед', 'Тренажёр', 'приседание', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222212'::uuid, 'Румынская тяга', 'Бицепс бедра', 'Наклон', 'Штанга', 'наклон', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222213'::uuid, 'Сгибания ног', 'Бицепс бедра', 'Тяга', 'Тренажёр', 'сгибание', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222214'::uuid, 'Разгибания ног', 'Квадрицепс', 'Жим', 'Тренажёр', 'разгибание', 'реабилитация'),
+    ('22222222-2222-2222-2222-222222222215'::uuid, 'Подъёмы на носки', 'Икры', 'Жим', 'Тренажёр', 'разгибание', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222216'::uuid, 'Становая тяга', 'Спина', 'Наклон', 'Штанга', 'наклон', 'сила'),
+    ('22222222-2222-2222-2222-222222222217'::uuid, 'Тяга штанги в наклоне', 'Спина', 'Тяга', 'Штанга', 'тяга', 'сила'),
+    ('22222222-2222-2222-2222-222222222218'::uuid, 'Вертикальная тяга', 'Спина', 'Тяга', 'Блок', 'тяга', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222219'::uuid, 'Горизонтальная тяга', 'Спина', 'Тяга', 'Блок', 'тяга', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222220'::uuid, 'Подтягивания', 'Спина', 'Тяга', 'Свой вес', 'тяга', 'сила'),
+    ('22222222-2222-2222-2222-222222222221'::uuid, 'Сгибания рук со штангой', 'Бицепс', 'Тяга', 'Штанга', 'сгибание', 'гипертрофия'),
+    ('22222222-2222-2222-2222-222222222222'::uuid, 'Молотки', 'Бицепс', 'Тяга', 'Гантели', 'сгибание', 'гипертрофия')
+) AS seed(id, name, muscle_group, category, equipment, pattern, goal)
+WHERE exercise.id = seed.id;
+
+UPDATE workout_templates AS template
+SET
+  name = seed.name,
+  description = seed.description,
+  category = seed.category,
+  is_global = true,
+  trainer_id = NULL
+FROM (
+  VALUES
+    ('11111111-1111-1111-1111-111111111101'::uuid, 'Fullbody', 'Полная тренировка всего тела. Идеально для начинающих и поддержания формы.', 'Fullbody'),
+    ('11111111-1111-1111-1111-111111111102'::uuid, 'Split 1', 'Сплит-система вариант 1: грудь, трицепс и плечи.', 'Split'),
+    ('11111111-1111-1111-1111-111111111103'::uuid, 'Split 2', 'Сплит-система вариант 2: спина и бицепс.', 'Split'),
+    ('11111111-1111-1111-1111-111111111104'::uuid, 'Split 3', 'Сплит-система вариант 3: ноги и пресс.', 'Split'),
+    ('11111111-1111-1111-1111-111111111105'::uuid, 'Upper', 'Верх тела: грудь, спина, плечи и руки. Отлично для развития торса.', 'Upper'),
+    ('11111111-1111-1111-1111-111111111106'::uuid, 'Lower', 'Низ тела: квадрицепс, бицепс бедра, ягодицы, икры и пресс.', 'Lower'),
+    ('11111111-1111-1111-1111-111111111107'::uuid, 'Push Pull Legs', 'Классическая схема: день жимов, день тяг и день ног.', 'Push Pull Legs')
+) AS seed(id, name, description, category)
+WHERE template.id = seed.id;
+
+-- ============================================================================
+-- Migration: 20260707190000_seed_global_template_exercises.sql
+-- Position: 16/29
+-- ============================================================================
+
+/*
+  # Seed global template exercises
+
+  Adds exercise rows for built-in global templates. Older seed migrations created
+  the template headers but did not attach exercises, so workouts created from
+  those templates could open as empty.
+*/
+
+DELETE FROM workout_template_exercises
+WHERE template_id IN (
+  '11111111-1111-1111-1111-111111111101'::uuid,
+  '11111111-1111-1111-1111-111111111102'::uuid,
+  '11111111-1111-1111-1111-111111111103'::uuid,
+  '11111111-1111-1111-1111-111111111104'::uuid,
+  '11111111-1111-1111-1111-111111111105'::uuid,
+  '11111111-1111-1111-1111-111111111106'::uuid,
+  '11111111-1111-1111-1111-111111111107'::uuid
+);
+
+WITH seed(template_id, exercise_id, order_index) AS (
+  VALUES
+    -- Fullbody
+    ('11111111-1111-1111-1111-111111111101'::uuid, '22222222-2222-2222-2222-222222222201'::uuid, 0),
+    ('11111111-1111-1111-1111-111111111101'::uuid, '22222222-2222-2222-2222-222222222218'::uuid, 1),
+    ('11111111-1111-1111-1111-111111111101'::uuid, '22222222-2222-2222-2222-222222222209'::uuid, 2),
+    ('11111111-1111-1111-1111-111111111101'::uuid, '22222222-2222-2222-2222-222222222213'::uuid, 3),
+
+    -- Split 1
+    ('11111111-1111-1111-1111-111111111102'::uuid, '22222222-2222-2222-2222-222222222201'::uuid, 0),
+    ('11111111-1111-1111-1111-111111111102'::uuid, '22222222-2222-2222-2222-222222222205'::uuid, 1),
+    ('11111111-1111-1111-1111-111111111102'::uuid, '22222222-2222-2222-2222-222222222207'::uuid, 2),
+
+    -- Split 2
+    ('11111111-1111-1111-1111-111111111103'::uuid, '22222222-2222-2222-2222-222222222218'::uuid, 0),
+    ('11111111-1111-1111-1111-111111111103'::uuid, '22222222-2222-2222-2222-222222222219'::uuid, 1),
+    ('11111111-1111-1111-1111-111111111103'::uuid, '22222222-2222-2222-2222-222222222221'::uuid, 2),
+
+    -- Split 3
+    ('11111111-1111-1111-1111-111111111104'::uuid, '22222222-2222-2222-2222-222222222209'::uuid, 0),
+    ('11111111-1111-1111-1111-111111111104'::uuid, '22222222-2222-2222-2222-222222222211'::uuid, 1),
+    ('11111111-1111-1111-1111-111111111104'::uuid, '22222222-2222-2222-2222-222222222215'::uuid, 2),
+
+    -- Upper
+    ('11111111-1111-1111-1111-111111111105'::uuid, '22222222-2222-2222-2222-222222222201'::uuid, 0),
+    ('11111111-1111-1111-1111-111111111105'::uuid, '22222222-2222-2222-2222-222222222218'::uuid, 1),
+    ('11111111-1111-1111-1111-111111111105'::uuid, '22222222-2222-2222-2222-222222222205'::uuid, 2),
+    ('11111111-1111-1111-1111-111111111105'::uuid, '22222222-2222-2222-2222-222222222221'::uuid, 3),
+
+    -- Lower
+    ('11111111-1111-1111-1111-111111111106'::uuid, '22222222-2222-2222-2222-222222222209'::uuid, 0),
+    ('11111111-1111-1111-1111-111111111106'::uuid, '22222222-2222-2222-2222-222222222211'::uuid, 1),
+    ('11111111-1111-1111-1111-111111111106'::uuid, '22222222-2222-2222-2222-222222222213'::uuid, 2),
+    ('11111111-1111-1111-1111-111111111106'::uuid, '22222222-2222-2222-2222-222222222215'::uuid, 3),
+
+    -- Push Pull Legs
+    ('11111111-1111-1111-1111-111111111107'::uuid, '22222222-2222-2222-2222-222222222201'::uuid, 0),
+    ('11111111-1111-1111-1111-111111111107'::uuid, '22222222-2222-2222-2222-222222222218'::uuid, 1),
+    ('11111111-1111-1111-1111-111111111107'::uuid, '22222222-2222-2222-2222-222222222209'::uuid, 2)
+)
+INSERT INTO workout_template_exercises (
+  template_id,
+  exercise_id,
+  order_index,
+  target_sets,
+  target_reps,
+  target_rpe,
+  rest_seconds
+)
+SELECT
+  seed.template_id,
+  seed.exercise_id,
+  seed.order_index,
+  0,
+  0,
+  NULL,
+  0
+FROM seed
+WHERE EXISTS (SELECT 1 FROM workout_templates WHERE id = seed.template_id)
+  AND EXISTS (SELECT 1 FROM exercise_library WHERE id = seed.exercise_id);
+
+WITH template_names(template_id, name) AS (
+  VALUES
+    ('11111111-1111-1111-1111-111111111101'::uuid, 'Fullbody'),
+    ('11111111-1111-1111-1111-111111111102'::uuid, 'Split 1'),
+    ('11111111-1111-1111-1111-111111111103'::uuid, 'Split 2'),
+    ('11111111-1111-1111-1111-111111111104'::uuid, 'Split 3'),
+    ('11111111-1111-1111-1111-111111111105'::uuid, 'Upper'),
+    ('11111111-1111-1111-1111-111111111106'::uuid, 'Lower'),
+    ('11111111-1111-1111-1111-111111111107'::uuid, 'Push Pull Legs')
+)
+UPDATE workouts
+SET template_id = template_names.template_id
+FROM template_names
+WHERE workouts.template_id IS NULL
+  AND lower(btrim(workouts.name)) = lower(template_names.name)
+  AND EXISTS (SELECT 1 FROM workout_templates WHERE id = template_names.template_id);
+
+INSERT INTO workout_exercises (
+  workout_id,
+  exercise_id,
+  order_index,
+  prescribed_sets,
+  prescribed_reps,
+  prescribed_rpe,
+  rest_seconds
+)
+SELECT
+  workout.id,
+  template_exercise.exercise_id,
+  template_exercise.order_index,
+  0,
+  0,
+  NULL,
+  0
+FROM workouts AS workout
+JOIN workout_template_exercises AS template_exercise
+  ON template_exercise.template_id = workout.template_id
+WHERE workout.template_id IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1
+    FROM workout_exercises AS existing_exercise
+    WHERE existing_exercise.workout_id = workout.id
+  );
+
+-- ============================================================================
+-- Migration: 20260710160000_add_glute_and_expanded_exercise_pool.sql
+-- Position: 17/29
+-- ============================================================================
+
+/*
+  # Add glute group and expanded exercise pool
+
+  Adds the new "Ягодичные" muscle group through global exercise rows, inserts
+  the agreed ready-made exercises, and moves existing Romanian/deadlift seed
+  exercises into the glute section.
+*/
+
+UPDATE exercise_library
+SET
+  muscle_group = 'Ягодичные',
+  category = 'Силовое',
+  updated_at = now()
+WHERE id IN (
+  '22222222-2222-2222-2222-222222222212'::uuid,
+  '22222222-2222-2222-2222-222222222216'::uuid
+)
+OR name IN ('Румынская тяга', 'Становая тяга');
+
+INSERT INTO exercise_library (
+  id,
+  trainer_id,
+  name,
+  muscle_group,
+  category,
+  equipment,
+  pattern,
+  goal,
+  notes,
+  is_custom
+)
+VALUES
+  (
+    '22222222-2222-2222-2222-222222222223',
+    NULL,
+    'Сгибание рук с гантелями (супинация)',
+    'Бицепс',
+    'Силовое',
+    'Гантели',
+    'сгибание',
+    'сила',
+    'Сложность: средняя. Техника: подъём с супинацией, завершение разворота к середине движения.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222224',
+    NULL,
+    'Экстензия на бицепс бедра',
+    'Бицепс бедра',
+    'Силовое',
+    'Скамья',
+    'разгибание',
+    'сила',
+    'Сложность: средняя/выше средней. Техника: опускание корпуса на скамье до натяжения, подъём усилием бицепса бедра.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222225',
+    NULL,
+    'Мёртвая тяга',
+    'Бицепс бедра',
+    'Силовое',
+    'Штанга',
+    'наклон',
+    'сила',
+    'Сложность: высокая. Техника: как румынская тяга, но с прямыми ногами.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222226',
+    NULL,
+    'Отжимания на брусьях',
+    'Грудь',
+    'Силовое',
+    'Брусья',
+    'жим',
+    'сила',
+    'Сложность: средняя. Техника: наклон вперёд, опускание и выжимание себя вверх.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222227',
+    NULL,
+    'Жим гантелей на наклонной скамье',
+    'Грудь',
+    'Силовое',
+    'Наклонная скамья, гантели',
+    'жим',
+    'сила',
+    'Сложность: высокая. Техника: опускание гантелей к груди, выжимание вверх.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222228',
+    NULL,
+    'Подъёмы на носки сидя',
+    'Икры',
+    'Силовое',
+    'Тренажёр',
+    'подъём',
+    'сила',
+    'Сложность: лёгкая. Техника: сидя, подъём пяток, сокращая икры. Акцент: камбаловидная мышца.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222229',
+    NULL,
+    'Махи на заднюю дельту',
+    'Плечи',
+    'Силовое',
+    'Гантели',
+    'разведение',
+    'сила',
+    'Сложность: средняя. Техника: наклон вперёд, разведение гантелей в стороны.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222230',
+    NULL,
+    'Тяга гантелей в наклоне на спину',
+    'Спина',
+    'Силовое',
+    'Скамья, гантели',
+    'тяга',
+    'сила',
+    'Сложность: высокая. Техника: одна рука и колено на скамье, тяга гантели к боку, опускание обратно.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222231',
+    NULL,
+    'Болгарские выпады',
+    'Ягодичные',
+    'Силовое',
+    'Скамья, гантели',
+    'выпад',
+    'сила',
+    'Сложность: высокая. Поставь одну ногу позади себя на скамью, вторую — перед собой. Сохраняя нейтральное положение корпуса, опускайся вниз до комфортной глубины, затем поднимайся вверх, отталкиваясь передней ногой. Основной акцент — на работе ягодичных мышц. Колено опорной ноги должно двигаться естественно, без завала внутрь.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222232',
+    NULL,
+    'Зашагивания на платформу',
+    'Ягодичные',
+    'Силовое',
+    'Тумба / Платформа / Лавка',
+    'зашагивание',
+    'сила',
+    'Сложность: высокая. Поставь одну ногу на платформу подходящей высоты. Оттолкнись этой ногой и полностью подними корпус на платформу, не помогая второй ногой. Медленно вернись в исходное положение и повтори движение. Основное усилие должно выполняться за счёт ягодичных мышц и квадрицепса опорной ноги.',
+    false
+  ),
+  (
+    '22222222-2222-2222-2222-222222222233',
+    NULL,
+    'Ягодичный мостик',
+    'Ягодичные',
+    'Силовое',
+    'Лавка',
+    'мост',
+    'сила',
+    'Сложность: средняя. Размести верхнюю часть спины на лавке, стопы поставь на ширине плеч. Подними таз вверх, максимально сокращая ягодичные мышцы в верхней точке. Затем медленно опусти таз вниз, сохраняя контроль над движением. Во время выполнения сохраняй нейтральное положение позвоночника и не переразгибай поясницу.',
+    false
+  )
+ON CONFLICT (id) DO UPDATE
+SET
+  trainer_id = EXCLUDED.trainer_id,
+  name = EXCLUDED.name,
+  muscle_group = EXCLUDED.muscle_group,
+  category = EXCLUDED.category,
+  equipment = EXCLUDED.equipment,
+  pattern = EXCLUDED.pattern,
+  goal = EXCLUDED.goal,
+  notes = EXCLUDED.notes,
+  is_custom = EXCLUDED.is_custom,
+  updated_at = now();
+
+-- ============================================================================
+-- Migration: 20260713120000_archive_custom_exercises.sql
+-- Position: 18/29
+-- ============================================================================
+
+ALTER TABLE exercise_library
+  ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
+
+CREATE INDEX IF NOT EXISTS exercise_library_active_pool_idx
+  ON exercise_library (trainer_id, is_archived, name);
+
+-- ============================================================================
+-- Migration: 20260716120000_add_trainer_hidden_exercises.sql
+-- Position: 19/29
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS trainer_hidden_exercises (
+  trainer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  exercise_id uuid NOT NULL REFERENCES exercise_library(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (trainer_id, exercise_id)
+);
+
+CREATE INDEX IF NOT EXISTS trainer_hidden_exercises_exercise_idx
+  ON trainer_hidden_exercises (exercise_id);
+
+ALTER TABLE trainer_hidden_exercises ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Trainers manage own hidden exercises" ON trainer_hidden_exercises;
+CREATE POLICY "Trainers manage own hidden exercises"
+  ON trainer_hidden_exercises
+  FOR ALL
+  TO authenticated
+  USING (trainer_id = auth.uid())
+  WITH CHECK (trainer_id = auth.uid());
+
+-- ============================================================================
+-- Migration: 20260716130000_default_exercise_equipment.sql
+-- Position: 20/29
+-- ============================================================================
+
+/*
+  # Default equipment for exercises
+
+  Keeps existing meaningful equipment values intact and normalizes legacy empty
+  or generic values used by custom exercises.
+*/
+
 UPDATE exercise_library
 SET
   equipment = 'Без оборудования',
@@ -1109,32 +1705,83 @@ WHERE equipment IS NULL
 ALTER TABLE exercise_library
   ALTER COLUMN equipment SET DEFAULT 'Без оборудования';
 
--- 20260716131000_add_gravitron_exercises.sql
+-- ============================================================================
+-- Migration: 20260716131000_add_gravitron_exercises.sql
+-- Position: 21/29
+-- ============================================================================
+
+/*
+  # Add standard gravitron exercises
+
+  Adds global exercises only when an exercise with the same case-insensitive
+  name does not already exist.
+*/
+
 INSERT INTO exercise_library (
-  id, trainer_id, name, muscle_group, category, equipment, pattern, goal, notes, is_custom
+  id,
+  trainer_id,
+  name,
+  muscle_group,
+  category,
+  equipment,
+  pattern,
+  goal,
+  notes,
+  is_custom
 )
-SELECT seed.id, NULL, seed.name, seed.muscle_group, seed.category, seed.equipment,
-  seed.pattern, seed.goal, seed.notes, false
+SELECT
+  seed.id,
+  NULL,
+  seed.name,
+  seed.muscle_group,
+  seed.category,
+  seed.equipment,
+  seed.pattern,
+  seed.goal,
+  seed.notes,
+  false
 FROM (
   VALUES
     (
       '22222222-2222-2222-2222-222222222234'::uuid,
-      'Подтягивания в гравитроне', 'Спина', 'Силовое', 'Гравитрон', 'тяга', 'сила',
+      'Подтягивания в гравитроне',
+      'Спина',
+      'Силовое',
+      'Гравитрон',
+      'тяга',
+      'сила',
       'Сложность: средняя. Установи противовес, встань коленями или стопами на платформу и возьмись за перекладину хватом немного шире плеч. Опусти плечи, сведи лопатки и подтяни грудь к перекладине без раскачивания. Подконтрольно вернись вниз, сохраняя напряжение мышц спины. Основные работающие мышцы: широчайшие мышцы спины, ромбовидные, трапециевидные и бицепсы.'
     ),
     (
       '22222222-2222-2222-2222-222222222235'::uuid,
-      'Отжимания на брусьях в гравитроне', 'Грудь', 'Силовое', 'Гравитрон', 'толчок', 'сила',
+      'Отжимания на брусьях в гравитроне',
+      'Грудь',
+      'Силовое',
+      'Гравитрон',
+      'толчок',
+      'сила',
       'Сложность: средняя. Установи противовес, прими устойчивое положение на платформе и выпрями руки на брусьях. Слегка наклони корпус вперёд, плавно опустись до комфортной глубины, направляя локти назад. Выжми себя вверх без рывка и полного расслабления в верхней точке. Основные работающие мышцы: большие грудные, трицепсы и передние пучки дельтовидных мышц.'
     )
 ) AS seed(id, name, muscle_group, category, equipment, pattern, goal, notes)
 WHERE NOT EXISTS (
-  SELECT 1 FROM exercise_library existing
+  SELECT 1
+  FROM exercise_library existing
   WHERE lower(btrim(existing.name)) = lower(btrim(seed.name))
 )
 ON CONFLICT (id) DO NOTHING;
 
--- 20260718120000_add_exercise_variations.sql
+-- ============================================================================
+-- Migration: 20260718120000_add_exercise_variations.sql
+-- Position: 22/29
+-- ============================================================================
+
+/*
+  # Exercise technique variations
+
+  Adds an optional variation selector to exercises and stores the selected
+  value on each performed set for history, analytics and AI use.
+*/
+
 ALTER TABLE exercise_library
   ADD COLUMN IF NOT EXISTS variation_type text NOT NULL DEFAULT 'none';
 
@@ -1179,17 +1826,48 @@ WHERE variation_value IS NOT NULL
 
 ALTER TABLE exercise_library
   DROP CONSTRAINT IF EXISTS exercise_library_variation_type_check;
+
 ALTER TABLE exercise_library
   ADD CONSTRAINT exercise_library_variation_type_check
   CHECK (variation_type IN ('none', 'grip_width', 'stance_width'));
 
 ALTER TABLE workout_exercise_sets
   DROP CONSTRAINT IF EXISTS workout_exercise_sets_variation_value_check;
+
 ALTER TABLE workout_exercise_sets
   ADD CONSTRAINT workout_exercise_sets_variation_value_check
   CHECK (variation_value IS NULL OR variation_value IN ('narrow', 'medium', 'wide'));
 
-/* 20260729120000_expand_standard_exercise_library_to_200.sql */
+-- ============================================================================
+-- Migration: 20260723120000_remove_upper_body_dumbbell_grip.sql
+-- Position: 23/29
+-- ============================================================================
+
+/*
+  Grip width is not a useful technique parameter for upper-body dumbbell
+  exercises because each hand moves independently. Existing set history is
+  intentionally preserved; only the exercise selector is disabled.
+*/
+
+UPDATE exercise_library
+SET variation_type = 'none',
+    updated_at = now()
+WHERE equipment = 'Гантели'
+  AND variation_type = 'grip_width'
+  AND muscle_group NOT IN (
+    'Ноги',
+    'Ягодичные',
+    'Приводящие',
+    'Икры',
+    'Бицепс бедра',
+    'Квадрицепс'
+  );
+
+-- ============================================================================
+-- Migration: 20260729120000_expand_standard_exercise_library_to_200.sql
+-- Position: 24/29
+-- ============================================================================
+
 /*
   Expand the global exercise pool from 35 to 200 entries.
 
@@ -1431,22 +2109,19 @@ WHERE NOT EXISTS (
 )
 ON CONFLICT (id) DO NOTHING;
 
-/* 20260723120000_remove_upper_body_dumbbell_grip.sql */
-UPDATE exercise_library
-SET variation_type = 'none',
-    updated_at = now()
-WHERE equipment = 'Гантели'
-  AND variation_type = 'grip_width'
-  AND muscle_group NOT IN (
-    'Ноги',
-    'Ягодичные',
-    'Приводящие',
-    'Икры',
-    'Бицепс бедра',
-    'Квадрицепс'
-  );
+-- ============================================================================
+-- Migration: 20260809120000_add_feedback_and_admin_roles.sql
+-- Position: 25/29
+-- ============================================================================
 
-/* 20260809120000_add_feedback_and_admin_roles.sql */
+/*
+  # Feedback and administrator roles
+
+  Keeps authorization roles outside editable trainer profiles. Regular users
+  can create and read their own feedback. Only administrators can read all
+  feedback and change its workflow status.
+*/
+
 CREATE TABLE IF NOT EXISTS public.user_roles (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   role text NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
@@ -1581,7 +2256,17 @@ CREATE POLICY "Admins can read trainer profiles"
 REVOKE ALL ON public.feedback FROM anon;
 GRANT SELECT, INSERT, UPDATE ON public.feedback TO authenticated;
 
-/* 20260809150000_add_feedback_archive.sql */
+-- ============================================================================
+-- Migration: 20260809150000_add_feedback_archive.sql
+-- Position: 26/29
+-- ============================================================================
+
+/*
+  # Archive processed feedback
+
+  Keeps the admin inbox clean without deleting support history.
+*/
+
 ALTER TABLE public.feedback
   ADD COLUMN IF NOT EXISTS archived_at timestamptz;
 
@@ -1589,7 +2274,19 @@ CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
   ON public.feedback (created_at DESC)
   WHERE archived_at IS NULL;
 
-/* 20260809170000_add_custom_exercise_similarity.sql */
+-- ============================================================================
+-- Migration: 20260809170000_add_custom_exercise_similarity.sql
+-- Position: 27/29
+-- ============================================================================
+
+/*
+  # Custom exercise replacement classification
+
+  Stores both the selected standard exercise and an immutable metadata snapshot.
+  The snapshot keeps replacement matching stable if the source exercise is later
+  renamed or removed. Existing exercises remain valid and unclassified.
+*/
+
 ALTER TABLE public.exercise_library
   ADD COLUMN IF NOT EXISTS similar_exercise_id uuid
     REFERENCES public.exercise_library(id) ON DELETE SET NULL,
@@ -1605,7 +2302,11 @@ COMMENT ON COLUMN public.exercise_library.similar_exercise_id IS
 COMMENT ON COLUMN public.exercise_library.similarity_profile IS
   'Stable versioned snapshot of internal replacement metadata derived from the selected analogue.';
 
-/* 20260812120000_expand_system_exercise_library.sql */
+-- ============================================================================
+-- Migration: 20260812120000_expand_system_exercise_library.sql
+-- Position: 28/29
+-- ============================================================================
+
 /*
   # Expand the CoachFlow system exercise library
 
@@ -1784,3 +2485,351 @@ WHERE NOT EXISTS (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- ============================================================================
+-- Migration: 20260813120000_harden_global_content_rls.sql
+-- Position: 29/29
+-- ============================================================================
+
+/*
+  # Harden system exercise and global template publishing
+
+  Global content is owned by the database (`trainer_id IS NULL`). Authenticated
+  trainers may manage only canonical private rows. This migration never repairs
+  or deletes inconsistent data: its preflight aborts before policy changes when
+  pseudo-global rows or unexpected permissive policies are present.
+*/
+
+-- Hold concurrent writes until the preflight and policy replacement finish.
+-- Apply this migration through transactional migration tooling and use a
+-- maintenance window; statement-by-statement autocommit would release the lock.
+LOCK TABLE
+  public.exercise_library,
+  public.workout_templates,
+  public.workout_template_exercises
+IN SHARE ROW EXCLUSIVE MODE;
+
+DO $$
+DECLARE
+  invalid_exercise_count bigint;
+  invalid_template_count bigint;
+  invalid_exercise_sample text;
+  invalid_template_sample text;
+  unexpected_policies text;
+BEGIN
+  SELECT count(*)
+  INTO invalid_exercise_count
+  FROM public.exercise_library
+  WHERE NOT (
+    (trainer_id IS NULL AND is_custom = false)
+    OR (trainer_id IS NOT NULL AND is_custom = true)
+  );
+
+  SELECT string_agg(format('%s (%s)', invalid.id, invalid.name), ', ' ORDER BY invalid.id)
+  INTO invalid_exercise_sample
+  FROM (
+    SELECT id, name
+    FROM public.exercise_library
+    WHERE NOT (
+      (trainer_id IS NULL AND is_custom = false)
+      OR (trainer_id IS NOT NULL AND is_custom = true)
+    )
+    ORDER BY id
+    LIMIT 10
+  ) AS invalid;
+
+  SELECT count(*)
+  INTO invalid_template_count
+  FROM public.workout_templates
+  WHERE NOT (
+    (trainer_id IS NULL AND is_global = true)
+    OR (
+      trainer_id IS NOT NULL
+      AND is_global = false
+      AND lower(btrim(category)) <> 'global'
+    )
+  );
+
+  SELECT string_agg(format('%s (%s)', invalid.id, invalid.name), ', ' ORDER BY invalid.id)
+  INTO invalid_template_sample
+  FROM (
+    SELECT id, name
+    FROM public.workout_templates
+    WHERE NOT (
+      (trainer_id IS NULL AND is_global = true)
+      OR (
+        trainer_id IS NOT NULL
+        AND is_global = false
+        AND lower(btrim(category)) <> 'global'
+      )
+    )
+    ORDER BY id
+    LIMIT 10
+  ) AS invalid;
+
+  IF invalid_exercise_count > 0 OR invalid_template_count > 0 THEN
+    RAISE EXCEPTION USING
+      MESSAGE = 'Global-content RLS hardening preflight failed: inconsistent rows exist',
+      DETAIL = format(
+        'Exercises: %s [%s]. Templates: %s [%s].',
+        invalid_exercise_count,
+        COALESCE(invalid_exercise_sample, 'none'),
+        invalid_template_count,
+        COALESCE(invalid_template_sample, 'none')
+      ),
+      HINT = 'Run supabase/preflight/20260813120000_harden_global_content_rls.sql, review every row, and do not delete or rewrite data automatically.';
+  END IF;
+
+  SELECT string_agg(
+    format('%I.%I / %I (%s)', policy.schemaname, policy.tablename, policy.policyname, policy.cmd),
+    ', ' ORDER BY policy.tablename, policy.policyname
+  )
+  INTO unexpected_policies
+  FROM pg_catalog.pg_policies AS policy
+  WHERE policy.schemaname = 'public'
+    AND policy.tablename IN (
+      'exercise_library',
+      'workout_templates',
+      'workout_template_exercises'
+    )
+    AND policy.permissive = 'PERMISSIVE'
+    AND policy.cmd IN ('ALL', 'SELECT', 'INSERT', 'UPDATE', 'DELETE')
+    AND NOT (
+      (
+        policy.tablename = 'exercise_library'
+        AND policy.policyname IN (
+          'Trainer exercises are private and global exercises are readable',
+          'Trainer manages own custom exercises',
+          'Authenticated users read own custom and system exercises',
+          'Trainers create own custom exercises',
+          'Trainers update own custom exercises',
+          'Trainers delete own custom exercises'
+        )
+      )
+      OR (
+        policy.tablename = 'workout_templates'
+        AND policy.policyname IN (
+          'Templates are own or global',
+          'Trainer manages own templates',
+          'Authenticated users read own and system templates',
+          'Trainers create own private templates',
+          'Trainers update own private templates',
+          'Trainers delete own private templates'
+        )
+      )
+      OR (
+        policy.tablename = 'workout_template_exercises'
+        AND policy.policyname IN (
+          'Template exercises follow template ownership',
+          'Trainer manages own template exercises',
+          'Template exercises follow canonical template visibility',
+          'Trainers create exercises in own private templates',
+          'Trainers update exercises in own private templates',
+          'Trainers delete exercises from own private templates'
+        )
+      )
+    );
+
+  IF unexpected_policies IS NOT NULL THEN
+    RAISE EXCEPTION USING
+      MESSAGE = 'Global-content RLS hardening preflight failed: unexpected permissive policies exist',
+      DETAIL = unexpected_policies,
+      HINT = 'Review the live pg_policies catalog before applying this migration. An extra permissive policy can bypass the intended restrictions.';
+  END IF;
+END $$;
+
+ALTER TABLE public.exercise_library ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.workout_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.workout_template_exercises ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Trainer exercises are private and global exercises are readable" ON public.exercise_library;
+DROP POLICY IF EXISTS "Trainer manages own custom exercises" ON public.exercise_library;
+DROP POLICY IF EXISTS "Authenticated users read own custom and system exercises" ON public.exercise_library;
+DROP POLICY IF EXISTS "Trainers create own custom exercises" ON public.exercise_library;
+DROP POLICY IF EXISTS "Trainers update own custom exercises" ON public.exercise_library;
+DROP POLICY IF EXISTS "Trainers delete own custom exercises" ON public.exercise_library;
+
+CREATE POLICY "Authenticated users read own custom and system exercises"
+  ON public.exercise_library
+  FOR SELECT
+  TO authenticated
+  USING (
+    (trainer_id = (SELECT auth.uid()) AND is_custom = true)
+    OR (trainer_id IS NULL AND is_custom = false)
+  );
+
+CREATE POLICY "Trainers create own custom exercises"
+  ON public.exercise_library
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (trainer_id = (SELECT auth.uid()) AND is_custom = true);
+
+CREATE POLICY "Trainers update own custom exercises"
+  ON public.exercise_library
+  FOR UPDATE
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()) AND is_custom = true)
+  WITH CHECK (trainer_id = (SELECT auth.uid()) AND is_custom = true);
+
+CREATE POLICY "Trainers delete own custom exercises"
+  ON public.exercise_library
+  FOR DELETE
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()) AND is_custom = true);
+
+DROP POLICY IF EXISTS "Templates are own or global" ON public.workout_templates;
+DROP POLICY IF EXISTS "Trainer manages own templates" ON public.workout_templates;
+DROP POLICY IF EXISTS "Authenticated users read own and system templates" ON public.workout_templates;
+DROP POLICY IF EXISTS "Trainers create own private templates" ON public.workout_templates;
+DROP POLICY IF EXISTS "Trainers update own private templates" ON public.workout_templates;
+DROP POLICY IF EXISTS "Trainers delete own private templates" ON public.workout_templates;
+
+CREATE POLICY "Authenticated users read own and system templates"
+  ON public.workout_templates
+  FOR SELECT
+  TO authenticated
+  USING (
+    (
+      trainer_id = (SELECT auth.uid())
+      AND is_global = false
+      AND lower(btrim(category)) <> 'global'
+    )
+    OR (trainer_id IS NULL AND is_global = true)
+  );
+
+CREATE POLICY "Trainers create own private templates"
+  ON public.workout_templates
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    trainer_id = (SELECT auth.uid())
+    AND is_global = false
+    AND lower(btrim(category)) <> 'global'
+    AND (
+      client_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.clients
+        WHERE clients.id = workout_templates.client_id
+          AND clients.trainer_id = (SELECT auth.uid())
+      )
+    )
+  );
+
+CREATE POLICY "Trainers update own private templates"
+  ON public.workout_templates
+  FOR UPDATE
+  TO authenticated
+  USING (
+    trainer_id = (SELECT auth.uid())
+    AND is_global = false
+    AND lower(btrim(category)) <> 'global'
+  )
+  WITH CHECK (
+    trainer_id = (SELECT auth.uid())
+    AND is_global = false
+    AND lower(btrim(category)) <> 'global'
+    AND (
+      client_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.clients
+        WHERE clients.id = workout_templates.client_id
+          AND clients.trainer_id = (SELECT auth.uid())
+      )
+    )
+  );
+
+CREATE POLICY "Trainers delete own private templates"
+  ON public.workout_templates
+  FOR DELETE
+  TO authenticated
+  USING (
+    trainer_id = (SELECT auth.uid())
+    AND is_global = false
+    AND lower(btrim(category)) <> 'global'
+  );
+
+DROP POLICY IF EXISTS "Template exercises follow template ownership" ON public.workout_template_exercises;
+DROP POLICY IF EXISTS "Trainer manages own template exercises" ON public.workout_template_exercises;
+DROP POLICY IF EXISTS "Template exercises follow canonical template visibility" ON public.workout_template_exercises;
+DROP POLICY IF EXISTS "Trainers create exercises in own private templates" ON public.workout_template_exercises;
+DROP POLICY IF EXISTS "Trainers update exercises in own private templates" ON public.workout_template_exercises;
+DROP POLICY IF EXISTS "Trainers delete exercises from own private templates" ON public.workout_template_exercises;
+
+CREATE POLICY "Template exercises follow canonical template visibility"
+  ON public.workout_template_exercises
+  FOR SELECT
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.workout_templates
+      WHERE workout_templates.id = workout_template_exercises.template_id
+        AND (
+          (
+            workout_templates.trainer_id = (SELECT auth.uid())
+            AND workout_templates.is_global = false
+            AND lower(btrim(workout_templates.category)) <> 'global'
+          )
+          OR (
+            workout_templates.trainer_id IS NULL
+            AND workout_templates.is_global = true
+          )
+        )
+    )
+  );
+
+CREATE POLICY "Trainers create exercises in own private templates"
+  ON public.workout_template_exercises
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.workout_templates
+      WHERE workout_templates.id = workout_template_exercises.template_id
+        AND workout_templates.trainer_id = (SELECT auth.uid())
+        AND workout_templates.is_global = false
+        AND lower(btrim(workout_templates.category)) <> 'global'
+    )
+  );
+
+CREATE POLICY "Trainers update exercises in own private templates"
+  ON public.workout_template_exercises
+  FOR UPDATE
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.workout_templates
+      WHERE workout_templates.id = workout_template_exercises.template_id
+        AND workout_templates.trainer_id = (SELECT auth.uid())
+        AND workout_templates.is_global = false
+        AND lower(btrim(workout_templates.category)) <> 'global'
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.workout_templates
+      WHERE workout_templates.id = workout_template_exercises.template_id
+        AND workout_templates.trainer_id = (SELECT auth.uid())
+        AND workout_templates.is_global = false
+        AND lower(btrim(workout_templates.category)) <> 'global'
+    )
+  );
+
+CREATE POLICY "Trainers delete exercises from own private templates"
+  ON public.workout_template_exercises
+  FOR DELETE
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.workout_templates
+      WHERE workout_templates.id = workout_template_exercises.template_id
+        AND workout_templates.trainer_id = (SELECT auth.uid())
+        AND workout_templates.is_global = false
+        AND lower(btrim(workout_templates.category)) <> 'global'
+    )
+  );
