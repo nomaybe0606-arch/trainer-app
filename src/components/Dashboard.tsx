@@ -317,6 +317,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   };
 
   const startClientPress = (event: ReactPointerEvent, workoutId: string) => {
+    if (!event.isPrimary || event.button !== 0) return;
     cancelClientPress();
     suppressClientClick.current = false;
     clientPressStart.current = { x: event.clientX, y: event.clientY };
@@ -338,6 +339,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   };
 
   const startWorkoutPress = (event: ReactPointerEvent, workoutId: string) => {
+    if (!event.isPrimary || event.button !== 0) return;
     cancelWorkoutPress();
     suppressWorkoutClick.current = false;
     const x = event.clientX;
@@ -360,7 +362,21 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     suppressWorkoutClick.current = false;
   };
 
-  useEffect(() => () => cancelWorkoutPress(), []);
+  useEffect(() => {
+    const cancelPendingPresses = () => {
+      cancelClientPress();
+      cancelWorkoutPress();
+    };
+    window.addEventListener('pointerup', cancelPendingPresses);
+    window.addEventListener('pointercancel', cancelPendingPresses);
+    window.addEventListener('scroll', cancelPendingPresses, true);
+    return () => {
+      cancelPendingPresses();
+      window.removeEventListener('pointerup', cancelPendingPresses);
+      window.removeEventListener('pointercancel', cancelPendingPresses);
+      window.removeEventListener('scroll', cancelPendingPresses, true);
+    };
+  }, []);
 
   const changeWorkoutClient = async (nextClientId: string) => {
     if (!changingClientWorkoutId) return;
@@ -536,6 +552,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                     onPointerMove: moveWorkoutPress,
                     onPointerUp: cancelWorkoutPress,
                     onPointerCancel: cancelWorkoutPress,
+                    onPointerLeave: cancelWorkoutPress,
                     onContextMenu: (event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault(),
                     onClick: () => {
                       if (suppressWorkoutClick.current) {
@@ -567,6 +584,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                       onPointerMove={moveClientPress}
                       onPointerUp={cancelClientPress}
                       onPointerCancel={cancelClientPress}
+                      onPointerLeave={cancelClientPress}
                       onContextMenu={event => event.preventDefault()}
                       onClick={() => {
                         if (suppressClientClick.current) {
@@ -603,7 +621,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                     <button
                       type="button"
                       onClick={() => setDeleteId(w.id)}
-                      className="pressable-icon flex h-14 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 active:text-red-600"
+                      className="pressable-icon flex h-14 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 data-[pressed=true]:text-red-600"
                       aria-label="Убрать из расписания"
                     >
                       <Trash2 className="w-4 h-4" />

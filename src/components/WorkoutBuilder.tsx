@@ -186,6 +186,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const startScheduleSlotPress = (event: PointerEvent, slot: AvailableScheduleSlot) => {
+    if (!event.isPrimary || event.button !== 0) return;
     cancelScheduleSlotPress();
     suppressScheduleSlotClick.current = false;
     scheduleSlotPressStart.current = { x: event.clientX, y: event.clientY };
@@ -626,6 +627,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const startExercisePress = (event: PointerEvent<HTMLButtonElement>, exercise: Exercise, hidden = false) => {
+    if (!event.isPrimary || event.button !== 0) return;
     exercisePressStart.current = { x: event.clientX, y: event.clientY };
     suppressExerciseClick.current = false;
     if (exercisePressTimer.current) clearTimeout(exercisePressTimer.current);
@@ -633,6 +635,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       suppressExerciseClick.current = true;
       triggerLightHaptic();
       setExerciseMenu({ exercise, hidden, x: event.clientX, y: event.clientY });
+      exercisePressTimer.current = null;
     }, LONG_PRESS_DELAY_MS);
   };
 
@@ -647,6 +650,22 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     if (exercisePressTimer.current) clearTimeout(exercisePressTimer.current);
     exercisePressTimer.current = null;
   };
+
+  useEffect(() => {
+    const cancelPendingPresses = () => {
+      cancelScheduleSlotPress();
+      finishExercisePress();
+    };
+    window.addEventListener('pointerup', cancelPendingPresses);
+    window.addEventListener('pointercancel', cancelPendingPresses);
+    window.addEventListener('scroll', cancelPendingPresses, true);
+    return () => {
+      cancelPendingPresses();
+      window.removeEventListener('pointerup', cancelPendingPresses);
+      window.removeEventListener('pointercancel', cancelPendingPresses);
+      window.removeEventListener('scroll', cancelPendingPresses, true);
+    };
+  }, []);
 
   const saveNewExercise = async () => {
     if (!newExName.trim() || !newExCategory) return;
@@ -877,6 +896,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                     onPointerMove={moveScheduleSlotPress}
                     onPointerUp={cancelScheduleSlotPress}
                     onPointerCancel={cancelScheduleSlotPress}
+                    onPointerLeave={cancelScheduleSlotPress}
                     onContextMenu={event => event.preventDefault()}
                     onClick={() => {
                       if (suppressScheduleSlotClick.current) {
@@ -959,7 +979,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </div>
                 <button
                   onClick={event => { event.stopPropagation(); setReplacementEntryId(entry.tempId); }}
-                  className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 active:text-primary-600"
+                  className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 data-[pressed=true]:text-primary-600"
                   aria-label="Заменить упражнение"
                   title="Заменить"
                 >
@@ -967,7 +987,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </button>
                 <button
                   onClick={event => { event.stopPropagation(); removeEntry(entry.tempId); }}
-                  className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 active:text-red-600"
+                  className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600"
                   aria-label="Удалить упражнение"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -1126,8 +1146,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                     onPointerMove={moveExercisePress}
                     onPointerUp={finishExercisePress}
                     onPointerCancel={finishExercisePress}
+                    onPointerLeave={finishExercisePress}
                     onContextMenu={event => event.preventDefault()}
-                    className={`w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50 select-none [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === ex.id ? 'pressable-none' : 'pressable'}`}
+                    className={`w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 data-[pressed=true]:bg-primary-50 select-none [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === ex.id ? 'pressable-none' : 'pressable'}`}
                   >
                     <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
                     <div className="flex-1 min-w-0">
@@ -1165,6 +1186,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       onPointerMove={moveExercisePress}
                       onPointerUp={finishExercisePress}
                       onPointerCancel={finishExercisePress}
+                      onPointerLeave={finishExercisePress}
                       onContextMenu={event => event.preventDefault()}
                       className={`flex w-full select-none items-center gap-3 border-t border-gray-50 p-3.5 text-left hover:bg-gray-50 [-webkit-touch-callout:none] ${exerciseMenu?.exercise.id === exercise.id ? 'pressable-none' : 'pressable'}`}
                     >
@@ -1307,7 +1329,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <>
                   {templates.filter(t => t.is_global || t.category === 'global').length > 0 ? (
                     templates.filter(t => t.is_global || t.category === 'global').map(t => (
-                      <button key={t.id} {...bindTemplatePress(t, () => void applyTemplate(t))} className="w-full select-none text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50 [-webkit-touch-callout:none]">
+                      <button key={t.id} {...bindTemplatePress(t, () => void applyTemplate(t))} className="w-full select-none text-left p-4 hover:bg-gray-50 border-b border-gray-50 data-[pressed=true]:bg-primary-50 [-webkit-touch-callout:none]">
                         <p className="text-sm font-medium text-gray-900">{t.name}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                       </button>
@@ -1329,7 +1351,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                         </button>
                         <button
                           onClick={() => setDeleteTemplateId(t.id)}
-                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          className="p-2 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                           aria-label="Удалить шаблон"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1362,13 +1384,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   {templates.filter(t => t.category === 'client' && t.client_id === activeClientId).length > 0 ? (
                     templates.filter(t => t.category === 'client' && t.client_id === activeClientId).map(t => (
                       <div key={t.id} className="flex items-center gap-2 p-4 hover:bg-gray-50 border-b border-gray-50 group">
-                        <button {...bindTemplatePress(t, () => void applyTemplate(t))} className="flex-1 select-none text-left min-w-0 active:bg-primary-50 [-webkit-touch-callout:none]">
+                        <button {...bindTemplatePress(t, () => void applyTemplate(t))} className="flex-1 select-none text-left min-w-0 data-[pressed=true]:bg-primary-50 [-webkit-touch-callout:none]">
                           <p className="text-sm font-medium text-gray-900">{t.name}</p>
                           <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                         </button>
                         <button
                           onClick={() => setDeleteTemplateId(t.id)}
-                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          className="p-2 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                           aria-label="Удалить шаблон"
                         >
                           <Trash2 className="w-4 h-4" />

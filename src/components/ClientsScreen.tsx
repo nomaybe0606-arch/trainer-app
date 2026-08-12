@@ -99,7 +99,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
           </div>
         ) : (
           filtered.map(c => (
-            <div key={c.id} className="card p-3.5 flex items-center gap-2 hover:border-gray-200 active:bg-gray-50 transition-colors bg-white">
+            <div key={c.id} className="card p-3.5 flex items-center gap-2 hover:border-gray-200 data-[pressed=true]:bg-gray-50 transition-colors bg-white">
               <button
                 onClick={() => onNavigate('client', { clientId: c.id })}
                 className="flex-1 min-w-0 text-left"
@@ -126,7 +126,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
               </button>
               <button
                 onClick={() => setDeleteClientId(c.id)}
-                className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors shrink-0"
+                className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors shrink-0"
                 aria-label="Удалить клиента"
               >
                 <Trash2 className="w-4 h-4" />

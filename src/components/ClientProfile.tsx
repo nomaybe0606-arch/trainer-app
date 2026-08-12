@@ -559,7 +559,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           <div>
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Предыдущая тренировка</h3>
             <button {...bindWorkoutPress(lastWorkout, () => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id }))}
-              className="card p-4 w-full text-left hover:border-gray-200 active:bg-gray-50 transition-colors">
+              className="card p-4 w-full text-left hover:border-gray-200 data-[pressed=true]:bg-gray-50 transition-colors">
               <div className="flex items-center justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -605,7 +605,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                         {w.status === 'draft' && (
                           <button
                             onClick={() => setDeleteTemplateId(w.id)}
-                            className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                            className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                             aria-label="Удалить черновик"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -669,7 +669,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 <>
                   {templates.filter(t => t.is_global || t.category === 'global').length > 0 ? (
                     templates.filter(t => t.is_global || t.category === 'global').map(t => (
-                      <button key={t.id} {...bindTemplatePress(t, () => applyTemplate(t.id))} disabled={applying} className="w-full select-none text-left p-4 hover:bg-gray-50 border-b border-gray-50 active:bg-primary-50 [-webkit-touch-callout:none]">
+                      <button key={t.id} {...bindTemplatePress(t, () => applyTemplate(t.id))} disabled={applying} className="w-full select-none text-left p-4 hover:bg-gray-50 border-b border-gray-50 data-[pressed=true]:bg-primary-50 [-webkit-touch-callout:none]">
                         <p className="text-sm font-medium text-gray-900">{t.name}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{t.description}</p>
                       </button>
@@ -691,7 +691,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                         </button>
                         <button
                           onClick={() => setDeleteTemplateId(t.id)}
-                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          className="p-2 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                           aria-label="Удалить шаблон"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -715,7 +715,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                         </button>
                         <button
                           onClick={() => setDeleteTemplateId(t.id)}
-                          className="p-2 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          className="p-2 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                           aria-label="Удалить шаблон"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -890,14 +890,14 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                     </button>
                     <button
                       onClick={() => openScheduleEditor(w)}
-                      className="p-1.5 text-gray-300 hover:text-primary-500 active:text-primary-600 transition-colors"
+                      className="p-1.5 text-gray-300 hover:text-primary-500 data-[pressed=true]:text-primary-600 transition-colors"
                       aria-label="Изменить дату и время"
                     >
                       <Calendar className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setDeleteTemplateId(w.id)}
-                      className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                      className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                       aria-label="Удалить тренировку"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1026,7 +1026,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                     </button>
                     <button
                       onClick={() => setDeleteTemplateId(w.id)}
-                      className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                      className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                       aria-label="Удалить тренировку"
                     >
                       <Trash2 className="w-4 h-4" />

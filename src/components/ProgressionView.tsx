@@ -940,7 +940,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   </div>
                   <button
                     onClick={event => { event.stopPropagation(); setReplacementExerciseId(ex.id); }}
-                    className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 active:text-primary-600 shrink-0"
+                    className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 data-[pressed=true]:text-primary-600 shrink-0"
                     aria-label="Заменить упражнение"
                     title="Заменить"
                   >
@@ -948,7 +948,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   </button>
                   <button
                     onClick={event => { event.stopPropagation(); void removeExercise(ex.id); }}
-                    className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 shrink-0"
+                    className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 shrink-0"
                     aria-label="Удалить упражнение"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -1065,7 +1065,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           setAutosaveStatus('error');
                         }
                       }}
-                          className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                          className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                           aria-label="Удалить подход"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1185,7 +1185,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   <button
                     key={exercise.id}
                     onClick={() => addExerciseToWorkout(exercise)}
-                    className="pressable w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 active:bg-primary-50"
+                    className="pressable w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 data-[pressed=true]:bg-primary-50"
                   >
                     <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
                       <Dumbbell className="w-4 h-4 text-gray-400" />

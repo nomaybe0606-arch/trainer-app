@@ -77,8 +77,20 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
     });
   }, [currentFeedback, filter, historySearch, view]);
 
-  useEffect(() => () => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+  useEffect(() => {
+    const cancelPendingPress = () => {
+      if (longPressTimer.current) clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    };
+    window.addEventListener('pointerup', cancelPendingPress);
+    window.addEventListener('pointercancel', cancelPendingPress);
+    window.addEventListener('scroll', cancelPendingPress, true);
+    return () => {
+      cancelPendingPress();
+      window.removeEventListener('pointerup', cancelPendingPress);
+      window.removeEventListener('pointercancel', cancelPendingPress);
+      window.removeEventListener('scroll', cancelPendingPress, true);
+    };
   }, []);
 
   const clearLongPressTimer = () => {
@@ -88,7 +100,7 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
 
   const bindFeedbackPress = (item: FeedbackItem) => ({
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-      if (event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0) return;
       clearLongPressTimer();
       suppressNextClick.current = false;
       longPressStart.current = { x: event.clientX, y: event.clientY };
@@ -107,6 +119,7 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
     },
     onPointerUp: clearLongPressTimer,
     onPointerCancel: clearLongPressTimer,
+    onPointerLeave: clearLongPressTimer,
     onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
       event.preventDefault();
       clearLongPressTimer();

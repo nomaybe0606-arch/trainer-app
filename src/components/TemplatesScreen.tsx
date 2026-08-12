@@ -226,7 +226,7 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
                             <div className="flex items-center gap-1">
                               <button
                                 onClick={() => setDeleteId(t.id)}
-                                className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                                className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                                 aria-label="Удалить шаблон"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -262,7 +262,7 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setDeleteId(t.id)}
-                        className="p-1.5 text-gray-300 hover:text-red-500 active:text-red-600 transition-colors"
+                        className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                         aria-label="Удалить шаблон"
                       >
                         <Trash2 className="w-4 h-4" />

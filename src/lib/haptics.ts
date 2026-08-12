@@ -1,8 +1,11 @@
+import { cancelPressFeedback } from './pressFeedback';
+
 /**
  * Single entry point for light tactile feedback.
  * A future Capacitor adapter can replace this implementation without changing callers.
  */
 export function triggerLightHaptic() {
+  cancelPressFeedback();
   console.debug('[haptics] triggerLightHaptic() called');
   try {
     const isSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';

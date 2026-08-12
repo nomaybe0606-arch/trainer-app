@@ -61,6 +61,18 @@ export function useTemplateHoldPreview() {
 
   useEffect(() => () => clearTimer(), [clearTimer]);
 
+  useEffect(() => {
+    const cancelPending = () => cancelPendingPress();
+    window.addEventListener('pointerup', cancelPending);
+    window.addEventListener('pointercancel', cancelPending);
+    window.addEventListener('scroll', cancelPending, true);
+    return () => {
+      window.removeEventListener('pointerup', cancelPending);
+      window.removeEventListener('pointercancel', cancelPending);
+      window.removeEventListener('scroll', cancelPending, true);
+    };
+  }, [cancelPendingPress]);
+
   const loadPreview = useCallback(async (template: PreviewTemplate) => {
     const cached = cache.current.get(template.id);
     if (cached) {
@@ -97,6 +109,7 @@ export function useTemplateHoldPreview() {
 
   const bindTemplatePress = useCallback((template: PreviewTemplate, onClick?: () => void) => ({
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (!event.isPrimary || event.button !== 0) return;
       clearTimer();
       suppressNextClick.current = false;
       pressStart.current = { x: event.clientX, y: event.clientY };
@@ -121,6 +134,7 @@ export function useTemplateHoldPreview() {
     },
     onPointerUp: finishPress,
     onPointerCancel: cancelPendingPress,
+    onPointerLeave: cancelPendingPress,
     onContextMenu: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
     onClick: (event: MouseEvent<HTMLElement>) => {
       if (suppressNextClick.current) {

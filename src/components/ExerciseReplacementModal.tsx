@@ -31,8 +31,12 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
   }, [manualResults, recommendedSearchResults]);
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/40 flex items-end" onPointerDown={event => event.target === event.currentTarget && onClose()}>
-      <div className="bg-white w-full rounded-t-2xl flex flex-col overflow-hidden" style={{ ...visualViewportStyle, maxHeight: 'min(86dvh, 760px)' }}>
+    <div
+      className="fixed inset-x-0 z-[70] bg-black/40 flex items-end"
+      style={visualViewportStyle}
+      onPointerDown={event => event.target === event.currentTarget && onClose()}
+    >
+      <div className="bg-white w-full min-h-0 max-h-full rounded-t-2xl flex flex-col overflow-hidden" style={{ maxHeight: 'min(86dvh, 760px)' }}>
         <div className="shrink-0 p-4 border-b border-gray-100">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -44,7 +48,6 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
           <div className="relative mt-3">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
             <input
-              autoFocus
               type="search"
               value={query}
               onChange={event => setQuery(event.target.value)}
@@ -54,7 +57,7 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {query.trim() ? (
             <section className="p-4">
               {recommendedSearchResults.length > 0 && (
