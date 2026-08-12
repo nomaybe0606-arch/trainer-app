@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { triggerLightHaptic } from './haptics';
 import { LONG_PRESS_DELAY_MS, LONG_PRESS_MOVE_TOLERANCE_PX } from './interactionTimings';
+import { useGestureClickGuard } from './useGestureClickGuard';
 
 export interface HoldAction {
   id: string;
@@ -37,7 +38,8 @@ export function useHoldActionMenu() {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerId = useRef<number | null>(null);
   const start = useRef({ x: 0, y: 0 });
-  const suppressNextClick = useRef(false);
+  const sourceElement = useRef<HTMLElement | null>(null);
+  const { beginPointerSequence, suppressClickFrom, consumeIfSuppressed } = useGestureClickGuard();
 
   const clearPending = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -91,7 +93,7 @@ export function useHoldActionMenu() {
         pointerId.current = null;
         return;
       }
-      suppressNextClick.current = true;
+      suppressClickFrom(sourceElement.current);
       const actionId = actionAtPoint(event.clientX, event.clientY);
       const action = current.actions.find(item => item.id === actionId && !item.disabled);
       closeMenu();
@@ -100,7 +102,7 @@ export function useHoldActionMenu() {
 
     const handlePointerCancel = (event: globalThis.PointerEvent) => {
       if (pointerId.current !== event.pointerId) return;
-      suppressNextClick.current = Boolean(menuRef.current);
+      suppressClickFrom(menuRef.current ? sourceElement.current : null);
       closeMenu();
     };
 
@@ -125,23 +127,24 @@ export function useHoldActionMenu() {
       clearPending();
       if (closeTimer.current) clearTimeout(closeTimer.current);
     };
-  }, [clearPending, closeMenu]);
+  }, [clearPending, closeMenu, suppressClickFrom]);
 
   const bindHoldActions = useCallback(({ actions, onClick }: BindOptions) => ({
     'data-interactive-gesture': true,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (!event.isPrimary || event.button !== 0 || actions.length === 0) return;
+      beginPointerSequence();
       clearPending();
       if (closeTimer.current) clearTimeout(closeTimer.current);
       setMenu(null);
       menuRef.current = null;
-      suppressNextClick.current = false;
       pointerId.current = event.pointerId;
+      sourceElement.current = event.currentTarget;
       start.current = { x: event.clientX, y: event.clientY };
       const rect = event.currentTarget.getBoundingClientRect();
       const sourceRect = { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left };
       timer.current = setTimeout(() => {
-        suppressNextClick.current = true;
+        suppressClickFrom(sourceElement.current);
         triggerLightHaptic();
         const next: HoldActionMenuState = {
           actions,
@@ -166,6 +169,8 @@ export function useHoldActionMenu() {
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
       event.preventDefault();
       clearPending();
+      suppressClickFrom(event.currentTarget);
+      sourceElement.current = event.currentTarget;
       const rect = event.currentTarget.getBoundingClientRect();
       const next: HoldActionMenuState = {
         actions,
@@ -180,14 +185,13 @@ export function useHoldActionMenu() {
       setMenu(next);
     },
     onClick: (event: MouseEvent<HTMLElement>) => {
-      if (suppressNextClick.current) {
+      if (consumeIfSuppressed(event.currentTarget)) {
         event.preventDefault();
-        suppressNextClick.current = false;
         return;
       }
       onClick?.();
     },
-  }), [clearPending]);
+  }), [beginPointerSequence, clearPending, consumeIfSuppressed, suppressClickFrom]);
 
   return { menu, bindHoldActions, closeMenu, chooseAction };
 }

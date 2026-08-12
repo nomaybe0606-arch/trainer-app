@@ -24,6 +24,7 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
   const moved = useRef(false);
   const autoScrollFrame = useRef<number | null>(null);
   const reorderLocked = useRef(false);
+  const capturedPointerId = useRef<number | null>(null);
 
   const clearLongPress = () => {
     if (longPress.current) clearTimeout(longPress.current);
@@ -124,6 +125,12 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
 
   const finishGesture = () => {
     clearLongPress();
+    const capturedId = capturedPointerId.current;
+    const container = containerRef.current;
+    if (capturedId != null && container?.hasPointerCapture(capturedId)) {
+      container.releasePointerCapture(capturedId);
+    }
+    capturedPointerId.current = null;
     const completedDrag = dragActive.current;
     dragActive.current = false;
     stopAutoScroll();
@@ -164,6 +171,7 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
     clearLongPress();
     longPress.current = setTimeout(() => {
       target.setPointerCapture(event.pointerId);
+      capturedPointerId.current = event.pointerId;
       startDragging();
     }, LONG_PRESS_DELAY);
   };

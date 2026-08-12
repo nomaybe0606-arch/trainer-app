@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type Pointer
 import { supabase } from './supabase';
 import { triggerLightHaptic } from './haptics';
 import { LONG_PRESS_DELAY_MS, LONG_PRESS_MOVE_TOLERANCE_PX } from './interactionTimings';
+import { useGestureClickGuard } from './useGestureClickGuard';
 
 export interface WorkoutPreviewSource {
   id: string;
@@ -58,7 +59,8 @@ export function useWorkoutHoldPreview() {
   const [preview, setPreview] = useState<WorkoutPreviewState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressStart = useRef({ x: 0, y: 0 });
-  const suppressNextClick = useRef(false);
+  const pressElement = useRef<HTMLElement | null>(null);
+  const { beginPointerSequence, suppressClickFrom, consumeIfSuppressed } = useGestureClickGuard();
   const previewActive = useRef(false);
   const cache = useRef(new Map<string, WorkoutPreviewExercise[]>());
   const pendingLoads = useRef(new Map<string, Promise<WorkoutPreviewExercise[]>>());
@@ -82,12 +84,16 @@ export function useWorkoutHoldPreview() {
     if (!preview) return;
     const preventHeldTouchScroll = (event: TouchEvent) => event.preventDefault();
     window.addEventListener('pointerup', finishPress);
+    window.addEventListener('pointercancel', finishPress);
     window.addEventListener('touchend', finishPress);
+    window.addEventListener('touchcancel', finishPress);
     window.addEventListener('touchmove', preventHeldTouchScroll, { passive: false });
     window.addEventListener('blur', finishPress);
     return () => {
       window.removeEventListener('pointerup', finishPress);
+      window.removeEventListener('pointercancel', finishPress);
       window.removeEventListener('touchend', finishPress);
+      window.removeEventListener('touchcancel', finishPress);
       window.removeEventListener('touchmove', preventHeldTouchScroll);
       window.removeEventListener('blur', finishPress);
     };
@@ -138,11 +144,12 @@ export function useWorkoutHoldPreview() {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (!event.isPrimary || event.button !== 0) return;
       clearTimer();
-      suppressNextClick.current = false;
+      beginPointerSequence();
+      pressElement.current = event.currentTarget;
       pressStart.current = { x: event.clientX, y: event.clientY };
       void loadPreview(workout);
       timer.current = setTimeout(() => {
-        suppressNextClick.current = true;
+        suppressClickFrom(pressElement.current);
         previewActive.current = true;
         triggerLightHaptic();
         const cached = cache.current.get(workout.id);
@@ -164,14 +171,13 @@ export function useWorkoutHoldPreview() {
     onPointerLeave: cancelPendingPress,
     onContextMenu: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
     onClick: (event: MouseEvent<HTMLElement>) => {
-      if (suppressNextClick.current) {
+      if (consumeIfSuppressed(event.currentTarget)) {
         event.preventDefault();
-        suppressNextClick.current = false;
         return;
       }
       onClick?.();
     },
-  }), [cancelPendingPress, clearTimer, finishPress, loadPreview]);
+  }), [beginPointerSequence, cancelPendingPress, clearTimer, consumeIfSuppressed, finishPress, loadPreview, suppressClickFrom]);
 
   return { preview, bindWorkoutPress };
 }

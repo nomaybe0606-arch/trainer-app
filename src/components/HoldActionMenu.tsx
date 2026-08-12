@@ -23,6 +23,7 @@ export default function HoldActionMenu({ menu, onClose, onChoose }: Props) {
 
   return (
     <div
+      data-interactive-gesture
       className={`fixed inset-0 z-[140] ${menu.closing ? 'hold-action-backdrop--closing' : 'hold-action-backdrop'}`}
       onPointerDown={event => {
         if (event.target === event.currentTarget) onClose();

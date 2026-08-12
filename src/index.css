@@ -50,11 +50,19 @@
     -webkit-touch-callout: none;
   }
 
+  :where(.fixed.inset-0.bg-black\/40, .fixed.inset-x-0.bg-black\/40) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   :where(input, textarea, select, [contenteditable='true'], [data-allow-text-selection]) {
     -webkit-user-select: text;
     user-select: text;
     -webkit-touch-callout: default;
   }
+
+  [data-interactive-gesture] { touch-action: manipulation; }
 
   :where(button, a[href], [role='button'], .pressable, .pressable-icon):focus:not(:focus-visible) {
     outline: none;
