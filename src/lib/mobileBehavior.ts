@@ -67,19 +67,8 @@ const handleOverlayClick = (event: MouseEvent) => {
   closeModalFromOverlay(event.target);
 };
 
-const isInteractiveTouchTarget = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  Boolean(target.closest('button, a, input, select, textarea, [role="button"]'));
-
 export function installMobileBehavior() {
   document.addEventListener('keydown', handleEnterNavigation, true);
   document.addEventListener('focusin', handleFocusIn, true);
   document.addEventListener('click', handleOverlayClick);
-
-  let lastTouchEnd = 0;
-  document.addEventListener('touchend', event => {
-    const now = Date.now();
-    if (now - lastTouchEnd <= 300 && !isInteractiveTouchTarget(event.target)) event.preventDefault();
-    lastTouchEnd = now;
-  }, { passive: false });
 }
