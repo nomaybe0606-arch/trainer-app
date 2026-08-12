@@ -51,6 +51,15 @@ const ALIAS_GROUPS: AliasGroup[] = [
   { phrases: ['гантели', 'гантель', 'гантельный'] },
   { phrases: ['штанга', 'гриф', 'barbell'] },
   { phrases: ['без оборудования', 'собственный вес', 'bodyweight'] },
+  { phrases: ['гиря', 'гири', 'гиревой', 'kettlebell'] },
+  { phrases: ['резинка', 'эспандер', 'лента', 'band', 'tube'], related: ['эластическое сопротивление'] },
+  { phrases: ['trx', 'петли', 'подвесные петли', 'suspension trainer'] },
+  { phrases: ['трэп гриф', 'трап гриф', 'hex bar', 'trap bar'], related: ['штанга', 'гриф'] },
+  { phrases: ['сани', 'sled'] },
+  { phrases: ['канаты', 'боевые канаты', 'battle ropes'] },
+  { phrases: ['предплечья', 'кисти', 'хват'], related: ['руки'] },
+  { phrases: ['сгибатели бедра', 'подвздошно поясничная', 'илиопсоас'], related: ['бедро'] },
+  { phrases: ['отводящие', 'абдукторы', 'средняя ягодичная'], related: ['ягодицы'] },
 ];
 
 const RUSSIAN_SUFFIXES = [
@@ -122,6 +131,7 @@ const buildCandidateTokens = (exercise: SearchableExercise) => {
   addFieldTokens(tokens, exercise.pattern, 2.8);
   addFieldTokens(tokens, exercise.muscle_group, 2.4);
   addFieldTokens(tokens, exercise.goal, 1.4);
+  addFieldTokens(tokens, exercise.notes, 1.2);
 
   const searchableText = normalizeExerciseSearchText([
     exercise.name,

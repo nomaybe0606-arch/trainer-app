@@ -7,6 +7,11 @@ export const EXERCISE_EQUIPMENT_OPTIONS = [
   'Блок',
   'Тренажёр',
   'Гравитрон',
+  'Гиря',
+  'Резинка',
+  'TRX',
+  'Сани',
+  'Канаты',
 ] as const;
 export type ExerciseEquipment = typeof EXERCISE_EQUIPMENT_OPTIONS[number];
 
@@ -20,8 +25,12 @@ export type ExerciseMovement =
   | 'squat' | 'lunge' | 'hip_hinge' | 'hip_extension'
   | 'knee_extension' | 'knee_flexion' | 'calf_raise'
   | 'elbow_flexion' | 'elbow_extension' | 'shoulder_abduction'
-  | 'chest_adduction' | 'hip_abduction' | 'hip_adduction'
-  | 'core_flexion' | 'core_stability' | 'cardio' | 'other';
+  | 'shoulder_rotation' | 'scapular_control' | 'chest_adduction'
+  | 'hip_abduction' | 'hip_adduction' | 'ankle_inversion' | 'ankle_eversion'
+  | 'hip_flexion' | 'wrist_flexion' | 'wrist_extension' | 'forearm_rotation' | 'grip'
+  | 'core_flexion' | 'core_rotation' | 'core_anti_rotation'
+  | 'core_anti_extension' | 'core_anti_lateral_flexion' | 'core_stability'
+  | 'loaded_carry' | 'power_hinge' | 'conditioning' | 'lower_body_power' | 'cardio' | 'other';
 
 export interface ExerciseSimilarityProfile {
   version: 1;

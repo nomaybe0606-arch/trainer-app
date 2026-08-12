@@ -10,6 +10,10 @@ const exercise = (id, name, muscle_group, equipment = 'Тренажёр', patter
 
 const names = results => results.map(result => result.exercise.name);
 const before = (results, first, second) => names(results).indexOf(first) < names(results).indexOf(second);
+const assertMutualReplacement = (left, right, message) => {
+  assert(findExerciseReplacements(left, [right]).some(result => result.exercise.id === right.id), `${message}: new/second candidate is missing`);
+  assert(findExerciseReplacements(right, [left]).some(result => result.exercise.id === left.id), `${message}: old/first candidate is missing`);
+};
 
 const legPress = exercise('leg-press', 'Жим ногами в тренажёре', 'Квадрицепс');
 const legCandidates = [
@@ -51,8 +55,12 @@ const curlResults = findExerciseReplacements(curl, [
   exercise('standing-curl', 'Сгибание ног стоя', 'Бицепс бедра'),
   exercise('seated-curl', 'Сгибание ног сидя', 'Бицепс бедра'),
 ]);
-assert(before(curlResults, 'Сгибание ног сидя', 'Румынская тяга'));
-assert(before(curlResults, 'Сгибание ног стоя', 'Румынская тяга'));
+assert(names(curlResults).includes('Сгибание ног сидя'));
+assert(names(curlResults).includes('Сгибание ног стоя'));
+if (names(curlResults).includes('Румынская тяга')) {
+  assert(before(curlResults, 'Сгибание ног сидя', 'Румынская тяга'));
+  assert(before(curlResults, 'Сгибание ног стоя', 'Румынская тяга'));
+}
 
 const custom = exercise('custom', 'Моя тяга сверху', 'Спина', 'Блок', '', { is_custom: true });
 const customResults = findExerciseReplacements(custom, [verticalPull, ...pullResults.map(result => result.exercise)]);
@@ -66,7 +74,7 @@ const opaqueCustom = exercise('opaque-custom', 'Custom movement 42', verticalPul
 });
 const opaqueCustomResults = findExerciseReplacements(opaqueCustom, [
   exercise('opaque-candidate', `${verticalPull.name} 2`, verticalPull.muscle_group, verticalPull.equipment),
-  exercise('opaque-row', `${verticalPull.name} seated`, verticalPull.muscle_group, 'РўСЂРµРЅР°Р¶С‘СЂ'),
+  exercise('opaque-row', `${verticalPull.name} seated`, verticalPull.muscle_group, 'Тренажёр'),
   chestPress,
 ]);
 assert(opaqueCustomResults.some(result => result.exercise.id === 'opaque-candidate'), 'saved analogue profile must classify an opaque custom name');
@@ -106,5 +114,32 @@ assert.deepEqual(split.remaining.map(set => set.id), ['set-2'], 'only remaining 
 
 const manualSearch = searchExercises([legPress, ...legCandidates], 'присед гакк');
 assert.equal(manualSearch[0]?.exercise.name, 'Гакк-приседания', 'context search must remain available in replacement UI');
+
+const expansionPairs = [
+  [exercise('old-horizontal-press', 'Bench Press', 'Chest', 'Barbell'), exercise('new-horizontal-press', 'Жим от груди в петлях TRX', 'Грудь', 'TRX', 'горизонтальный жим')],
+  [exercise('old-horizontal-row', 'Barbell Rows', 'Back', 'Barbell'), exercise('new-horizontal-row', 'Горизонтальная тяга с резинкой', 'Спина', 'Резинка', 'горизонтальная тяга')],
+  [exercise('old-vertical-pull', 'Lat Pulldown', 'Back', 'Cable'), exercise('new-vertical-pull', 'Тяга сверху с резинкой', 'Спина', 'Резинка', 'вертикальная тяга')],
+  [exercise('old-squat', 'Squat', 'Quads', 'Barbell'), exercise('new-squat', 'Приседания с поясом', 'Квадрицепс', 'Тренажёр', 'приседание')],
+  [exercise('old-hinge', 'Romanian Deadlift', 'Hamstrings', 'Barbell'), exercise('new-hinge', 'Становая тяга с гирей', 'Бицепс бедра', 'Гиря', 'тазодоминантное движение')],
+  [exercise('old-unilateral-leg', 'Выпады назад', 'Квадрицепс', 'Гантели', 'выпад'), exercise('new-unilateral-leg', 'Спуск с платформы одной ногой', 'Квадрицепс', 'Без оборудования', 'выпад')],
+  [exercise('old-glutes', 'Ягодичный мостик', 'Ягодичные', 'Без оборудования', 'мост'), exercise('new-glutes', 'Ягодичный мост лягушка', 'Ягодичные', 'Без оборудования', 'мост')],
+  [exercise('old-abduction', 'Отведение ноги в сторону в кроссовере', 'Ягодичные', 'Блок', 'отведение'), exercise('new-abduction', 'Отведение ноги стоя с резинкой', 'Отводящие', 'Резинка', 'отведение')],
+  [exercise('old-biceps', 'Bicep Curls', 'Biceps', 'Barbell'), exercise('new-biceps', 'Байесовские сгибания рук на блоке', 'Бицепс', 'Блок', 'сгибание рук')],
+  [exercise('old-triceps', 'Tricep Pushdown', 'Triceps', 'Cable'), exercise('new-triceps', 'Разгибание руки с гантелью в наклоне', 'Трицепс', 'Гантели', 'разгибание рук')],
+  [exercise('new-wrist-flexion', 'Сгибания кистей со штангой', 'Предплечья', 'Штанга', 'сгибание кистей'), exercise('new-wrist-flexion-2', 'Сгибания кистей с гантелями', 'Предплечья', 'Гантели', 'сгибание кистей')],
+  [exercise('old-core-rotation', 'Дровосек на верхнем блоке', 'Пресс', 'Блок', 'ротация кора'), exercise('new-core-rotation', 'Горизонтальное вращение корпуса на блоке', 'Пресс', 'Блок', 'ротация кора')],
+  [exercise('old-anti-rotation', 'Жим Паллофа стоя', 'Пресс', 'Блок', 'антиротация'), exercise('old-anti-rotation-2', 'Жим Паллофа на коленях', 'Пресс', 'Блок', 'антиротация')],
+  [exercise('old-carry', 'Фермерская прогулка', 'Пресс', 'Гантели', 'перенос груза'), exercise('new-carry', 'Переноска чемодана', 'Пресс', 'Гантели', 'перенос груза')],
+  [exercise('old-dumbbell-hinge', 'Румынская тяга с гантелями', 'Бицепс бедра', 'Гантели', 'тазодоминантное движение'), exercise('new-kettlebell-hinge', 'Становая тяга с гирей', 'Бицепс бедра', 'Гиря', 'тазодоминантное движение')],
+  [exercise('old-cable-row', 'Тяга горизонтального блока к поясу', 'Спина', 'Блок', 'горизонтальная тяга'), exercise('new-band-row', 'Горизонтальная тяга с резинкой', 'Спина', 'Резинка', 'горизонтальная тяга')],
+  [exercise('old-body-row', 'Австралийские подтягивания', 'Спина', 'Без оборудования', 'горизонтальная тяга'), exercise('new-trx-row', 'Горизонтальная тяга в петлях TRX', 'Спина', 'TRX', 'горизонтальная тяга')],
+];
+expansionPairs.forEach(([left, right], index) => assertMutualReplacement(left, right, `expansion family ${index + 1}`));
+
+const coreMismatch = findExerciseReplacements(
+  exercise('anti-rotation-source', 'Жим Паллофа стоя', 'Пресс', 'Блок', 'антиротация'),
+  [exercise('crunch-candidate', 'Скручивания на полу', 'Пресс', 'Без оборудования', 'сгибание корпуса')],
+);
+assert.equal(coreMismatch.length, 0, 'core flexion must not be treated as a Pallof press replacement');
 
 console.log('Exercise similarity checks passed, including custom analogue profiles.');

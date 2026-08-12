@@ -254,7 +254,6 @@ VALUES
   ('22222222-2222-2222-2222-222222222222', 'Hammer Curls', 'Biceps', 'Pull', 'Dumbbell', false)
 ON CONFLICT (id) DO NOTHING;
 
-
 -- ============================================================================
 -- Migration: 20260526143855_add_client_weight_and_measurements.sql
 -- ============================================================================
@@ -1605,4 +1604,183 @@ COMMENT ON COLUMN public.exercise_library.similar_exercise_id IS
 
 COMMENT ON COLUMN public.exercise_library.similarity_profile IS
   'Stable versioned snapshot of internal replacement metadata derived from the selected analogue.';
+
+/* 20260812120000_expand_system_exercise_library.sql */
+/*
+  # Expand the CoachFlow system exercise library
+
+  Adds 94 reviewed global exercises after exact and semantic deduplication.
+  Existing global and custom exercises, workouts, history and relationships are
+  never updated or deleted. Re-running this migration is safe: both stable IDs
+  and normalized Russian/English aliases protect against duplicate insertion.
+*/
+
+WITH raw(seed_no, row_data) AS (
+  VALUES
+    (1, 'Приседания с поясом|Квадрицепс|Тренажёр|приседание|квадрицепс и ягодичные|supported_upright,deep_knee_flexion|stance_width|Закрепить пояс, держать корпус вертикально и приседать до контролируемой глубины.|Belt Squat'),
+    (2, 'Маятниковые приседания|Квадрицепс|Тренажёр|приседание|квадрицепс и ягодичные|fixed_machine,deep_knee_flexion|stance_width|Плотно прижать спину к опоре, вести колени по направлению стоп и плавно разогнуть ноги.|Pendulum Squat'),
+    (3, 'Сисси-приседания|Квадрицепс|Без оборудования|приседание|квадрицепс|deep_knee_flexion,balance_demand|stance_width|Удерживая опору, вывести колени вперёд и отклонить корпус назад без сгибания в тазу.|Sissy Squat'),
+    (4, 'Испанские приседания с резинкой|Квадрицепс|Резинка|приседание|квадрицепс|band_resistance,deep_knee_flexion|stance_width|Расположить ленту под коленями, сесть назад с вертикальным корпусом и разогнуть ноги.|Spanish Squat'),
+    (5, 'Приседания «пистолет»|Квадрицепс|Без оборудования|приседание|квадрицепс и ягодичные|unilateral,balance_demand,deep_knee_flexion|stance_width|Приседать на одной ноге, удерживая вторую впереди и контролируя положение колена.|Pistol Squat~Single Leg Squat'),
+    (6, 'Спуск с платформы одной ногой|Квадрицепс|Без оборудования|выпад|квадрицепс и контроль таза|unilateral,balance_demand,controlled_range|none|Медленно опустить свободную пятку к полу, сохраняя таз ровным и колено опорной ноги стабильным.|Step Down~Single Leg Step Down'),
+    (7, 'Сплит-приседания с передней ногой на возвышении|Квадрицепс|Гантели|выпад|квадрицепс и ягодичные|unilateral,deep_knee_flexion,strong_grip|none|Поставить переднюю стопу на невысокую опору и опускаться вертикально в комфортной амплитуде.|Front Foot Elevated Split Squat'),
+    (8, 'Обратные нордические разгибания|Квадрицепс|Без оборудования|разгибание ног|квадрицепс|deep_knee_flexion,controlled_range|none|Стоя на коленях, отклонить прямой корпус назад и вернуться усилием квадрицепсов.|Reverse Nordic Curl'),
+
+    (9, 'Становая тяга с трэп-грифом|Бицепс бедра|Штанга|тазодоминантное движение|задняя цепь и квадрицепс|heavy_free_weight,axial_load,strong_grip|stance_width|Встать в центр грифа, создать жёсткий корпус и подняться одновременным разгибанием коленей и таза.|Trap Bar Deadlift~Hex Bar Deadlift'),
+    (10, 'Становая тяга с гирей|Бицепс бедра|Гиря|тазодоминантное движение|задняя цепь|free_weight,high_bracing_demand|stance_width|Расположить гирю между стопами и поднять её разгибанием таза, сохраняя нейтральную спину.|Kettlebell Deadlift'),
+    (11, 'Румынская тяга на нижнем блоке|Бицепс бедра|Блок|тазодоминантное движение|бицепс бедра и ягодичные|cable_resistance,high_bracing_demand|stance_width|Отвести таз назад с мягкими коленями и вернуться разгибанием таза без округления спины.|Cable Romanian Deadlift~Cable RDL'),
+    (12, 'Гиперэкстензия под углом 45°|Бицепс бедра|Тренажёр|тазодоминантное движение|задняя цепь|supported_hinge,spinal_control|none|Сгибаться преимущественно в тазобедренных суставах и подниматься до нейтральной линии корпуса.|45 Degree Back Extension~45 Degree Hyperextension'),
+    (13, 'Сгибание ноги на нижнем блоке лёжа|Бицепс бедра|Блок|сгибание ног|бицепс бедра|cable_resistance,supported_lying|none|Закрепить манжету на голени и согнуть колено без отрыва таза от опоры.|Lying Cable Leg Curl'),
+    (14, 'Сгибание ног лёжа с резинкой|Бицепс бедра|Резинка|сгибание ног|бицепс бедра|band_resistance,supported_lying|none|Зафиксировать ленту, согнуть колени и медленно вернуть ноги, сохраняя таз неподвижным.|Banded Lying Leg Curl'),
+    (15, 'Ягодичный мост «лягушка»|Ягодичные|Без оборудования|мост|ягодичные|supported_lying,hip_external_rotation|none|Соединить стопы, развести колени и поднять таз сокращением ягодичных без прогиба поясницы.|Frog Pump~Frog Bridge'),
+    (16, 'Хип-траст на одной ноге|Ягодичные|Без оборудования|мост|ягодичные|unilateral,supported_upper_back|none|Опираясь лопатками на скамью, поднять таз одной ногой и удержать таз без разворота.|Single Leg Hip Thrust'),
+    (17, 'Разгибание бедра на четвереньках с резинкой|Ягодичные|Резинка|разгибание бедра|ягодичные|band_resistance,quadruped|none|Из положения на четвереньках отвести бедро назад, не разворачивая таз и не прогибая поясницу.|Banded Donkey Kick'),
+
+    (18, 'Боковая ходьба с резинкой|Отводящие|Резинка|отведение бедра|средняя ягодичная и отводящие|band_resistance,lateral_movement|none|Сохранять натяжение ленты и выполнять короткие шаги в сторону без раскачивания таза.|Lateral Band Walk'),
+    (19, 'Ходьба «монстр» с резинкой|Отводящие|Резинка|отведение бедра|средняя ягодичная и отводящие|band_resistance,diagonal_movement|none|Двигаться диагональными шагами вперёд и назад, удерживая колени направленными наружу.|Monster Walk'),
+    (20, 'Отведение ноги стоя с резинкой|Отводящие|Резинка|отведение бедра|отводящие мышцы бедра|band_resistance,balance_demand|none|Отвести прямую ногу в сторону без наклона корпуса и подконтрольно вернуть её.|Standing Band Hip Abduction'),
+    (21, 'Боковая планка с отведением ноги|Отводящие|Без оборудования|антибоковое сгибание|отводящие и кор|unilateral,shoulder_support|none|Удерживать боковую планку и поднять верхнюю ногу без провисания таза.|Side Plank Hip Abduction'),
+    (22, 'Сгибание бедра на нижнем блоке|Сгибатели бедра|Блок|сгибание бедра|сгибатели бедра|cable_resistance,balance_demand|none|Закрепить манжету на голени и поднять бедро вперёд без отклонения корпуса.|Cable Hip Flexion'),
+    (23, 'Марш с резинкой на сгибатели бедра|Сгибатели бедра|Резинка|сгибание бедра|сгибатели бедра и стабилизация|band_resistance,unilateral_stability|none|Поочерёдно поднимать колени против ленты, сохраняя корпус и таз неподвижными.|Banded Psoas March~Banded Hip Flexor March'),
+    (25, 'Подъёмы на носки сидя в Смите|Икры|Тренажёр|подъём на носки|камбаловидная мышца|fixed_machine,supported_seated|none|Разместить мягкую опору грифа над коленями и поднимать пятки через полную контролируемую амплитуду.|Smith Seated Calf Raise'),
+    (26, 'Подъём на носок сидя одной ногой с гантелью|Икры|Гантели|подъём на носки|камбаловидная мышца|unilateral,supported_seated|none|Поставить носок на опору, расположить гантель над коленом и поднимать пятку одной ноги.|Single Leg Seated Calf Raise'),
+    (27, 'Эверсия стопы на нижнем блоке|Икры|Блок|эверсия стопы|малоберцовые мышцы|cable_resistance,controlled_range|none|Закрепить манжету на передней части стопы и повернуть стопу наружу без движения колена.|Cable Foot Eversion~Cable Ankle Eversion'),
+
+    (28, 'Отжимания от пола|Грудь|Без оборудования|горизонтальный жим|грудь и трицепс|wrist_extension_load,scapular_control|none|Сохранять прямую линию корпуса, опустить грудь между ладонями и выжать себя вверх.|Push Up~Push-Up'),
+    (29, 'Отжимания с колен|Грудь|Без оборудования|горизонтальный жим|грудь и трицепс|wrist_extension_load,reduced_load|none|Опираясь на колени, удерживать корпус прямым от колен до головы и выполнить отжимание.|Knee Push Up~Modified Push Up'),
+    (30, 'Отжимания с ногами на возвышении|Грудь|Без оборудования|горизонтальный жим|верх груди и плечи|wrist_extension_load,elevated_feet|none|Поставить стопы на опору и выполнить отжимание без провисания поясницы.|Decline Push Up~Feet Elevated Push Up'),
+    (31, 'Разведение гантелей лёжа|Грудь|Гантели|сведение плеч|грудные мышцы|supported_lying,deep_shoulder_extension|none|С мягкими локтями развести гантели до комфортного растяжения и свести руки над грудью.|Dumbbell Fly~Dumbbell Chest Fly'),
+    (32, 'Сведение рук на блоках лёжа|Грудь|Блок|сведение плеч|грудные мышцы|cable_resistance,supported_lying|none|Лёжа между блоками, свести рукояти над грудью по дуге и медленно развести руки.|Lying Cable Fly'),
+    (33, 'Жим гантели лёжа одной рукой|Грудь|Гантели|горизонтальный жим|грудь и стабилизация|unilateral,supported_lying|none|Зафиксировать таз и корпус, опустить одну гантель к груди и выжать без разворота тела.|Single Arm Dumbbell Bench Press'),
+    (34, 'Жим одной рукой в тренажёре на грудь|Грудь|Тренажёр|горизонтальный жим|грудь и стабилизация|fixed_machine,unilateral,supported_seated|none|Прижать спину к опоре и выжать рукоять одной рукой без разворота корпуса.|Single Arm Machine Chest Press'),
+    (35, 'Жим от груди в петлях TRX|Грудь|TRX|горизонтальный жим|грудь и трицепс|suspension,core_stability|none|Наклонить прямой корпус вперёд, опустить грудь между рукоятями и выжать себя назад.|TRX Chest Press~Suspension Chest Press'),
+
+    (36, 'Тяга верхнего блока одной рукой|Спина|Блок|вертикальная тяга|широчайшие|cable_resistance,unilateral,supported_seated|none|Опустить плечо и привести локоть одной руки к боку без разворота корпуса.|Single Arm Lat Pulldown'),
+    (37, 'Тяга Пендли|Спина|Штанга|горизонтальная тяга|середина спины|heavy_free_weight,unsupported_bent_position|grip_width|Из фиксированного наклона тянуть штангу от пола к нижней части груди и опускать на пол.|Pendlay Row'),
+    (38, 'Тяга штанги лёжа на скамье|Спина|Штанга|горизонтальная тяга|середина спины|supported_lying,strong_grip|grip_width|Лечь грудью на высокую скамью и тянуть штангу к её нижней поверхности без отрыва корпуса.|Seal Row~Prone Barbell Row'),
+    (39, 'Тяга одной рукой в тренажёре|Спина|Тренажёр|горизонтальная тяга|широчайшие и середина спины|fixed_machine,unilateral,supported_seated|none|Сохранять грудь у опоры и тянуть рукоять локтем назад без поворота таза.|Single Arm Machine Row'),
+    (40, 'Пуловер с гантелью|Спина|Гантели|вертикальная тяга|широчайшие и грудные|supported_lying,deep_shoulder_extension|none|Лёжа поперёк или вдоль скамьи, опустить гантель за голову и вернуть усилием широчайших.|Dumbbell Pullover'),
+    (41, 'Горизонтальная тяга с резинкой|Спина|Резинка|горизонтальная тяга|середина спины|band_resistance,scapular_control|grip_width|Закрепить ленту перед собой и тянуть её к поясу, сводя лопатки без подъёма плеч.|Resistance Band Row~Standing Tubing Row'),
+    (42, 'Тяга сверху с резинкой|Спина|Резинка|вертикальная тяга|широчайшие|band_resistance,overhead_position|grip_width|Закрепить ленту сверху и привести локти к бокам, сохраняя рёбра под контролем.|Band Lat Pulldown~Resistance Band Pulldown'),
+    (43, 'Горизонтальная тяга в петлях TRX|Спина|TRX|горизонтальная тяга|середина спины|suspension,scapular_control|none|Удерживая прямой корпус, подтянуть грудь к рукоятям и подконтрольно отклониться назад.|TRX Row~Suspension Row'),
+    (44, 'Тяга прямыми руками с резинкой|Спина|Резинка|вертикальная тяга|широчайшие|band_resistance,straight_arm_pull|none|С прямыми мягкими локтями опустить ленту от уровня головы к бёдрам без прогиба поясницы.|Band Straight Arm Pulldown'),
+
+    (45, 'Жим лэндмайн одной рукой|Плечи|Штанга|вертикальный жим|передняя дельта и стабилизация|unilateral,angled_press|none|Удерживать конец грифа у плеча и выжать его вперёд-вверх без разворота корпуса.|Single Arm Landmine Press'),
+    (46, 'Отжимания уголком|Плечи|Без оборудования|вертикальный жим|плечи и трицепс|bodyweight,overhead_load|none|Поднять таз, направить голову между ладонями и выжать корпус вверх без провисания поясницы.|Pike Push Up'),
+    (47, 'Махи на блоке из-за корпуса|Плечи|Блок|отведение плеч|средняя дельта|cable_resistance,controlled_range|none|Взять нижний блок позади корпуса и поднять руку в сторону не выше комфортного уровня.|Behind The Back Cable Lateral Raise'),
+    (48, 'Тяга гантелей на заднюю дельту|Плечи|Гантели|горизонтальная тяга|задняя дельта и верх спины|unsupported_bent_position,strong_grip|none|В наклоне тянуть локти в стороны к уровню плеч, сохраняя шею нейтральной.|Dumbbell Rear Delt Row'),
+    (49, 'Разведение резинки перед собой|Плечи|Резинка|контроль лопаток|задняя дельта и лопатки|band_resistance,scapular_control|none|На уровне груди растянуть ленту прямыми руками, сводя лопатки без подъёма плеч.|Band Pull Apart'),
+    (50, 'W-подъёмы лёжа|Плечи|Без оборудования|контроль лопаток|ротаторная манжета и нижняя трапеция|supported_lying,scapular_control|none|Лёжа лицом вниз, поднять согнутые руки в форме W и мягко свести лопатки.|Prone W Raise'),
+    (51, 'Лопаточные отжимания|Плечи|Без оборудования|контроль лопаток|передняя зубчатая и лопатки|wrist_extension_load,scapular_control|none|В планке оставить локти прямыми и сводить и разводить лопатки движением грудной клетки.|Scapular Push Up'),
+    (52, 'Внутренняя ротация плеча на блоке|Плечи|Блок|внутренняя ротация плеча|ротаторная манжета|cable_resistance,controlled_range|none|Прижать локоть к боку и повернуть предплечье к животу без движения плеча вперёд.|Cable Shoulder Internal Rotation'),
+    (53, 'Жим гири над головой|Плечи|Гиря|вертикальный жим|плечи и трицепс|free_weight,overhead_load,unilateral|none|Из положения гири у плеча выжать её над головой, сохраняя запястье и корпус стабильными.|Kettlebell Overhead Press'),
+
+    (54, 'Байесовские сгибания рук на блоке|Бицепс|Блок|сгибание рук|длинная головка бицепса|cable_resistance,shoulder_extension|none|Стоя спиной к нижнему блоку, удерживать плечо позади корпуса и сгибать локоть.|Bayesian Cable Curl'),
+    (55, 'Молотковые сгибания к противоположному плечу|Бицепс|Гантели|сгибание рук|брахиалис и бицепс|neutral_grip,strong_grip|none|С нейтральной кистью направлять гантель к противоположному плечу без движения локтя вперёд.|Cross Body Hammer Curl'),
+    (56, 'Паучьи сгибания со штангой|Бицепс|Штанга|сгибание рук|бицепс|supported_lying,strong_grip|none|Лечь грудью на наклонную скамью и сгибать руки со свободно свисающим грифом.|Barbell Spider Curl'),
+    (57, 'Сгибания рук на скамье Скотта с блоком|Бицепс|Блок|сгибание рук|бицепс|cable_resistance,supported_seated|none|Зафиксировать плечи на скамье и сгибать рукоять блока без отрыва локтей.|Cable Preacher Curl'),
+    (58, 'Обратные сгибания рук на блоке|Бицепс|Блок|сгибание рук|брахиалис и предплечья|cable_resistance,pronated_grip|none|Взять прямую рукоять сверху и сгибать локти, удерживая запястья нейтральными.|Reverse Cable Curl'),
+
+    (59, 'Жим штанги лёжа узким хватом|Трицепс|Штанга|горизонтальный жим|трицепс и грудь|heavy_free_weight,supported_lying|grip_width|Опустить гриф к нижней части груди с локтями ближе к корпусу и выжать вверх.|Close Grip Barbell Bench Press'),
+    (60, 'Обратные отжимания от скамьи|Трицепс|Без оборудования|разгибание рук|трицепс|shoulder_extension,wrist_extension_load|none|Опираясь ладонями на скамью, согнуть локти до комфортной глубины и разогнуть руки.|Bench Dips'),
+    (61, 'Разгибание руки с гантелью в наклоне|Трицепс|Гантели|разгибание рук|трицепс|unsupported_bent_position,unilateral|none|Зафиксировать плечо вдоль корпуса и полностью разогнуть локоть без маха.|Dumbbell Triceps Kickback'),
+    (62, 'Разгибание гантели из-за головы двумя руками|Трицепс|Гантели|разгибание рук|длинная головка трицепса|supported_seated,overhead_load|none|Удерживать одну гантель двумя руками, согнуть локти за головой и разогнуть их вверх.|Two Hand Dumbbell Overhead Triceps Extension'),
+
+    (63, 'Сгибания кистей со штангой|Предплечья|Штанга|сгибание кистей|сгибатели предплечья|supported_seated,strong_grip|none|Положить предплечья на опору и сгибать кисти, не отрывая предплечий.|Barbell Wrist Curl'),
+    (64, 'Разгибания кистей со штангой|Предплечья|Штанга|разгибание кистей|разгибатели предплечья|supported_seated,strong_grip|none|С хватом сверху зафиксировать предплечья и поднять тыльную сторону кистей.|Reverse Barbell Wrist Curl~Barbell Wrist Extension'),
+    (65, 'Пронация и супинация предплечья с гантелью|Предплечья|Гантели|вращение предплечья|ротаторы предплечья|supported_seated,controlled_range|none|Зафиксировать локоть и медленно поворачивать предплечье ладонью вверх и вниз.|Dumbbell Forearm Pronation Supination'),
+    (66, 'Вращение кистевого роллера|Предплечья|Тренажёр|хват|предплечья и хват|sustained_grip,overhead_hold|none|Вращать рукоять попеременно кистями, поднимая и опуская груз без движения плеч.|Wrist Roller'),
+    (67, 'Удержание дисков пальцами|Предплечья|Штанга|хват|щипковый хват|sustained_grip|none|Сжать гладкие стороны дисков пальцами и удерживать их при нейтральном запястье.|Plate Pinch Hold'),
+    (68, 'Вис на перекладине|Предплечья|Без оборудования|хват|хват и плечевой пояс|sustained_grip,overhead_position|grip_width|Повиснуть на перекладине без раскачивания, сохраняя контролируемое положение плеч.|Dead Hang'),
+    (69, 'Вис на полотенце|Предплечья|Без оборудования|хват|хват и предплечья|sustained_grip,overhead_position|none|Удерживаться за перекинутое через перекладину полотенце без раскачивания корпуса.|Towel Hang'),
+
+    (70, 'Планка на локтях|Пресс|Без оборудования|антиразгибание|кор|static_core,elbow_pressure|none|Удерживать прямую линию тела, слегка подкрутить таз и не допускать прогиба поясницы.|Forearm Plank~Elbow Plank'),
+    (71, 'Медвежья планка|Пресс|Без оборудования|антиразгибание|кор и стабилизация|quadruped,static_core|none|Поднять колени на несколько сантиметров от пола и удерживать таз неподвижным.|Bear Plank'),
+    (72, 'Планка с движением корпуса назад|Пресс|Без оборудования|антиразгибание|кор|dynamic_core,shoulder_support|none|Из планки на локтях плавно смещать корпус назад и возвращаться без прогиба поясницы.|Body Saw Plank~Body Saw'),
+    (73, 'Выкатывание ролика|Пресс|Без оборудования|антиразгибание|кор и широчайшие|dynamic_core,shoulder_overhead|none|Катить ролик вперёд только до сохранения нейтральной поясницы и вернуть корпус усилием кора.|Ab Wheel Rollout'),
+    (74, 'Выкатывание на фитболе|Пресс|Без оборудования|антиразгибание|кор|dynamic_core,unstable_support|none|Стоя на коленях с предплечьями на мяче, прокатить его вперёд без потери положения таза.|Stability Ball Rollout'),
+    (75, 'Переноска чемодана|Пресс|Гантели|перенос груза|кор и хват|unilateral,strong_grip,anti_lateral_flexion|none|Идти с гантелью в одной руке, сохраняя плечи и таз горизонтальными.|Suitcase Carry'),
+    (76, 'Переноска гантели над головой|Пресс|Гантели|перенос груза|кор и плечевой пояс|unilateral,overhead_load,strong_grip|none|Идти с устойчиво выпрямленной рукой над головой, не отклоняя корпус в сторону.|Dumbbell Overhead Carry~Waiter Carry'),
+    (77, 'Переноска гири у груди|Пресс|Гиря|перенос груза|кор и верх спины|front_rack,strong_grip|none|Удерживать гирю у плеча или две гири у груди и идти без переразгибания поясницы.|Kettlebell Front Rack Carry'),
+    (78, 'Русские скручивания|Пресс|Без оборудования|ротация кора|косые мышцы живота|seated_rotation,spinal_flexion|none|Сидя с устойчивым корпусом, поворачивать грудную клетку в стороны в контролируемой амплитуде.|Russian Twist'),
+    (79, 'Горизонтальное вращение корпуса на блоке|Пресс|Блок|ротация кора|косые мышцы живота|cable_resistance,rotational|none|Поворачивать грудную клетку и таз единым блоком, контролируя возврат рукояти.|Cable Core Rotation~Horizontal Cable Rotation'),
+    (80, 'Вращение лэндмайн|Пресс|Штанга|ротация кора|кор и плечевой пояс|rotational,strong_grip|none|Перемещать конец грифа по дуге от плеча к плечу, разворачивая корпус под контролем.|Landmine Rotation~Landmine 180'),
+    (82, 'Медвежья ходьба|Пресс|Без оборудования|стабилизация|кор и плечевой пояс|quadruped,locomotion|none|Перемещать противоположные руку и ногу короткими шагами, удерживая таз низко и ровно.|Bear Crawl'),
+    (83, 'Турецкий подъём|Пресс|Гиря|стабилизация|кор и плечевой пояс|unilateral,overhead_load,complex|none|Поэтапно подняться из положения лёжа в стойку, сохраняя гирю над плечом и взгляд на ней.|Turkish Get Up'),
+
+    (84, 'Махи гирей|Ягодичные|Гиря|силовое тазодоминантное|ягодичные и задняя цепь|ballistic_hinge,strong_grip|none|Отвести таз назад и разогнать гирю разгибанием таза без подъёма руками.|Kettlebell Swing'),
+    (85, 'Взятие гири на грудь|Ягодичные|Гиря|силовое тазодоминантное|задняя цепь и плечевой пояс|ballistic_hinge,strong_grip|none|Разогнать гирю тазом и мягко принять её у предплечья без удара о запястье.|Kettlebell Clean'),
+    (86, 'Рывок гири|Ягодичные|Гиря|силовое тазодоминантное|задняя цепь и плечевой пояс|ballistic_hinge,overhead_load|none|Разогнать гирю тазом и вывести её над головой одним плавным движением без удара о кисть.|Kettlebell Snatch'),
+    (87, 'Фронтальные приседания с двумя гирями|Квадрицепс|Гиря|приседание|квадрицепс и ягодичные|front_rack,high_bracing_demand|stance_width|Удерживать гири у плеч, присесть между стопами и подняться без потери положения корпуса.|Double Kettlebell Front Squat'),
+    (88, 'Выпады назад с гирями у груди|Квадрицепс|Гиря|выпад|квадрицепс и ягодичные|front_rack,unilateral|none|Удерживая гири у плеч, сделать шаг назад и опуститься вертикально на передней ноге.|Kettlebell Front Rack Reverse Lunge'),
+    (89, 'Толкание саней|Кардио|Сани|кондиционирование|ноги и общая выносливость|sled,high_intensity|none|Наклониться к рукоятям и толкать сани короткими мощными шагами без округления спины.|Sled Push~Prowler Push'),
+    (90, 'Тяга саней|Кардио|Сани|кондиционирование|ноги и общая выносливость|sled,high_intensity|none|Двигаться назад или вперёд, равномерно натягивая ремни и сохраняя устойчивое положение корпуса.|Sled Pull~Sled Drag'),
+    (91, 'Волны с канатами|Кардио|Канаты|кондиционирование|плечевой пояс и общая выносливость|high_intensity,strong_grip|none|Сохраняя устойчивую стойку, создавать равномерные волны попеременными движениями рук.|Battle Ropes~Rope Waves'),
+    (92, 'Сгибания рук в петлях TRX|Бицепс|TRX|сгибание рук|бицепс|suspension,body_angle_load|none|Отклонить прямой корпус назад и подтянуть кисти ко лбу сгибанием локтей.|TRX Biceps Curl~Suspension Biceps Curl'),
+    (93, 'Разгибания рук в петлях TRX|Трицепс|TRX|разгибание рук|трицепс|suspension,body_angle_load|none|Наклонить корпус вперёд, согнуть локти у головы и разогнуть руки без движения плеч.|TRX Triceps Extension~Suspension Triceps Extension'),
+    (94, 'Сгибания ног в петлях TRX|Бицепс бедра|TRX|сгибание ног|бицепс бедра и ягодичные|suspension,supported_lying|none|Лёжа с пятками в петлях, поднять таз и подтянуть пятки к ягодицам.|TRX Hamstring Curl~Suspension Leg Curl'),
+    (95, 'Бёрпи|Кардио|Без оборудования|кондиционирование|общая выносливость|impact,high_intensity|none|Перейти из стойки в упор, вернуть ноги вперёд и подняться или выпрыгнуть с контролем приземления.|Burpee'),
+    (96, 'Прыжки на тумбу|Кардио|Без оборудования|нижняя плиометрика|взрывная сила ног|impact,high_intensity|none|Запрыгнуть на устойчивую тумбу, мягко приземлиться всей стопой и сойти вниз под контролем.|Box Jump')
+),
+seed AS (
+  SELECT
+    ('44444444-4444-4444-8444-' || lpad(seed_no::text, 12, '0'))::uuid AS id,
+    split_part(row_data, '|', 1) AS name,
+    split_part(row_data, '|', 2) AS muscle_group,
+    split_part(row_data, '|', 3) AS equipment,
+    split_part(row_data, '|', 4) AS pattern,
+    split_part(row_data, '|', 5) AS goal,
+    split_part(row_data, '|', 6) AS safety_tags,
+    split_part(row_data, '|', 7) AS variation_type,
+    split_part(row_data, '|', 8) AS technique,
+    split_part(row_data, '|', 9) AS aliases
+  FROM raw
+),
+prepared AS (
+  SELECT
+    seed.*,
+    regexp_replace(replace(lower(btrim(seed.name)), 'ё', 'е'), '[^a-zа-я0-9]+', '', 'g') AS normalized_name
+  FROM seed
+)
+INSERT INTO public.exercise_library (
+  id, trainer_id, name, muscle_group, category, equipment, pattern, goal,
+  notes, variation_type, is_custom, is_archived
+)
+SELECT
+  prepared.id,
+  NULL,
+  prepared.name,
+  prepared.muscle_group,
+  CASE WHEN prepared.muscle_group = 'Кардио' THEN 'Кардио' ELSE 'Силовое' END,
+  prepared.equipment,
+  prepared.pattern,
+  prepared.goal,
+  concat(
+    'AI: основная группа — ', prepared.muscle_group,
+    '; цель — ', prepared.goal,
+    '; паттерн — ', prepared.pattern,
+    '. Техника: ', prepared.technique,
+    ' Метки безопасности: ', prepared.safety_tags,
+    '. Поисковые алиасы: ', prepared.aliases, '.'
+  ),
+  prepared.variation_type,
+  false,
+  false
+FROM prepared
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.exercise_library existing
+  WHERE existing.trainer_id IS NULL
+    AND existing.is_custom = false
+    AND (
+      regexp_replace(replace(lower(btrim(existing.name)), 'ё', 'е'), '[^a-zа-я0-9]+', '', 'g') = prepared.normalized_name
+      OR EXISTS (
+        SELECT 1
+        FROM unnest(string_to_array(prepared.aliases, '~')) AS alias_name
+        WHERE regexp_replace(replace(lower(btrim(alias_name)), 'ё', 'е'), '[^a-zа-я0-9]+', '', 'g') =
+          regexp_replace(replace(lower(btrim(existing.name)), 'ё', 'е'), '[^a-zа-я0-9]+', '', 'g')
+      )
+    )
+)
+ON CONFLICT (id) DO NOTHING;
 
