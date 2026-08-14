@@ -85,3 +85,23 @@ Canonical states introduced by the migration:
 System content remains readable by authenticated users. Direct browser clients,
 including an admin-mode account, cannot mutate it. System writes must use a
 trusted database migration or a future server-only backend path.
+
+## Remote attestation phase 2
+
+When the remote migration ledger is missing or incomplete, run the supplemental
+catalog and data audit before proposing any ledger repair:
+
+```text
+supabase/preflight/remote_database_attestation_phase2.sql
+```
+
+The file is one read-only `SELECT` and returns a single table with JSON sections
+for indexes, function/schema/table ACL, cross-tenant references, the missing
+Smith-squat seed probe, full system exercise/template seed content, column
+comments, and every physical application FK path. Export the complete result as
+CSV and compare it with the canonical migrations. Do not infer that historical
+migrations ran merely because a later schema state is equivalent.
+
+The audit does not authorize or perform `migration repair`, `db push`, bundle
+execution, grants, policy changes, or seed repair. Those require a separate
+reviewed recovery plan, backup, maintenance window, and explicit approval.

@@ -82,6 +82,74 @@ const splitTopLevelSqlStatements = sql => {
   return statements;
 };
 
+const maskSqlCommentsAndLiterals = sql => {
+  let masked = '';
+  let index = 0;
+  let state = 'normal';
+  let dollarTag = '';
+
+  while (index < sql.length) {
+    const char = sql[index];
+    const next = sql[index + 1];
+
+    if (state === 'normal') {
+      if (char === '-' && next === '-') {
+        state = 'line-comment'; masked += '  '; index += 2; continue;
+      }
+      if (char === '/' && next === '*') {
+        state = 'block-comment'; masked += '  '; index += 2; continue;
+      }
+      if (char === "'") {
+        state = 'single-quote'; masked += ' '; index += 1; continue;
+      }
+      if (char === '"') {
+        state = 'double-quote'; masked += ' '; index += 1; continue;
+      }
+      if (char === '$') {
+        const match = /^\$[a-zA-Z_][a-zA-Z0-9_]*\$|^\$\$/.exec(sql.slice(index));
+        if (match) {
+          dollarTag = match[0]; state = 'dollar-quote'; masked += ' '.repeat(dollarTag.length); index += dollarTag.length; continue;
+        }
+      }
+      masked += char;
+      index += 1;
+      continue;
+    }
+
+    if (state === 'line-comment') {
+      if (char === '\n') { state = 'normal'; masked += '\n'; } else masked += ' ';
+      index += 1; continue;
+    }
+    if (state === 'block-comment') {
+      if (char === '*' && next === '/') { state = 'normal'; masked += '  '; index += 2; }
+      else { masked += char === '\n' ? '\n' : ' '; index += 1; }
+      continue;
+    }
+    if (state === 'single-quote') {
+      if (char === "'" && next === "'") { masked += '  '; index += 2; }
+      else if (char === "'") { state = 'normal'; masked += ' '; index += 1; }
+      else { masked += char === '\n' ? '\n' : ' '; index += 1; }
+      continue;
+    }
+    if (state === 'double-quote') {
+      if (char === '"' && next === '"') { masked += '  '; index += 2; }
+      else if (char === '"') { state = 'normal'; masked += ' '; index += 1; }
+      else { masked += char === '\n' ? '\n' : ' '; index += 1; }
+      continue;
+    }
+    if (state === 'dollar-quote') {
+      if (sql.startsWith(dollarTag, index)) {
+        masked += ' '.repeat(dollarTag.length); state = 'normal'; index += dollarTag.length;
+      } else {
+        masked += char === '\n' ? '\n' : ' '; index += 1;
+      }
+    }
+  }
+
+  assert.equal(state, 'normal', 'SQL audit file contains an unterminated comment or literal');
+  return masked;
+};
+
 const protectedTables = ['exercise_library', 'workout_templates', 'workout_template_exercises'];
 const sqlStatements = splitTopLevelSqlStatements(migrationSql);
 
@@ -353,6 +421,23 @@ const integrationAssertionSql = integrationAssertions.join('\n');
 ));
 assert.match(integrationTest, /BEGIN;[\s\S]*ROLLBACK;/);
 assert(integrationStatements.some(statement => /^SELECT\s+plan\(29\);$/i.test(statement)), 'pgTAP plan must be 29');
+
+[
+  'supabase/preflight/remote_database_attestation.sql',
+  'supabase/preflight/remote_database_attestation_phase2.sql',
+].forEach(auditPath => {
+  const auditSql = readFileSync(resolve(auditPath), 'utf8');
+  const auditStatements = splitTopLevelSqlStatements(auditSql);
+  assert.equal(auditStatements.length, 1, `${auditPath} must contain exactly one top-level SQL statement`);
+  assert.match(auditStatements[0], /^SELECT\b/i, `${auditPath} must be one SELECT statement`);
+
+  const executableSql = maskSqlCommentsAndLiterals(auditSql);
+  assert.doesNotMatch(
+    executableSql,
+    /\b(?:insert|update|delete|alter|create|drop|truncate|grant|revoke|call|do|copy|merge|lock|set|reset|vacuum|analyze|refresh|comment)\b/i,
+    `${auditPath} must remain strictly read-only`,
+  );
+});
 
 console.log('Database RLS convention checks passed: canonical system/private policies and preflight guards are present.');
 console.log('Runtime A/B policy behavior still requires npm.cmd run check:db-rebuild with local Supabase.');
