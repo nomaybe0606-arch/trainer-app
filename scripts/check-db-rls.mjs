@@ -425,6 +425,7 @@ assert(integrationStatements.some(statement => /^SELECT\s+plan\(29\);$/i.test(st
 [
   'supabase/preflight/remote_database_attestation.sql',
   'supabase/preflight/remote_database_attestation_phase2.sql',
+  'supabase/preflight/migration_ledger_recovery_snapshot.sql',
 ].forEach(auditPath => {
   const auditSql = readFileSync(resolve(auditPath), 'utf8');
   const auditStatements = splitTopLevelSqlStatements(auditSql);

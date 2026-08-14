@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const configPath = resolve(repositoryRoot, 'supabase/config.toml');
+const localSupabaseCliPath = resolve(repositoryRoot, 'node_modules/supabase/dist/supabase.js');
 
 const commandAvailable = command => {
   const result = spawnSync(command, ['--version'], { encoding: 'utf8', shell: false, cwd: repositoryRoot });
@@ -13,7 +14,7 @@ const commandAvailable = command => {
 
 const missing = [];
 if (!existsSync(configPath)) missing.push('supabase/config.toml (run supabase init first)');
-if (!commandAvailable('supabase')) missing.push('Supabase CLI');
+if (!existsSync(localSupabaseCliPath)) missing.push('project Supabase CLI (run npm ci first)');
 if (!commandAvailable('docker')) missing.push('Docker');
 
 if (missing.length > 0) {
@@ -23,18 +24,15 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-const reset = spawnSync('supabase', ['db', 'reset', '--local'], {
+const runSupabase = args => spawnSync(process.execPath, [localSupabaseCliPath, ...args], {
   encoding: 'utf8',
   shell: false,
   stdio: 'inherit',
   cwd: repositoryRoot,
 });
+
+const reset = runSupabase(['db', 'reset', '--local']);
 if (reset.status !== 0) process.exit(reset.status ?? 1);
 
-const tests = spawnSync('supabase', ['test', 'db', '--local'], {
-  encoding: 'utf8',
-  shell: false,
-  stdio: 'inherit',
-  cwd: repositoryRoot,
-});
+const tests = runSupabase(['test', 'db', '--local']);
 process.exit(tests.status ?? 1);

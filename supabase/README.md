@@ -105,3 +105,25 @@ migrations ran merely because a later schema state is equivalent.
 The audit does not authorize or perform `migration repair`, `db push`, bundle
 execution, grants, policy changes, or seed repair. Those require a separate
 reviewed recovery plan, backup, maintenance window, and explicit approval.
+
+## Accepted remote baseline and ledger recovery
+
+The accepted effective baseline is recorded in
+`supabase/attestation/remote_baseline_20260812120000.json`. The manifest pins the
+first 28 migration filenames and raw-byte SHA-256 values, their A/P/U/A*
+attestation classifications, the empty observed remote ledger, and the accepted
+data-dependent Smith-squat seed exception. It describes equivalent current
+state, not proof that every historical SQL file ran.
+
+Validate the artifact locally with:
+
+```powershell
+npm.cmd run check:db-baseline
+```
+
+The future metadata-only runbook is
+`supabase/attestation/MIGRATION_LEDGER_RECOVERY.md`. It requires local and hosted
+disposable rehearsals, a backup/PITR checkpoint, explicit single-version repair
+commands, and exact before/after snapshots from
+`supabase/preflight/migration_ledger_recovery_snapshot.sql`. It does not
+authorize production repair or application of `20260813120000`.

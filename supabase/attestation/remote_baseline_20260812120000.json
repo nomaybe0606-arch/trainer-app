@@ -1,0 +1,439 @@
+{
+  "manifest_schema": "coachflow.remote-baseline/v1",
+  "manifest_version": 1,
+  "status": "accepted",
+  "accepted_on": "2026-08-14",
+  "acceptance_scope": {
+    "baseline_version": "20260812120000",
+    "statement": "The accepted baseline describes effective remote-state equivalence. It is not proof that every historical SQL file was executed.",
+    "classification_model": {
+      "A": "The current material effect is attested.",
+      "P": "The final object or state is attested, but a historical data operation cannot be reconstructed.",
+      "U": "The migration is superseded or redundant, so its individual historical execution cannot be proven.",
+      "A*": "The migration is materially represented with an accepted data-dependent exception."
+    }
+  },
+  "remote_identity": {
+    "provider": "supabase",
+    "environment": "production",
+    "project_ref_sha256": "56ff29f7f99ad1dbf18b2ffd138f6f758be95f9fbaa1e00fccc56a64ace5599c",
+    "project_ref_encoding": "sha256 of the trimmed UTF-8 project ref; the clear project ref is intentionally not committed"
+  },
+  "repository_provenance": {
+    "repository": "https://github.com/nomaybe0606-arch/trainer-app.git",
+    "migration_source_commit": "4cd8cab8df5314a57d6f634734da6f48476ba988",
+    "attestation_tooling_commit": "55c38b08f290d2eb77849ca2e99a02f8ac495ba5",
+    "migration_directory": "supabase/migrations",
+    "hash_algorithm": "sha256",
+    "hash_scope": "raw file bytes",
+    "hash_encoding": "lowercase hexadecimal"
+  },
+  "observed_remote_ledger": {
+    "observed_on": "2026-08-14",
+    "state": "empty",
+    "applied_version_count": 0,
+    "versions": []
+  },
+  "recovery_target": {
+    "metadata_only": true,
+    "sql_replay_allowed": false,
+    "applied_version_count": 28,
+    "highest_applied_version": "20260812120000",
+    "only_pending_version": "20260813120000"
+  },
+  "recovery_tooling": {
+    "supabase_cli_version": "2.114.0",
+    "package_source": "exact project dev dependency",
+    "migration_repair_has_dry_run": false,
+    "db_push_dry_run_requires_skip_vault": true
+  },
+  "recovery_verification": {
+    "snapshot_query_path": "supabase/preflight/migration_ledger_recovery_snapshot.sql",
+    "snapshot_query_sha256": "197db6eb2cab20308b3f13f45127c9b2c3f4777697429772eab96ff286581055",
+    "only_expected_changed_section": "01_migration_ledger",
+    "stable_sections": "02 through 26"
+  },
+  "migrations": [
+    {
+      "ordinal": 1,
+      "version": "20260526000000",
+      "filename": "20260526000000_initial_schema.sql",
+      "sha256": "3597d4dfbc54ca6c1095fe2c42e9aaa8fcd950184bb3b53a5f486b8851ba6171",
+      "classification": "A",
+      "evidence_summary": "Foundational tables, indexes, triggers, functions and stable seed identifiers are present."
+    },
+    {
+      "ordinal": 2,
+      "version": "20260526143855",
+      "filename": "20260526143855_add_client_weight_and_measurements.sql",
+      "sha256": "bd5289e38c654c18060b678d8b8dda84dcb939799369218456bf3b296d9c3021",
+      "classification": "U",
+      "evidence_summary": "The columns are already represented in the rewritten canonical initial schema."
+    },
+    {
+      "ordinal": 3,
+      "version": "20260526145349",
+      "filename": "20260526145349_add_anon_policies_for_demo.sql",
+      "sha256": "241ba701f810544b2ba72dc9ed8944fbdc0f9a198d08d7cc5ecc18a86feb11a0",
+      "classification": "U",
+      "evidence_summary": "The demo anon policies were intentionally removed later and leave no unique final-state footprint."
+    },
+    {
+      "ordinal": 4,
+      "version": "20260526200005",
+      "filename": "20260526200005_add_exercise_fields_and_russian_data.sql",
+      "sha256": "2e7a770906e2cf124a96db0cfec3488ea9ac5864d60b03d7161180d07ae015f1",
+      "classification": "U",
+      "evidence_summary": "Its destructive template reseed and data updates were superseded by later repair and seed migrations."
+    },
+    {
+      "ordinal": 5,
+      "version": "20260527214335",
+      "filename": "20260527214335_20260527_add_scheduled_time_to_workouts.sql",
+      "sha256": "d9282ee4738352955346c8f63cda4d56509f0cffb99076f615addb3cc72acc29",
+      "classification": "U",
+      "evidence_summary": "scheduled_time is already represented in the rewritten canonical initial schema."
+    },
+    {
+      "ordinal": 6,
+      "version": "20260606124401",
+      "filename": "20260606124401_add_client_id_and_fix_template_categories.sql",
+      "sha256": "ca7e77f50cbd741c3eb7d8cc4c413a8a4cbebd3e22435530159eb767c552d7f2",
+      "classification": "U",
+      "evidence_summary": "The column is represented in the initial schema and the category updates were superseded."
+    },
+    {
+      "ordinal": 7,
+      "version": "20260630120000",
+      "filename": "20260630120000_add_client_measurement_history.sql",
+      "sha256": "8cc9df54d265dae41c2dbc8f0adf283cc86468158da419deec55ae0b3c120d7a",
+      "classification": "A",
+      "evidence_summary": "The measurement table, foreign key, RLS, policy and index are present."
+    },
+    {
+      "ordinal": 8,
+      "version": "20260630123000",
+      "filename": "20260630123000_add_domain_integrity_constraints.sql",
+      "sha256": "ec5eff1ef7fa967280f3064823d7fd425e58fdc9b25c06f2c9fbef43ad708e61",
+      "classification": "A",
+      "evidence_summary": "All four standalone unique indexes are present with matching definitions and predicates."
+    },
+    {
+      "ordinal": 9,
+      "version": "20260701090000",
+      "filename": "20260701090000_update_exercise_categories.sql",
+      "sha256": "9a5ed962a708094e458c8da1e643fab0625f8d27d02cdf014f7bacebd9771ee8",
+      "classification": "U",
+      "evidence_summary": "This conditional data-only cleanup has no unique durable execution marker."
+    },
+    {
+      "ordinal": 10,
+      "version": "20260704120000",
+      "filename": "20260704120000_enable_supabase_auth_rls.sql",
+      "sha256": "a41668bf6faedda7e0d43faa9b9d5dafc7a78128af75ff505edc6949f88efc91",
+      "classification": "A",
+      "evidence_summary": "RLS flags and the exact legacy authenticated policy lineage are present; demo anon policies are absent."
+    },
+    {
+      "ordinal": 11,
+      "version": "20260705130000",
+      "filename": "20260705130000_add_trainer_profile_contact_fields.sql",
+      "sha256": "a3853177e1d78230ec54aa05f8cc7ca237bf7755a4b24962fb72dc2344df2ca8",
+      "classification": "U",
+      "evidence_summary": "The fields and defaults overlap the canonical initial and final schema state."
+    },
+    {
+      "ordinal": 12,
+      "version": "20260705143000",
+      "filename": "20260705143000_enforce_auth_owned_trainer_data.sql",
+      "sha256": "1d9ebed95cc381666aacdad4571bd18da5d907fb8634d9a29af23df67b5090b9",
+      "classification": "A",
+      "evidence_summary": "All five named NOT VALID auth foreign keys and the expected ownership/RLS state are present."
+    },
+    {
+      "ordinal": 13,
+      "version": "20260705160000",
+      "filename": "20260705160000_create_trainer_profile_on_auth_signup.sql",
+      "sha256": "c6a90818829ee719ed50475fa57c8c334789d65b6bd0ebbfad4632633db328d2",
+      "classification": "A",
+      "evidence_summary": "The signup trigger function and auth.users trigger are present."
+    },
+    {
+      "ordinal": 14,
+      "version": "20260706120000",
+      "filename": "20260706120000_delete_trainer_account_rpc.sql",
+      "sha256": "e0a048149f8a1ff3724fd3b9e829bbdb440056c64b73d9d5c003225810b9678e",
+      "classification": "A",
+      "evidence_summary": "The account-deletion function definition, security mode and ACL lineage are present."
+    },
+    {
+      "ordinal": 15,
+      "version": "20260706121000",
+      "filename": "20260706121000_repair_seed_cyrillic_text.sql",
+      "sha256": "7762bd9c5290e5ee6495272081f9761adada0766f37bbb201d9ba1395d3c713d",
+      "classification": "A",
+      "evidence_summary": "The legacy exercise and global-template seed content matches the repaired canonical values."
+    },
+    {
+      "ordinal": 16,
+      "version": "20260707190000",
+      "filename": "20260707190000_seed_global_template_exercises.sql",
+      "sha256": "be91bada302da9e6840f87cbc156b4a63cabde7796a9bf17b7a86031dba9662d",
+      "classification": "P",
+      "evidence_summary": "All 24 template children match; historical workout backfill effects cannot be reconstructed."
+    },
+    {
+      "ordinal": 17,
+      "version": "20260710160000",
+      "filename": "20260710160000_add_glute_and_expanded_exercise_pool.sql",
+      "sha256": "f095ccb9b5d65246cc334de19f2be500c6595524d4ee6d8bcd091a2207b8cb08",
+      "classification": "A",
+      "evidence_summary": "The inserted and updated system-exercise seed content matches."
+    },
+    {
+      "ordinal": 18,
+      "version": "20260713120000",
+      "filename": "20260713120000_archive_custom_exercises.sql",
+      "sha256": "46edc8f44f8e89690e8753043b80c75e393763638514d4f6a7f1133d8dc2f017",
+      "classification": "A",
+      "evidence_summary": "The archive column, default and supporting index are present."
+    },
+    {
+      "ordinal": 19,
+      "version": "20260716120000",
+      "filename": "20260716120000_add_trainer_hidden_exercises.sql",
+      "sha256": "e5ac0f7e7c0566d6f972b69b596eb70cffa3cd49c8d4b9dfb47a9eff5fa926fe",
+      "classification": "A",
+      "evidence_summary": "The hidden-exercise table, keys, index, RLS and policy are present."
+    },
+    {
+      "ordinal": 20,
+      "version": "20260716130000",
+      "filename": "20260716130000_default_exercise_equipment.sql",
+      "sha256": "2b97bc21d947fac94380f6f0c6893f4e2e37a379de89539074af4299b484d46a",
+      "classification": "P",
+      "evidence_summary": "The final default is present; the historical conditional equipment update cannot be reconstructed."
+    },
+    {
+      "ordinal": 21,
+      "version": "20260716131000",
+      "filename": "20260716131000_add_gravitron_exercises.sql",
+      "sha256": "47d0b46455e052fa0b9bac00677732f97fd38ae7b18d8f69e04403f392071f75",
+      "classification": "A",
+      "evidence_summary": "Both expected gravitron system exercises are present with matching seed content."
+    },
+    {
+      "ordinal": 22,
+      "version": "20260718120000",
+      "filename": "20260718120000_add_exercise_variations.sql",
+      "sha256": "1d1d6b168b7fb8d55b9d3f347168f21034ec0795c5271e8b815658e81df2bf69",
+      "classification": "A",
+      "evidence_summary": "The variation columns, check constraints and final seed variation state are present."
+    },
+    {
+      "ordinal": 23,
+      "version": "20260723120000",
+      "filename": "20260723120000_remove_upper_body_dumbbell_grip.sql",
+      "sha256": "e684a26ac72d95e08802222014a54f897f0c8d2ac6a367c9114ba950414b1043",
+      "classification": "U",
+      "evidence_summary": "This conditional data-only cleanup has no unique durable execution marker."
+    },
+    {
+      "ordinal": 24,
+      "version": "20260729120000",
+      "filename": "20260729120000_expand_standard_exercise_library_to_200.sql",
+      "sha256": "2a1696b40cb43d7c5cf80dfbcccfbe7c740e5f908e4606243f50358876a20b2c",
+      "classification": "A*",
+      "evidence_summary": "All non-colliding seed rows match; one Smith-squat system row was deterministically skipped by an existing trainer-owned custom row."
+    },
+    {
+      "ordinal": 25,
+      "version": "20260809120000",
+      "filename": "20260809120000_add_feedback_and_admin_roles.sql",
+      "sha256": "9bef37d71617fa6d6b686a73ccff557e0765ae88a2faf7b604fed3e9939caccd",
+      "classification": "A",
+      "evidence_summary": "Role, feedback, function, trigger, policy and first-admin state are present."
+    },
+    {
+      "ordinal": 26,
+      "version": "20260809150000",
+      "filename": "20260809150000_add_feedback_archive.sql",
+      "sha256": "444766f5f7e64903d05b4dfadb508589dec921cd850eb14f1ea9e62da73eea99",
+      "classification": "A",
+      "evidence_summary": "The archive column and partial inbox index are present."
+    },
+    {
+      "ordinal": 27,
+      "version": "20260809170000",
+      "filename": "20260809170000_add_custom_exercise_similarity.sql",
+      "sha256": "ebd945995379ce11114a0e9cc7d7eb8fb8f9b4dbad20b74cb95e0b61c73a1141",
+      "classification": "A",
+      "evidence_summary": "The similarity columns, foreign key, index and column comments are present."
+    },
+    {
+      "ordinal": 28,
+      "version": "20260812120000",
+      "filename": "20260812120000_expand_system_exercise_library.sql",
+      "sha256": "1ba1797ef0c7ea4fd8d3df8330b72c09d1048fe762b33d9a15b8affab4753f9a",
+      "classification": "A",
+      "evidence_summary": "All 94 system-exercise seed rows match every audited seed field, including notes."
+    }
+  ],
+  "pending_migration": {
+    "version": "20260813120000",
+    "filename": "20260813120000_harden_global_content_rls.sql",
+    "sha256": "2abd683cb04a52087579c0e9e24e361c96c7b38e4a55a2e66bfae1dbc740a3f4",
+    "expected_status": "pending"
+  },
+  "attestation_evidence": [
+    {
+      "id": "phase1_json_export",
+      "format": "json",
+      "storage": "external_not_committed",
+      "sensitivity": "private remote attestation evidence",
+      "bytes": 416272,
+      "sha256": "55a92efcbc4c7e92600eba14f11b00a1a70f2e086a79a41c4dff6f04c1bb90df"
+    },
+    {
+      "id": "phase1_csv_export",
+      "format": "csv",
+      "storage": "external_not_committed",
+      "sensitivity": "private remote attestation evidence",
+      "bytes": 309538,
+      "sha256": "9388de557ee1a3f6cfdb8e394c028b62fd9340502a276914adfbd2e5bf1e0ba6"
+    },
+    {
+      "id": "phase2_csv_export",
+      "format": "csv",
+      "storage": "external_not_committed",
+      "sensitivity": "private remote attestation evidence",
+      "bytes": 441703,
+      "sha256": "4c049fe211295e06009109e6e75abae426d3ad72125d54caeedf26c5071cf4cc",
+      "known_export_artifact": "The export contains 13 duplicate index rows caused by the original pg_constraint join; the 36 distinct indexes are unaffected."
+    }
+  ],
+  "attestation_queries": {
+    "phase1": {
+      "path": "supabase/preflight/remote_database_attestation.sql",
+      "sha256": "a0d09d65480be1adc0a49abd52d6dc1c89651d6a1af84463bfe57fa1b8cd3ae0"
+    },
+    "phase2_current_corrected": {
+      "path": "supabase/preflight/remote_database_attestation_phase2.sql",
+      "sha256": "d1f2a9d2522a196eaba267623bd927a9170945bfa91ad54977bdad288647adfe",
+      "note": "This corrected query removes the index join fanout found in the recorded Phase 2 export."
+    }
+  },
+  "attestation_results": {
+    "phase1": {
+      "section_count": 21,
+      "ledger_versions": 0,
+      "public_tables": 12,
+      "public_columns": 128,
+      "rls_policies": 18,
+      "grants": 339,
+      "constraints": 39,
+      "triggers": 12,
+      "functions": 5,
+      "extensions": 5,
+      "global_content_violations": 0,
+      "trainer_owned_non_custom_exercises": 0,
+      "trainer_owned_is_global_templates": 0,
+      "trainer_owned_global_category_templates": 0,
+      "unknown_permissive_policies": 0,
+      "auth_fk_orphans": 0,
+      "duplicate_set_numbers": 0,
+      "invalid_workout_statuses": 0,
+      "invalid_numeric_values": 0,
+      "expected_first_admin_confirmed": true,
+      "actual_admin_count": 1,
+      "system_exercises": 293,
+      "system_templates": 7
+    },
+    "phase2": {
+      "section_count": 13,
+      "public_index_export_rows": 49,
+      "public_indexes_distinct": 36,
+      "known_index_join_fanout_rows": 13,
+      "index_drift": 0,
+      "public_functions": 5,
+      "application_table_acl_rows": 12,
+      "reference_integrity_violations": 0,
+      "system_exercises_full": 293,
+      "system_templates_full": 7,
+      "system_template_children_full": 24,
+      "public_column_comments": 2,
+      "physical_fk_orphans": 0,
+      "default_acl_rows": 6,
+      "column_acl_rows": 0
+    }
+  },
+  "accepted_exceptions": [
+    {
+      "id": "smith-squat-system-seed-collision",
+      "source_migration": "20260729120000",
+      "classification": "accepted_data_dependent_exception",
+      "expected_system_row": {
+        "id": "33333333-3333-4333-8333-000000000072",
+        "name": "Приседания в Смите",
+        "observed": false
+      },
+      "blocking_custom_row": {
+        "id_sha256": "81312a100097ca22a64ad73cedba90de835be2760092fcab64aae2102c321d2f",
+        "trainer_owned": true,
+        "is_custom": true,
+        "is_archived": false,
+        "exact_original_dedupe_match": true,
+        "created_before_source_migration": true
+      },
+      "cause": "The migration's lower(btrim(name)) WHERE NOT EXISTS check is not scoped to system rows. The pre-existing trainer-owned custom row therefore prevented insertion of the system seed.",
+      "accepted_effect": {
+        "system_exercise_pool_count": 293,
+        "missing_system_seed_count": 1
+      },
+      "prohibitions": [
+        "Do not automatically update the trainer-owned row.",
+        "Do not automatically delete the trainer-owned row.",
+        "Do not automatically change its owner or classification.",
+        "Do not replay the historical seed migration.",
+        "Do not add the missing system seed without a separately approved future migration and product decision."
+      ]
+    }
+  ],
+  "deferred_acl_debt": [
+    "Excessive current table grants for runtime roles.",
+    "Broad postgres and supabase_admin default ACL.",
+    "Excessive direct function EXECUTE grants.",
+    "SECURITY DEFINER hardening for delete_trainer_account().",
+    "Direct authenticated DELETE capability on trainer_profiles."
+  ],
+  "restrictions_until_separate_approval": [
+    "Do not run remote migration repair.",
+    "Do not run ordinary db push while the remote ledger is empty.",
+    "Do not replay historical migration SQL or the manual bundle.",
+    "Do not apply 20260813120000.",
+    "Do not change ACL, grants, functions, policies or constraints as part of ledger recovery.",
+    "Do not add the workout set-number unique constraint.",
+    "Do not implement versioning, workout RPCs, subscriptions or AI tables.",
+    "Do not repair the Smith seed."
+  ],
+  "validation_invariants": {
+    "migration_count": 28,
+    "unique_version_count": 28,
+    "classification_counts": {
+      "A": 17,
+      "P": 2,
+      "U": 8,
+      "A*": 1
+    },
+    "first_version": "20260526000000",
+    "last_applied_version": "20260812120000",
+    "only_pending_version": "20260813120000",
+    "canonical_migration_digest": "a916386772c7376ff92334fa6e7428221d9e8a6d4435231ef11359ea8a502847",
+    "canonical_migration_digest_format": "sha256 of each 'version sha256 filename\\n' record concatenated in ordinal order",
+    "classification_digest": "0ef164467301d6e74ee2da4b80e22ed5a420d6a4ac9e37fae277ff35982a11f7",
+    "classification_digest_format": "sha256 of each 'version classification\\n' record concatenated in ordinal order",
+    "versions_strictly_ascending": true,
+    "filename_must_start_with_version": true,
+    "baseline_equals_highest_applied": true
+  }
+}
