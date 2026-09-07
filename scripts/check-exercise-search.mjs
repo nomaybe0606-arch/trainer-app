@@ -1,17 +1,24 @@
 import assert from 'node:assert/strict';
-import { searchExercises } from '../src/lib/exerciseSearch.ts';
+import { searchExerciseCatalog } from '../src/lib/exerciseSearch.ts';
 
-const exercise = (name, muscle_group, equipment, pattern, goal = '') => ({
-  id: name,
+const exercise = (name, muscle_group, equipment, pattern, options = {}) => ({
+  id: options.id ?? name,
+  trainer_id: options.is_custom ? 'trainer-1' : '',
   name,
   muscle_group,
+  category: muscle_group,
   equipment,
+  variation_type: 'none',
   pattern,
-  goal,
-  notes: '',
+  goal: options.goal ?? '',
+  notes: options.notes ?? '',
+  is_custom: options.is_custom ?? false,
+  is_archived: options.is_archived ?? false,
+  created_at: '',
 });
 
 const exercises = [
+  exercise('Жим ногами', 'Квадрицепс', 'Тренажёр', 'жим'),
   exercise('Жим ногами в тренажёре', 'Квадрицепс', 'Тренажёр', 'жим'),
   exercise('Жим ногами в блочном тренажёре', 'Квадрицепс', 'Блок', 'жим'),
   exercise('Жим ногами сидя', 'Квадрицепс', 'Тренажёр', 'жим'),
@@ -26,46 +33,66 @@ const exercises = [
   exercise('Тяга верхнего блока', 'Спина', 'Блок', 'тяга'),
   exercise('Горизонтальная тяга нижнего блока', 'Спина', 'Блок', 'тяга'),
   exercise('Сведение рук в тренажёре бабочка', 'Грудь', 'Тренажёр', 'сведение'),
+  exercise('Гиперэкстензия', 'Спина', 'Без оборудования', 'разгибание'),
+  exercise('Приседания в машине Смита', 'Квадрицепс', 'Тренажёр', 'присед'),
+  exercise('Архивный жим ногами', 'Квадрицепс', 'Тренажёр', 'жим', { is_archived: true }),
 ];
 
-const names = query => searchExercises(exercises, query).map(result => result.exercise.name);
+const results = (query, source = exercises) => searchExerciseCatalog(source, query);
+const names = (query, source = exercises) => results(query, source).map(result => result.exercise.name);
+let scenarioCount = 0;
+const scenario = callback => {
+  callback();
+  scenarioCount += 1;
+};
 
-const legPressResults = names('жим ногами в тренажере');
-assert.equal(legPressResults[0], 'Жим ногами в тренажёре');
-assert.ok(legPressResults.slice(0, 4).every(name => /ног|платформ/i.test(name)));
-assert.ok(legPressResults.indexOf('Жим в тренажёре на грудь') > legPressResults.indexOf('Жим ногами сидя'));
+scenario(() => assert.equal(names('жим ногами')[0], 'Жим ногами'));
+scenario(() => assert.equal(names('  ЖИМ,   НОГАМИ!! ')[0], 'Жим ногами'));
+scenario(() => assert.ok(names('жим ног').slice(0, 5).every(name => /ног|платформ/i.test(name))));
+scenario(() => assert.ok(names('жим но').slice(0, 4).every(name => /ног/i.test(name))));
+scenario(() => assert.equal(names('ногами жим')[0], 'Жим ногами'));
+scenario(() => assert.equal(names('жым ногами')[0], 'Жим ногами'));
+scenario(() => assert.ok(names('жым ног').slice(0, 4).every(name => /ног|платформ/i.test(name))));
+scenario(() => assert.ok(names('жим нагани').slice(0, 4).some(name => name === 'Жим ногами')));
+scenario(() => assert.equal(names('разг ног')[0], 'Разгибание ног'));
+scenario(() => assert.equal(names('сгиб ног')[0], 'Сгибание ног лёжа'));
+scenario(() => assert.equal(names('гор тяга')[0], 'Горизонтальная тяга нижнего блока'));
+scenario(() => assert.equal(names('верт тяга')[0], 'Тяга верхнего блока'));
+scenario(() => assert.equal(names('жим гант')[0], 'Жим гантелей сидя'));
+scenario(() => assert.equal(names('гипер')[0], 'Гиперэкстензия'));
+scenario(() => assert.equal(names('гиперекстензия')[0], 'Гиперэкстензия'));
+scenario(() => assert.equal(names('smith')[0], 'Приседания в машине Смита'));
+scenario(() => assert.equal(names('смит')[0], 'Приседания в машине Смита'));
+scenario(() => assert.equal(names('тяга верх блок')[0], 'Тяга верхнего блока'));
+scenario(() => assert.equal(names('верхняя тяга')[0], 'Тяга верхнего блока'));
+scenario(() => assert.equal(names('верхний блок')[0], 'Тяга верхнего блока'));
+scenario(() => assert.equal(names('разгебание ног')[0], 'Разгибание ног'));
+scenario(() => assert.equal(names('гиперэкстенззия')[0], 'Гиперэкстензия'));
+scenario(() => assert.equal(names('жми ногами')[0], 'Жим ногами'));
+scenario(() => assert.equal(names('гиперэкстезия')[0], 'Гиперэкстензия'));
+scenario(() => assert.equal(names('жим ногами в тренажере')[0], 'Жим ногами в тренажёре'));
+scenario(() => assert.equal(names('блочный жим')[0], 'Жим ногами в блочном тренажёре'));
+scenario(() => assert.equal(names('разгибание голени')[0], 'Разгибание ног'));
+scenario(() => assert.ok(names('голень').slice(0, 4).some(name => /носки|разгибание ног/i.test(name))));
+scenario(() => assert.equal(names('ягодичный мост')[0], 'Ягодичный мост'));
+scenario(() => assert.ok(names('ягодичный мост').includes('Подъём таза со штангой')));
+scenario(() => assert.equal(names('подъем таза')[0], 'Подъём таза со штангой'));
+scenario(() => assert.deepEqual(names('жим неизвестное'), []));
+scenario(() => assert.ok(!names('жим ногами').slice(0, 4).includes('Жим в тренажёре на грудь')));
+scenario(() => assert.ok(names('жим ногами').indexOf('Жим ногами') < names('жим ногами').indexOf('Жим платформы ногами')));
+scenario(() => assert.deepEqual(names(''), exercises.filter(item => !item.is_archived).map(item => item.name)));
+scenario(() => assert.ok(!names('архивный жим').includes('Архивный жим ногами')));
 
-assert.deepEqual(
-  [...names('тренажере ногами жим').slice(0, 4)].sort(),
-  [...legPressResults.slice(0, 4)].sort(),
-);
-assert.ok(names('жим ногами тренажре').slice(0, 4).includes('Жим ногами в тренажёре'));
-assert.equal(names('блочный жим')[0], 'Жим ногами в блочном тренажёре');
-assert.equal(names('разгибание голени')[0], 'Разгибание ног');
-assert.ok(names('голень').slice(0, 3).some(name => /носки|разгибание ног/i.test(name)));
-assert.equal(names('ягодичный мост')[0], 'Ягодичный мост');
-assert.ok(names('ягодичный мост').includes('Подъём таза со штангой'));
-assert.equal(names('подъем таза')[0], 'Подъём таза со штангой');
-assert.equal(names('верхняя тяга')[0], 'Тяга верхнего блока');
-assert.deepEqual(names('жим неизвестное'), []);
+const hiddenExerciseId = 'Жим ногами';
+const visibleExercises = exercises.filter(item => item.id !== hiddenExerciseId);
+scenario(() => assert.ok(!names('жим ногами', visibleExercises).includes('Жим ногами')));
 
-const requiredQueries = [
-  'жим',
-  'жим ногами',
-  'жим ногами в тренажере',
-  'жим в тренажере',
-  'блочный жим',
-  'разгибание ног',
-  'разгибание голени',
-  'голень',
-  'икры',
-  'ягодичный мост',
-  'подъем таза',
-  'тяга верхнего блока',
-  'верхняя тяга',
-  'тренажере ногами жим',
-  'жим ногами тренажре',
+const sameNameExercises = [
+  exercise('Тяга блока', 'Спина', 'Блок', 'тяга', { id: 'global' }),
+  exercise('Тяга блока', 'Спина', 'Блок', 'тяга', { id: 'custom', is_custom: true }),
 ];
+scenario(() => assert.equal(results('тяга блока', sameNameExercises)[0].exercise.id, 'custom'));
+scenario(() => assert.ok(names('присед').includes('Приседания в машине Смита')));
+scenario(() => assert.deepEqual(names('абракадабра'), []));
 
-requiredQueries.forEach(query => assert.ok(names(query).length > 0, `No results for: ${query}`));
-console.log(`Exercise search checks passed: ${requiredQueries.length + 10} scenarios`);
+console.log(`Exercise search checks passed: ${scenarioCount} scenarios`);

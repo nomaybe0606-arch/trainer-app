@@ -1,6 +1,7 @@
 import type { Exercise } from './types';
 
 type SearchableExercise = Pick<Exercise, 'id' | 'name' | 'muscle_group' | 'equipment' | 'pattern' | 'goal' | 'notes'>;
+type CatalogSearchableExercise = SearchableExercise & Pick<Exercise, 'is_custom' | 'is_archived'>;
 
 interface SearchToken {
   value: string;
@@ -60,6 +61,16 @@ const ALIAS_GROUPS: AliasGroup[] = [
   { phrases: ['предплечья', 'кисти', 'хват'], related: ['руки'] },
   { phrases: ['сгибатели бедра', 'подвздошно поясничная', 'илиопсоас'], related: ['бедро'] },
   { phrases: ['отводящие', 'абдукторы', 'средняя ягодичная'], related: ['ягодицы'] },
+];
+
+const CATALOG_ALIAS_GROUPS: AliasGroup[] = [
+  ...ALIAS_GROUPS,
+  {
+    phrases: ['тяга верхнего блока', 'верхний блок', 'верхняя тяга', 'вертикальная тяга', 'lat pulldown'],
+    requireAny: ['тяга', 'pulldown'],
+  },
+  { phrases: ['гиперэкстензия', 'гиперекстензия', 'гипер', 'hyperextension'] },
+  { phrases: ['машина смита', 'тренажер смита', 'смит', 'smith'] },
 ];
 
 const RUSSIAN_SUFFIXES = [
@@ -124,7 +135,7 @@ const addFieldTokens = (target: SearchToken[], value: string | null | undefined,
   tokenizeExerciseSearch(value ?? '').forEach(token => target.push({ value: token, weight }));
 };
 
-const buildCandidateTokens = (exercise: SearchableExercise) => {
+const buildCandidateTokens = (exercise: SearchableExercise, aliasGroups = ALIAS_GROUPS) => {
   const tokens: SearchToken[] = [];
   addFieldTokens(tokens, exercise.name, 6);
   addFieldTokens(tokens, exercise.equipment, 3.2);
@@ -142,7 +153,7 @@ const buildCandidateTokens = (exercise: SearchableExercise) => {
   ].filter(Boolean).join(' '));
   const searchableTokens = new Set(tokenizeExerciseSearch(searchableText));
 
-  ALIAS_GROUPS.forEach(group => {
+  aliasGroups.forEach(group => {
     const excluded = group.exclude?.some(term => tokenizeExerciseSearch(term).some(token => searchableTokens.has(token)));
     if (excluded) return;
     const meetsRequirement = !group.requireAny || group.requireAny.some(term =>
@@ -159,6 +170,193 @@ const buildCandidateTokens = (exercise: SearchableExercise) => {
   });
 
   return uniqueSearchTokens(tokens);
+};
+
+const tokenizeRawExerciseSearch = (value: string) => normalizeExerciseSearchText(value)
+  .split(' ')
+  .filter(token => token && !STOP_WORDS.has(token));
+
+const damerauLevenshteinDistance = (left: string, right: string) => {
+  const matrix = Array.from({ length: left.length + 1 }, () => Array<number>(right.length + 1).fill(0));
+  for (let leftIndex = 0; leftIndex <= left.length; leftIndex += 1) matrix[leftIndex]![0] = leftIndex;
+  for (let rightIndex = 0; rightIndex <= right.length; rightIndex += 1) matrix[0]![rightIndex] = rightIndex;
+
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      const substitutionCost = left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1;
+      matrix[leftIndex]![rightIndex] = Math.min(
+        matrix[leftIndex - 1]![rightIndex]! + 1,
+        matrix[leftIndex]![rightIndex - 1]! + 1,
+        matrix[leftIndex - 1]![rightIndex - 1]! + substitutionCost,
+      );
+      if (
+        leftIndex > 1 && rightIndex > 1 &&
+        left[leftIndex - 1] === right[rightIndex - 2] &&
+        left[leftIndex - 2] === right[rightIndex - 1]
+      ) {
+        matrix[leftIndex]![rightIndex] = Math.min(
+          matrix[leftIndex]![rightIndex]!,
+          matrix[leftIndex - 2]![rightIndex - 2]! + 1,
+        );
+      }
+    }
+  }
+  return matrix[left.length]![right.length]!;
+};
+
+interface CatalogQueryToken {
+  raw: string;
+  stem: string;
+}
+
+interface CatalogCandidateIndex {
+  signature: string;
+  normalizedName: string;
+  nameTokens: Set<string>;
+  tokens: SearchToken[];
+}
+
+const catalogIndexCache = new WeakMap<object, CatalogCandidateIndex>();
+
+const buildCatalogCandidateIndex = (exercise: CatalogSearchableExercise) => {
+  const signature = [
+    exercise.name,
+    exercise.muscle_group,
+    exercise.equipment,
+    exercise.pattern,
+    exercise.goal,
+    exercise.notes,
+  ].join('\u0000');
+  const cached = catalogIndexCache.get(exercise);
+  if (cached?.signature === signature) return cached;
+
+  const weightedTokens = buildCandidateTokens(exercise, CATALOG_ALIAS_GROUPS);
+  const rawFields: Array<[string | null | undefined, number]> = [
+    [exercise.name, 6],
+    [exercise.equipment, 3.2],
+    [exercise.pattern, 2.8],
+    [exercise.muscle_group, 2.4],
+    [exercise.goal, 1.4],
+    [exercise.notes, 1.2],
+  ];
+  rawFields.forEach(([value, weight]) => {
+    tokenizeRawExerciseSearch(value ?? '').forEach(token => weightedTokens.push({ value: token, weight }));
+  });
+
+  const index = {
+    signature,
+    normalizedName: normalizeExerciseSearchText(exercise.name),
+    nameTokens: new Set([
+      ...tokenizeRawExerciseSearch(exercise.name),
+      ...tokenizeExerciseSearch(exercise.name),
+    ]),
+    tokens: uniqueSearchTokens(weightedTokens),
+  };
+  catalogIndexCache.set(exercise, index);
+  return index;
+};
+
+const catalogTokenSimilarity = (queryToken: string, candidateToken: string, relaxed: boolean) => {
+  if (queryToken === candidateToken) return { similarity: 1, kind: 'exact' as const };
+  const shortestLength = Math.min(queryToken.length, candidateToken.length);
+  if (shortestLength >= 2 && candidateToken.startsWith(queryToken)) {
+    return { similarity: 0.9, kind: 'prefix' as const };
+  }
+  if (shortestLength >= 3 && queryToken.startsWith(candidateToken)) {
+    return { similarity: 0.82, kind: 'prefix' as const };
+  }
+
+  const distance = damerauLevenshteinDistance(queryToken, candidateToken);
+  if (shortestLength >= 3 && distance === 1) {
+    return { similarity: shortestLength === 3 ? 0.74 : 0.84, kind: 'fuzzy' as const };
+  }
+  if (shortestLength >= 5 && distance === 2) {
+    return { similarity: 0.66, kind: 'fuzzy' as const };
+  }
+  if (relaxed && shortestLength >= 4 && distance === 2) {
+    return { similarity: 0.52, kind: 'fuzzy' as const };
+  }
+  if (relaxed && shortestLength >= 7 && distance === 3) {
+    return { similarity: 0.46, kind: 'fuzzy' as const };
+  }
+  return { similarity: 0, kind: 'none' as const };
+};
+
+const catalogQueryTokens = (query: string): CatalogQueryToken[] => tokenizeRawExerciseSearch(query)
+  .map(raw => ({ raw, stem: stemToken(raw) }));
+
+const scoreCatalogExercise = (exercise: CatalogSearchableExercise, rawQuery: string, relaxed: boolean) => {
+  const normalizedQuery = normalizeExerciseSearchText(rawQuery);
+  const queryTokens = catalogQueryTokens(rawQuery);
+  if (!normalizedQuery || queryTokens.length === 0) return 0;
+  const index = buildCatalogCandidateIndex(exercise);
+
+  const matches = queryTokens.map(queryToken => {
+    let best = { similarity: 0, fieldWeight: 0, kind: 'none' as 'exact' | 'prefix' | 'fuzzy' | 'none' };
+    for (const candidate of index.tokens) {
+      for (const queryValue of new Set([queryToken.raw, queryToken.stem])) {
+        const match = catalogTokenSimilarity(queryValue, candidate.value, relaxed);
+        const strength = match.similarity * candidate.weight;
+        if (strength > best.similarity * best.fieldWeight) {
+          best = { ...match, fieldWeight: candidate.weight };
+        }
+      }
+    }
+    return best;
+  });
+
+  const matchedCount = matches.filter(match => match.similarity > 0).length;
+  const unmatchedCount = queryTokens.length - matchedCount;
+  const requiredMatches = relaxed
+    ? Math.max(1, Math.ceil(queryTokens.length * 0.65))
+    : queryTokens.length;
+  if (matchedCount < requiredMatches || unmatchedCount > 1) return 0;
+
+  let score = matches.reduce((sum, match) => sum + match.similarity * match.fieldWeight * 10, 0);
+  score -= unmatchedCount * 28;
+
+  const exactNameTokenCount = queryTokens.filter(queryToken =>
+    index.nameTokens.has(queryToken.raw) || index.nameTokens.has(queryToken.stem)
+  ).length;
+  score += exactNameTokenCount * 12;
+  if (index.normalizedName === normalizedQuery) score += 1_000;
+  else if (index.normalizedName.startsWith(normalizedQuery)) score += 500;
+  else if (index.normalizedName.includes(normalizedQuery)) score += 250;
+  if (matches.every(match => match.kind === 'exact')) score += 80;
+  else if (matches.every(match => match.kind === 'exact' || match.kind === 'prefix')) score += 45;
+
+  // Personal relevance is only a deterministic tie-breaker after text relevance.
+  if (exercise.is_custom) score += 0.001;
+  return score >= (relaxed ? 24 : 38) ? Number(score.toFixed(3)) : 0;
+};
+
+export const searchExerciseCatalog = <T extends CatalogSearchableExercise>(
+  exercises: T[],
+  query: string,
+): ExerciseSearchResult<T>[] => {
+  if (!normalizeExerciseSearchText(query)) {
+    return exercises
+      .filter(exercise => !exercise.is_archived)
+      .map(exercise => ({ exercise, relevanceScore: 0 }));
+  }
+
+  const rank = (relaxed: boolean) => exercises
+    .filter(exercise => !exercise.is_archived)
+    .map((exercise, originalIndex) => ({
+      exercise,
+      originalIndex,
+      relevanceScore: scoreCatalogExercise(exercise, query, relaxed),
+    }))
+    .filter(result => result.relevanceScore > 0)
+    .sort((left, right) =>
+      right.relevanceScore - left.relevanceScore ||
+      left.exercise.name.localeCompare(right.exercise.name, 'ru') ||
+      left.originalIndex - right.originalIndex
+    );
+
+  const strictResults = rank(false);
+  return (strictResults.length > 0 ? strictResults : rank(true))
+    .map(({ exercise, relevanceScore }) => ({ exercise, relevanceScore }));
 };
 
 export interface ExerciseSearchResult<T> {

@@ -25,7 +25,7 @@ import { exerciseWeightLabel } from '../lib/progression';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
-import { searchExercises } from '../lib/exerciseSearch';
+import { searchExerciseCatalog } from '../lib/exerciseSearch';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
@@ -342,7 +342,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     [muscleGroups]
   );
 
-  const filtered = useMemo(() => searchExercises(
+  const filtered = useMemo(() => searchExerciseCatalog(
     exercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
     search,
   ).map(result => result.exercise), [exercises, search, muscleFilter]);

@@ -33,7 +33,7 @@ import SwipeSortableItem from './SwipeSortableItem';
 import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progression';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
-import { searchExercises } from '../lib/exerciseSearch';
+import { searchExerciseCatalog } from '../lib/exerciseSearch';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
@@ -293,7 +293,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return ['all', ...Array.from(groups).sort()];
   }, [libraryExercises, hiddenExercises]);
 
-  const filteredExercises = useMemo(() => searchExercises(
+  const filteredExercises = useMemo(() => searchExerciseCatalog(
     libraryExercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
     exerciseSearch,
   ).map(result => result.exercise), [libraryExercises, exerciseSearch, muscleFilter]);

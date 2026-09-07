@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildExerciseSimilarityProfile } from '../src/lib/exerciseSimilarity.ts';
-import { normalizeExerciseSearchText, searchExercises, tokenizeExerciseSearch } from '../src/lib/exerciseSearch.ts';
+import { normalizeExerciseSearchText, searchExerciseCatalog, searchExercises, tokenizeExerciseSearch } from '../src/lib/exerciseSearch.ts';
 import { EXERCISE_EQUIPMENT_OPTIONS } from '../src/lib/types.ts';
 
 const expansionPath = new URL('../supabase/migrations/20260812120000_expand_system_exercise_library.sql', import.meta.url);
@@ -120,5 +120,7 @@ candidates.forEach(candidate => existingNames.forEach(existingName => {
 
 assert.equal(searchExercises(candidates, 'belt squat')[0]?.exercise.name, 'Приседания с поясом', 'English aliases must participate in search');
 assert.equal(searchExercises(candidates, 'эспандер тяга')[0]?.exercise.equipment, 'Резинка', 'equipment aliases must participate in search');
+assert.equal(searchExerciseCatalog(candidates, 'belt squat')[0]?.exercise.name, 'Приседания с поясом', 'catalog search must use reviewed English aliases');
+assert.equal(searchExerciseCatalog(candidates, 'эспандер тяга')[0]?.exercise.equipment, 'Резинка', 'catalog search must use equipment aliases');
 
 console.log('Exercise library expansion checks passed: 94 candidates, 200 existing exercises, no unreviewed duplicates.');
