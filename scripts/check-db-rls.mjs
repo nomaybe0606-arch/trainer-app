@@ -303,16 +303,18 @@ assertPrivateTemplateWrite(templatePolicyNames[3], 'delete', privateTemplatePred
 
 const childRead = getPolicy('workout_template_exercises', templateExercisePolicyNames[0]);
 const childPrivatePredicate = `exists(select1frompublic.workout_templateswhereworkout_templates.id=workout_template_exercises.template_idandworkout_templates.trainer_id=(selectauth.uid())andworkout_templates.is_global=falseandlower(btrim(workout_templates.category))<>'global')`;
+const childExercisePredicate = `exists(select1frompublic.exercise_libraryasreferenced_exercisewherereferenced_exercise.id=workout_template_exercises.exercise_idand((referenced_exercise.trainer_id=(selectauth.uid())andreferenced_exercise.is_custom=true)or(referenced_exercise.trainer_idisnullandreferenced_exercise.is_custom=false)))`;
+const childPrivateWriteCheck = `${childPrivatePredicate}and${childExercisePredicate}`;
 assert.equal(
   compact(extractClause(childRead, 'USING')),
   `exists(select1frompublic.workout_templateswhereworkout_templates.id=workout_template_exercises.template_idand((workout_templates.trainer_id=(selectauth.uid())andworkout_templates.is_global=falseandlower(btrim(workout_templates.category))<>'global')or(workout_templates.trainer_idisnullandworkout_templates.is_global=true)))`,
 );
 
 const childInsert = getPolicy('workout_template_exercises', templateExercisePolicyNames[1]);
-assert.equal(compact(extractClause(childInsert, 'WITH CHECK')), childPrivatePredicate);
+assert.equal(compact(extractClause(childInsert, 'WITH CHECK')), childPrivateWriteCheck);
 const childUpdate = getPolicy('workout_template_exercises', templateExercisePolicyNames[2]);
 assert.equal(compact(extractClause(childUpdate, 'USING')), childPrivatePredicate);
-assert.equal(compact(extractClause(childUpdate, 'WITH CHECK')), childPrivatePredicate);
+assert.equal(compact(extractClause(childUpdate, 'WITH CHECK')), childPrivateWriteCheck);
 const childDelete = getPolicy('workout_template_exercises', templateExercisePolicyNames[3]);
 assert.equal(compact(extractClause(childDelete, 'USING')), childPrivatePredicate);
 
@@ -371,6 +373,8 @@ assert(
 );
 assert.match(hardeningMigration, /RAISE EXCEPTION[\s\S]*inconsistent rows exist/);
 assert.match(hardeningMigration, /RAISE EXCEPTION[\s\S]*unexpected permissive policies exist/);
+assert.match(hardeningMigration, /invalid_template_exercise_reference_count/);
+assert.match(hardeningMigration, /exercise\.trainer_id\s*=\s*template\.trainer_id/);
 
 const preflightPath = resolve(
   'supabase/preflight/20260813120000_harden_global_content_rls.sql',
@@ -393,6 +397,8 @@ const preflightStatements = preflightWithoutComments.split(';').map(statement =>
 preflightStatements.forEach(statement => assert.match(statement, /^SELECT\b/i, 'remote preflight allows only SELECT'));
 assert.match(preflightWithoutComments, /UNKNOWN system ID — investigate/);
 assert.match(preflightWithoutComments, /known seed ID — verify content/);
+assert.match(preflightWithoutComments, /template_exercise\.id AS template_exercise_id/);
+assert.match(preflightWithoutComments, /exercise\.trainer_id = template\.trainer_id/);
 
 const integrationTestPath = resolve(
   'supabase/tests/database/rls_global_content.test.sql',
@@ -402,25 +408,52 @@ const integrationStatements = splitTopLevelSqlStatements(integrationTest);
 const integrationAssertions = integrationStatements.filter(statement => (
   /^SELECT\s+(?:lives_ok|throws_ok|results_eq|is)\s*\(/i.test(statement)
 ));
-assert.equal(integrationAssertions.length, 29, 'pgTAP plan and executable assertion count must stay aligned');
+const integrationPlanStatement = integrationStatements.find(statement => /^SELECT\s+plan\(\d+\);$/i.test(statement));
+assert(integrationPlanStatement, 'pgTAP suite must declare an integer plan');
+const integrationPlan = Number(/plan\((\d+)\)/i.exec(integrationPlanStatement)[1]);
+assert.equal(
+  integrationAssertions.length,
+  integrationPlan,
+  'pgTAP plan and executable assertion count must stay aligned',
+);
 const integrationAssertionSql = integrationAssertions.join('\n');
 [
   'User A can create an owned custom exercise',
+  'User A cannot create a global system exercise',
   'User B cannot edit User A custom exercise',
   'User A cannot create is_custom=false',
   'User A cannot convert a custom exercise into a system exercise',
   'A regular user cannot edit a system exercise',
+  'User A can delete an owned custom exercise',
+  'User A cannot delete a system exercise',
   'User A can create an owned private template',
   'User B cannot edit User A private template',
   'User A cannot create is_global=true',
   'User A cannot create category=global',
   'A seeded system template remains readable',
+  'User A can delete an owned private template',
+  'User A cannot delete a global system template',
+  'User B cannot add a child to User A private template',
+  'User A cannot add a child to a global system template',
+  'User A cannot retarget a private child to User B inaccessible custom exercise',
+  'User A cannot attach User B inaccessible custom exercise',
+  'User A can retarget a private child to an owned custom exercise',
+  'User A can retarget a private child to a canonical system exercise',
+  'User A can delete a child of an owned private template',
+  'Anonymous cannot insert an exercise',
+  'Anonymous cannot insert a template',
+  'Anonymous cannot insert a template child',
+  'Anonymous cannot update template children',
+  'Anonymous cannot delete template children',
+  'Admin can update and archive feedback',
+  'Admin role does not bypass system exercise protection',
+  'Admin can still use the normal owned private template workflow',
 ].forEach(scenario => assert(
   integrationAssertionSql.includes(scenario),
   `local RLS integration matrix is missing: ${scenario}`,
 ));
 assert.match(integrationTest, /BEGIN;[\s\S]*ROLLBACK;/);
-assert(integrationStatements.some(statement => /^SELECT\s+plan\(29\);$/i.test(statement)), 'pgTAP plan must be 29');
+assert.equal(integrationPlan, 75, 'Phase 1B-1 pgTAP plan must contain all 75 candidate assertions');
 
 [
   'supabase/preflight/remote_database_attestation.sql',

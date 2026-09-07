@@ -1,0 +1,37 @@
+{
+  "date": "2026-09-05",
+  "target": "coachFlow",
+  "target_ref": "hcmkxgdavtxeeekvucis",
+  "forbidden_disposable_ref": "wawvjwniavdmnzyozlbj",
+  "migration": "20260904130000_harden_similar_exercise_integrity.sql",
+  "migration_sha256": "ae8632460f21ffc510083e4c95ac775c8814214bc311283dc083e49558ca899e",
+  "preflight": "supabase/cutover/20260904130000_production_preflight_readonly.sql",
+  "corrected_preflight_sha256": "fac3f5f1087062e84747f9b9a82488917a794073d14b4419b9853b39823c00e9",
+  "execution": "one read-only SELECT in the production Supabase SQL Editor",
+  "initial_attempt": {
+    "result": "ERROR 42703: column item does not exist",
+    "classification": "read-only verifier alias/scoping defect",
+    "production_mutation": false,
+    "candidate_change": false
+  },
+  "corrected_result": {
+    "checkpoint_count": 9,
+    "passed_checkpoint_count": 9,
+    "invalid_count_zero_for_every_checkpoint": true,
+    "passed_true_for_every_checkpoint": true,
+    "preflight_go_true_for_every_checkpoint": true,
+    "overall_go": true
+  },
+  "observed_scope": [
+    "production identity and disposable-residue gate",
+    "exact migration ledger 1-30 with migration 31 absent",
+    "similarity schema, FK, index, RLS, and candidate absence",
+    "current similarity-reference classification",
+    "cycle and candidate data compatibility",
+    "target reclassification exposure",
+    "migration 29 factual regression",
+    "migration 30 factual regression",
+    "frozen migration 31 candidate compatibility"
+  ],
+  "evidence_class": "operator-confirmed result summary; no raw SQL Editor rows reconstructed"
+}

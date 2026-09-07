@@ -1,4 +1,5 @@
 import { createClient, type Session } from '@supabase/supabase-js';
+import { clearTrainerClientBrowserData } from './clientBrowserStorage';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -93,6 +94,12 @@ const clearLegacyTrainerStorage = () => {
 };
 
 const applyAuthSession = (session: Session | null) => {
+  const previousTrainerId = currentTrainerSession?.trainerId;
+  const nextTrainerId = session?.user.id;
+  if (previousTrainerId && previousTrainerId !== nextTrainerId) {
+    clearTrainerClientBrowserData(previousTrainerId);
+  }
+
   currentTrainerSession = session?.user
     ? {
       email: session.user.email ?? '',
@@ -128,6 +135,9 @@ export function onTrainerAuthStateChange(callback: (isAuthenticated: boolean, tr
 }
 
 export async function signInTrainer(email: string, password: string, rememberMe: boolean) {
+  const previousTrainerId = currentTrainerSession?.trainerId;
+  if (previousTrainerId) clearTrainerClientBrowserData(previousTrainerId);
+
   setRememberTrainerSession(rememberMe);
   clearLegacyTrainerStorage();
   clearStoredAuthSession();
@@ -304,7 +314,7 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
   const shouldClearBio = Boolean(existingProfile?.bio?.trim().startsWith(LEGACY_DEMO_PROFILE.bioPrefix));
   const firstName = input.firstName?.trim() || metadataName(metadata.first_name, LEGACY_DEMO_PROFILE.firstName) || metadataParts.firstName || (profileHasLegacyIdentity ? '' : existingProfile?.first_name) || '';
   const lastName = input.lastName?.trim() || metadataName(metadata.last_name, LEGACY_DEMO_PROFILE.lastName) || metadataParts.lastName || (profileHasLegacyIdentity ? '' : existingProfile?.last_name) || '';
-  const email = input.email?.trim() || user.email || (profileHasLegacyIdentity ? '' : existingProfile?.email) || '';
+  const email = user.email || input.email?.trim() || (profileHasLegacyIdentity ? '' : existingProfile?.email) || '';
   const fullName = fullNameFor(firstName, lastName);
 
   if (existingProfile) {
@@ -361,11 +371,10 @@ export async function updateTrainerProfile(profile: TrainerProfileInput) {
 
   const firstName = profile.firstName.trim();
   const lastName = profile.lastName.trim();
-  const email = profile.email.trim();
+  const email = user.email ?? '';
   const fullName = fullNameFor(firstName, lastName);
 
   const updatePayload = {
-    email,
     first_name: firstName,
     last_name: lastName,
     full_name: fullName,
@@ -383,19 +392,7 @@ export async function updateTrainerProfile(profile: TrainerProfileInput) {
 
   if (updateError) throw updateError;
 
-  const profileRow = updatedProfile ?? await (async () => {
-    const { data, error } = await supabase
-      .from('trainer_profiles')
-      .insert({
-        id: user.id,
-        ...updatePayload,
-      })
-      .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
-      .single();
-
-    if (error) throw error;
-    return data;
-  })();
+  if (!updatedProfile) throw new Error('Trainer profile was not found');
 
   const { error: authUpdateError } = await supabase.auth.updateUser({
     data: {
@@ -407,11 +404,13 @@ export async function updateTrainerProfile(profile: TrainerProfileInput) {
 
   if (authUpdateError) throw authUpdateError;
 
-  return normalizeTrainerProfile(profileRow);
+  return normalizeTrainerProfile({ ...updatedProfile, email });
 }
 
 export async function clearTrainerSession() {
+  const trainerId = currentTrainerSession?.trainerId;
   await supabase.auth.signOut();
+  if (trainerId) clearTrainerClientBrowserData(trainerId);
   currentTrainerSession = null;
   clearLegacyTrainerStorage();
   clearStoredAuthSession();
@@ -424,6 +423,7 @@ export async function deleteTrainerAccount() {
   const { error } = await supabase.rpc('delete_trainer_account');
   if (error) throw error;
 
+  clearTrainerClientBrowserData(sessionData.session.user.id);
   currentTrainerSession = null;
   clearLegacyTrainerStorage();
   clearStoredAuthSession();

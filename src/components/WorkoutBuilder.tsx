@@ -114,6 +114,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const builderRevisionRef = useRef(0);
   const entryEditsRevisionRef = useRef(0);
   const workoutLoadRequestRef = useRef(0);
+  const workoutUpdatedAtRef = useRef<string | null>(null);
   const templateApplyRequestRef = useRef(0);
   const [selectedClientId, setSelectedClientId] = useState(initialDraft?.selectedClientId ?? clientId ?? '');
   const activeClientId = clientId ?? (selectedClientId || undefined);
@@ -214,6 +215,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     onDraftClear?.();
     setEntries([]);
     setWorkoutName('');
+    workoutUpdatedAtRef.current = null;
     setWorkoutDate(scheduledDate ?? '');
     setWorkoutTime(scheduledTime ? scheduledTime.substring(0, 5) : '');
     setSelectedTemplateId('');
@@ -382,6 +384,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setEntries([]);
     entriesRef.current = [];
     setWorkoutName('');
+    workoutUpdatedAtRef.current = null;
     setWorkoutDate(scheduledDate ?? '');
     setWorkoutTime(scheduledTime ? scheduledTime.substring(0, 5) : '');
     setTemplateName('');
@@ -394,13 +397,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     async function loadWorkout() {
       const { data: w } = await supabase
         .from('workouts')
-        .select('name, scheduled_date, scheduled_time, template_id')
+        .select('name, scheduled_date, scheduled_time, template_id, updated_at')
         .eq('id', workoutId)
         .eq('trainer_id', getTrainerId())
         .maybeSingle();
       if (!isCurrentRequest()) return;
       if (w && !dirtyRef.current) {
         setWorkoutName(w.name);
+        workoutUpdatedAtRef.current = w.updated_at;
         setSelectedTemplateId(w.template_id ?? '');
         if (scheduledDate === undefined) setWorkoutDate(w.scheduled_date ?? '');
         if (scheduledTime === undefined) setWorkoutTime(w.scheduled_time?.substring(0, 5) ?? '');
@@ -720,6 +724,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       if (activeClientId) {
         const finalWorkoutId = await saveWorkoutPlan({
           workoutId,
+          expectedUpdatedAt: workoutUpdatedAtRef.current,
           templateId: selectedTemplateId || null,
           clientId: activeClientId,
           name: workoutName || 'Новая тренировка',

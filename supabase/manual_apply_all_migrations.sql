@@ -13,7 +13,7 @@
 
 -- ============================================================================
 -- Migration: 20260526000000_initial_schema.sql
--- Position: 01/29
+-- Position: 01/32
 -- ============================================================================
 
 /*
@@ -264,7 +264,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260526143855_add_client_weight_and_measurements.sql
--- Position: 02/29
+-- Position: 02/32
 -- ============================================================================
 
 /*
@@ -298,7 +298,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260526145349_add_anon_policies_for_demo.sql
--- Position: 03/29
+-- Position: 03/32
 -- ============================================================================
 
 /*
@@ -363,7 +363,7 @@ CREATE POLICY "Anon can delete workout sets" ON workout_exercise_sets FOR DELETE
 
 -- ============================================================================
 -- Migration: 20260526200005_add_exercise_fields_and_russian_data.sql
--- Position: 04/29
+-- Position: 04/32
 -- ============================================================================
 
 /*
@@ -482,7 +482,7 @@ INSERT INTO workout_templates (id, trainer_id, name, description, category, is_g
 
 -- ============================================================================
 -- Migration: 20260527214335_20260527_add_scheduled_time_to_workouts.sql
--- Position: 05/29
+-- Position: 05/32
 -- ============================================================================
 
 /*
@@ -502,7 +502,7 @@ ALTER TABLE workouts ADD COLUMN IF NOT EXISTS scheduled_time time;
 
 -- ============================================================================
 -- Migration: 20260606124401_add_client_id_and_fix_template_categories.sql
--- Position: 06/29
+-- Position: 06/32
 -- ============================================================================
 
 -- Add client_id column to workout_templates
@@ -518,7 +518,7 @@ UPDATE workout_templates SET category = 'trainer' WHERE category = 'Мои ша�
 
 -- ============================================================================
 -- Migration: 20260630120000_add_client_measurement_history.sql
--- Position: 07/29
+-- Position: 07/32
 -- ============================================================================
 
 /*
@@ -567,7 +567,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260630123000_add_domain_integrity_constraints.sql
--- Position: 08/29
+-- Position: 08/32
 -- ============================================================================
 
 /*
@@ -593,7 +593,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workout_exercises_workout_order_idx
 
 -- ============================================================================
 -- Migration: 20260701090000_update_exercise_categories.sql
--- Position: 09/29
+-- Position: 09/32
 -- ============================================================================
 
 /*
@@ -608,7 +608,7 @@ WHERE muscle_group = 'Rear Delts';
 
 -- ============================================================================
 -- Migration: 20260704120000_enable_supabase_auth_rls.sql
--- Position: 10/29
+-- Position: 10/32
 -- ============================================================================
 
 /*
@@ -882,7 +882,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260705130000_add_trainer_profile_contact_fields.sql
--- Position: 11/29
+-- Position: 11/32
 -- ============================================================================
 
 /*
@@ -904,7 +904,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260705143000_enforce_auth_owned_trainer_data.sql
--- Position: 12/29
+-- Position: 12/32
 -- ============================================================================
 
 /*
@@ -1108,7 +1108,7 @@ WHERE profile.id = auth_user.id
 
 -- ============================================================================
 -- Migration: 20260705160000_create_trainer_profile_on_auth_signup.sql
--- Position: 13/29
+-- Position: 13/32
 -- ============================================================================
 
 /*
@@ -1200,7 +1200,7 @@ WHERE NOT EXISTS (
 
 -- ============================================================================
 -- Migration: 20260706120000_delete_trainer_account_rpc.sql
--- Position: 14/29
+-- Position: 14/32
 -- ============================================================================
 
 /*
@@ -1271,7 +1271,7 @@ GRANT EXECUTE ON FUNCTION public.delete_trainer_account() TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260706121000_repair_seed_cyrillic_text.sql
--- Position: 15/29
+-- Position: 15/32
 -- ============================================================================
 
 /*
@@ -1337,7 +1337,7 @@ WHERE template.id = seed.id;
 
 -- ============================================================================
 -- Migration: 20260707190000_seed_global_template_exercises.sql
--- Position: 16/29
+-- Position: 16/32
 -- ============================================================================
 
 /*
@@ -1466,7 +1466,7 @@ WHERE workout.template_id IS NOT NULL
 
 -- ============================================================================
 -- Migration: 20260710160000_add_glute_and_expanded_exercise_pool.sql
--- Position: 17/29
+-- Position: 17/32
 -- ============================================================================
 
 /*
@@ -1648,7 +1648,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260713120000_archive_custom_exercises.sql
--- Position: 18/29
+-- Position: 18/32
 -- ============================================================================
 
 ALTER TABLE exercise_library
@@ -1659,7 +1659,7 @@ CREATE INDEX IF NOT EXISTS exercise_library_active_pool_idx
 
 -- ============================================================================
 -- Migration: 20260716120000_add_trainer_hidden_exercises.sql
--- Position: 19/29
+-- Position: 19/32
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS trainer_hidden_exercises (
@@ -1684,7 +1684,7 @@ CREATE POLICY "Trainers manage own hidden exercises"
 
 -- ============================================================================
 -- Migration: 20260716130000_default_exercise_equipment.sql
--- Position: 20/29
+-- Position: 20/32
 -- ============================================================================
 
 /*
@@ -1707,7 +1707,7 @@ ALTER TABLE exercise_library
 
 -- ============================================================================
 -- Migration: 20260716131000_add_gravitron_exercises.sql
--- Position: 21/29
+-- Position: 21/32
 -- ============================================================================
 
 /*
@@ -1772,7 +1772,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260718120000_add_exercise_variations.sql
--- Position: 22/29
+-- Position: 22/32
 -- ============================================================================
 
 /*
@@ -1840,7 +1840,7 @@ ALTER TABLE workout_exercise_sets
 
 -- ============================================================================
 -- Migration: 20260723120000_remove_upper_body_dumbbell_grip.sql
--- Position: 23/29
+-- Position: 23/32
 -- ============================================================================
 
 /*
@@ -1865,7 +1865,7 @@ WHERE equipment = 'Гантели'
 
 -- ============================================================================
 -- Migration: 20260729120000_expand_standard_exercise_library_to_200.sql
--- Position: 24/29
+-- Position: 24/32
 -- ============================================================================
 
 /*
@@ -2111,7 +2111,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260809120000_add_feedback_and_admin_roles.sql
--- Position: 25/29
+-- Position: 25/32
 -- ============================================================================
 
 /*
@@ -2258,7 +2258,7 @@ GRANT SELECT, INSERT, UPDATE ON public.feedback TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260809150000_add_feedback_archive.sql
--- Position: 26/29
+-- Position: 26/32
 -- ============================================================================
 
 /*
@@ -2276,7 +2276,7 @@ CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
 
 -- ============================================================================
 -- Migration: 20260809170000_add_custom_exercise_similarity.sql
--- Position: 27/29
+-- Position: 27/32
 -- ============================================================================
 
 /*
@@ -2304,7 +2304,7 @@ COMMENT ON COLUMN public.exercise_library.similarity_profile IS
 
 -- ============================================================================
 -- Migration: 20260812120000_expand_system_exercise_library.sql
--- Position: 28/29
+-- Position: 28/32
 -- ============================================================================
 
 /*
@@ -2487,7 +2487,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260813120000_harden_global_content_rls.sql
--- Position: 29/29
+-- Position: 29/32
 -- ============================================================================
 
 /*
@@ -2496,7 +2496,8 @@ ON CONFLICT (id) DO NOTHING;
   Global content is owned by the database (`trainer_id IS NULL`). Authenticated
   trainers may manage only canonical private rows. This migration never repairs
   or deletes inconsistent data: its preflight aborts before policy changes when
-  pseudo-global rows or unexpected permissive policies are present.
+  pseudo-global rows, invalid template-child exercise references or unexpected
+  permissive policies are present.
 */
 
 -- Hold concurrent writes until the preflight and policy replacement finish.
@@ -2512,8 +2513,10 @@ DO $$
 DECLARE
   invalid_exercise_count bigint;
   invalid_template_count bigint;
+  invalid_template_exercise_reference_count bigint;
   invalid_exercise_sample text;
   invalid_template_sample text;
+  invalid_template_exercise_reference_sample text;
   unexpected_policies text;
 BEGIN
   SELECT count(*)
@@ -2566,15 +2569,97 @@ BEGIN
     LIMIT 10
   ) AS invalid;
 
-  IF invalid_exercise_count > 0 OR invalid_template_count > 0 THEN
+  SELECT count(*)
+  INTO invalid_template_exercise_reference_count
+  FROM public.workout_template_exercises AS template_exercise
+  JOIN public.workout_templates AS template
+    ON template.id = template_exercise.template_id
+  JOIN public.exercise_library AS exercise
+    ON exercise.id = template_exercise.exercise_id
+  WHERE NOT (
+    (
+      template.trainer_id IS NULL
+      AND template.is_global = true
+      AND exercise.trainer_id IS NULL
+      AND exercise.is_custom = false
+    )
+    OR (
+      template.trainer_id IS NOT NULL
+      AND template.is_global = false
+      AND lower(btrim(template.category)) <> 'global'
+      AND (
+        (
+          exercise.trainer_id = template.trainer_id
+          AND exercise.is_custom = true
+        )
+        OR (
+          exercise.trainer_id IS NULL
+          AND exercise.is_custom = false
+        )
+      )
+    )
+  );
+
+  SELECT string_agg(
+    format(
+      'child=%s template=%s exercise=%s',
+      invalid.id,
+      invalid.template_id,
+      invalid.exercise_id
+    ),
+    ', ' ORDER BY invalid.id
+  )
+  INTO invalid_template_exercise_reference_sample
+  FROM (
+    SELECT
+      template_exercise.id,
+      template_exercise.template_id,
+      template_exercise.exercise_id
+    FROM public.workout_template_exercises AS template_exercise
+    JOIN public.workout_templates AS template
+      ON template.id = template_exercise.template_id
+    JOIN public.exercise_library AS exercise
+      ON exercise.id = template_exercise.exercise_id
+    WHERE NOT (
+      (
+        template.trainer_id IS NULL
+        AND template.is_global = true
+        AND exercise.trainer_id IS NULL
+        AND exercise.is_custom = false
+      )
+      OR (
+        template.trainer_id IS NOT NULL
+        AND template.is_global = false
+        AND lower(btrim(template.category)) <> 'global'
+        AND (
+          (
+            exercise.trainer_id = template.trainer_id
+            AND exercise.is_custom = true
+          )
+          OR (
+            exercise.trainer_id IS NULL
+            AND exercise.is_custom = false
+          )
+        )
+      )
+    )
+    ORDER BY template_exercise.id
+    LIMIT 10
+  ) AS invalid;
+
+  IF invalid_exercise_count > 0
+     OR invalid_template_count > 0
+     OR invalid_template_exercise_reference_count > 0 THEN
     RAISE EXCEPTION USING
       MESSAGE = 'Global-content RLS hardening preflight failed: inconsistent rows exist',
       DETAIL = format(
-        'Exercises: %s [%s]. Templates: %s [%s].',
+        'Exercises: %s [%s]. Templates: %s [%s]. Template exercise references: %s [%s].',
         invalid_exercise_count,
         COALESCE(invalid_exercise_sample, 'none'),
         invalid_template_count,
-        COALESCE(invalid_template_sample, 'none')
+        COALESCE(invalid_template_sample, 'none'),
+        invalid_template_exercise_reference_count,
+        COALESCE(invalid_template_exercise_reference_sample, 'none')
       ),
       HINT = 'Run supabase/preflight/20260813120000_harden_global_content_rls.sql, review every row, and do not delete or rewrite data automatically.';
   END IF;
@@ -2792,6 +2877,21 @@ CREATE POLICY "Trainers create exercises in own private templates"
         AND workout_templates.is_global = false
         AND lower(btrim(workout_templates.category)) <> 'global'
     )
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = workout_template_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
+    )
   );
 
 CREATE POLICY "Trainers update exercises in own private templates"
@@ -2817,6 +2917,21 @@ CREATE POLICY "Trainers update exercises in own private templates"
         AND workout_templates.is_global = false
         AND lower(btrim(workout_templates.category)) <> 'global'
     )
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = workout_template_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
+    )
   );
 
 CREATE POLICY "Trainers delete exercises from own private templates"
@@ -2833,3 +2948,1991 @@ CREATE POLICY "Trainers delete exercises from own private templates"
         AND lower(btrim(workout_templates.category)) <> 'global'
     )
   );
+
+-- ============================================================================
+-- Migration: 20260904120000_harden_workout_cross_reference_integrity.sql
+-- Position: 30/32
+-- ============================================================================
+
+/*
+  # Harden workout cross-reference integrity
+
+  Restricts workout/template and workout/exercise references to canonical
+  system rows or rows owned by the same authenticated trainer. Existing FK
+  actions, nullability and historical workout rows are intentionally unchanged.
+
+  Client-scoped templates are not required to match workouts.client_id in this
+  candidate. That stronger product rule remains a separately documented gate.
+  Archived own custom exercises remain valid reference targets so historical
+  workouts and substitutions continue to work.
+*/
+
+LOCK TABLE
+  public.exercise_library,
+  public.workout_templates,
+  public.workouts,
+  public.workout_exercises,
+  public.trainer_hidden_exercises
+IN SHARE ROW EXCLUSIVE MODE;
+
+DO $cross_reference_preflight$
+DECLARE
+  invalid_workout_template_count bigint;
+  invalid_current_exercise_count bigint;
+  invalid_original_exercise_count bigint;
+  invalid_hidden_exercise_count bigint;
+  invalid_workout_template_sample text;
+  invalid_current_exercise_sample text;
+  invalid_original_exercise_sample text;
+  invalid_hidden_exercise_sample text;
+  expected_column_count bigint;
+  expected_fk_count bigint;
+  expected_policy_count bigint;
+BEGIN
+  /* Exact column types and nullability required by this policy package. */
+  WITH expected(table_name, column_name, type_oid, not_null) AS (
+    VALUES
+      ('clients'::text, 'id'::text, 'uuid'::regtype::oid, true),
+      ('clients', 'trainer_id', 'uuid'::regtype::oid, true),
+      ('exercise_library', 'id', 'uuid'::regtype::oid, true),
+      ('exercise_library', 'trainer_id', 'uuid'::regtype::oid, false),
+      ('exercise_library', 'is_custom', 'boolean'::regtype::oid, true),
+      ('exercise_library', 'is_archived', 'boolean'::regtype::oid, true),
+      ('workout_templates', 'id', 'uuid'::regtype::oid, true),
+      ('workout_templates', 'trainer_id', 'uuid'::regtype::oid, false),
+      ('workout_templates', 'client_id', 'uuid'::regtype::oid, false),
+      ('workout_templates', 'is_global', 'boolean'::regtype::oid, true),
+      ('workout_templates', 'category', 'text'::regtype::oid, true),
+      ('workouts', 'id', 'uuid'::regtype::oid, true),
+      ('workouts'::text, 'trainer_id'::text, 'uuid'::regtype::oid, true),
+      ('workouts', 'client_id', 'uuid'::regtype::oid, true),
+      ('workouts', 'template_id', 'uuid'::regtype::oid, false),
+      ('workouts', 'status', 'text'::regtype::oid, true),
+      ('workout_exercises', 'id', 'uuid'::regtype::oid, true),
+      ('workout_exercises', 'workout_id', 'uuid'::regtype::oid, true),
+      ('workout_exercises', 'exercise_id', 'uuid'::regtype::oid, true),
+      ('workout_exercises', 'original_exercise_id', 'uuid'::regtype::oid, false),
+      ('trainer_hidden_exercises', 'trainer_id', 'uuid'::regtype::oid, true),
+      ('trainer_hidden_exercises', 'exercise_id', 'uuid'::regtype::oid, true)
+  )
+  SELECT count(*)
+  INTO expected_column_count
+  FROM expected
+  JOIN pg_catalog.pg_class AS relation
+    ON relation.oid = to_regclass('public.' || expected.table_name)
+  JOIN pg_catalog.pg_attribute AS attribute
+    ON attribute.attrelid = relation.oid
+   AND attribute.attname = expected.column_name
+   AND attribute.attnum > 0
+   AND NOT attribute.attisdropped
+   AND attribute.atttypid = expected.type_oid
+   AND attribute.attnotnull = expected.not_null;
+
+  IF expected_column_count <> 22 THEN
+    RAISE EXCEPTION
+      'Cross-reference hardening aborted: column type/nullability drift detected';
+  END IF;
+
+  /* Exact validated single-column FKs and existing delete actions. */
+  WITH expected(source_table, source_column, target_table, delete_action) AS (
+    VALUES
+      ('workouts'::text, 'template_id'::text, 'workout_templates'::text, 'n'::"char"),
+      ('workout_exercises', 'exercise_id', 'exercise_library', 'r'::"char"),
+      ('workout_exercises', 'original_exercise_id', 'exercise_library', 'n'::"char"),
+      ('trainer_hidden_exercises', 'exercise_id', 'exercise_library', 'c'::"char")
+  )
+  SELECT count(*)
+  INTO expected_fk_count
+  FROM expected
+  WHERE (
+    SELECT count(*)
+    FROM pg_catalog.pg_constraint AS constraint_row
+    JOIN pg_catalog.pg_attribute AS source_attribute
+      ON source_attribute.attrelid = constraint_row.conrelid
+     AND constraint_row.conkey = ARRAY[source_attribute.attnum]::smallint[]
+    JOIN pg_catalog.pg_attribute AS target_attribute
+      ON target_attribute.attrelid = constraint_row.confrelid
+     AND constraint_row.confkey = ARRAY[target_attribute.attnum]::smallint[]
+    WHERE constraint_row.conrelid = to_regclass('public.' || expected.source_table)
+      AND source_attribute.attname = expected.source_column
+      AND constraint_row.confrelid = to_regclass('public.' || expected.target_table)
+      AND target_attribute.attname = 'id'
+      AND constraint_row.contype = 'f'
+      AND constraint_row.convalidated
+      AND constraint_row.confdeltype = expected.delete_action
+  ) = 1
+    AND (
+      SELECT count(*)
+      FROM pg_catalog.pg_constraint AS constraint_row
+      JOIN pg_catalog.pg_attribute AS source_attribute
+        ON source_attribute.attrelid = constraint_row.conrelid
+       AND constraint_row.conkey = ARRAY[source_attribute.attnum]::smallint[]
+      WHERE constraint_row.conrelid = to_regclass('public.' || expected.source_table)
+        AND source_attribute.attname = expected.source_column
+        AND constraint_row.contype = 'f'
+    ) = 1;
+
+  IF expected_fk_count <> 4 THEN
+    RAISE EXCEPTION
+      'Cross-reference hardening aborted: FK validation/delete-action drift detected';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_class AS relation
+    WHERE relation.oid IN (
+      'public.workouts'::regclass,
+      'public.workout_exercises'::regclass,
+      'public.trainer_hidden_exercises'::regclass
+    )
+      AND NOT relation.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION
+      'Cross-reference hardening aborted: RLS is disabled on a target table';
+  END IF;
+
+  /* Refuse to run without the exact source and dependency policy baseline. */
+  WITH expected(tablename, policyname, cmd) AS (
+    VALUES
+      ('clients'::text, 'Clients are owned by trainer'::text, 'ALL'::text),
+      ('exercise_library', 'Authenticated users read own custom and system exercises', 'SELECT'),
+      ('exercise_library', 'Trainers create own custom exercises', 'INSERT'),
+      ('exercise_library', 'Trainers update own custom exercises', 'UPDATE'),
+      ('exercise_library', 'Trainers delete own custom exercises', 'DELETE'),
+      ('workout_templates', 'Authenticated users read own and system templates', 'SELECT'),
+      ('workout_templates', 'Trainers create own private templates', 'INSERT'),
+      ('workout_templates', 'Trainers update own private templates', 'UPDATE'),
+      ('workout_templates', 'Trainers delete own private templates', 'DELETE'),
+      ('workouts', 'Workouts are owned by trainer', 'ALL'),
+      ('workout_exercises', 'Workout exercises follow workout ownership', 'ALL'),
+      ('trainer_hidden_exercises', 'Trainers manage own hidden exercises', 'ALL')
+  ), actual AS (
+    SELECT
+      policy.tablename::text,
+      policy.policyname::text,
+      policy.cmd::text,
+      policy.permissive,
+      policy.roles
+    FROM pg_catalog.pg_policies AS policy
+    WHERE policy.schemaname = 'public'
+      AND policy.tablename IN (
+        'clients', 'exercise_library', 'workout_templates', 'workouts',
+        'workout_exercises', 'trainer_hidden_exercises'
+      )
+  )
+  SELECT count(*)
+  INTO expected_policy_count
+  FROM actual
+  JOIN expected USING (tablename, policyname, cmd)
+  WHERE actual.permissive = 'PERMISSIVE'
+    AND actual.roles = ARRAY['authenticated']::name[];
+
+  IF expected_policy_count <> 12 OR (
+    SELECT count(*)
+    FROM pg_catalog.pg_policies AS policy
+    WHERE policy.schemaname = 'public'
+      AND policy.tablename IN (
+        'clients', 'exercise_library', 'workout_templates', 'workouts',
+        'workout_exercises', 'trainer_hidden_exercises'
+      )
+  ) <> 12 THEN
+    RAISE EXCEPTION
+      'Cross-reference hardening aborted: unexpected pre-migration policy catalog';
+  END IF;
+
+  SELECT count(*)
+  INTO invalid_workout_template_count
+  FROM public.workouts AS workout
+  WHERE workout.template_id IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.workout_templates AS template
+      WHERE template.id = workout.template_id
+        AND (
+          (
+            template.trainer_id = workout.trainer_id
+            AND template.is_global = false
+            AND lower(btrim(template.category)) <> 'global'
+          )
+          OR (
+            template.trainer_id IS NULL
+            AND template.is_global = true
+          )
+        )
+    );
+
+  SELECT string_agg(invalid.id::text, ', ' ORDER BY invalid.id)
+  INTO invalid_workout_template_sample
+  FROM (
+    SELECT workout.id
+    FROM public.workouts AS workout
+    WHERE workout.template_id IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.workout_templates AS template
+        WHERE template.id = workout.template_id
+          AND (
+            (
+              template.trainer_id = workout.trainer_id
+              AND template.is_global = false
+              AND lower(btrim(template.category)) <> 'global'
+            )
+            OR (template.trainer_id IS NULL AND template.is_global = true)
+          )
+      )
+    ORDER BY workout.id
+    LIMIT 10
+  ) AS invalid;
+
+  SELECT count(*)
+  INTO invalid_current_exercise_count
+  FROM public.workout_exercises AS workout_exercise
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM public.workouts AS workout
+    JOIN public.exercise_library AS exercise
+      ON exercise.id = workout_exercise.exercise_id
+    WHERE workout.id = workout_exercise.workout_id
+      AND (
+        (exercise.trainer_id = workout.trainer_id AND exercise.is_custom = true)
+        OR (exercise.trainer_id IS NULL AND exercise.is_custom = false)
+      )
+  );
+
+  SELECT string_agg(invalid.id::text, ', ' ORDER BY invalid.id)
+  INTO invalid_current_exercise_sample
+  FROM (
+    SELECT workout_exercise.id
+    FROM public.workout_exercises AS workout_exercise
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.workouts AS workout
+      JOIN public.exercise_library AS exercise
+        ON exercise.id = workout_exercise.exercise_id
+      WHERE workout.id = workout_exercise.workout_id
+        AND (
+          (exercise.trainer_id = workout.trainer_id AND exercise.is_custom = true)
+          OR (exercise.trainer_id IS NULL AND exercise.is_custom = false)
+        )
+    )
+    ORDER BY workout_exercise.id
+    LIMIT 10
+  ) AS invalid;
+
+  SELECT count(*)
+  INTO invalid_original_exercise_count
+  FROM public.workout_exercises AS workout_exercise
+  WHERE workout_exercise.original_exercise_id IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.workouts AS workout
+      JOIN public.exercise_library AS exercise
+        ON exercise.id = workout_exercise.original_exercise_id
+      WHERE workout.id = workout_exercise.workout_id
+        AND (
+          (exercise.trainer_id = workout.trainer_id AND exercise.is_custom = true)
+          OR (exercise.trainer_id IS NULL AND exercise.is_custom = false)
+        )
+    );
+
+  SELECT string_agg(invalid.id::text, ', ' ORDER BY invalid.id)
+  INTO invalid_original_exercise_sample
+  FROM (
+    SELECT workout_exercise.id
+    FROM public.workout_exercises AS workout_exercise
+    WHERE workout_exercise.original_exercise_id IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.workouts AS workout
+        JOIN public.exercise_library AS exercise
+          ON exercise.id = workout_exercise.original_exercise_id
+        WHERE workout.id = workout_exercise.workout_id
+          AND (
+            (exercise.trainer_id = workout.trainer_id AND exercise.is_custom = true)
+            OR (exercise.trainer_id IS NULL AND exercise.is_custom = false)
+          )
+      )
+    ORDER BY workout_exercise.id
+    LIMIT 10
+  ) AS invalid;
+
+  SELECT count(*)
+  INTO invalid_hidden_exercise_count
+  FROM public.trainer_hidden_exercises AS hidden
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM public.exercise_library AS exercise
+    WHERE exercise.id = hidden.exercise_id
+      AND (
+        (exercise.trainer_id = hidden.trainer_id AND exercise.is_custom = true)
+        OR (exercise.trainer_id IS NULL AND exercise.is_custom = false)
+      )
+  );
+
+  SELECT string_agg(
+    format('%s/%s', invalid.trainer_id, invalid.exercise_id),
+    ', ' ORDER BY invalid.trainer_id, invalid.exercise_id
+  )
+  INTO invalid_hidden_exercise_sample
+  FROM (
+    SELECT hidden.trainer_id, hidden.exercise_id
+    FROM public.trainer_hidden_exercises AS hidden
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS exercise
+      WHERE exercise.id = hidden.exercise_id
+        AND (
+          (exercise.trainer_id = hidden.trainer_id AND exercise.is_custom = true)
+          OR (exercise.trainer_id IS NULL AND exercise.is_custom = false)
+        )
+    )
+    ORDER BY hidden.trainer_id, hidden.exercise_id
+    LIMIT 10
+  ) AS invalid;
+
+  IF invalid_workout_template_count > 0
+     OR invalid_current_exercise_count > 0
+     OR invalid_original_exercise_count > 0
+     OR invalid_hidden_exercise_count > 0 THEN
+    RAISE EXCEPTION USING
+      MESSAGE = 'Cross-reference hardening preflight failed: invalid existing references',
+      DETAIL = format(
+        'workout templates=%s [%s]; current exercises=%s [%s]; original exercises=%s [%s]; hidden exercises=%s [%s]',
+        invalid_workout_template_count,
+        coalesce(invalid_workout_template_sample, 'none'),
+        invalid_current_exercise_count,
+        coalesce(invalid_current_exercise_sample, 'none'),
+        invalid_original_exercise_count,
+        coalesce(invalid_original_exercise_sample, 'none'),
+        invalid_hidden_exercise_count,
+        coalesce(invalid_hidden_exercise_sample, 'none')
+      ),
+      HINT = 'Stop. Review rows privately; do not rewrite or delete data automatically.';
+  END IF;
+END
+$cross_reference_preflight$;
+
+ALTER TABLE public.workouts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.workout_exercises ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.trainer_hidden_exercises ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Workouts are owned by trainer" ON public.workouts;
+
+CREATE POLICY "Trainers read own workouts"
+  ON public.workouts
+  FOR SELECT
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()));
+
+CREATE POLICY "Trainers create own workouts"
+  ON public.workouts
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    trainer_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM public.clients
+      WHERE clients.id = workouts.client_id
+        AND clients.trainer_id = (SELECT auth.uid())
+    )
+    AND (
+      template_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.workout_templates AS referenced_template
+        WHERE referenced_template.id = workouts.template_id
+          AND (
+            (
+              referenced_template.trainer_id = (SELECT auth.uid())
+              AND referenced_template.is_global = false
+              AND lower(btrim(referenced_template.category)) <> 'global'
+            )
+            OR (
+              referenced_template.trainer_id IS NULL
+              AND referenced_template.is_global = true
+            )
+          )
+      )
+    )
+  );
+
+CREATE POLICY "Trainers update own workouts"
+  ON public.workouts
+  FOR UPDATE
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()))
+  WITH CHECK (
+    trainer_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM public.clients
+      WHERE clients.id = workouts.client_id
+        AND clients.trainer_id = (SELECT auth.uid())
+    )
+    AND (
+      template_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.workout_templates AS referenced_template
+        WHERE referenced_template.id = workouts.template_id
+          AND (
+            (
+              referenced_template.trainer_id = (SELECT auth.uid())
+              AND referenced_template.is_global = false
+              AND lower(btrim(referenced_template.category)) <> 'global'
+            )
+            OR (
+              referenced_template.trainer_id IS NULL
+              AND referenced_template.is_global = true
+            )
+          )
+      )
+    )
+  );
+
+CREATE POLICY "Trainers delete own workouts"
+  ON public.workouts
+  FOR DELETE
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS "Workout exercises follow workout ownership" ON public.workout_exercises;
+
+CREATE POLICY "Trainers read exercises in own workouts"
+  ON public.workout_exercises
+  FOR SELECT
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.workouts
+      WHERE workouts.id = workout_exercises.workout_id
+        AND workouts.trainer_id = (SELECT auth.uid())
+    )
+  );
+
+CREATE POLICY "Trainers create exercises in own workouts"
+  ON public.workout_exercises
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.workouts
+      WHERE workouts.id = workout_exercises.workout_id
+        AND workouts.trainer_id = (SELECT auth.uid())
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = workout_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
+    )
+    AND (
+      original_exercise_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.exercise_library AS original_exercise
+        WHERE original_exercise.id = workout_exercises.original_exercise_id
+          AND (
+            (
+              original_exercise.trainer_id = (SELECT auth.uid())
+              AND original_exercise.is_custom = true
+            )
+            OR (
+              original_exercise.trainer_id IS NULL
+              AND original_exercise.is_custom = false
+            )
+          )
+      )
+    )
+  );
+
+CREATE POLICY "Trainers update exercises in own workouts"
+  ON public.workout_exercises
+  FOR UPDATE
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.workouts
+      WHERE workouts.id = workout_exercises.workout_id
+        AND workouts.trainer_id = (SELECT auth.uid())
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.workouts
+      WHERE workouts.id = workout_exercises.workout_id
+        AND workouts.trainer_id = (SELECT auth.uid())
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = workout_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
+    )
+    AND (
+      original_exercise_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.exercise_library AS original_exercise
+        WHERE original_exercise.id = workout_exercises.original_exercise_id
+          AND (
+            (
+              original_exercise.trainer_id = (SELECT auth.uid())
+              AND original_exercise.is_custom = true
+            )
+            OR (
+              original_exercise.trainer_id IS NULL
+              AND original_exercise.is_custom = false
+            )
+          )
+      )
+    )
+  );
+
+CREATE POLICY "Trainers delete exercises from own workouts"
+  ON public.workout_exercises
+  FOR DELETE
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.workouts
+      WHERE workouts.id = workout_exercises.workout_id
+        AND workouts.trainer_id = (SELECT auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "Trainers manage own hidden exercises"
+  ON public.trainer_hidden_exercises;
+
+CREATE POLICY "Trainers read own hidden exercises"
+  ON public.trainer_hidden_exercises
+  FOR SELECT
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()));
+
+CREATE POLICY "Trainers hide permitted exercises"
+  ON public.trainer_hidden_exercises
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    trainer_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = trainer_hidden_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
+    )
+  );
+
+CREATE POLICY "Trainers update own hidden exercises"
+  ON public.trainer_hidden_exercises
+  FOR UPDATE
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()))
+  WITH CHECK (
+    trainer_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = trainer_hidden_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
+    )
+  );
+
+CREATE POLICY "Trainers unhide own exercises"
+  ON public.trainer_hidden_exercises
+  FOR DELETE
+  TO authenticated
+  USING (trainer_id = (SELECT auth.uid()));
+
+-- ============================================================================
+-- Migration: 20260904130000_harden_similar_exercise_integrity.sql
+-- Position: 31/32
+-- ============================================================================
+
+/*
+  # Harden similar-exercise integrity
+
+  Enforces the narrow Phase 1C invariant for
+  public.exercise_library.similar_exercise_id:
+
+  - NULL remains valid for every source row;
+  - a non-NULL source must be a trainer-owned custom exercise;
+  - a non-NULL target must be a canonical system exercise;
+  - archived canonical targets remain valid;
+  - referenced canonical targets cannot be reclassified into invalid targets.
+
+  This migration performs no data rewrite and does not change RLS policies,
+  FK semantics, nullability, indexes, similarity_profile, or the migration
+  ledger. Every rejected relationship uses the same SQLSTATE/message so the
+  validator does not disclose target existence or ownership.
+*/
+
+/* Close the preflight-to-trigger-install race for this one DDL transaction. */
+LOCK TABLE public.exercise_library IN SHARE ROW EXCLUSIVE MODE;
+
+DO $similar_exercise_preflight$
+DECLARE
+  invalid_reference_count bigint;
+  exercise_policy_count bigint;
+  exercise_policy_fingerprint text;
+  migration_owner_can_bypass_rls boolean;
+BEGIN
+  IF to_regclass('public.exercise_library') IS NULL THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: required table is absent';
+  END IF;
+
+  SELECT
+    role_row.rolsuper
+      OR role_row.rolbypassrls
+      OR relation.relowner = role_row.oid
+  INTO migration_owner_can_bypass_rls
+  FROM pg_catalog.pg_roles AS role_row
+  CROSS JOIN pg_catalog.pg_class AS relation
+  WHERE role_row.rolname = current_user
+    AND relation.oid = 'public.exercise_library'::regclass;
+
+  IF migration_owner_can_bypass_rls IS DISTINCT FROM true THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: migration owner cannot bypass table RLS';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM pg_catalog.pg_attribute AS attribute
+    WHERE attribute.attrelid = 'public.exercise_library'::regclass
+      AND attribute.attnum > 0
+      AND NOT attribute.attisdropped
+      AND (attribute.attname, attribute.atttypid, attribute.attnotnull) IN (
+        ('id', 'uuid'::regtype::oid, true),
+        ('trainer_id', 'uuid'::regtype::oid, false),
+        ('is_custom', 'boolean'::regtype::oid, true),
+        ('similar_exercise_id', 'uuid'::regtype::oid, false)
+      )
+  ) <> 4 OR EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_attribute AS attribute
+    WHERE attribute.attrelid = 'public.exercise_library'::regclass
+      AND attribute.attname = 'similar_exercise_id'
+      AND attribute.attnum > 0
+      AND NOT attribute.attisdropped
+      AND attribute.atthasdef
+  ) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: required column shape drifted';
+  END IF;
+
+  IF NOT coalesce((
+    SELECT relation.relrowsecurity AND NOT relation.relforcerowsecurity
+    FROM pg_catalog.pg_class AS relation
+    WHERE relation.oid = 'public.exercise_library'::regclass
+  ), false) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: exercise_library RLS state drifted';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM pg_catalog.pg_constraint AS constraint_row
+    JOIN pg_catalog.pg_attribute AS source_attribute
+      ON source_attribute.attrelid = constraint_row.conrelid
+     AND constraint_row.conkey = ARRAY[source_attribute.attnum]::smallint[]
+    JOIN pg_catalog.pg_attribute AS target_attribute
+      ON target_attribute.attrelid = constraint_row.confrelid
+     AND constraint_row.confkey = ARRAY[target_attribute.attnum]::smallint[]
+    WHERE constraint_row.conrelid = 'public.exercise_library'::regclass
+      AND source_attribute.attname = 'similar_exercise_id'
+      AND constraint_row.confrelid = 'public.exercise_library'::regclass
+      AND target_attribute.attname = 'id'
+      AND constraint_row.contype = 'f'
+      AND constraint_row.convalidated
+      AND NOT constraint_row.condeferrable
+      AND NOT constraint_row.condeferred
+      AND constraint_row.confdeltype = 'n'
+      AND constraint_row.confupdtype = 'a'
+  ) <> 1 THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: self-FK shape or actions drifted';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM pg_catalog.pg_indexes AS index_row
+    WHERE index_row.schemaname = 'public'
+      AND index_row.tablename = 'exercise_library'
+      AND index_row.indexdef ILIKE '%similar_exercise_id%'
+  ) <> 1 OR NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_indexes AS index_row
+    WHERE index_row.schemaname = 'public'
+      AND index_row.tablename = 'exercise_library'
+      AND index_row.indexname = 'exercise_library_similar_exercise_idx'
+      AND index_row.indexdef ILIKE '%(trainer_id, similar_exercise_id)%'
+      AND index_row.indexdef ILIKE
+        '%WHERE%is_custom%true%similar_exercise_id IS NOT NULL%'
+  ) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: similarity index drifted';
+  END IF;
+
+  SELECT
+    count(*)::bigint,
+    pg_catalog.md5(coalesce(string_agg(
+      pg_catalog.md5(jsonb_build_array(
+        policy.policyname, policy.permissive, to_jsonb(policy.roles),
+        policy.cmd, policy.qual, policy.with_check
+      )::text),
+      '' ORDER BY policy.policyname, policy.cmd
+    ), ''))
+  INTO exercise_policy_count, exercise_policy_fingerprint
+  FROM pg_catalog.pg_policies AS policy
+  WHERE policy.schemaname = 'public'
+    AND policy.tablename = 'exercise_library';
+
+  IF exercise_policy_count <> 4
+     OR exercise_policy_fingerprint <> 'ba1c89f91824395a74e270bc98c324b5'
+     OR EXISTS (
+       SELECT 1
+       FROM pg_catalog.pg_policies AS policy
+       WHERE policy.schemaname = 'public'
+         AND policy.tablename = 'exercise_library'
+         AND (
+           policy.permissive <> 'PERMISSIVE'
+           OR policy.roles <> ARRAY['authenticated']::name[]
+         )
+     ) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: migration-29 policy state drifted';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM pg_catalog.pg_trigger AS trigger_row
+    WHERE trigger_row.tgrelid = 'public.exercise_library'::regclass
+      AND NOT trigger_row.tgisinternal
+  ) <> 1 OR NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_trigger AS trigger_row
+    WHERE trigger_row.tgrelid = 'public.exercise_library'::regclass
+      AND NOT trigger_row.tgisinternal
+      AND trigger_row.tgname = 'set_exercise_library_updated_at'
+      AND trigger_row.tgenabled IN ('O', 'A')
+      AND trigger_row.tgfoid = to_regprocedure('public.set_updated_at()')
+  ) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: existing trigger state drifted';
+  END IF;
+
+  IF to_regprocedure('public.validate_exercise_similarity_target()') IS NOT NULL
+     OR EXISTS (
+       SELECT 1
+       FROM pg_catalog.pg_trigger AS trigger_row
+       WHERE trigger_row.tgrelid = 'public.exercise_library'::regclass
+         AND NOT trigger_row.tgisinternal
+         AND trigger_row.tgname = 'validate_exercise_similarity_target'
+     ) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: validator object already exists';
+  END IF;
+
+  SELECT count(*)::bigint
+  INTO invalid_reference_count
+  FROM public.exercise_library AS source
+  LEFT JOIN public.exercise_library AS target
+    ON target.id = source.similar_exercise_id
+  WHERE source.similar_exercise_id IS NOT NULL
+    AND NOT (
+      source.trainer_id IS NOT NULL
+      AND source.is_custom = true
+      AND source.similar_exercise_id IS DISTINCT FROM source.id
+      AND target.id IS NOT NULL
+      AND target.trainer_id IS NULL
+      AND target.is_custom = false
+    );
+
+  IF invalid_reference_count <> 0 THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: % existing relationships violate the candidate invariant',
+      invalid_reference_count;
+  END IF;
+END
+$similar_exercise_preflight$;
+
+CREATE FUNCTION public.validate_exercise_similarity_target()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $validator$
+DECLARE
+  canonical_target_found boolean;
+BEGIN
+  /*
+    A target UPDATE already holds its row lock before this BEFORE trigger runs.
+    Rejecting a canonical-to-noncanonical transition while references exist
+    closes the reverse direction even for RLS-bypassing writers.
+  */
+  IF TG_OP = 'UPDATE'
+     AND OLD.trainer_id IS NULL
+     AND OLD.is_custom = false
+     AND NOT (NEW.trainer_id IS NULL AND NEW.is_custom = false)
+     AND EXISTS (
+       SELECT 1
+       FROM public.exercise_library AS referencing_source
+       WHERE referencing_source.similar_exercise_id = OLD.id
+     ) THEN
+    RAISE EXCEPTION USING
+      ERRCODE = '23514',
+      MESSAGE = 'Similar exercise relationship violates canonical target integrity';
+  END IF;
+
+  IF NEW.similar_exercise_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.trainer_id IS NULL
+     OR NEW.is_custom IS DISTINCT FROM true
+     OR NEW.similar_exercise_id = NEW.id THEN
+    RAISE EXCEPTION USING
+      ERRCODE = '23514',
+      MESSAGE = 'Similar exercise relationship violates canonical target integrity';
+  END IF;
+
+  /*
+    Hold a row-level SHARE lock through transaction end. Target reclassification,
+    key changes, and deletion must wait; after waiting, this predicate is
+    rechecked against the current tuple before a relationship can commit.
+  */
+  SELECT true
+  INTO canonical_target_found
+  FROM public.exercise_library AS target
+  WHERE target.id = NEW.similar_exercise_id
+    AND target.trainer_id IS NULL
+    AND target.is_custom = false
+  FOR SHARE;
+
+  IF canonical_target_found IS DISTINCT FROM true THEN
+    RAISE EXCEPTION USING
+      ERRCODE = '23514',
+      MESSAGE = 'Similar exercise relationship violates canonical target integrity';
+  END IF;
+
+  RETURN NEW;
+END
+$validator$;
+
+CREATE TRIGGER validate_exercise_similarity_target
+  BEFORE INSERT OR UPDATE OF id, trainer_id, is_custom, similar_exercise_id
+  ON public.exercise_library
+  FOR EACH ROW
+  EXECUTE FUNCTION public.validate_exercise_similarity_target();
+
+REVOKE EXECUTE ON FUNCTION public.validate_exercise_similarity_target() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.validate_exercise_similarity_target() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.validate_exercise_similarity_target() FROM authenticated;
+
+DO $similar_exercise_postcondition$
+DECLARE
+  validator_oid oid := to_regprocedure(
+    'public.validate_exercise_similarity_target()'
+  );
+  validator_owner oid;
+BEGIN
+  SELECT procedure_row.proowner
+  INTO validator_owner
+  FROM pg_catalog.pg_proc AS procedure_row
+  WHERE procedure_row.oid = validator_oid;
+
+  IF validator_oid IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc AS procedure_row
+    JOIN pg_catalog.pg_namespace AS namespace_row
+      ON namespace_row.oid = procedure_row.pronamespace
+    WHERE procedure_row.oid = validator_oid
+      AND namespace_row.nspname = 'public'
+      AND procedure_row.proname = 'validate_exercise_similarity_target'
+      AND procedure_row.prorettype = 'trigger'::regtype
+      AND procedure_row.prosecdef
+      AND procedure_row.proconfig = ARRAY['search_path=pg_catalog']::text[]
+      AND (
+        EXISTS (
+          SELECT 1 FROM pg_catalog.pg_roles AS owner_role
+          WHERE owner_role.oid = procedure_row.proowner
+            AND (owner_role.rolsuper OR owner_role.rolbypassrls)
+        )
+        OR procedure_row.proowner = (
+          SELECT relation.relowner
+          FROM pg_catalog.pg_class AS relation
+          WHERE relation.oid = 'public.exercise_library'::regclass
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: validator function shape is unsafe';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.aclexplode(coalesce(
+      (SELECT procedure_row.proacl
+       FROM pg_catalog.pg_proc AS procedure_row
+       WHERE procedure_row.oid = validator_oid),
+      pg_catalog.acldefault('f', validator_owner)
+    )) AS privilege_row
+    WHERE privilege_row.privilege_type = 'EXECUTE'
+      AND privilege_row.grantee IN (
+        0,
+        coalesce((SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'anon'), 0),
+        coalesce((SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'authenticated'), 0)
+      )
+  ) THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: validator EXECUTE ACL is too broad';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM pg_catalog.pg_trigger AS trigger_row
+    WHERE trigger_row.tgrelid = 'public.exercise_library'::regclass
+      AND NOT trigger_row.tgisinternal
+      AND trigger_row.tgname = 'validate_exercise_similarity_target'
+      AND trigger_row.tgenabled IN ('O', 'A')
+      AND trigger_row.tgfoid = validator_oid
+      AND (trigger_row.tgtype & 1) = 1
+      AND (trigger_row.tgtype & 2) = 2
+      AND (trigger_row.tgtype & 4) = 4
+      AND (trigger_row.tgtype & 16) = 16
+      AND pg_catalog.pg_get_triggerdef(trigger_row.oid, true) ILIKE
+        '%BEFORE INSERT OR UPDATE OF id, trainer_id, is_custom, similar_exercise_id%'
+  ) <> 1 THEN
+    RAISE EXCEPTION
+      'Similar-exercise hardening aborted: validator trigger shape is invalid';
+  END IF;
+END
+$similar_exercise_postcondition$;
+
+-- ============================================================================
+-- Migration: 20260906120000_transactional_workout_mutations.sql
+-- Position: 32/32
+-- ============================================================================
+
+/*
+  # Transactional workout mutations
+
+  Replaces three browser-orchestrated mutation graphs with one database
+  transaction each: save/edit a workout aggregate, reschedule/merge a workout,
+  and replace the remaining sets of one workout exercise.
+
+  These RPCs are SECURITY DEFINER because each operation must mutate several
+  RLS-protected tables atomically. Every function fixes search_path, derives the
+  trainer from auth.uid(), performs its own ownership/reference checks, locks
+  mutable rows in stable UUID order, and is executable only by authenticated.
+*/
+
+DO $migration_32_preflight$
+DECLARE
+  migration_owner_can_bypass_rls boolean;
+BEGIN
+  IF to_regclass('public.clients') IS NULL
+     OR to_regclass('public.exercise_library') IS NULL
+     OR to_regclass('public.workout_templates') IS NULL
+     OR to_regclass('public.workouts') IS NULL
+     OR to_regclass('public.workout_exercises') IS NULL
+     OR to_regclass('public.workout_exercise_sets') IS NULL THEN
+    RAISE EXCEPTION
+      'Transactional workout mutations aborted: required relation is absent';
+  END IF;
+
+  SELECT role_row.rolsuper
+      OR role_row.rolbypassrls
+      OR bool_and(relation.relowner = role_row.oid)
+  INTO migration_owner_can_bypass_rls
+  FROM pg_catalog.pg_roles AS role_row
+  CROSS JOIN pg_catalog.pg_class AS relation
+  WHERE role_row.rolname = current_user
+    AND relation.oid IN (
+      'public.clients'::regclass,
+      'public.exercise_library'::regclass,
+      'public.workout_templates'::regclass,
+      'public.workouts'::regclass,
+      'public.workout_exercises'::regclass,
+      'public.workout_exercise_sets'::regclass
+    )
+  GROUP BY role_row.rolsuper, role_row.rolbypassrls;
+
+  IF migration_owner_can_bypass_rls IS DISTINCT FROM true THEN
+    RAISE EXCEPTION
+      'Transactional workout mutations aborted: function owner cannot safely access required relations';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_class AS relation
+    WHERE relation.oid IN (
+      'public.clients'::regclass,
+      'public.exercise_library'::regclass,
+      'public.workout_templates'::regclass,
+      'public.workouts'::regclass,
+      'public.workout_exercises'::regclass,
+      'public.workout_exercise_sets'::regclass
+    )
+      AND NOT relation.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION
+      'Transactional workout mutations aborted: required RLS state drifted';
+  END IF;
+
+  IF to_regprocedure(
+      'public.save_workout_plan_atomic(uuid,uuid,uuid,text,date,time without time zone,jsonb,timestamp with time zone)'
+    ) IS NOT NULL
+     OR to_regprocedure(
+      'public.reschedule_workout_atomic(uuid,date,time without time zone,boolean,text)'
+    ) IS NOT NULL
+     OR to_regprocedure(
+      'public.replace_remaining_workout_sets_atomic(uuid,uuid,uuid[])'
+    ) IS NOT NULL THEN
+    RAISE EXCEPTION
+      'Transactional workout mutations aborted: a migration-32 RPC already exists';
+  END IF;
+END
+$migration_32_preflight$;
+
+CREATE FUNCTION public.save_workout_plan_atomic(
+  p_workout_id uuid,
+  p_template_id uuid,
+  p_client_id uuid,
+  p_name text,
+  p_scheduled_date date,
+  p_scheduled_time time without time zone,
+  p_entries jsonb,
+  p_expected_updated_at timestamp with time zone DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $save_workout$
+DECLARE
+  v_trainer_id uuid := auth.uid();
+  v_source public.workouts%ROWTYPE;
+  v_target public.workouts%ROWTYPE;
+  v_target_id uuid;
+  v_entry record;
+  v_workout_exercise_id uuid;
+  v_previous_ids uuid[] := ARRAY[]::uuid[];
+  v_kept_ids uuid[] := ARRAY[]::uuid[];
+  v_entry_count integer;
+  v_valid_count integer;
+  v_existing_set_count integer;
+BEGIN
+  IF v_trainer_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = '42501',
+      MESSAGE = 'Authentication is required';
+  END IF;
+
+  IF p_client_id IS NULL OR p_entries IS NULL
+     OR pg_catalog.jsonb_typeof(p_entries) <> 'array' THEN
+    RAISE EXCEPTION USING ERRCODE = '22023',
+      MESSAGE = 'Workout payload is invalid';
+  END IF;
+
+  SELECT count(*)::integer
+  INTO v_entry_count
+  FROM pg_catalog.jsonb_to_recordset(p_entries) AS entry(
+    workout_exercise_id uuid,
+    exercise_id uuid,
+    sets integer,
+    reps integer,
+    rpe numeric,
+    rest_seconds integer,
+    weight numeric
+  );
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_to_recordset(p_entries) AS entry(
+      workout_exercise_id uuid,
+      exercise_id uuid,
+      sets integer,
+      reps integer,
+      rpe numeric,
+      rest_seconds integer,
+      weight numeric
+    )
+    WHERE entry.exercise_id IS NULL
+       OR entry.sets IS NULL OR entry.sets < 0
+       OR entry.reps IS NULL OR entry.reps < 0
+       OR entry.rest_seconds IS NULL OR entry.rest_seconds < 0
+  ) OR EXISTS (
+    SELECT entry.workout_exercise_id
+    FROM pg_catalog.jsonb_to_recordset(p_entries) AS entry(
+      workout_exercise_id uuid,
+      exercise_id uuid,
+      sets integer,
+      reps integer,
+      rpe numeric,
+      rest_seconds integer,
+      weight numeric
+    )
+    WHERE entry.workout_exercise_id IS NOT NULL
+    GROUP BY entry.workout_exercise_id
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = '22023',
+      MESSAGE = 'Workout entries are invalid';
+  END IF;
+
+  /* One advisory key serializes creation/merge decisions for a schedule slot. */
+  IF p_scheduled_date IS NOT NULL AND p_scheduled_time IS NOT NULL THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+      v_trainer_id::text || '|' || p_client_id::text || '|'
+        || p_scheduled_date::text || '|' || p_scheduled_time::text,
+      0
+    ));
+  END IF;
+
+  /* Lock the source and every potential collision in stable UUID order. */
+  PERFORM 1
+  FROM public.workouts AS workout
+  WHERE workout.id = p_workout_id
+     OR (
+       p_scheduled_date IS NOT NULL
+       AND p_scheduled_time IS NOT NULL
+       AND workout.trainer_id = v_trainer_id
+       AND workout.client_id = p_client_id
+       AND workout.scheduled_date = p_scheduled_date
+       AND workout.scheduled_time = p_scheduled_time
+       AND workout.status <> 'completed'
+     )
+  ORDER BY workout.id
+  FOR UPDATE;
+
+  IF p_workout_id IS NOT NULL THEN
+    SELECT * INTO v_source
+    FROM public.workouts AS workout
+    WHERE workout.id = p_workout_id
+      AND workout.trainer_id = v_trainer_id;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION USING ERRCODE = 'P0001',
+        MESSAGE = 'Workout was not found or is unavailable';
+    END IF;
+    IF v_source.client_id IS DISTINCT FROM p_client_id THEN
+      RAISE EXCEPTION USING ERRCODE = '23514',
+        MESSAGE = 'Workout client cannot be changed by save';
+    END IF;
+    IF p_expected_updated_at IS NOT NULL
+       AND v_source.updated_at IS DISTINCT FROM p_expected_updated_at THEN
+      RAISE EXCEPTION USING ERRCODE = '40001',
+        MESSAGE = 'Workout changed since it was loaded';
+    END IF;
+  END IF;
+
+  PERFORM 1
+  FROM public.clients AS client
+  WHERE client.id = p_client_id
+    AND client.trainer_id = v_trainer_id
+  FOR KEY SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = '23514',
+      MESSAGE = 'Workout client is unavailable';
+  END IF;
+
+  IF p_template_id IS NOT NULL THEN
+    PERFORM 1
+    FROM public.workout_templates AS template
+    WHERE template.id = p_template_id
+      AND (
+        (template.trainer_id = v_trainer_id
+          AND template.is_global = false
+          AND pg_catalog.lower(pg_catalog.btrim(template.category)) <> 'global')
+        OR (template.trainer_id IS NULL AND template.is_global = true)
+      )
+    FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION USING ERRCODE = '23514',
+        MESSAGE = 'Workout template is unavailable';
+    END IF;
+  END IF;
+
+  v_target_id := p_workout_id;
+  IF p_scheduled_date IS NOT NULL AND p_scheduled_time IS NOT NULL THEN
+    SELECT candidate.* INTO v_target
+    FROM public.workouts AS candidate
+    WHERE candidate.trainer_id = v_trainer_id
+      AND candidate.client_id = p_client_id
+      AND candidate.scheduled_date = p_scheduled_date
+      AND candidate.scheduled_time = p_scheduled_time
+      AND candidate.status <> 'completed'
+      AND candidate.id IS DISTINCT FROM p_workout_id
+      AND (
+        (p_workout_id IS NULL AND NOT EXISTS (
+          SELECT 1 FROM public.workout_exercises AS target_exercise
+          WHERE target_exercise.workout_id = candidate.id
+        ))
+        OR (p_workout_id IS NOT NULL AND (
+          NOT EXISTS (
+          SELECT 1 FROM public.workout_exercises AS source_exercise
+          WHERE source_exercise.workout_id = p_workout_id
+        )
+          OR NOT EXISTS (
+            SELECT 1 FROM public.workout_exercises AS target_exercise
+            WHERE target_exercise.workout_id = candidate.id
+          )
+        ))
+      )
+    ORDER BY candidate.created_at, candidate.id
+    LIMIT 1;
+
+    IF FOUND THEN
+      v_target_id := v_target.id;
+    ELSIF EXISTS (
+      SELECT 1 FROM public.workouts AS collision
+      WHERE collision.trainer_id = v_trainer_id
+        AND collision.client_id = p_client_id
+        AND collision.scheduled_date = p_scheduled_date
+        AND collision.scheduled_time = p_scheduled_time
+        AND collision.status <> 'completed'
+        AND collision.id IS DISTINCT FROM p_workout_id
+    ) THEN
+      RAISE EXCEPTION USING ERRCODE = '23505',
+        MESSAGE = 'A populated workout already occupies this schedule slot';
+    END IF;
+  END IF;
+
+  /* Lock aggregate children after parent locks, always in UUID order. */
+  PERFORM 1
+  FROM public.workout_exercises AS workout_exercise
+  WHERE workout_exercise.workout_id = ANY(
+    pg_catalog.array_remove(ARRAY[p_workout_id, v_target_id]::uuid[], NULL)
+  )
+  ORDER BY workout_exercise.id
+  FOR UPDATE;
+
+  PERFORM 1
+  FROM public.workout_exercise_sets AS workout_set
+  JOIN public.workout_exercises AS workout_exercise
+    ON workout_exercise.id = workout_set.workout_exercise_id
+  WHERE workout_exercise.workout_id = ANY(
+    pg_catalog.array_remove(ARRAY[p_workout_id, v_target_id]::uuid[], NULL)
+  )
+  ORDER BY workout_set.id
+  FOR UPDATE OF workout_set;
+
+  SELECT count(*)::integer INTO v_valid_count
+  FROM (
+    SELECT DISTINCT entry.exercise_id
+    FROM pg_catalog.jsonb_to_recordset(p_entries) AS entry(
+      workout_exercise_id uuid,
+      exercise_id uuid,
+      sets integer,
+      reps integer,
+      rpe numeric,
+      rest_seconds integer,
+      weight numeric
+    )
+  ) AS requested
+  JOIN public.exercise_library AS exercise ON exercise.id = requested.exercise_id
+  WHERE (exercise.trainer_id = v_trainer_id AND exercise.is_custom = true)
+     OR (exercise.trainer_id IS NULL AND exercise.is_custom = false);
+
+  IF v_valid_count <> (
+    SELECT count(DISTINCT entry.exercise_id)::integer
+    FROM pg_catalog.jsonb_to_recordset(p_entries) AS entry(
+      workout_exercise_id uuid,
+      exercise_id uuid,
+      sets integer,
+      reps integer,
+      rpe numeric,
+      rest_seconds integer,
+      weight numeric
+    )
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = '23514',
+      MESSAGE = 'A workout exercise is unavailable';
+  END IF;
+
+  PERFORM 1
+  FROM public.exercise_library AS exercise
+  JOIN (
+    SELECT DISTINCT entry.exercise_id
+    FROM pg_catalog.jsonb_to_recordset(p_entries) AS entry(
+      workout_exercise_id uuid,
+      exercise_id uuid,
+      sets integer,
+      reps integer,
+      rpe numeric,
+      rest_seconds integer,
+      weight numeric
+    )
+  ) AS requested ON requested.exercise_id = exercise.id
+  ORDER BY exercise.id
+  FOR SHARE OF exercise;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_to_recordset(p_entries) AS entry(
+      workout_exercise_id uuid,
+      exercise_id uuid,
+      sets integer,
+      reps integer,
+      rpe numeric,
+      rest_seconds integer,
+      weight numeric
+    )
+    WHERE entry.workout_exercise_id IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM public.workout_exercises AS existing
+        WHERE existing.id = entry.workout_exercise_id
+          AND existing.workout_id = ANY(
+            pg_catalog.array_remove(ARRAY[p_workout_id, v_target_id]::uuid[], NULL)
+          )
+      )
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = '40001',
+      MESSAGE = 'Workout exercise list changed since it was loaded';
+  END IF;
+
+  IF v_target_id IS NULL THEN
+    INSERT INTO public.workouts (
+      client_id, trainer_id, template_id, name, scheduled_date,
+      scheduled_time, status
+    ) VALUES (
+      p_client_id, v_trainer_id, p_template_id,
+      coalesce(nullif(pg_catalog.btrim(p_name), ''), 'Workout'),
+      p_scheduled_date, p_scheduled_time, 'scheduled'
+    ) RETURNING id INTO v_target_id;
+  ELSE
+    IF p_workout_id IS NOT NULL AND v_target_id <> p_workout_id THEN
+      /* A merge is permitted only when one side is empty; preserve source rows. */
+      UPDATE public.workout_exercises
+      SET workout_id = v_target_id
+      WHERE workout_id = p_workout_id;
+    END IF;
+
+    UPDATE public.workouts
+    SET name = coalesce(
+          nullif(pg_catalog.btrim(p_name), ''), 'Workout'
+        ),
+        status = 'scheduled',
+        template_id = p_template_id,
+        scheduled_date = p_scheduled_date,
+        scheduled_time = p_scheduled_time
+    WHERE id = v_target_id;
+
+    IF p_workout_id IS NOT NULL AND v_target_id <> p_workout_id THEN
+      DELETE FROM public.workouts WHERE id = p_workout_id;
+    END IF;
+  END IF;
+
+  SELECT coalesce(array_agg(workout_exercise.id), ARRAY[]::uuid[])
+  INTO v_previous_ids
+  FROM public.workout_exercises AS workout_exercise
+  WHERE workout_exercise.workout_id = v_target_id;
+
+  /* Vacate the unique order namespace before rebuilding the requested order. */
+  WITH ordered AS (
+    SELECT workout_exercise.id,
+      row_number() OVER (ORDER BY workout_exercise.id)::integer AS ordinal
+    FROM public.workout_exercises AS workout_exercise
+    WHERE workout_exercise.workout_id = v_target_id
+  )
+  UPDATE public.workout_exercises AS workout_exercise
+  SET order_index = -1000000 - ordered.ordinal
+  FROM ordered
+  WHERE workout_exercise.id = ordered.id;
+
+  FOR v_entry IN
+    SELECT
+      nullif(item.value ->> 'workout_exercise_id', '')::uuid
+        AS workout_exercise_id,
+      (item.value ->> 'exercise_id')::uuid AS exercise_id,
+      (item.value ->> 'sets')::integer AS sets,
+      (item.value ->> 'reps')::integer AS reps,
+      (item.value ->> 'rpe')::numeric AS rpe,
+      (item.value ->> 'rest_seconds')::integer AS rest_seconds,
+      (item.value ->> 'weight')::numeric AS weight,
+      item.ordinal::integer - 1 AS order_index
+    FROM pg_catalog.jsonb_array_elements(p_entries)
+      WITH ORDINALITY AS item(value, ordinal)
+    ORDER BY item.ordinal
+  LOOP
+    v_workout_exercise_id := v_entry.workout_exercise_id;
+
+    IF v_workout_exercise_id IS NOT NULL
+       AND v_workout_exercise_id = ANY(v_previous_ids) THEN
+      UPDATE public.workout_exercises
+      SET exercise_id = v_entry.exercise_id,
+          order_index = v_entry.order_index,
+          prescribed_sets = v_entry.sets,
+          prescribed_reps = v_entry.reps,
+          prescribed_rpe = v_entry.rpe,
+          rest_seconds = v_entry.rest_seconds
+      WHERE id = v_workout_exercise_id;
+    ELSE
+      INSERT INTO public.workout_exercises (
+        workout_id, exercise_id, order_index, prescribed_sets,
+        prescribed_reps, prescribed_rpe, rest_seconds
+      ) VALUES (
+        v_target_id, v_entry.exercise_id, v_entry.order_index, v_entry.sets,
+        v_entry.reps, v_entry.rpe, v_entry.rest_seconds
+      ) RETURNING id INTO v_workout_exercise_id;
+    END IF;
+
+    v_kept_ids := array_append(v_kept_ids, v_workout_exercise_id);
+
+    SELECT count(*)::integer INTO v_existing_set_count
+    FROM public.workout_exercise_sets AS workout_set
+    WHERE workout_set.workout_exercise_id = v_workout_exercise_id;
+
+    IF v_existing_set_count < v_entry.sets THEN
+      INSERT INTO public.workout_exercise_sets (
+        workout_exercise_id, set_number, weight, reps, rpe, completed
+      )
+      SELECT v_workout_exercise_id, generated.set_number,
+        coalesce(v_entry.weight, 0), v_entry.reps, v_entry.rpe, false
+      FROM pg_catalog.generate_series(
+        v_existing_set_count + 1, v_entry.sets
+      ) AS generated(set_number);
+    ELSIF v_existing_set_count > v_entry.sets THEN
+      DELETE FROM public.workout_exercise_sets AS workout_set
+      WHERE workout_set.id IN (
+        SELECT removable.id
+        FROM public.workout_exercise_sets AS removable
+        WHERE removable.workout_exercise_id = v_workout_exercise_id
+        ORDER BY removable.set_number, removable.id
+        OFFSET v_entry.sets
+      );
+    END IF;
+
+    WITH numbered AS (
+      SELECT workout_set.id,
+        row_number() OVER (
+          ORDER BY workout_set.set_number, workout_set.id
+        )::integer AS set_number
+      FROM public.workout_exercise_sets AS workout_set
+      WHERE workout_set.workout_exercise_id = v_workout_exercise_id
+    )
+    UPDATE public.workout_exercise_sets AS workout_set
+    SET set_number = numbered.set_number
+    FROM numbered
+    WHERE workout_set.id = numbered.id;
+  END LOOP;
+
+  DELETE FROM public.workout_exercises AS workout_exercise
+  WHERE workout_exercise.workout_id = v_target_id
+    AND NOT (workout_exercise.id = ANY(v_kept_ids));
+
+  IF pg_catalog.cardinality(v_kept_ids) <> v_entry_count THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001',
+      MESSAGE = 'Workout was not saved with every requested exercise';
+  END IF;
+
+  RETURN v_target_id;
+END
+$save_workout$;
+
+CREATE FUNCTION public.reschedule_workout_atomic(
+  p_workout_id uuid,
+  p_scheduled_date date,
+  p_scheduled_time time without time zone,
+  p_update_time boolean DEFAULT true,
+  p_name text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $reschedule_workout$
+DECLARE
+  v_trainer_id uuid := auth.uid();
+  v_source public.workouts%ROWTYPE;
+  v_target public.workouts%ROWTYPE;
+  v_effective_time time without time zone;
+  v_source_has_exercises boolean;
+  v_target_has_exercises boolean;
+BEGIN
+  IF v_trainer_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = '42501',
+      MESSAGE = 'Authentication is required';
+  END IF;
+
+  SELECT * INTO v_source
+  FROM public.workouts AS workout
+  WHERE workout.id = p_workout_id
+    AND workout.trainer_id = v_trainer_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001',
+      MESSAGE = 'Workout was not found or is unavailable';
+  END IF;
+
+  v_effective_time := CASE
+    WHEN p_update_time THEN p_scheduled_time
+    ELSE v_source.scheduled_time
+  END;
+
+  IF p_scheduled_date IS NOT NULL AND v_effective_time IS NOT NULL
+     AND v_source.status <> 'completed' THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+      v_trainer_id::text || '|' || v_source.client_id::text || '|'
+        || p_scheduled_date::text || '|' || v_effective_time::text,
+      0
+    ));
+  END IF;
+
+  PERFORM 1
+  FROM public.workouts AS workout
+  WHERE workout.id = p_workout_id
+     OR (
+       p_scheduled_date IS NOT NULL
+       AND v_effective_time IS NOT NULL
+       AND v_source.status <> 'completed'
+       AND workout.trainer_id = v_trainer_id
+       AND workout.client_id = v_source.client_id
+       AND workout.scheduled_date = p_scheduled_date
+       AND workout.scheduled_time = v_effective_time
+       AND workout.status <> 'completed'
+     )
+  ORDER BY workout.id
+  FOR UPDATE;
+
+  SELECT * INTO v_source
+  FROM public.workouts AS workout
+  WHERE workout.id = p_workout_id
+    AND workout.trainer_id = v_trainer_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = '40001',
+      MESSAGE = 'Workout changed while rescheduling';
+  END IF;
+
+  v_effective_time := CASE
+    WHEN p_update_time THEN p_scheduled_time
+    ELSE v_source.scheduled_time
+  END;
+
+  IF p_scheduled_date IS NOT NULL AND v_effective_time IS NOT NULL
+     AND v_source.status <> 'completed' THEN
+    SELECT EXISTS (
+      SELECT 1 FROM public.workout_exercises AS source_exercise
+      WHERE source_exercise.workout_id = p_workout_id
+    ) INTO v_source_has_exercises;
+
+    SELECT candidate.* INTO v_target
+    FROM public.workouts AS candidate
+    WHERE candidate.trainer_id = v_trainer_id
+      AND candidate.client_id = v_source.client_id
+      AND candidate.scheduled_date = p_scheduled_date
+      AND candidate.scheduled_time = v_effective_time
+      AND candidate.status <> 'completed'
+      AND candidate.id <> p_workout_id
+      AND (
+        NOT v_source_has_exercises
+        OR NOT EXISTS (
+          SELECT 1 FROM public.workout_exercises AS target_exercise
+          WHERE target_exercise.workout_id = candidate.id
+        )
+      )
+    ORDER BY candidate.created_at, candidate.id
+    LIMIT 1;
+
+    IF FOUND THEN
+      SELECT EXISTS (
+        SELECT 1 FROM public.workout_exercises AS target_exercise
+        WHERE target_exercise.workout_id = v_target.id
+      ) INTO v_target_has_exercises;
+
+      PERFORM 1
+      FROM public.workout_exercises AS workout_exercise
+      WHERE workout_exercise.workout_id IN (p_workout_id, v_target.id)
+      ORDER BY workout_exercise.id
+      FOR UPDATE;
+
+      IF NOT v_target_has_exercises THEN
+        UPDATE public.workout_exercises
+        SET workout_id = v_target.id
+        WHERE workout_id = p_workout_id;
+
+        UPDATE public.workouts
+        SET name = coalesce(
+              nullif(pg_catalog.btrim(p_name), ''), v_source.name
+            ),
+            status = v_source.status,
+            template_id = v_source.template_id
+        WHERE id = v_target.id;
+      ELSIF p_name IS NOT NULL AND pg_catalog.btrim(p_name) <> '' THEN
+        UPDATE public.workouts SET name = p_name WHERE id = v_target.id;
+      END IF;
+
+      DELETE FROM public.workouts WHERE id = p_workout_id;
+      RETURN v_target.id;
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.workouts AS collision
+      WHERE collision.trainer_id = v_trainer_id
+        AND collision.client_id = v_source.client_id
+        AND collision.scheduled_date = p_scheduled_date
+        AND collision.scheduled_time = v_effective_time
+        AND collision.status <> 'completed'
+        AND collision.id <> p_workout_id
+    ) THEN
+      RAISE EXCEPTION USING ERRCODE = '23505',
+        MESSAGE = 'A populated workout already occupies this schedule slot';
+    END IF;
+  END IF;
+
+  UPDATE public.workouts
+  SET scheduled_date = p_scheduled_date,
+      scheduled_time = CASE
+        WHEN p_update_time THEN p_scheduled_time
+        ELSE scheduled_time
+      END,
+      name = CASE
+        WHEN p_name IS NOT NULL AND pg_catalog.btrim(p_name) <> '' THEN p_name
+        ELSE name
+      END
+  WHERE id = p_workout_id;
+
+  RETURN p_workout_id;
+END
+$reschedule_workout$;
+
+CREATE FUNCTION public.replace_remaining_workout_sets_atomic(
+  p_workout_exercise_id uuid,
+  p_replacement_exercise_id uuid,
+  p_ordered_workout_exercise_ids uuid[]
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $replace_remaining_sets$
+DECLARE
+  v_trainer_id uuid := auth.uid();
+  v_workout_id uuid;
+  v_original public.workout_exercises%ROWTYPE;
+  v_replacement_id uuid;
+  v_remaining_ids uuid[];
+  v_remaining_count integer;
+  v_completed_count integer;
+  v_source_index integer;
+  v_next_order uuid[];
+BEGIN
+  IF v_trainer_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = '42501',
+      MESSAGE = 'Authentication is required';
+  END IF;
+
+  SELECT workout_exercise.workout_id INTO v_workout_id
+  FROM public.workout_exercises AS workout_exercise
+  WHERE workout_exercise.id = p_workout_exercise_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001',
+      MESSAGE = 'Workout exercise was not found or is unavailable';
+  END IF;
+
+  PERFORM 1
+  FROM public.workouts AS workout
+  WHERE workout.id = v_workout_id
+    AND workout.trainer_id = v_trainer_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001',
+      MESSAGE = 'Workout exercise was not found or is unavailable';
+  END IF;
+
+  PERFORM 1
+  FROM public.workout_exercises AS workout_exercise
+  WHERE workout_exercise.workout_id = v_workout_id
+  ORDER BY workout_exercise.id
+  FOR UPDATE;
+
+  SELECT * INTO v_original
+  FROM public.workout_exercises AS workout_exercise
+  WHERE workout_exercise.id = p_workout_exercise_id
+    AND workout_exercise.workout_id = v_workout_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = '40001',
+      MESSAGE = 'Workout exercise changed while replacing sets';
+  END IF;
+
+  PERFORM 1
+  FROM public.workout_exercise_sets AS workout_set
+  JOIN public.workout_exercises AS workout_exercise
+    ON workout_exercise.id = workout_set.workout_exercise_id
+  WHERE workout_exercise.workout_id = v_workout_id
+  ORDER BY workout_set.id
+  FOR UPDATE OF workout_set;
+
+  PERFORM 1
+  FROM public.exercise_library AS exercise
+  WHERE exercise.id = p_replacement_exercise_id
+    AND (
+      (exercise.trainer_id = v_trainer_id AND exercise.is_custom = true)
+      OR (exercise.trainer_id IS NULL AND exercise.is_custom = false)
+    )
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = '23514',
+      MESSAGE = 'Replacement exercise is unavailable';
+  END IF;
+
+  IF p_ordered_workout_exercise_ids IS NULL
+     OR pg_catalog.cardinality(p_ordered_workout_exercise_ids) <> (
+       SELECT count(*) FROM public.workout_exercises AS workout_exercise
+       WHERE workout_exercise.workout_id = v_workout_id
+     )
+     OR (
+       SELECT count(DISTINCT ordered.id)
+       FROM pg_catalog.unnest(p_ordered_workout_exercise_ids) AS ordered(id)
+     ) <> pg_catalog.cardinality(p_ordered_workout_exercise_ids)
+     OR EXISTS (
+       (SELECT workout_exercise.id
+        FROM public.workout_exercises AS workout_exercise
+        WHERE workout_exercise.workout_id = v_workout_id
+        EXCEPT
+        SELECT ordered.id
+        FROM pg_catalog.unnest(p_ordered_workout_exercise_ids) AS ordered(id))
+       UNION ALL
+       (SELECT ordered.id
+        FROM pg_catalog.unnest(p_ordered_workout_exercise_ids) AS ordered(id)
+        EXCEPT
+        SELECT workout_exercise.id
+        FROM public.workout_exercises AS workout_exercise
+        WHERE workout_exercise.workout_id = v_workout_id)
+     ) THEN
+    RAISE EXCEPTION USING ERRCODE = '40001',
+      MESSAGE = 'Workout exercise order changed since it was loaded';
+  END IF;
+
+  SELECT coalesce(array_agg(workout_set.id ORDER BY workout_set.set_number, workout_set.id), ARRAY[]::uuid[]),
+    count(*)::integer
+  INTO v_remaining_ids, v_remaining_count
+  FROM public.workout_exercise_sets AS workout_set
+  WHERE workout_set.workout_exercise_id = p_workout_exercise_id
+    AND NOT workout_set.completed;
+
+  IF v_remaining_count = 0 THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001',
+      MESSAGE = 'There are no remaining sets to replace';
+  END IF;
+
+  SELECT count(*)::integer INTO v_completed_count
+  FROM public.workout_exercise_sets AS workout_set
+  WHERE workout_set.workout_exercise_id = p_workout_exercise_id
+    AND workout_set.completed;
+
+  INSERT INTO public.workout_exercises (
+    workout_id, exercise_id, order_index, prescribed_sets, prescribed_reps,
+    prescribed_rpe, rest_seconds, notes, is_substitution,
+    original_exercise_id
+  ) VALUES (
+    v_workout_id,
+    p_replacement_exercise_id,
+    -2000000,
+    v_remaining_count,
+    v_original.prescribed_reps,
+    v_original.prescribed_rpe,
+    v_original.rest_seconds,
+    coalesce(v_original.notes, ''),
+    true,
+    v_original.exercise_id
+  ) RETURNING id INTO v_replacement_id;
+
+  UPDATE public.workout_exercise_sets
+  SET workout_exercise_id = v_replacement_id
+  WHERE id = ANY(v_remaining_ids);
+
+  WITH completed AS (
+    SELECT workout_set.id,
+      row_number() OVER (
+        ORDER BY workout_set.set_number, workout_set.id
+      )::integer AS set_number
+    FROM public.workout_exercise_sets AS workout_set
+    WHERE workout_set.workout_exercise_id = p_workout_exercise_id
+  )
+  UPDATE public.workout_exercise_sets AS workout_set
+  SET set_number = completed.set_number
+  FROM completed
+  WHERE workout_set.id = completed.id;
+
+  WITH remaining AS (
+    SELECT workout_set.id,
+      row_number() OVER (
+        ORDER BY workout_set.set_number, workout_set.id
+      )::integer AS set_number
+    FROM public.workout_exercise_sets AS workout_set
+    WHERE workout_set.workout_exercise_id = v_replacement_id
+  )
+  UPDATE public.workout_exercise_sets AS workout_set
+  SET set_number = remaining.set_number
+  FROM remaining
+  WHERE workout_set.id = remaining.id;
+
+  UPDATE public.workout_exercises
+  SET prescribed_sets = v_completed_count
+  WHERE id = p_workout_exercise_id;
+
+  v_source_index := pg_catalog.array_position(
+    p_ordered_workout_exercise_ids, p_workout_exercise_id
+  );
+  v_next_order := p_ordered_workout_exercise_ids[1:v_source_index]
+    || ARRAY[v_replacement_id]::uuid[]
+    || p_ordered_workout_exercise_ids[v_source_index + 1:
+      pg_catalog.cardinality(p_ordered_workout_exercise_ids)];
+
+  WITH temporary AS (
+    SELECT ordered.id, ordered.ordinality::integer AS ordinal
+    FROM pg_catalog.unnest(v_next_order) WITH ORDINALITY AS ordered(id, ordinality)
+  )
+  UPDATE public.workout_exercises AS workout_exercise
+  SET order_index = -1000000 - temporary.ordinal
+  FROM temporary
+  WHERE workout_exercise.id = temporary.id;
+
+  WITH final_order AS (
+    SELECT ordered.id, ordered.ordinality::integer - 1 AS order_index
+    FROM pg_catalog.unnest(v_next_order) WITH ORDINALITY AS ordered(id, ordinality)
+  )
+  UPDATE public.workout_exercises AS workout_exercise
+  SET order_index = final_order.order_index
+  FROM final_order
+  WHERE workout_exercise.id = final_order.id;
+
+  /* Invalidate stale aggregate-save payloads after this child-graph mutation. */
+  UPDATE public.workouts
+  SET updated_at = pg_catalog.clock_timestamp()
+  WHERE id = v_workout_id;
+
+  RETURN v_replacement_id;
+END
+$replace_remaining_sets$;
+
+REVOKE ALL ON FUNCTION public.save_workout_plan_atomic(
+  uuid, uuid, uuid, text, date, time without time zone, jsonb,
+  timestamp with time zone
+) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.reschedule_workout_atomic(
+  uuid, date, time without time zone, boolean, text
+) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.replace_remaining_workout_sets_atomic(
+  uuid, uuid, uuid[]
+) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.save_workout_plan_atomic(
+  uuid, uuid, uuid, text, date, time without time zone, jsonb,
+  timestamp with time zone
+) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.reschedule_workout_atomic(
+  uuid, date, time without time zone, boolean, text
+) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.replace_remaining_workout_sets_atomic(
+  uuid, uuid, uuid[]
+) TO authenticated;
+
+COMMENT ON FUNCTION public.save_workout_plan_atomic(
+  uuid, uuid, uuid, text, date, time without time zone, jsonb,
+  timestamp with time zone
+) IS 'Atomically creates or edits a trainer-owned workout aggregate.';
+COMMENT ON FUNCTION public.reschedule_workout_atomic(
+  uuid, date, time without time zone, boolean, text
+) IS 'Atomically reschedules or merges a trainer-owned workout.';
+COMMENT ON FUNCTION public.replace_remaining_workout_sets_atomic(
+  uuid, uuid, uuid[]
+) IS 'Atomically moves incomplete sets into a replacement workout exercise.';
+
+DO $migration_32_postcondition$
+DECLARE
+  function_oid oid;
+  function_owner oid;
+  function_signature text;
+BEGIN
+  FOREACH function_signature IN ARRAY ARRAY[
+    'public.save_workout_plan_atomic(uuid,uuid,uuid,text,date,time without time zone,jsonb,timestamp with time zone)',
+    'public.reschedule_workout_atomic(uuid,date,time without time zone,boolean,text)',
+    'public.replace_remaining_workout_sets_atomic(uuid,uuid,uuid[])'
+  ]::text[]
+  LOOP
+    function_oid := to_regprocedure(function_signature);
+    SELECT procedure_row.proowner INTO function_owner
+    FROM pg_catalog.pg_proc AS procedure_row
+    WHERE procedure_row.oid = function_oid;
+
+    IF function_oid IS NULL OR NOT EXISTS (
+      SELECT 1
+      FROM pg_catalog.pg_proc AS procedure_row
+      WHERE procedure_row.oid = function_oid
+        AND procedure_row.prosecdef
+        AND procedure_row.proconfig = ARRAY['search_path=pg_catalog']::text[]
+    ) THEN
+      RAISE EXCEPTION
+        'Transactional workout mutations aborted: unsafe function shape for %',
+        function_signature;
+    END IF;
+
+    IF EXISTS (
+      SELECT 1
+      FROM pg_catalog.aclexplode(coalesce(
+        (SELECT procedure_row.proacl
+         FROM pg_catalog.pg_proc AS procedure_row
+         WHERE procedure_row.oid = function_oid),
+        pg_catalog.acldefault('f', function_owner)
+      )) AS privilege_row
+      WHERE privilege_row.privilege_type = 'EXECUTE'
+        AND privilege_row.grantee IN (
+          0,
+          coalesce((SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'anon'), 0)
+        )
+    ) OR NOT pg_catalog.has_function_privilege(
+      'authenticated', function_oid, 'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION
+        'Transactional workout mutations aborted: unsafe function ACL for %',
+        function_signature;
+    END IF;
+  END LOOP;
+END
+$migration_32_postcondition$;

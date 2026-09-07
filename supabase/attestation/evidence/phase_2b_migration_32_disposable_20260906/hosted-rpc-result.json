@@ -1,0 +1,63 @@
+{
+  "target_ref": "wawvjwniavdmnzyozlbj",
+  "production_touched": false,
+  "candidate_sha256": "5776fd9395ec48d1c8945a7b563a50704094a8591d0ad26e3081176a601a9084",
+  "harness_sha256": "368ad0f6ac5644267d629aa36bd0ba192d826f502a038f86cb2f853d8f801030",
+  "stale_harness_users_removed_before_run": 2,
+  "user_ids": [
+    "8e38e107-0108-4dce-ac68-59abcc136af0",
+    "1118db90-bcf2-4b38-bf92-f27efb735ce0"
+  ],
+  "fixture_ids": [
+    "9b471a1b-98a9-4b7b-876d-1cf7b5272031",
+    "adffbe8d-836d-43dc-a61f-76dd874260f7",
+    "cb21a17b-3d7a-4888-9f39-e7e7104e084d",
+    "726c021a-237a-4f21-a139-bb5f65e1656b",
+    "e84e8acd-19f5-4a45-b23f-0b7db0496c24",
+    "635ae12b-f24c-429d-a344-b60c10cde693",
+    "55c39dd7-d896-4cef-ae6f-958d4f50d085",
+    "e4c8c3e4-96c0-434b-af26-675b8b701ae9",
+    "5540e21e-f218-4b01-8d9d-de1542ebe173",
+    "cc2c225d-297a-4e86-a3cb-dae800fb84a9",
+    "a359815f-e7fe-4eb7-821d-094eb1c0079a",
+    "70d69562-cba3-4261-b24f-45f9cd84d142",
+    "c3a33b6b-780c-4747-af17-5de7989a7581",
+    "e40be7e9-8966-4b67-a986-a873b747c2cb",
+    "d5d86f4a-72b3-40cf-943c-0711fd40a4e6",
+    "0a32cf40-1896-4460-80d5-5f744246334c",
+    "dcf3199c-2722-4071-8b41-e21cc42fa90b",
+    "ffb83967-0a02-466c-be0e-6c533d6ed0fd",
+    "7489a965-bb4a-4f25-9b7d-7579730f0777",
+    "84ad0b57-9a06-4561-9d9f-5b68e79fd5ca"
+  ],
+  "scenario_count": 20,
+  "all_passed": true,
+  "scenarios": [
+    "save/create aggregate",
+    "save rejects foreign client",
+    "save rejects foreign exercise",
+    "save/edit reorder and set synchronization",
+    "stale save rejects before mutation",
+    "stale save leaves aggregate unchanged",
+    "concurrent saves serialize with one stale rejection",
+    "simple reschedule",
+    "reschedule merge moves full graph and deletes source",
+    "merge rejects two populated workouts",
+    "populated merge rejection leaves both graphs unchanged",
+    "reschedule rejects foreign workout",
+    "replace preserves completed, moves remaining, and preserves following order",
+    "replace retry returns safe no-remaining domain error",
+    "replace rejects foreign workout",
+    "concurrent replace serializes with one safe rejection",
+    "concurrent replace leaves no lost sets or duplicate replacement",
+    "save rejects payload made stale by replace",
+    "reversed concurrent merges terminate without deadlock and leave one parent",
+    "save versus merge serializes without lost graph"
+  ],
+  "cleanup": {
+    "passed": true,
+    "client_residue": 0,
+    "custom_exercise_residue": 0,
+    "deleted_auth_user_count": 2
+  }
+}

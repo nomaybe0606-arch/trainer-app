@@ -1,0 +1,5 @@
+DRY RUN: migrations will *not* be pushed to the database.
+Connecting to remote database...
+Would push these migrations:
+ тАв 20260813120000_harden_global_content_rls.sql
+Finished supabase db push.

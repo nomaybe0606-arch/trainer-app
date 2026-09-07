@@ -1,0 +1,4 @@
+Connecting to remote database...
+Repaired migration history: [20260707190000] => applied
+Run supabase migration list to show the updated migration history.
+Finished supabase migration repair.

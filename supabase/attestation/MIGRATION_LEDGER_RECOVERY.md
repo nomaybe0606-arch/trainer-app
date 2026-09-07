@@ -52,142 +52,404 @@ npm.cmd run check:db
 Ожидание: CLI печатает `2.114.0`, manifest/checks проходят. Если npm пытается
 скачать другой CLI или версия отличается — остановиться.
 
-На момент подготовки Node доступен, но Docker и `supabase/config.toml`
-отсутствуют. Поэтому локальная database rehearsal ещё не выполнена. Для неё
-нужны Docker Desktop с рабочим daemon и disposable worktree, в котором можно
-запустить `supabase init`. Никакой access token, DB password, connection string
-или service-role key нельзя передавать в аргументах команд, логах или committed
-файлах.
+На момент подготовки Node доступен, а `supabase/config.toml` сгенерирован
+CLI 2.114.0 без project ref и секретов. В нём зафиксирован PostgreSQL 17,
+отключён отсутствующий seed и включён legacy
+`api.auto_expose_new_tables`, чтобы моделировать наблюдавшуюся legacy auto-exposure.
+Фактическое ACL-совпадение доказывается только snapshot/Phase 2 comparison.
+Docker/Podman daemon отсутствует, поэтому local database rehearsal ещё не
+выполнена. Для hosted rehearsal используется только одноразовый connection URL
+disposable-проекта через `--db-url`: он хранится лишь в текущем shell, не
+выводится в лог и удаляется после review. Production access token, DB password,
+connection string, project ref и `service_role` key в rehearsal запрещены.
 
 ### Матрица команд и эффектов
 
 | Команда | Где разрешена в этой процедуре | Что меняет | Проверка / stop condition |
 |---|---|---|---|
 | `npm.cmd ci` | local/worktree | Только локальные dependencies | Lockfile и CLI version должны совпасть; иначе stop |
-| `supabase login` | Hosted rehearsal; production только после approval | Только локальную CLI credential store; remote schema/data не меняет | Использовать interactive browser flow, затем read-only `projects list`; не передавать `--token` |
-| `supabase init` | Только disposable worktree | Только локальный `supabase/config.toml` | Не перезаписывать неожиданный config |
-| `supabase start` | Только local rehearsal | Только локальный Docker stack | Remote project не должен быть linked |
-| `db reset --local --version …` | Только local rehearsal | Пересоздаёт **локальные** schema/data до version 28 | Никогда не заменять `--local` на `--linked` |
-| `link --project-ref …` | Hosted disposable; production только после approval | Локальную link metadata; schema/data не меняет | До команды сверить hash ref, после — `migration list` |
-| `migration list --linked/--local` | Везде | Read-only inspection migration history | Список должен совпасть с ожидаемым prefix |
+| `--db-url <disposable URL>` | Предпочтительный hosted rehearsal | Сам флаг ничего не меняет; эффект задаёт команда | Ref должен отличаться от production hash; URL только из disposable Session pooler и только в текущем shell |
+| `supabase login` / `link` | В основном hosted-маршруте не нужны | Локальную credential/link metadata | Допустимы только после нового review с lab-only account, который не видит production |
+| `supabase init` | Только disposable worktree, если config ещё нет | Только локальный `supabase/config.toml` | Не перезаписывать подготовленный config |
+| `supabase db start` | Только local rehearsal | Только локальный PostgreSQL container | Remote project не linked; pending migration уже изолирована |
+| `db reset --local --version …` | Только local rehearsal | Пересоздаёт **локальные** schema/data до явной version | Никогда не заменять `--local` на `--linked` |
+| `migration list --db-url/--linked/--local` | Везде | Read-only inspection migration history | Список должен совпасть с ожидаемым prefix |
 | `migration repair <ONE_VERSION> --status …` | Local/disposable; production только после approval | Только migration metadata выбранной БД | После каждой команды ровно одна ожидаемая ledger-разница |
 | `db push --dry-run --skip-vault` | Диагностика | Не применяет migration и не синхронизирует Vault | Pending set должен совпасть exact; никогда не убирать `--dry-run` |
 | Phase 1 / Phase 2 / recovery snapshot SQL | SQL Editor/read-only client | Ничего; только `SELECT` | Экспортировать полный результат и сравнить fingerprints |
 
 ## 1. Локальная disposable rehearsal
 
-Этот этап проверяет поведение CLI, но не заменяет hosted rehearsal: чистая
-локальная цепочка содержит Smith system seed, тогда как принятый production
-baseline имеет документированное data-dependent исключение.
+Этот этап проверяет поведение CLI и воспроизводит Smith exception на синтетических
+локальных данных. Он не заменяет synthetic hosted rehearsal, а hosted rehearsal
+намеренно не копирует production user rows.
 
 Создать отдельный worktree от проверенного recovery commit:
 
 ```powershell
-git worktree add ..\coachflow-ledger-lab <RECOVERY_COMMIT_SHA>
-Set-Location ..\coachflow-ledger-lab
+$SourceRepo = (Resolve-Path '.').Path
+$RecoveryCommitLines = & git rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Resolving recovery commit failed.' }
+$RecoveryCommit = ($RecoveryCommitLines -join '').Trim()
+$Lab = Join-Path (Split-Path $SourceRepo -Parent) 'coachflow-ledger-lab'
+if (Test-Path $Lab) { throw "Disposable lab path already exists: $Lab" }
+git worktree add --detach $Lab $RecoveryCommit
+if ($LASTEXITCODE -ne 0) { throw 'Creating disposable worktree failed.' }
+
+Copy-Item -LiteralPath (Join-Path $SourceRepo 'supabase/config.toml') `
+  -Destination (Join-Path $Lab 'supabase/config.toml') -ErrorAction Stop
+Copy-Item -LiteralPath (Join-Path $SourceRepo 'supabase/.gitignore') `
+  -Destination (Join-Path $Lab 'supabase/.gitignore') -ErrorAction Stop
+New-Item -ItemType Directory -Force -Path (Join-Path $Lab 'supabase/rehearsal') | Out-Null
+Copy-Item -LiteralPath (Join-Path $SourceRepo 'supabase/rehearsal/smith_baseline_fixture.sql') `
+  -Destination (Join-Path $Lab 'supabase/rehearsal/smith_baseline_fixture.sql') -ErrorAction Stop
+Copy-Item -LiteralPath (Join-Path $SourceRepo 'supabase/attestation/MIGRATION_LEDGER_RECOVERY.md') `
+  -Destination (Join-Path $Lab 'supabase/attestation/MIGRATION_LEDGER_RECOVERY.md') -ErrorAction Stop
+
+Set-Location -LiteralPath $Lab -ErrorAction Stop
+$env:SUPABASE_TELEMETRY_DISABLED = '1'
+$env:NO_COLOR = '1'
+$env:SUPABASE_HOME = Join-Path $env:TEMP `
+  ('coachflow-ledger-lab-home-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $env:SUPABASE_HOME -ErrorAction Stop | Out-Null
 npm.cmd ci
-npx.cmd --no-install supabase --version
-npx.cmd --no-install supabase init
-npx.cmd --no-install supabase start
-npx.cmd --no-install supabase db reset --local --version 20260812120000 --no-seed
+if ($LASTEXITCODE -ne 0) { throw 'npm ci failed in disposable worktree.' }
+$CliVersion = ((& npx.cmd --no-install supabase --version) -join '').Trim()
+if ($LASTEXITCODE -ne 0 -or $CliVersion -cne '2.114.0') {
+  throw "Expected Supabase CLI 2.114.0, got '$CliVersion'."
+}
 ```
 
-Если `init` предлагает перезаписать существующий config, Docker недоступен или
-reset применяет не первые 28 migrations — остановиться. Не использовать
-`--linked` ни в одной команде этого этапа.
-
-Сохранить before-снимок, выполнив локально
-`supabase/preflight/migration_ledger_recovery_snapshot.sql`. Затем для всех 28
-versions выполнить metadata revert в обратном порядке, по одной команде:
+Команды выше копируют в lab подготовленные `supabase/config.toml`,
+`supabase/.gitignore`, local-only fixture и эту уточнённую процедуру, если они
+ещё не вошли в `RECOVERY_COMMIT_SHA`. Затем выполняются жёсткие local-only guards:
 
 ```powershell
-npx.cmd --no-install supabase migration repair 20260812120000 --status reverted --local
-npx.cmd --no-install supabase migration list --local
+if (Test-Path 'supabase/.temp/project-ref') { throw 'Linked project marker found in disposable lab.' }
+if (Test-Path '.supabase/project.json') { throw 'Unexpected linked-project metadata found.' }
+if ($env:SUPABASE_ACCESS_TOKEN -or $env:SUPABASE_DB_PASSWORD) { throw 'Remote credentials must not be present.' }
+
+$Manifest = Get-Content supabase/attestation/remote_baseline_20260812120000.json `
+  -Raw -Encoding UTF8 | ConvertFrom-Json
+$Versions = @($Manifest.migrations | ForEach-Object { $_.version })
+if ($Versions.Count -ne 28) { throw 'Manifest must contain exactly 28 baseline versions.' }
+
+$DbContainer = 'supabase_db_coachflow-ledger-rehearsal'
+function Get-LocalLedgerVersions {
+  $Lines = & docker exec $DbContainer psql -X -At -U postgres -d postgres `
+    -c 'select version::text from supabase_migrations.schema_migrations order by version::text'
+  if ($LASTEXITCODE -ne 0) { throw 'Reading the local migration ledger failed.' }
+  $Rows = @($Lines | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+  $InvalidRows = @($Rows | Where-Object { $_ -notmatch '^\d{14}$' })
+  if ($InvalidRows.Count -ne 0) {
+    throw "Unexpected values in local migration ledger: $($InvalidRows -join ', ')."
+  }
+  return $Rows
+}
+
+function Assert-LocalLedger([string[]]$ExpectedVersions) {
+  $ActualVersions = @(Get-LocalLedgerVersions)
+  if (($ActualVersions -join ',') -cne ($ExpectedVersions -join ',')) {
+    throw "Local ledger mismatch. Expected [$($ExpectedVersions -join ',')], got [$($ActualVersions -join ',')]."
+  }
+}
 ```
 
-Повторять с предыдущей version только если список стал ровно на одну строку
-короче. После `20260526000000` local ledger должен быть пуст, а все секции
-snapshot кроме `01_migration_ledger` — совпадать с before.
+Не использовать `login`, `link`, `--linked`, `--project-ref` или `--db-url` ни в
+одной команде local rehearsal. Свежий `SUPABASE_HOME` здесь нужен для
+локальных cache/telemetry files; безопасность не полагается на эту
+недокументированную environment variable.
+Все PowerShell-блоки local rehearsal ниже выполняются последовательно в
+одной и той же PowerShell 5.1 session, чтобы variables/functions не терялись.
 
-Затем выполнить 28 `--status applied --local` в порядке из раздела
-«Production command sequence». После каждого repair запускать:
+До первого запуска БД временно изолировать migration 29. Файл должен
+быть обязательно возвращён до snapshot/dry-run:
 
 ```powershell
+$Pending = 'supabase/migrations/20260813120000_harden_global_content_rls.sql'
+$Hold = 'supabase/20260813120000_harden_global_content_rls.sql.ledger-rehearsal-hold'
+if (-not (Test-Path $Pending)) { throw 'Pending migration is missing before isolation.' }
+if (Test-Path $Hold) { throw 'Stale pending-migration hold file already exists.' }
+
+$ContainerNames = @(& docker ps -a --format '{{.Names}}')
+if ($LASTEXITCODE -ne 0) { throw 'Inspecting Docker containers failed.' }
+$VolumeNames = @(& docker volume ls --format '{{.Name}}')
+if ($LASTEXITCODE -ne 0) { throw 'Inspecting Docker volumes failed.' }
+$StaleContainers = @($ContainerNames | Where-Object { $_ -like '*coachflow-ledger-rehearsal*' })
+$StaleVolumes = @($VolumeNames | Where-Object { $_ -like '*coachflow-ledger-rehearsal*' })
+if ($StaleContainers.Count -ne 0 -or $StaleVolumes.Count -ne 0) {
+  throw 'Stale Docker container/volume for this lab exists; inspect it and use a new project_id.'
+}
+
+$DockerNetwork = 'coachflow-ledger-loopback-' + [guid]::NewGuid().ToString('N')
+docker network create --driver bridge `
+  --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 $DockerNetwork | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Creating the loopback-only Docker network failed.' }
+
+Move-Item -LiteralPath $Pending -Destination $Hold -ErrorAction Stop
+try {
+  npx.cmd --no-install supabase db start --network-id $DockerNetwork
+  if ($LASTEXITCODE -ne 0) { throw 'Local Postgres start failed.' }
+
+  npx.cmd --no-install supabase db reset --local --version 20260723120000 `
+    --no-seed --network-id $DockerNetwork
+  if ($LASTEXITCODE -ne 0) { throw 'Local reset through version 23 failed.' }
+
+  $DbRunning = ((& docker inspect --format '{{.State.Running}}' $DbContainer) -join '').Trim()
+  if ($LASTEXITCODE -ne 0 -or $DbRunning -cne 'true') {
+    throw 'Expected local Postgres container is not running after reset.'
+  }
+  $PortBindings = @(& docker port $DbContainer 5432/tcp | ForEach-Object { $_.Trim() })
+  if ($LASTEXITCODE -ne 0 -or $PortBindings.Count -eq 0 -or
+      @($PortBindings | Where-Object { $_ -notmatch '^127\.0\.0\.1:\d+$' }).Count -ne 0) {
+    throw "Local Postgres is not bound exclusively to IPv4 loopback: $($PortBindings -join ', ')."
+  }
+
+  npx.cmd --no-install supabase db query --local `
+    --file supabase/rehearsal/smith_baseline_fixture.sql
+  if ($LASTEXITCODE -ne 0) { throw 'Synthetic Smith fixture failed.' }
+
+  npx.cmd --no-install supabase migration up --local
+  if ($LASTEXITCODE -ne 0) { throw 'Applying local versions 24-28 failed.' }
+  Assert-LocalLedger $Versions
+}
+finally {
+  if ((Test-Path $Hold) -and (Test-Path $Pending)) {
+    throw 'Both pending and hold migration files exist; refusing to overwrite either.'
+  }
+  if (Test-Path $Hold) {
+    Move-Item -LiteralPath $Hold -Destination $Pending -ErrorAction Stop
+  }
+}
+```
+
+`migration up` должен применить ровно versions 24–28. Любой другой
+набор — stop. Вернуть pending-файл и сразу повторить его hash/
+baseline checks:
+
+```powershell
+if (-not (Test-Path $Pending) -or (Test-Path $Hold)) {
+  throw 'Pending migration was not restored cleanly.'
+}
+npm.cmd run check:db
+if ($LASTEXITCODE -ne 0) { throw 'Migration hashes/baseline checks failed after restore.' }
 npx.cmd --no-install supabase migration list --local
+if ($LASTEXITCODE -ne 0) { throw 'Local migration list failed.' }
+Assert-LocalLedger $Versions
+```
+
+Ожидание: первые 28 versions applied; `20260813120000` local-only/pending;
+system exercises = 293, global templates = 7, children = 24. Снять snapshot
+`CONTROL` из `migration_ledger_recovery_snapshot.sql`.
+
+Для снимков использовать `psql` внутри local DB container, не host-
+credentials. Каждый CSV должен иметь ровно 26 секций:
+
+```powershell
+$Evidence = 'supabase/.temp/ledger-rehearsal'
+New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
+
+if (-not (docker ps --format '{{.Names}}' | Where-Object { $_ -eq $DbContainer })) {
+  throw "Expected local DB container not found: $DbContainer"
+}
+
+docker cp supabase/preflight/migration_ledger_recovery_snapshot.sql `
+  "${DbContainer}:/tmp/migration_ledger_recovery_snapshot.sql"
+if ($LASTEXITCODE -ne 0) { throw 'Copying snapshot SQL failed.' }
+
+function Save-LedgerSnapshot([string]$Path) {
+  $ErrorPath = "$Path.stderr.txt"
+  $Lines = & docker exec $DbContainer psql -X --set=ON_ERROR_STOP=1 `
+    --csv --pset=footer=off -U postgres -d postgres `
+    -f /tmp/migration_ledger_recovery_snapshot.sql 2> $ErrorPath
+  $ExitCode = $LASTEXITCODE
+  $Errors = if (Test-Path $ErrorPath) { @(Get-Content -LiteralPath $ErrorPath) } else { @() }
+  if ($ExitCode -ne 0 -or $Errors.Count -ne 0) {
+    throw "Snapshot failed or wrote stderr: $($Errors -join [Environment]::NewLine)"
+  }
+  $Lines | Set-Content -LiteralPath $Path -Encoding UTF8
+  $Rows = @(Import-Csv -LiteralPath $Path)
+  $ExpectedColumns = 'section,object_count,fingerprint,details'
+  $ActualColumns = (($Rows[0].PSObject.Properties.Name) -join ',')
+  $UniqueSections = @($Rows.section | Sort-Object -Unique)
+  if ($Rows.Count -ne 26 -or $UniqueSections.Count -ne 26 -or $ActualColumns -cne $ExpectedColumns) {
+    throw "Invalid snapshot shape: rows=$($Rows.Count), unique sections=$($UniqueSections.Count), columns=$ActualColumns."
+  }
+  return $Rows
+}
+
+function Assert-SnapshotBaseline([object[]]$Rows, [string]$Label) {
+  $ExpectedCounts = @{
+    '02_public_tables_and_columns' = 128
+    '03_public_indexes' = 36
+    '04_rls_policies' = 18
+    '05_public_functions' = 5
+    '06_application_triggers' = 12
+    '07_public_constraints' = 39
+    '08_extensions' = 5
+    '09_system_exercises' = 293
+    '10_system_templates' = 7
+    '11_system_template_children' = 24
+  }
+  foreach ($Section in $ExpectedCounts.Keys) {
+    $Actual = [int](($Rows | Where-Object section -eq $Section).object_count)
+    if ($Actual -ne $ExpectedCounts[$Section]) {
+      throw "$Label baseline mismatch for ${Section}: expected $($ExpectedCounts[$Section]), got $Actual."
+    }
+  }
+  $SchemaDetails = ($Rows | Where-Object section -eq '02_public_tables_and_columns').details |
+    ConvertFrom-Json
+  if ([int]$SchemaDetails.table_count -ne 12) {
+    throw "$Label baseline must contain 12 public tables."
+  }
+}
+
+function Assert-SnapshotLedger([object[]]$Rows, [string[]]$ExpectedVersions, [string]$Label) {
+  $LedgerRow = $Rows | Where-Object section -eq '01_migration_ledger'
+  $ActualVersions = @(($LedgerRow.details | ConvertFrom-Json).versions)
+  if ([int]$LedgerRow.object_count -ne $ExpectedVersions.Count -or
+      ($ActualVersions -join ',') -cne ($ExpectedVersions -join ',')) {
+    throw "$Label snapshot contains the wrong ledger versions."
+  }
+}
+
+$Control = @(Save-LedgerSnapshot (Join-Path $Evidence 'control.csv'))
+Assert-SnapshotLedger $Control $Versions 'CONTROL'
+Assert-SnapshotBaseline $Control 'CONTROL'
+```
+
+Затем для всех 28 versions выполнить metadata revert в обратном
+порядке. Цикл разрешён только в disposable local lab; каждая итерация
+запускает один explicit-version repair с `--local` и проверяет count:
+
+```powershell
+$ReverseVersions = @($Versions)
+[array]::Reverse($ReverseVersions)
+$ExpectedCount = 28
+foreach ($Version in $ReverseVersions) {
+  npx.cmd --no-install supabase migration repair $Version --status reverted --local
+  if ($LASTEXITCODE -ne 0) { throw "Local revert failed at $Version." }
+  $ExpectedCount--
+  $ExpectedPrefix = if ($ExpectedCount -eq 0) { @() } else { @($Versions[0..($ExpectedCount - 1)]) }
+  Assert-LocalLedger $ExpectedPrefix
+}
+```
+
+Повторять с предыдущей version только если SQL-ledger точно совпал с
+ожидаемым manifest prefix. После `20260526000000` local ledger должен быть пуст. Только теперь
+снять истинный `BEFORE`: section 01 имеет count 0, а sections 02–26 должны
+точно совпасть с `CONTROL`.
+
+```powershell
+$Before = @(Save-LedgerSnapshot (Join-Path $Evidence 'before-empty-ledger.csv'))
+Assert-SnapshotLedger $Before @() 'BEFORE'
+Assert-SnapshotBaseline $Before 'BEFORE'
+$ControlVsBefore = Compare-Object `
+  ($Control | Where-Object section -ne '01_migration_ledger') `
+  ($Before | Where-Object section -ne '01_migration_ledger') `
+  -Property section, object_count, fingerprint, details
+if ($ControlVsBefore) { throw 'Stable state changed while emptying the local ledger.' }
+```
+
+Затем выполнить 28 explicit-version `--status applied --local` в порядке
+manifest, снова проверяя count после каждой команды:
+
+```powershell
+$ExpectedCount = 0
+foreach ($Version in $Versions) {
+  npx.cmd --no-install supabase migration repair $Version --status applied --local
+  if ($LASTEXITCODE -ne 0) { throw "Local recovery failed at $Version." }
+  $ExpectedCount++
+  Assert-LocalLedger @($Versions[0..($ExpectedCount - 1)])
+}
 ```
 
 После version 28:
 
 ```powershell
-npx.cmd --no-install supabase db push --local --dry-run --skip-vault
+$After = @(Save-LedgerSnapshot (Join-Path $Evidence 'after-recovery.csv'))
+Assert-SnapshotLedger $After $Versions 'AFTER'
+Assert-SnapshotBaseline $After 'AFTER'
+$BeforeVsAfter = Compare-Object `
+  ($Before | Where-Object section -ne '01_migration_ledger') `
+  ($After | Where-Object section -ne '01_migration_ledger') `
+  -Property section, object_count, fingerprint, details
+if ($BeforeVsAfter) { throw 'Stable state changed during local ledger recovery.' }
+
+$ListLines = & npx.cmd --no-install supabase migration list --local 2>&1
+$ListExit = $LASTEXITCODE
+$ListLines | Set-Content -LiteralPath (Join-Path $Evidence 'migration-list.txt') -Encoding UTF8
+if ($ListExit -ne 0) { throw 'Local migration list failed.' }
+$MigrationRows = foreach ($Line in $ListLines) {
+  $Columns = @($Line -split '[|│]')
+  $LocalVersion = if ($Columns.Count -ge 1) {
+    $Columns[0].Trim().Trim([char]96).Trim()
+  }
+  $RemoteVersion = if ($Columns.Count -ge 2) {
+    $Columns[1].Trim().Trim([char]96).Trim()
+  }
+  if ($Columns.Count -ge 2 -and
+      ($LocalVersion -match '^\d{14}$' -or $RemoteVersion -match '^\d{14}$')) {
+    [pscustomobject]@{
+      local = $LocalVersion
+      remote = $RemoteVersion
+    }
+  }
+}
+$ExpectedLocal = @($Versions) + @('20260813120000')
+$ActualLocal = @($MigrationRows.local | Where-Object { $_ })
+$ActualRemote = @($MigrationRows.remote | Where-Object { $_ })
+if (($ActualLocal -join ',') -cne ($ExpectedLocal -join ',') -or
+    ($ActualRemote -join ',') -cne ($Versions -join ',')) {
+  throw 'migration list does not show first 28 applied and only 20260813120000 pending.'
+}
+
+$DryRunLines = & npx.cmd --no-install supabase db push --local --dry-run --skip-vault 2>&1
+$DryRunExit = $LASTEXITCODE
+$DryRunLines | Set-Content -LiteralPath (Join-Path $Evidence 'db-push-dry-run.txt') -Encoding UTF8
+if ($DryRunExit -ne 0) { throw 'Local db push dry-run failed.' }
+$DryRunVersions = @(
+  [regex]::Matches(($DryRunLines -join "`n"), '(?<!\d)\d{14}(?!\d)') |
+    ForEach-Object Value | Sort-Object -Unique
+)
+if ($DryRunVersions.Count -ne 1 -or $DryRunVersions[0] -ne '20260813120000') {
+  throw "Unexpected dry-run pending set: $($DryRunVersions -join ', ')."
+}
 ```
 
-Ожидание: только `20260813120000`. Повторный snapshot должен отличаться от
-before только section 01. Не выполнять фактический local push в рамках
-recovery rehearsal.
+Ожидание: только `20260813120000`. Снять `AFTER`: section 01 имеет
+ровно 28 manifest versions, sections 02–26 точно совпадают и с `BEFORE`, и с
+`CONTROL`. Не выполнять фактический local push в рамках recovery rehearsal.
+После успешного прогона lab worktree, container, volume, loopback network и evidence
+не удаляются автоматически: они сохраняются до review. Удаление этих
+локальных артефактов — отдельный шаг после принятия evidence.
 
 ## 2. Обязательная hosted disposable rehearsal
 
-Production repair заблокирован, пока этот этап не завершён успешно.
+Hosted disposable rehearsal успешно завершён 2026-08-22; это не является
+автоматическим разрешением production repair. Фактический сценарий и
+fail-closed инструкция зафиксированы в
+[`HOSTED_DISPOSABLE_LEDGER_REHEARSAL.md`](./HOSTED_DISPOSABLE_LEDGER_REHEARSAL.md).
+Итоговое решение и committed evidence находятся в
+[`REMOTE_LEDGER_RECOVERY_ATTESTATION_20260822.md`](./REMOTE_LEDGER_RECOVERY_ATTESTATION_20260822.md).
 
-1. Восстановить свежий production backup/clone в отдельный disposable Supabase
-   project утверждённым платформенным способом. Не использовать production,
-   auto-migration branch или `db reset --linked`.
-2. Запустить Phase 1, исправленный Phase 2 и recovery snapshot до repair.
-3. Подтвердить именно принятый baseline: empty ledger, `12/128`, 36 indexes,
-   18 legacy policies, 39 constraints, 12 triggers, 5 app functions, 293 system
-   exercises, 7 global templates, 24 children и Smith exception.
-4. Если clone уже имеет непустой ledger или отличается хотя бы один stable
-   fingerprint — не «подгонять» его и остановиться.
-5. В свежем operator environment выполнить interactive authentication и
-   убедиться, что виден ожидаемый disposable project:
+Hosted baseline строится на новом пустом проекте из migrations 1-23,
+synthetic Smith collision и migrations 24-28. Production backup/clone, Auth
+users, credentials и данные не переносятся. Основной маршрут не использует
+`login/link`: каждая CLI-команда получает explicit `--db-url` только
+disposable-проекта.
 
-```powershell
-npx.cmd --no-install supabase login
-npx.cmd --no-install supabase projects list
-```
+Фактически rehearsal сохранил два snapshot:
 
-   Не использовать `--token`, не вставлять access token в command line, shell
-   history или committed config. Ошибка login либо неожиданный account/project
-   list — stop.
+1. `BEFORE` при физически отсутствующем/пустом ledger;
+2. `AFTER` после metadata-only recovery первых 28 versions.
 
-6. Связать только disposable worktree с disposable project. Сначала проверить
-   hash введённого project ref:
-
-```powershell
-$ProjectRef = (Read-Host 'Disposable project ref').Trim()
-$Sha256 = [Security.Cryptography.SHA256]::Create()
-try {
-  $ProjectRefHash = -join (
-    $Sha256.ComputeHash([Text.Encoding]::UTF8.GetBytes($ProjectRef)) |
-      ForEach-Object { $_.ToString('x2') }
-  )
-} finally {
-  $Sha256.Dispose()
-}
-Write-Host "Disposable project ref SHA-256: $ProjectRefHash"
-npx.cmd --no-install supabase link --project-ref $ProjectRef
-npx.cmd --no-install supabase migration list --linked
-```
-
-Для disposable ref используется отдельный, заранее записанный expected hash;
-production hash из manifest здесь совпадать не должен. Команда `link` изменяет
-локальную служебную связь worktree, не прикладную remote-схему.
-
-7. Выполнить все 28 single-version repair commands с `--linked`, по одной, с
-   `migration list --linked` после каждой.
-8. Выполнить только read-only diagnostic:
-
-```powershell
-npx.cmd --no-install supabase db push --linked --dry-run --skip-vault
-```
-
-Ожидание: единственная pending migration — `20260813120000`.
-
-9. Повторить Phase 1, Phase 2 и snapshot; stable sections должны совпасть exact.
-10. Отрепетировать metadata rollback: versions 28 → 1 через одиночные
-   `--status reverted --linked`, снова подтвердить empty ledger и неизменность
-   stable fingerprints. После этого disposable project можно удалить.
+Секции 02-26 совпали exact; section 01 показала `0 → 28`. CONTROL/revert loop
+из первоначального проекта не выполнялся, потому что SQL Editor bundles
+намеренно оставили ledger физически отсутствующим и дали естественный BEFORE.
+Только после сравнения migration 29 была добавлена в
+изолированный lab для `migration list` и `db push --dry-run --skip-vault`.
+Dry-run предложил только migration 29; фактический push не выполнялся.
 
 ## 3. Production preconditions
 

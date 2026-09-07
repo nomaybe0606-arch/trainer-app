@@ -1,0 +1,3 @@
+Connecting to remote database...
+failed to connect to postgres: failed to connect to `host=<DISPOSABLE_POOLER_HOST> user=postgres.<DISPOSABLE_PROJECT_REF> database=postgres`: Connection timed out
+Try rerunning the command with --debug to troubleshoot the error.

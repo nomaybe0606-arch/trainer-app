@@ -1,0 +1,178 @@
+{
+  "date": "2026-09-04",
+  "target": "coachFlow",
+  "target_ref": "hcmkxgdavtxeeekvucis",
+  "audit_sql": "supabase/preflight/20260904130000_similar_exercise_integrity_readonly.sql",
+  "audit_sql_sha256": "7b7f6aa17f7bb234d1d1691010b447dec17215ed230a40c83fe817329940a507",
+  "execution": "one read-only SELECT; no migration or write command",
+  "checkpoint_count": 8,
+  "passed_checkpoint_count": 8,
+  "final_go": true,
+  "checkpoints": [
+    {
+      "checkpoint": "01_ledger_and_regression",
+      "object_count": 30,
+      "invalid_count": 0,
+      "fingerprint": "e59ba82230da340b1ce4c5e94ad909b7",
+      "passed": true,
+      "details": {
+        "ledger_count": 30,
+        "first_version": "20260526000000",
+        "last_version": "20260904120000",
+        "migration_30_count": 1,
+        "exactly_migrations_1_to_30": true,
+        "migration_29_exercise_policy_fingerprint": "ba1c89f91824395a74e270bc98c324b5",
+        "migration_29_wte_policy_fingerprint": "2de29b956c96d994fdd93e8a06806033",
+        "migration_29_wte_count": 169,
+        "migration_29_wte_invalid_count": 0,
+        "migration_30_policy_fingerprint": "ea0184ded73e8ffc416946ef82e27d28",
+        "migration_30_fk_issue_count": 0,
+        "migration_30_reference_issue_count": 0,
+        "issues": []
+      }
+    },
+    {
+      "checkpoint": "02_similar_exercise_schema_fk",
+      "object_count": 3,
+      "invalid_count": 0,
+      "fingerprint": "d9a64c805721e97ce0887844b5c8c3d7",
+      "passed": true,
+      "details": {
+        "column": {
+          "type_valid": true,
+          "nullable": true,
+          "no_default": true
+        },
+        "foreign_keys": [
+          {
+            "conname": "exercise_library_similar_exercise_id_fkey",
+            "convalidated": true,
+            "condeferrable": false,
+            "condeferred": false,
+            "confdeltype": "n",
+            "confupdtype": "a",
+            "definition": "FOREIGN KEY (similar_exercise_id) REFERENCES exercise_library(id) ON DELETE SET NULL"
+          }
+        ],
+        "indexes": [
+          {
+            "indexname": "exercise_library_similar_exercise_idx",
+            "indexdef": "CREATE INDEX exercise_library_similar_exercise_idx ON public.exercise_library USING btree (trainer_id, similar_exercise_id) WHERE ((is_custom = true) AND (similar_exercise_id IS NOT NULL))"
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "checkpoint": "03_similar_exercise_policy_trigger_function_state",
+      "object_count": 5,
+      "invalid_count": 0,
+      "fingerprint": "552f39d204a4ede8b2284a89ef98c7f7",
+      "passed": true,
+      "details": {
+        "rls_enabled": true,
+        "rls_forced": false,
+        "policy_count": 4,
+        "policy_fingerprint": "ba1c89f91824395a74e270bc98c324b5",
+        "non_internal_trigger_count": 1,
+        "trigger_name": "set_exercise_library_updated_at",
+        "trigger_enabled": "O",
+        "trigger_function": "public.set_updated_at()",
+        "function_owner": "postgres",
+        "function_security_definer": false,
+        "function_search_path_config": null,
+        "function_explicit_acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "validator_name_collisions": [],
+        "issues": []
+      }
+    },
+    {
+      "checkpoint": "04_source_target_classification",
+      "object_count": 328,
+      "invalid_count": 0,
+      "fingerprint": "448515cad15753554e0e7c5c94788506",
+      "passed": true,
+      "details": {
+        "total_rows": 328,
+        "null_similar_exercise_id": 325,
+        "non_null_similar_exercise_id": 3,
+        "canonical_to_canonical": 0,
+        "canonical_to_custom": 0,
+        "custom_to_canonical": 3,
+        "custom_to_own_custom": 0,
+        "custom_to_foreign_custom": 0,
+        "missing": 0,
+        "noncanonical": 0,
+        "archived_custom_source_non_null": 0,
+        "shared_target_count_informational": 0,
+        "maximum_target_fanout_informational": 1
+      }
+    },
+    {
+      "checkpoint": "05_invalid_or_cross_tenant_references",
+      "object_count": 3,
+      "invalid_count": 0,
+      "fingerprint": "448515cad15753554e0e7c5c94788506",
+      "passed": true,
+      "details": {
+        "missing_target_count": 0,
+        "canonical_source_non_null_count": 0,
+        "custom_to_own_custom_count": 0,
+        "custom_to_foreign_custom_count": 0,
+        "foreign_target_uuid_count": 0,
+        "cross_tenant_fk_side_effect_candidate_count": 0,
+        "noncanonical_count": 0,
+        "decision_1_canonical_only_consistent": true
+      }
+    },
+    {
+      "checkpoint": "06_archived_target_semantics",
+      "object_count": 3,
+      "invalid_count": 0,
+      "fingerprint": "448515cad15753554e0e7c5c94788506",
+      "passed": true,
+      "details": {
+        "archived_custom_target_count": 0,
+        "archived_canonical_target_count": 0,
+        "archived_canonical_is_blocker": false,
+        "decision_2_archived_canonical_allow_consistent": true,
+        "note": "No archived canonical reference currently exercises the ALLOW rule; production does not conflict with it."
+      }
+    },
+    {
+      "checkpoint": "07_self_and_cycle_checks",
+      "object_count": 3,
+      "invalid_count": 0,
+      "fingerprint": "eabb7b237a7925100e1f78728df35476",
+      "passed": true,
+      "details": {
+        "self_reference_count": 0,
+        "cycle_reachable_source_count": 0,
+        "maximum_examined_depth": 2
+      }
+    },
+    {
+      "checkpoint": "08_target_reclassification_risk",
+      "object_count": 3,
+      "invalid_count": 0,
+      "fingerprint": "bf2509067815d67ee3251bc1fa2632b9",
+      "passed": true,
+      "details": {
+        "referenced_canonical_target_count": 3,
+        "archived_referenced_canonical_target_count": 0,
+        "authenticated_reclassification_blocked_by_migration_29_rls": true,
+        "privileged_reclassification_currently_blocked_by_validator": false,
+        "future_validator_required": true,
+        "note": "Current RLS blocks trainer reclassification; a privileged writer can still invalidate referenced target classification until the proposed validator exists."
+      }
+    }
+  ],
+  "design_decisions": {
+    "canonical_system_only_non_null_target": "confirmed by current production data",
+    "archived_canonical_target_allowed": "confirmed as non-conflicting; zero current instances"
+  },
+  "verdict": "READY TO AUTHOR MIGRATION 31 CANDIDATE",
+  "migration_31_created": false,
+  "migration_31_applied": false
+}
+

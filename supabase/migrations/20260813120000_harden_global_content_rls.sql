@@ -4,7 +4,8 @@
   Global content is owned by the database (`trainer_id IS NULL`). Authenticated
   trainers may manage only canonical private rows. This migration never repairs
   or deletes inconsistent data: its preflight aborts before policy changes when
-  pseudo-global rows or unexpected permissive policies are present.
+  pseudo-global rows, invalid template-child exercise references or unexpected
+  permissive policies are present.
 */
 
 -- Hold concurrent writes until the preflight and policy replacement finish.
@@ -20,8 +21,10 @@ DO $$
 DECLARE
   invalid_exercise_count bigint;
   invalid_template_count bigint;
+  invalid_template_exercise_reference_count bigint;
   invalid_exercise_sample text;
   invalid_template_sample text;
+  invalid_template_exercise_reference_sample text;
   unexpected_policies text;
 BEGIN
   SELECT count(*)
@@ -74,15 +77,97 @@ BEGIN
     LIMIT 10
   ) AS invalid;
 
-  IF invalid_exercise_count > 0 OR invalid_template_count > 0 THEN
+  SELECT count(*)
+  INTO invalid_template_exercise_reference_count
+  FROM public.workout_template_exercises AS template_exercise
+  JOIN public.workout_templates AS template
+    ON template.id = template_exercise.template_id
+  JOIN public.exercise_library AS exercise
+    ON exercise.id = template_exercise.exercise_id
+  WHERE NOT (
+    (
+      template.trainer_id IS NULL
+      AND template.is_global = true
+      AND exercise.trainer_id IS NULL
+      AND exercise.is_custom = false
+    )
+    OR (
+      template.trainer_id IS NOT NULL
+      AND template.is_global = false
+      AND lower(btrim(template.category)) <> 'global'
+      AND (
+        (
+          exercise.trainer_id = template.trainer_id
+          AND exercise.is_custom = true
+        )
+        OR (
+          exercise.trainer_id IS NULL
+          AND exercise.is_custom = false
+        )
+      )
+    )
+  );
+
+  SELECT string_agg(
+    format(
+      'child=%s template=%s exercise=%s',
+      invalid.id,
+      invalid.template_id,
+      invalid.exercise_id
+    ),
+    ', ' ORDER BY invalid.id
+  )
+  INTO invalid_template_exercise_reference_sample
+  FROM (
+    SELECT
+      template_exercise.id,
+      template_exercise.template_id,
+      template_exercise.exercise_id
+    FROM public.workout_template_exercises AS template_exercise
+    JOIN public.workout_templates AS template
+      ON template.id = template_exercise.template_id
+    JOIN public.exercise_library AS exercise
+      ON exercise.id = template_exercise.exercise_id
+    WHERE NOT (
+      (
+        template.trainer_id IS NULL
+        AND template.is_global = true
+        AND exercise.trainer_id IS NULL
+        AND exercise.is_custom = false
+      )
+      OR (
+        template.trainer_id IS NOT NULL
+        AND template.is_global = false
+        AND lower(btrim(template.category)) <> 'global'
+        AND (
+          (
+            exercise.trainer_id = template.trainer_id
+            AND exercise.is_custom = true
+          )
+          OR (
+            exercise.trainer_id IS NULL
+            AND exercise.is_custom = false
+          )
+        )
+      )
+    )
+    ORDER BY template_exercise.id
+    LIMIT 10
+  ) AS invalid;
+
+  IF invalid_exercise_count > 0
+     OR invalid_template_count > 0
+     OR invalid_template_exercise_reference_count > 0 THEN
     RAISE EXCEPTION USING
       MESSAGE = 'Global-content RLS hardening preflight failed: inconsistent rows exist',
       DETAIL = format(
-        'Exercises: %s [%s]. Templates: %s [%s].',
+        'Exercises: %s [%s]. Templates: %s [%s]. Template exercise references: %s [%s].',
         invalid_exercise_count,
         COALESCE(invalid_exercise_sample, 'none'),
         invalid_template_count,
-        COALESCE(invalid_template_sample, 'none')
+        COALESCE(invalid_template_sample, 'none'),
+        invalid_template_exercise_reference_count,
+        COALESCE(invalid_template_exercise_reference_sample, 'none')
       ),
       HINT = 'Run supabase/preflight/20260813120000_harden_global_content_rls.sql, review every row, and do not delete or rewrite data automatically.';
   END IF;
@@ -300,6 +385,21 @@ CREATE POLICY "Trainers create exercises in own private templates"
         AND workout_templates.is_global = false
         AND lower(btrim(workout_templates.category)) <> 'global'
     )
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = workout_template_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
+    )
   );
 
 CREATE POLICY "Trainers update exercises in own private templates"
@@ -324,6 +424,21 @@ CREATE POLICY "Trainers update exercises in own private templates"
         AND workout_templates.trainer_id = (SELECT auth.uid())
         AND workout_templates.is_global = false
         AND lower(btrim(workout_templates.category)) <> 'global'
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.exercise_library AS referenced_exercise
+      WHERE referenced_exercise.id = workout_template_exercises.exercise_id
+        AND (
+          (
+            referenced_exercise.trainer_id = (SELECT auth.uid())
+            AND referenced_exercise.is_custom = true
+          )
+          OR (
+            referenced_exercise.trainer_id IS NULL
+            AND referenced_exercise.is_custom = false
+          )
+        )
     )
   );
 

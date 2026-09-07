@@ -1,0 +1,385 @@
+{
+    "manifest_schema":  "coachflow.hosted-disposable-ledger-rehearsal-evidence/v1",
+    "rehearsal_date":  "2026-08-22",
+    "status":  "passed",
+    "hash_algorithm":  "sha256",
+    "hash_scope":  "sanitized committed file bytes",
+    "artifact_count":  75,
+    "artifacts":  [
+                      {
+                          "path":  "cli/00-list-empty.txt",
+                          "bytes":  262,
+                          "sha256":  "0cbb3835bd8e836cab83c529d882283112d92d76ae51e590a4fc144349a39a8d"
+                      },
+                      {
+                          "path":  "cli/00-list-empty-doh.txt",
+                          "bytes":  1388,
+                          "sha256":  "138b4910b8a0b5e6b18d6bee6f92d511734a82290686eab226ac22405f695233"
+                      },
+                      {
+                          "path":  "cli/01-dry-run-first23.txt",
+                          "bytes":  1467,
+                          "sha256":  "a4af5ffebc860c0ff202074f77f52dd2c6f5ef9d2cd7f7c42f7fb978809ff867"
+                      },
+                      {
+                          "path":  "cli/02-apply-first23.txt",
+                          "bytes":  1527,
+                          "sha256":  "0ad69b9013ccedb4a6b25e35b000acf9f7d35f5de963c872061eb403e473b0da"
+                      },
+                      {
+                          "path":  "cli/02b-list-after-failed-push.txt",
+                          "bytes":  1388,
+                          "sha256":  "138b4910b8a0b5e6b18d6bee6f92d511734a82290686eab226ac22405f695233"
+                      },
+                      {
+                          "path":  "cli/02c-list-after-failed-push.txt",
+                          "bytes":  1388,
+                          "sha256":  "138b4910b8a0b5e6b18d6bee6f92d511734a82290686eab226ac22405f695233"
+                      },
+                      {
+                          "path":  "cli/02d-readonly-sql-probe.txt",
+                          "bytes":  418,
+                          "sha256":  "13762ed0d2637a647648c36aba6474bcf1a93b1cef3418c273046a37f6f18787"
+                      },
+                      {
+                          "path":  "cli/02e-server-state-after-failed-push.txt",
+                          "bytes":  42,
+                          "sha256":  "0e2175384834562903fbb24ea0c5bc2bb96e4df4e02c76bf383547f00d6af41b"
+                      },
+                      {
+                          "path":  "cli/02f-transaction-rollback-probe.txt",
+                          "bytes":  39,
+                          "sha256":  "9b46027e72e8ed056ba5eadd7fc7c938808f191f0f60abe3538e865fd0a43509"
+                      },
+                      {
+                          "path":  "cli/02g-single-statement-temp-write-probe.txt",
+                          "bytes":  42,
+                          "sha256":  "0e2175384834562903fbb24ea0c5bc2bb96e4df4e02c76bf383547f00d6af41b"
+                      },
+                      {
+                          "path":  "cli/08-canary-revert-pending.txt",
+                          "bytes":  345,
+                          "sha256":  "03129bf3309d8a1fb1540ac31110e0b2194b95a3fae28550d28fdb8c6a637cb9"
+                      },
+                      {
+                          "path":  "cli/08-canary-revert-pending-authenticated.txt",
+                          "bytes":  193,
+                          "sha256":  "353a587662975961c3847d5dc4beb3cec12b04d4825ebfba69f2e8f894abbecf"
+                      },
+                      {
+                          "path":  "cli/08-read-only-connection-probe.txt",
+                          "bytes":  1102,
+                          "sha256":  "dc7b6e301677d19a55e4a655b8b11671d104af70b47fc04d617f695856e6b90c"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260526000000.txt",
+                          "bytes":  192,
+                          "sha256":  "88d88ecea7806806b40948237629c701cb7f7381f2157d240e2d7e1d13745d82"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260526143855.txt",
+                          "bytes":  192,
+                          "sha256":  "d465c09847a273b74f24677f7a0a2ed04c4607d9c5139a6d374d7419aa1b3f79"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260526145349.txt",
+                          "bytes":  192,
+                          "sha256":  "0b93d58655085245d03b48a57a5b8d5c9bbdec0a31e0e8fe76ed8e298f0f2268"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260526200005.txt",
+                          "bytes":  192,
+                          "sha256":  "04b7fbe3c8548a9a4e0637bb6b7aa786db8d496e3e925eda4ae37b010cb91e0b"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260527214335.txt",
+                          "bytes":  192,
+                          "sha256":  "ddf8fbc3cbd55b53fe1455c4a8f0f75bd06330c723abeefe5a3a16fd5ce046b9"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260606124401.txt",
+                          "bytes":  192,
+                          "sha256":  "2499ff181672c13800e0dfbc4f6b1ad4107e8131c0e0bcb5abdf4253696aee13"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260630120000.txt",
+                          "bytes":  192,
+                          "sha256":  "d1d8703ceadf378fc2de3ce3d8042cf19587e63e1f7d693cd70a57d2bdcf99b7"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260630123000.txt",
+                          "bytes":  192,
+                          "sha256":  "81605a2a210380b3f3342487a38bf7213b55933d121516912452aac4124b5c62"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260701090000.txt",
+                          "bytes":  192,
+                          "sha256":  "afaeee9d4d6bb56488a7d08ce7104c719dda4ce0b89b4dc564d5b3792bd64770"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260704120000.txt",
+                          "bytes":  192,
+                          "sha256":  "f7e6ed24b3abe29a1c2698fac3b1b6829ffcb0890b7b4fb2b17f2ee64d7c5389"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260705130000.txt",
+                          "bytes":  192,
+                          "sha256":  "10f110f746cffbc1b8d5c516298eba28d6721d09b954b4e5a56edb2c48242cb0"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260705143000.txt",
+                          "bytes":  192,
+                          "sha256":  "12a7805be77eba53acbcd9fb11efe3efd952d9487eae6d82b01a420a58b08c11"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260705160000.txt",
+                          "bytes":  192,
+                          "sha256":  "f6c8e446675b9923cff75927a0d31a9105448648dcd9ad284b44f3ece28ae102"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260706120000.txt",
+                          "bytes":  192,
+                          "sha256":  "4fcf3af37c4c534c90477afce2e302c1c13d7599e1d9de3cb912bfef6811b4c6"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260706121000.txt",
+                          "bytes":  192,
+                          "sha256":  "f9592ffc981bdc17c90388b457fe75dc2c8cae3fb306b2ca160d1a2bff70c357"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260707190000.txt",
+                          "bytes":  192,
+                          "sha256":  "949ed739e34e47d01a0c40d0cf0eb6d62e190cc3d54c4b66611f4abd95bccce6"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260710160000.txt",
+                          "bytes":  192,
+                          "sha256":  "4ffc58e4c46c865774f899d1858d774d2a0943ccdcfc9d6df615be49853f7654"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260713120000.txt",
+                          "bytes":  192,
+                          "sha256":  "edc083c0eb82a7bd215bc8ae9ae5c587952aba806db80f70dfc0192ee71d94c0"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260716120000.txt",
+                          "bytes":  192,
+                          "sha256":  "601c18e3c3459966c73c56bcfab57635a44f0c2487c1e2a33f1526d9ecb212e1"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260716130000.txt",
+                          "bytes":  192,
+                          "sha256":  "27986b29e1da2412781684bc9ad7afc8bff37fec53e92bca20d7f076e5cb1e0e"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260716131000.txt",
+                          "bytes":  192,
+                          "sha256":  "9cf05100eab2438496b7e0488fdee44699316fac4307b22c98b2c5c545180a74"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260718120000.txt",
+                          "bytes":  192,
+                          "sha256":  "ce0bd3eb2c6c48e88b6dca665714a93b07e5803ba2002718d5941d3e3d10b4ee"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260723120000.txt",
+                          "bytes":  192,
+                          "sha256":  "5c50595a3f6bc73447c23d530a9d9a0512c769731846f0f768fc8bfadf086940"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260729120000.txt",
+                          "bytes":  192,
+                          "sha256":  "5a5a8cd19eb17d23beb2ece9410a1ca485e59cfc078a713a1b012ae90605c066"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260809120000.txt",
+                          "bytes":  192,
+                          "sha256":  "7eb5db75f0224ba2e8f77b80b1b2c0e075b7869e74a96c2c5976c1d53880cd81"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260809150000.txt",
+                          "bytes":  192,
+                          "sha256":  "d3e1248b15fab9a18ac9cd1df815afbb9732e1ff15aaaebef54ad4fff51e50fe"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260809170000.txt",
+                          "bytes":  192,
+                          "sha256":  "4b799da0257025c55e1c46c0a40e1885e80723bb3370cf57a9586048028cb8ba"
+                      },
+                      {
+                          "path":  "cli/09-apply-metadata-20260812120000.txt",
+                          "bytes":  192,
+                          "sha256":  "57029b275e6a8e1a6067baedb6b9746eb2fe1f6f80a061116375d886c6c587fd"
+                      },
+                      {
+                          "path":  "cli/10-batch-initial-list.txt",
+                          "bytes":  1958,
+                          "sha256":  "530b13cf4ebf7b16e1ff19e035c99a4bd9d9c016580508d0357cc60587f53442"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260526143855.txt",
+                          "bytes":  782,
+                          "sha256":  "1e1a52831ec8a422f074d062e5d689282acdbfe49aa5f7fd4fac917d21d3eb22"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260526145349.txt",
+                          "bytes":  1958,
+                          "sha256":  "4fff84575f2ff93f07bef277ac4e852bcd2e6de9d20c2d59ece2839f56f58b6e"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260526200005.txt",
+                          "bytes":  1958,
+                          "sha256":  "a4e3a35cea0036e2e1c3df3f90dfbecd3e6ad34f9a73ca058c0b60a9e5cd7304"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260527214335.txt",
+                          "bytes":  1958,
+                          "sha256":  "441093ea52fcc3509ec9c78d0480e2dee0caef6aec85c76c4b33a668655f8073"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260606124401.txt",
+                          "bytes":  1958,
+                          "sha256":  "530b13cf4ebf7b16e1ff19e035c99a4bd9d9c016580508d0357cc60587f53442"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260630120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "40dbbcde4986c36d55d89de6b4ccf64195fe838dd66f650ce688efba46843771"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260630123000.txt",
+                          "bytes":  1958,
+                          "sha256":  "f944d2d01721457ec5347b99f9f712691c03749d615982cd050ed3773c268dfc"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260701090000.txt",
+                          "bytes":  1958,
+                          "sha256":  "2b212509caa2278e6742a95dbf32785e302c46bd071349823f8f66f7a8cdc2a4"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260704120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "22235ca0d307a9a4d0c35bee29d7f1d0010519facb428d6ba87408a7e32fdf8d"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260705130000.txt",
+                          "bytes":  1958,
+                          "sha256":  "e29804e22c7b594a4aca421999a9f2e5be8a01157bf9457d1eb07c98d52270ef"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260705143000.txt",
+                          "bytes":  1958,
+                          "sha256":  "1d02914627bf2e0cac914e2038ad8fddd279dcef910a4d61faf3d971574aac95"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260705160000.txt",
+                          "bytes":  1958,
+                          "sha256":  "910cc1f4921c3637842ec3950b5857355b6995b83a478949fe1efd313f40a000"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260706120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "c91c25f641cde785ac469b347e8de09169180d4b453d1ab9c557d261e91afd0a"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260706121000.txt",
+                          "bytes":  1958,
+                          "sha256":  "267d5aa53f2d830261f9add78ee44cf533868d495d0a6ca49cd5c5c01dd67360"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260707190000.txt",
+                          "bytes":  1958,
+                          "sha256":  "5bea553f707219dc01888be65b26cb37213226332ba5b25007a542b663fbefaf"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260710160000.txt",
+                          "bytes":  1958,
+                          "sha256":  "47ce00740559454ae37353b85eb47777cb470aa0b0eb936a7ff0679b74dc7361"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260713120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "fdd9ca54deed59a454f38dff6ccd8614c5bdede094602160c6429bd9dbf1470f"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260716120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "ac89440ad5b64be2fb7cd4ac44b49af881c2704239b21de4ce2dcd970cd5f5d7"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260716130000.txt",
+                          "bytes":  1958,
+                          "sha256":  "5d3c5b0771cc4674531ab10a1defb97903a91e83f78e54dba3258240fb5de362"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260716131000.txt",
+                          "bytes":  1958,
+                          "sha256":  "37aede01fb915b49f159e4fe7a677fa56fd805f75cba24367611594abd5a850c"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260718120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "6179907fbcbd2fc1f2078106863aa4e99b9cd9b269cd4617f3cb507a17f690dc"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260723120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "2a9ce928c6bf24cb75a501b00bd10f667fa94ab829e2840f1898a608d6f603fd"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260729120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "57b8e6c922438c4ac1b6303a1530660f632cc8735f5c5457f10de37ae5769a41"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260809120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "a3b3e4d300640550d24804552de71863efb1317d1a1926280ab4a6f819a3df62"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260809150000.txt",
+                          "bytes":  1958,
+                          "sha256":  "42315df0c6efc07e477a8fabd03f8644ba0792c273c33abddf4ceda602669947"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260809170000.txt",
+                          "bytes":  1958,
+                          "sha256":  "fe7897da69ce14b3d4c68f6df4582612d7639e7d659e3df03badb716516a444b"
+                      },
+                      {
+                          "path":  "cli/10-list-after-20260812120000.txt",
+                          "bytes":  1958,
+                          "sha256":  "6ebc786e91dbe2f79f60da0823a9e62561d7cb765015a4fbaa36d75263fbefcb"
+                      },
+                      {
+                          "path":  "cli/11-list-final.txt",
+                          "bytes":  2022,
+                          "sha256":  "70fe80e6810ef6a88a2e5ed642ec582be32df7f23419b27252f01c630cd4e2e5"
+                      },
+                      {
+                          "path":  "cli/12-final-dry-run.txt",
+                          "bytes":  200,
+                          "sha256":  "a535f2c0122c673ec8458d67f69f30b1b11b2324fe1a1a694d501bdd8d3900db"
+                      },
+                      {
+                          "path":  "cli/read-only-connection-probe.sql",
+                          "bytes":  160,
+                          "sha256":  "f2b4c2ff854b5d9892db0357472f18a245940c4329dfb41d8ed35ef732137161"
+                      },
+                      {
+                          "path":  "snapshots/ledger-after-recovery-applied.csv",
+                          "bytes":  3798,
+                          "sha256":  "cc9f16204befbd26df9b5f376f07e3b9da6f52ca29660309ede5620fb1a21d1e"
+                      },
+                      {
+                          "path":  "snapshots/ledger-before-recovery-empty.csv",
+                          "bytes":  3266,
+                          "sha256":  "c884e6aec7c6a35c5cee7dbe286a105069082278306d839ee0110eb090427d8a"
+                      },
+                      {
+                          "path":  "sql-editor-checkpoints.csv",
+                          "bytes":  474,
+                          "sha256":  "09005bd6b93732dca30d3d9247fc97a368ff8b67a71b9e784a6e08eb9a088703"
+                      }
+                  ]
+}

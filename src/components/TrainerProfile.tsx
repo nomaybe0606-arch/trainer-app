@@ -156,11 +156,12 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
             <input
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
-              disabled={loading}
-              className="input-field mt-0.5 w-full"
+              readOnly
+              aria-readonly="true"
+              className="input-field mt-0.5 w-full bg-gray-50 text-gray-500 cursor-not-allowed"
               placeholder="email@example.com"
             />
+            <p className="mt-1 text-xs text-gray-400">Email для входа берётся из Supabase Auth. Его изменение будет добавлено позже.</p>
           </div>
           <div className="p-4">
             <label className="text-[10px] text-gray-400 uppercase tracking-wider flex items-center gap-1"><Phone className="w-3 h-3" />Телефон</label>

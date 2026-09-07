@@ -1,0 +1,26 @@
+Operation: read-only DNS/TCP diagnosis after production migration-list timeout
+Date: 2026-09-03
+
+Local resolver results supplied by the operator:
+
+- db.hcmkxgdavtxeeekvucis.supabase.co
+  - AAAA: 2a01:239:4bf:1b00::1
+  - A: 217.160.240.91
+- aws-0-eu-central-1.pooler.supabase.com
+  - AAAA: 2a01:239:4bf:1b00::1
+  - A: 217.160.240.91
+
+Independent Google DNS-over-HTTPS results:
+
+- db.hcmkxgdavtxeeekvucis.supabase.co
+  - A: none
+  - AAAA: 2a05:d014:700:dc01:dec6:5b24:d547:30d
+- aws-0-eu-central-1.pooler.supabase.com
+  - CNAME: pool-tcp-eu-central-1-fc90801-b77715c9537e506c.elb.eu-central-1.amazonaws.com
+  - A: 52.59.152.35
+  - A: 18.198.145.223
+  - A: 18.198.30.239
+
+Conclusion: the system resolver returned addresses inconsistent with the
+independent DoH answers for both Supabase hosts. No additional database command
+or repair was run during this diagnosis.

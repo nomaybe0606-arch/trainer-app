@@ -1,0 +1,28 @@
+Connecting to remote database...
+Do you want to push these migrations to the remote database?
+ тАв 20260526000000_initial_schema.sql
+ тАв 20260526143855_add_client_weight_and_measurements.sql
+ тАв 20260526145349_add_anon_policies_for_demo.sql
+ тАв 20260526200005_add_exercise_fields_and_russian_data.sql
+ тАв 20260527214335_20260527_add_scheduled_time_to_workouts.sql
+ тАв 20260606124401_add_client_id_and_fix_template_categories.sql
+ тАв 20260630120000_add_client_measurement_history.sql
+ тАв 20260630123000_add_domain_integrity_constraints.sql
+ тАв 20260701090000_update_exercise_categories.sql
+ тАв 20260704120000_enable_supabase_auth_rls.sql
+ тАв 20260705130000_add_trainer_profile_contact_fields.sql
+ тАв 20260705143000_enforce_auth_owned_trainer_data.sql
+ тАв 20260705160000_create_trainer_profile_on_auth_signup.sql
+ тАв 20260706120000_delete_trainer_account_rpc.sql
+ тАв 20260706121000_repair_seed_cyrillic_text.sql
+ тАв 20260707190000_seed_global_template_exercises.sql
+ тАв 20260710160000_add_glute_and_expanded_exercise_pool.sql
+ тАв 20260713120000_archive_custom_exercises.sql
+ тАв 20260716120000_add_trainer_hidden_exercises.sql
+ тАв 20260716130000_default_exercise_equipment.sql
+ тАв 20260716131000_add_gravitron_exercises.sql
+ тАв 20260718120000_add_exercise_variations.sql
+ тАв 20260723120000_remove_upper_body_dumbbell_grip.sql
+ [Y/n] y
+effect/sql/SqlError: Connection error
+Try rerunning the command with --debug to troubleshoot the error.

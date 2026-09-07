@@ -6,6 +6,11 @@ import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
+import {
+  clearClientBrowserData,
+  loadTrainerClientExtra,
+  saveTrainerClientExtra,
+} from '../lib/clientBrowserStorage';
 import TimeWheelField from './TimeWheelField';
 import DatePickerField from './DatePickerField';
 import TemplateHoldPreview from './TemplateHoldPreview';
@@ -53,21 +58,6 @@ const parseGoalMode = (goal?: string | null) => {
   if (/(набор|рост)/i.test(value)) return 'increase';
   if (/(снижение|похудение)/i.test(value)) return 'decrease';
   return 'neutral';
-};
-
-const clientExtraKey = (clientId: string) => `coachflowClientExtra:${clientId}`;
-
-const loadClientExtra = (clientId: string) => {
-  try {
-    const raw = localStorage.getItem(clientExtraKey(clientId));
-    return raw ? JSON.parse(raw) as { email?: string; phone?: string } : {};
-  } catch {
-    return {};
-  }
-};
-
-const saveClientExtra = (clientId: string, extra: { email?: string; phone?: string }) => {
-  localStorage.setItem(clientExtraKey(clientId), JSON.stringify(extra));
 };
 
 export default function ClientProfile({ clientId, returnTo, onNavigate }: Props) {
@@ -141,7 +131,10 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   }, [loadMeasurements]);
 
   const latestMeasurement = measurements[0];
-  const clientExtra = useMemo(() => loadClientExtra(clientId), [clientId]);
+  const clientExtra = useMemo(
+    () => loadTrainerClientExtra(getTrainerId(), clientId),
+    [clientId],
+  );
 
   const measurementDeltaClass = (delta: number | null) => {
     if (delta == null || delta === 0 || goalMode === 'neutral') return 'text-gray-400 bg-gray-50';
@@ -269,7 +262,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
     try {
       const nextEmail = editEmail.trim();
       const nextPhone = editPhone.trim();
-      saveClientExtra(clientId, { email: nextEmail, phone: nextPhone });
+      saveTrainerClientExtra(getTrainerId(), clientId, { email: nextEmail, phone: nextPhone });
       const { error } = await supabase.from('clients').update({
         first_name: editFirstName.trim(),
         last_name: editLastName.trim(),
@@ -308,16 +301,27 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
   const deleteClient = async () => {
     setDeleting(true);
-    const { data: clientWorkouts } = await supabase
-      .from('workouts')
-      .select('id')
-      .eq('client_id', clientId)
-      .eq('trainer_id', getTrainerId());
-    for (const workout of clientWorkouts ?? []) {
-      await deleteWorkoutCompletely(workout.id);
+    const trainerId = getTrainerId();
+    try {
+      const { data, error } = await supabase
+        .from('clients')
+        .delete()
+        .eq('id', clientId)
+        .eq('trainer_id', trainerId)
+        .select('id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('Client was not found or cannot be deleted');
+
+      clearClientBrowserData(trainerId, clientId);
+      onNavigate('clients');
+    } catch (error) {
+      console.error('Delete client error:', error);
+      alert('Не удалось удалить клиента. Попробуйте ещё раз.');
+    } finally {
+      setDeleting(false);
+      setShowDeleteConfirm(false);
     }
-    await supabase.from('clients').delete().eq('id', clientId).eq('trainer_id', getTrainerId());
-    onNavigate('clients');
   };
 
   const deleteTemplate = async (id: string) => {

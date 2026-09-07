@@ -49,7 +49,7 @@
   },
   "recovery_verification": {
     "snapshot_query_path": "supabase/preflight/migration_ledger_recovery_snapshot.sql",
-    "snapshot_query_sha256": "197db6eb2cab20308b3f13f45127c9b2c3f4777697429772eab96ff286581055",
+    "snapshot_query_sha256": "4fad62bf15cba8d5674d7c702d4f757c8bde0146af04e7cfadf2eaac2bd8a835",
     "only_expected_changed_section": "01_migration_ledger",
     "stable_sections": "02 through 26"
   },
@@ -282,7 +282,10 @@
   "pending_migration": {
     "version": "20260813120000",
     "filename": "20260813120000_harden_global_content_rls.sql",
-    "sha256": "2abd683cb04a52087579c0e9e24e361c96c7b38e4a55a2e66bfae1dbc740a3f4",
+    "sha256": "c586bb294d6335d482105c7bc6c5afa527e4e608e7a37ff89d6fb9750851a60d",
+    "supersedes_sha256": "2abd683cb04a52087579c0e9e24e361c96c7b38e4a55a2e66bfae1dbc740a3f4",
+    "revision_reason": "Approved minimal workout_template_exercises.exercise_id authorization fix; repeat disposable rehearsal required.",
+    "qualification_status": "revised_pending_repeat_rehearsal",
     "expected_status": "pending"
   },
   "attestation_evidence": [

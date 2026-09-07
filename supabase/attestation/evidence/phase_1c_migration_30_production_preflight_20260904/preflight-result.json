@@ -1,0 +1,128 @@
+{
+  "date": "2026-09-04",
+  "target": "coachFlow",
+  "target_ref": "hcmkxgdavtxeeekvucis",
+  "migration": "20260904120000_harden_workout_cross_reference_integrity.sql",
+  "migration_sha256": "5b498dd3171b35cfa669c598b1e83a076045dbc979df80135204c635b8792f91",
+  "preflight": "supabase/preflight/20260904120000_cross_reference_integrity.sql",
+  "preflight_sha256": "ce792f20a2c733f2654381100cb006ba145a0e1ee0797139f8a49caf0e2921e5",
+  "execution": "one read-only SELECT; no migration apply or migration command",
+  "overall_go": true,
+  "overall_go_derivation": "all 7 checkpoint rows passed",
+  "authorization": "GO only for production cutover planning; not GO for apply",
+  "checkpoints": [
+    {
+      "checkpoint": "01_ledger_exactly_migrations_1_to_29",
+      "object_count": 29,
+      "fingerprint": "e1d1a5d7feb8ef73877eea403a658303",
+      "passed": true,
+      "details": {
+        "first_version": "20260526000000",
+        "last_version": "20260813120000",
+        "migration_30_present": false,
+        "exactly_migrations_1_to_29": true
+      }
+    },
+    {
+      "checkpoint": "02_schema_and_fk_shape",
+      "object_count": 0,
+      "fingerprint": "d41d8cd98f00b204e9800998ecf8427e",
+      "passed": true,
+      "details": {
+        "issue_count": 0,
+        "issues": []
+      }
+    },
+    {
+      "checkpoint": "03_pre_migration_policy_shape",
+      "object_count": 16,
+      "fingerprint": "d0426d60084caa2c05f5a704fef273e2",
+      "passed": true,
+      "details": {
+        "expected_policy_count": 16,
+        "issue_count": 0,
+        "issues": [],
+        "hidden_upsert_update_policy_present": true,
+        "migration_29_wte_reference_count": 169,
+        "migration_29_wte_invalid_count": 0,
+        "migration_29_wte_reference_classes": {
+          "canonical_system": 121,
+          "own_custom": 48
+        },
+        "per_table_fingerprints": {
+          "clients": { "count": 1, "fingerprint": "804c88c1cc59d05564ae82379379d40e" },
+          "exercise_library": { "count": 4, "fingerprint": "ba1c89f91824395a74e270bc98c324b5" },
+          "trainer_hidden_exercises": { "count": 1, "fingerprint": "fb8186bbffc2f4be0ef67a86e15a192a" },
+          "workout_exercises": { "count": 1, "fingerprint": "19bc1880c142717620cd576a8d3f424a" },
+          "workout_template_exercises": { "count": 4, "fingerprint": "2de29b956c96d994fdd93e8a06806033" },
+          "workout_templates": { "count": 4, "fingerprint": "12ff78adb2d8ca04ebf813ea11719204" },
+          "workouts": { "count": 1, "fingerprint": "bee786401972332476a3a38b6f2022c1" }
+        }
+      }
+    },
+    {
+      "checkpoint": "04_workout_template_references",
+      "object_count": 118,
+      "fingerprint": "7a8cb65b76fe07dc0bbbeb873fcadc3a",
+      "passed": true,
+      "details": {
+        "null_count": 82,
+        "canonical_global_count": 4,
+        "own_private_count": 32,
+        "foreign_private_count": 0,
+        "missing_count": 0,
+        "noncanonical_count": 0,
+        "client_mismatch_informational_count": 0,
+        "client_binding_enforced_by_candidate": false
+      }
+    },
+    {
+      "checkpoint": "05_current_exercise_references",
+      "object_count": 546,
+      "fingerprint": "e7563a78ec042a1cf641fcc14876b5b9",
+      "passed": true,
+      "details": {
+        "canonical_system_count": 343,
+        "own_custom_count": 203,
+        "foreign_custom_count": 0,
+        "missing_count": 0,
+        "missing_parent_count": 0,
+        "noncanonical_count": 0,
+        "archived_own_custom_count": 0,
+        "archived_own_custom_completed_count": 0,
+        "completed_count": 491
+      }
+    },
+    {
+      "checkpoint": "06_original_exercise_references",
+      "object_count": 546,
+      "fingerprint": "84bafeef32ddbb69e8ac0e81013280fc",
+      "passed": true,
+      "details": {
+        "null_count": 494,
+        "canonical_system_count": 34,
+        "own_custom_count": 18,
+        "foreign_custom_count": 0,
+        "missing_count": 0,
+        "missing_parent_count": 0,
+        "noncanonical_count": 0,
+        "archived_own_custom_count": 0,
+        "archived_own_custom_completed_count": 0,
+        "completed_non_null_count": 50
+      }
+    },
+    {
+      "checkpoint": "07_hidden_exercise_references",
+      "object_count": 1,
+      "fingerprint": "34052dfbd65d8c9e535c6ccc07a14890",
+      "passed": true,
+      "details": {
+        "canonical_system_count": 1,
+        "own_custom_count": 0,
+        "foreign_custom_count": 0,
+        "missing_count": 0,
+        "noncanonical_count": 0
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
   CoachFlow migration-ledger recovery snapshot (strictly read-only).
 
   Run immediately before and after a future metadata-only migration repair.
+  It safely represents a physically absent migration ledger as zero rows.
   Export the complete result both times. Only section 01_migration_ledger may
   change. Every other count, fingerprint and details value must remain exact.
 
@@ -41,7 +42,21 @@ FROM (
       'highest_expected_after_repair', '20260812120000',
       'must_remain_pending', '20260813120000'
     ) AS details
-  FROM supabase_migrations.schema_migrations AS migration
+  FROM XMLTABLE(
+    '/table/row'
+    PASSING query_to_xml(
+      CASE
+        WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN
+          'SELECT NULL::text AS version WHERE false'
+        ELSE
+          'SELECT version::text AS version FROM supabase_migrations.schema_migrations ORDER BY version::text'
+      END,
+      true,
+      false,
+      ''
+    )
+    COLUMNS version text PATH 'version/text()'
+  ) AS migration
 
   UNION ALL
 

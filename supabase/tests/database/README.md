@@ -30,3 +30,33 @@ available, execute the prepared pgTAP cases for these transactions:
 
 All fixtures must run inside a rollback transaction and must not use a linked or
 remote project.
+
+## Phase 1C cross-reference candidate
+
+`rls_workout_cross_references.test.sql` is the rollback-isolated migration-30
+qualification suite. It declares 56 assertions covering workout template targets,
+current/original workout exercise targets, hidden-exercise upsert behavior,
+anonymous and cross-tenant denial, historical-row readability, unchanged FK
+actions/nullability, and the exact command-specific policy catalog.
+
+Run it only after migration `20260904120000` on a clean local or disposable
+database. It is not production-safe test SQL because it creates temporary
+fixtures before its final ROLLBACK.
+
+## Phase 1C similar-exercise candidate
+
+`rls_similar_exercise_integrity.test.sql` is the rollback-isolated migration-31
+qualification suite. It declares 44 assertions for canonical-only similarity
+targets, archived-canonical and NULL semantics, source/target reclassification,
+the existing FK `SET NULL` action, RLS regression, trigger-function security,
+and migration-29/30 invariants.
+
+The suite is only one gate. Qualification must also follow
+`supabase/rehearsal/20260904130000_SIMILAR_EXERCISE_QUALIFICATION_RUNBOOK.md`,
+including pre/post data fingerprints, residue checks, and the mandatory
+two-session delete/reclassification race matrix. Migration 31 has not been
+runtime-qualified merely because this file exists or passes static counting.
+`transactional_workout_mutations.test.sql` is the disposable/local-only
+Migration 32 pgTAP suite. It covers the three atomic RPCs, ownership rejection,
+and deterministic rollback injection; its explicit transaction always rolls
+back fixtures and test-only triggers.

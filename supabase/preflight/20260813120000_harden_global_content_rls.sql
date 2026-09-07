@@ -63,6 +63,47 @@ WHERE NOT (
 )
 ORDER BY created_at, id;
 
+-- Must return zero rows. A private template may reference only its trainer's
+-- custom exercises or canonical system exercises. A global template may
+-- reference only canonical system exercises.
+SELECT
+  template_exercise.id AS template_exercise_id,
+  template.id AS template_id,
+  template.trainer_id AS template_trainer_id,
+  template.is_global AS template_is_global,
+  exercise.id AS exercise_id,
+  exercise.trainer_id AS exercise_trainer_id,
+  exercise.is_custom AS exercise_is_custom
+FROM public.workout_template_exercises AS template_exercise
+JOIN public.workout_templates AS template
+  ON template.id = template_exercise.template_id
+JOIN public.exercise_library AS exercise
+  ON exercise.id = template_exercise.exercise_id
+WHERE NOT (
+  (
+    template.trainer_id IS NULL
+    AND template.is_global = true
+    AND exercise.trainer_id IS NULL
+    AND exercise.is_custom = false
+  )
+  OR (
+    template.trainer_id IS NOT NULL
+    AND template.is_global = false
+    AND lower(btrim(template.category)) <> 'global'
+    AND (
+      (
+        exercise.trainer_id = template.trainer_id
+        AND exercise.is_custom = true
+      )
+      OR (
+        exercise.trainer_id IS NULL
+        AND exercise.is_custom = false
+      )
+    )
+  )
+)
+ORDER BY template_exercise.id;
+
 -- Review every database-owned global template. The seven IDs below are the
 -- current built-in seeds. Any other ID may still be legitimate, but requires an
 -- explicit audit before policy hardening.

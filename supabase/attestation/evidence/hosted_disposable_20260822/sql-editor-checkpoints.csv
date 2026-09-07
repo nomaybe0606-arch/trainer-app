@@ -1,0 +1,7 @@
+checkpoint,ledger_relation,ledger_rows,auth_users,system_exercises,system_smith_rows,synthetic_smith_rows,global_templates,template_children,result
+clean_hosted_project,absent,0,0,0,0,0,0,0,passed
+bundle_migrations_01_23,absent,0,0,35,0,0,7,24,passed
+synthetic_smith_fixture,absent,0,1,35,0,1,7,24,passed
+bundle_migrations_24_28,absent,0,1,293,0,1,7,24,passed
+before_metadata_recovery,present,0,1,293,0,1,7,24,passed
+after_metadata_recovery,present,28,1,293,0,1,7,24,passed
