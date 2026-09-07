@@ -11,6 +11,18 @@ export interface WorkoutDetailExercise {
   rest_seconds: number;
   notes: string | null;
   exercise: Exercise | null;
+  workout_exercise_sets: WorkoutDetailSet[];
+}
+
+export interface WorkoutDetailSet {
+  id: string;
+  workout_exercise_id: string;
+  set_number: number;
+  weight: number | string;
+  reps: number;
+  rpe: number | string | null;
+  variation_value: string | null;
+  completed: boolean;
 }
 
 export interface WorkoutDetail {
@@ -38,7 +50,8 @@ export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
       workout_exercises(
         id, exercise_id, order_index, prescribed_sets, prescribed_reps,
         prescribed_rpe, rest_seconds, notes,
-        exercise:exercise_library!workout_exercises_exercise_id_fkey(*)
+        exercise:exercise_library!workout_exercises_exercise_id_fkey(*),
+        workout_exercise_sets(*)
       )
     `)
     .eq('id', workoutId)
@@ -52,7 +65,12 @@ export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
   return {
     ...detail,
     workout_exercises: [...(detail.workout_exercises ?? [])]
-      .sort((left, right) => left.order_index - right.order_index),
+      .sort((left, right) => left.order_index - right.order_index)
+      .map(exercise => ({
+        ...exercise,
+        workout_exercise_sets: [...(exercise.workout_exercise_sets ?? [])]
+          .sort((left, right) => left.set_number - right.set_number),
+      })),
   };
 }
 

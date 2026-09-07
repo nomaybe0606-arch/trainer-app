@@ -158,7 +158,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const exercisesRef = useRef<Exercise[]>([]);
   const exercisesRevisionRef = useRef(0);
-  const exerciseLibraryInitializedRef = useRef(false);
   const setSaveQueueRef = useRef(new KeyedAsyncQueue());
   const noteSaveQueueRef = useRef(new KeyedAsyncQueue());
   const structuralSaveQueueRef = useRef(new KeyedAsyncQueue());
@@ -190,10 +189,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
-  const { exercises: libraryExercises, hiddenExercises, loading: exerciseLibraryLoading, reload: reloadExercises, showExercise } = useExercises();
+  const {
+    exercises: libraryExercises,
+    hiddenExercises,
+    loading: exerciseLibraryLoading,
+    reload: reloadExercises,
+    showExercise,
+  } = useExercises();
   const workoutDetailQuery = useQuery(workoutDetailQueryOptions(trainerId, workoutId));
-  if (!exerciseLibraryLoading) exerciseLibraryInitializedRef.current = true;
-  const exerciseLibraryReady = exerciseLibraryInitializedRef.current;
   const standardExercises = useMemo(() => libraryExercises.filter(exercise => !exercise.is_custom), [libraryExercises]);
   const { client } = useClient(activeClientId);
 
@@ -327,7 +330,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   useEffect(() => {
-    if (!exerciseLibraryReady) return;
     let cancelled = false;
 
     async function load() {
@@ -355,6 +357,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         }
         return;
       }
+      if (workoutDetailQuery.data?.workout_exercises.length === 0 && exerciseLibraryLoading) return;
 
       try {
       const w = workoutDetailQuery.data;
@@ -390,21 +393,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         });
       }
 
-      const workoutExerciseIds = workoutExercises.map(exercise => exercise.id);
-      const { data: allSets, error: setsError } = workoutExerciseIds.length > 0
-        ? await supabase.from('workout_exercise_sets').select('*')
-          .in('workout_exercise_id', workoutExerciseIds)
-          .order('workout_exercise_id')
-          .order('set_number')
-        : { data: [], error: null };
-      if (setsError) throw setsError;
-      const setsByExercise = new Map<string, any[]>();
-      for (const set of allSets ?? []) {
-        const existing = setsByExercise.get(set.workout_exercise_id) ?? [];
-        existing.push(set);
-        setsByExercise.set(set.workout_exercise_id, existing);
-      }
-
       const results: Exercise[] = workoutExercises.map(ex => ({
           id: ex.id,
           exerciseId: ex.exercise_id,
@@ -416,7 +404,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             : ex.exercise?.variation_type ?? 'none',
           notes: ex.notes ?? '',
           historyState: 'empty',
-          sets: (setsByExercise.get(ex.id) ?? []).map((s: any) => ({
+          sets: (ex.workout_exercise_sets ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
             weight: Number(s.weight) || 0,
@@ -426,10 +414,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             completed: s.completed,
           })),
         }));
-      let historyFailed = false;
-      let historyByExercise: Awaited<ReturnType<typeof loadClientExerciseHistory>> = {};
-      try {
-        historyByExercise = await loadClientExerciseHistory({
+      if (!cancelled) replaceExercisesState(results);
+
+      void loadClientExerciseHistory({
           clientId: workoutClientId,
           targets: workoutExercises.map(exercise => ({
             id: exercise.exercise_id,
@@ -438,24 +425,29 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           })),
           excludeWorkoutId: workoutId,
           limitPerExercise: 1,
+        }).then(historyByExercise => {
+          if (cancelled) return;
+          updateExercisesState(current => current.map(exercise => {
+            const lastPerformance = historyByExercise[exercise.exerciseId]?.[0];
+            return {
+              ...exercise,
+              historyState: lastPerformance ? 'found' as const : 'empty' as const,
+              sets: exercise.sets.map(set => ({
+                ...set,
+                baseWeight: lastPerformance?.lastWeight || undefined,
+                baseReps: lastPerformance?.lastReps || undefined,
+              })),
+            };
+          }));
+        }).catch(historyError => {
+          console.error('Load active workout exercise history error:', historyError);
+          if (!cancelled) {
+            updateExercisesState(current => current.map(exercise => ({
+              ...exercise,
+              historyState: 'error' as const,
+            })));
+          }
         });
-      } catch (historyError) {
-        historyFailed = true;
-        console.error('Load active workout exercise history error:', historyError);
-      }
-      const resultsWithHistory = results.map(exercise => {
-        const lastPerformance = historyByExercise[exercise.exerciseId]?.[0];
-        return {
-          ...exercise,
-          historyState: historyFailed ? 'error' as const : lastPerformance ? 'found' as const : 'empty' as const,
-          sets: exercise.sets.map(set => ({
-            ...set,
-            baseWeight: lastPerformance?.lastWeight || undefined,
-            baseReps: lastPerformance?.lastReps || undefined,
-          })),
-        };
-      });
-      if (!cancelled) replaceExercisesState(resultsWithHistory);
       } catch (err) {
         console.error('Load workout progression error:', err);
         if (!cancelled) {
@@ -469,7 +461,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     load();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workoutId, clientId, exerciseLibraryReady, workoutDetailQuery.data, workoutDetailQuery.error, workoutDetailQuery.isSuccess]);
+  }, [workoutId, clientId, exerciseLibraryLoading, workoutDetailQuery.data, workoutDetailQuery.error, workoutDetailQuery.isSuccess]);
 
   const materializeMissingExercises = async (templateId: string | null, workoutName: string) => {
     if (templateId) {
@@ -498,6 +490,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               exercise_id: templateExercise.exercise_id,
               prescribed_reps: Number(templateExercise.target_reps) || 0,
               exercise: templateExercise.exercise,
+              workout_exercise_sets: row.sets,
             });
           }
         }
@@ -529,10 +522,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       });
       if (row) {
         created.push({
-          id: row.id,
-          exercise_id: exercise.id,
-          prescribed_reps: 0,
-          exercise: { name: exercise.name, muscle_group: exercise.muscle_group, equipment: exercise.equipment, variation_type: exercise.variation_type },
+            id: row.id,
+            exercise_id: exercise.id,
+            prescribed_reps: 0,
+            exercise: { name: exercise.name, muscle_group: exercise.muscle_group, equipment: exercise.equipment, variation_type: exercise.variation_type },
+            workout_exercise_sets: row.sets,
         });
       }
     }
