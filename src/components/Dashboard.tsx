@@ -1,7 +1,7 @@
 import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react';
-import { useClients } from '../lib/hooks';
-import { supabase, getTrainerId, getTrainerProfile } from '../lib/supabase';
+import { useClients, useTrainerProfile } from '../lib/hooks';
+import { supabase, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unscheduleWorkout } from '../lib/workoutService';
@@ -100,6 +100,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const { language } = usePreferences();
   const locale = language === 'en' ? 'en-US' : 'ru-RU';
   const { clients } = useClients();
+  const { profile: trainerProfile, loading: trainerNameLoading } = useTrainerProfile();
   const queryClient = useQueryClient();
   const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
   const { menu: workoutActionMenu, bindHoldActions: bindWorkoutActions, closeMenu: closeWorkoutActions, chooseAction: chooseWorkoutAction } = useHoldActionMenu();
@@ -127,9 +128,8 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
   const [changingClientWorkoutId, setChangingClientWorkoutId] = useState<string | null>(null);
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
-  const [trainerName, setTrainerName] = useState('');
-  const [trainerNameLoading, setTrainerNameLoading] = useState(true);
   const [dashboardGreeting, setDashboardGreeting] = useState(buildDashboardGreeting);
+  const trainerName = trainerProfile?.first_name.trim() ?? '';
 
   const todayDate = toDateValue(new Date());
   const selectedDateObj = fromDateValue(selectedDate);
@@ -156,35 +156,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     setCalendarMonth(today);
     setShowCalendar(false);
   };
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadTrainerName() {
-      setTrainerName('');
-      setTrainerNameLoading(true);
-
-      try {
-        const profile = await getTrainerProfile();
-        if (!isMounted) return;
-
-        if (!profile) {
-          setTrainerName('');
-          return;
-        }
-
-        setTrainerName(profile.first_name.trim());
-      } catch (err) {
-        console.error('Load trainer profile error:', err);
-        if (isMounted) setTrainerName('');
-      } finally {
-        if (isMounted) setTrainerNameLoading(false);
-      }
-    }
-
-    loadTrainerName();
-    return () => { isMounted = false; };
-  }, []);
 
   const loadToday = useCallback(async () => {
     setTodayLoading(true);

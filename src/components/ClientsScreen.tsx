@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Search, X, ChevronRight, AlertTriangle, UserPlus, Weight, Trash2 } from 'lucide-react';
-import { useClients } from '../lib/hooks';
+import { useQueryClient } from '@tanstack/react-query';
+import { clientDetailQueryKey, useClients } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { FREE_ACTIVE_CLIENT_LIMIT, getCurrentSubscriptionPlan } from '../lib/subscriptionConfig';
@@ -8,6 +9,7 @@ import { FREE_ACTIVE_CLIENT_LIMIT, getCurrentSubscriptionPlan } from '../lib/sub
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function ClientsScreen({ onNavigate }: Props) {
+  const queryClient = useQueryClient();
   const { clients, loading, reload } = useClients();
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -68,7 +70,11 @@ export default function ClientsScreen({ onNavigate }: Props) {
 
   const deleteClient = async (id: string) => {
     await supabase.from('clients').update({ is_active: false }).eq('id', id).eq('trainer_id', getTrainerId());
-    reload();
+    await reload();
+    await queryClient.invalidateQueries({
+      queryKey: clientDetailQueryKey(getTrainerId(), id),
+      exact: true,
+    });
   };
 
   return (

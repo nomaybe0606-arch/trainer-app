@@ -318,17 +318,24 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
   const fullName = fullNameFor(firstName, lastName);
 
   if (existingProfile) {
+    const updatePayload = {
+      email,
+      first_name: firstName,
+      last_name: lastName,
+      full_name: fullName,
+      ...(profileHasLegacyContact && shouldClearPhone ? { phone: '' } : {}),
+      ...(profileHasLegacyContact && shouldClearCity ? { city: '' } : {}),
+      ...(profileHasLegacyContact && shouldClearBio ? { bio: '' } : {}),
+    };
+    const profileNeedsUpdate = Object.entries(updatePayload).some(
+      ([key, value]) => existingProfile[key as keyof typeof existingProfile] !== value,
+    );
+
+    if (!profileNeedsUpdate) return normalizeTrainerProfile(existingProfile);
+
     const { data, error } = await supabase
       .from('trainer_profiles')
-      .update({
-        email,
-        first_name: firstName,
-        last_name: lastName,
-        full_name: fullName,
-        ...(profileHasLegacyContact && shouldClearPhone ? { phone: '' } : {}),
-        ...(profileHasLegacyContact && shouldClearCity ? { city: '' } : {}),
-        ...(profileHasLegacyContact && shouldClearBio ? { bio: '' } : {}),
-      })
+      .update(updatePayload)
       .eq('id', user.id)
       .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
       .single();
@@ -357,7 +364,22 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
 }
 
 export async function getTrainerProfile() {
-  return ensureTrainerProfile();
+  clearLegacyTrainerStorage();
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return null;
+
+  applyAuthSession(sessionData.session);
+
+  const { data, error } = await supabase
+    .from('trainer_profiles')
+    .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? normalizeTrainerProfile(data) : null;
 }
 
 export async function updateTrainerProfile(profile: TrainerProfileInput) {

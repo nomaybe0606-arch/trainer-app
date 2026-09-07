@@ -1,18 +1,21 @@
 import { AlertCircle, ArrowLeft, Camera, Mail, Phone, MapPin, Save, Trash2, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { deleteTrainerAccount, getTrainerProfile, updateTrainerProfile } from '../lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
+import { deleteTrainerAccount, getTrainerId, updateTrainerProfile } from '../lib/supabase';
+import { trainerProfileQueryKey, useTrainerProfile } from '../lib/hooks';
 import type { Screen } from '../lib/types';
 
 interface Props { returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function TrainerProfile({ returnTo, onNavigate }: Props) {
+  const queryClient = useQueryClient();
+  const { profile: cachedProfile, loading, error: profileError } = useTrainerProfile();
   const [name, setName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [bio, setBio] = useState('');
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -20,39 +23,20 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
   const backScreen = returnTo ?? 'settings';
 
   useEffect(() => {
-    let isMounted = true;
+    if (!cachedProfile) return;
+    setName(cachedProfile.first_name);
+    setLastName(cachedProfile.last_name);
+    setEmail(cachedProfile.email);
+    setPhone(cachedProfile.phone);
+    setCity(cachedProfile.city);
+    setBio(cachedProfile.bio);
+  }, [cachedProfile]);
 
-    async function loadProfile() {
-      setLoading(true);
-      setError('');
-      setName('');
-      setLastName('');
-      setEmail('');
-      setPhone('');
-      setCity('');
-      setBio('');
-
-      try {
-        const profile = await getTrainerProfile();
-        if (!profile || !isMounted) return;
-
-        setName(profile.first_name);
-        setLastName(profile.last_name);
-        setEmail(profile.email);
-        setPhone(profile.phone);
-        setCity(profile.city);
-        setBio(profile.bio);
-      } catch (err) {
-        console.error('Load trainer profile error:', err);
-        if (isMounted) setError('Не удалось загрузить профиль');
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-
-    loadProfile();
-    return () => { isMounted = false; };
-  }, []);
+  useEffect(() => {
+    if (!profileError) return;
+    console.error('Load trainer profile error:', profileError);
+    setError('Не удалось загрузить профиль');
+  }, [profileError]);
 
   const save = async () => {
     setSaving(true);
@@ -74,6 +58,7 @@ export default function TrainerProfile({ returnTo, onNavigate }: Props) {
       setPhone(profile.phone);
       setCity(profile.city);
       setBio(profile.bio);
+      queryClient.setQueryData(trainerProfileQueryKey(getTrainerId()), profile);
       onNavigate(backScreen);
     } catch (err) {
       console.error('Save trainer profile error:', err);

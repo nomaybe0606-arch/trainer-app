@@ -1,7 +1,9 @@
 import { ArrowLeft, Search, Plus, Trash2, ChevronDown, ChevronUp, BookOpen } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Screen } from '../lib/types';
 import { supabase, getTrainerId } from '../lib/supabase';
+import { templateCatalogQueryKey } from '../lib/hooks';
 import { deleteWorkoutTemplate } from '../lib/templateService';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
@@ -19,6 +21,7 @@ interface Template {
 interface Props { returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<'ready' | 'my' | 'clients'>('ready');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,6 +91,10 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
     try {
       await deleteWorkoutTemplate(id);
       setDeleteId(null);
+      await queryClient.invalidateQueries({
+        queryKey: templateCatalogQueryKey(getTrainerId()),
+        exact: true,
+      });
       await loadTemplates();
     } catch (error) {
       console.error('Delete template error:', error);

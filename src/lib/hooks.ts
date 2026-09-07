@@ -1,9 +1,32 @@
-import { useState, useEffect, useCallback } from 'react';
-import { supabase, getTrainerId } from './supabase';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { supabase, getTrainerId, getTrainerProfile } from './supabase';
 import type { Client, Exercise, WorkoutExercise, WorkoutSet, WorkoutTemplate, ProgressionSuggestion } from './types';
 import { isInverseWeightEquipment } from './progression';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { repairMojibakeRecord } from './textEncoding';
+
+export const trainerProfileQueryKey = (trainerId: string) => ['trainer-profile', trainerId] as const;
+export const clientDetailQueryKey = (trainerId: string, clientId: string) =>
+  ['clients', trainerId, 'detail', clientId] as const;
+export const exerciseCatalogQueryKey = (trainerId: string) => ['exercises', trainerId, 'catalog'] as const;
+export const hiddenExerciseIdsQueryKey = (trainerId: string) => ['exercises', trainerId, 'hidden-ids'] as const;
+export const templateCatalogQueryKey = (trainerId: string) => ['templates', trainerId, 'catalog'] as const;
+
+export function useTrainerProfile() {
+  const trainerId = getTrainerId();
+  const { data = null, isLoading, error } = useQuery({
+    queryKey: trainerProfileQueryKey(trainerId),
+    queryFn: async () => {
+      const profile = await getTrainerProfile();
+      return profile?.id === trainerId ? profile : null;
+    },
+    enabled: Boolean(trainerId),
+    staleTime: 15 * 60_000,
+    retry: false,
+  });
+
+  return { profile: data, loading: isLoading, error };
+}
 
 export function useClients() {
   const trainerId = getTrainerId();
@@ -30,26 +53,23 @@ export function useClients() {
 
 export function useClient(clientId: string | null) {
   const trainerId = getTrainerId();
-  const [client, setClient] = useState<Client | null>(null);
-  const [loading, setLoading] = useState(true);
-  const load = useCallback(async () => {
-    if (!clientId) {
-      setClient(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    const { data } = await supabase
-      .from('clients')
-      .select('*')
-      .eq('id', clientId)
-      .eq('trainer_id', trainerId)
-      .maybeSingle();
-    setClient(data);
-    setLoading(false);
-  }, [clientId, trainerId]);
-  useEffect(() => { load(); }, [load]);
-  return { client, loading, reload: load };
+  const { data = null, isLoading, refetch } = useQuery({
+    queryKey: clientDetailQueryKey(trainerId, clientId ?? ''),
+    enabled: Boolean(clientId),
+    staleTime: 3 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('clients')
+        .select('*')
+        .eq('id', clientId!)
+        .eq('trainer_id', trainerId)
+        .maybeSingle();
+      return data as Client | null;
+    },
+  });
+
+  return { client: data, loading: isLoading, reload: refetch };
 }
 
 export function useClientWorkouts(clientId: string | null) {
@@ -93,14 +113,14 @@ export function useRecentWorkouts() {
 }
 
 export function useExercises() {
-  const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [hiddenExercises, setHiddenExercises] = useState<Exercise[]>([]);
-  const [loading, setLoading] = useState(true);
-  const load = useCallback(async () => {
-    const trainerId = getTrainerId();
-    setLoading(true);
-
-    try {
+  const trainerId = getTrainerId();
+  const queryClient = useQueryClient();
+  const catalogQuery = useQuery({
+    queryKey: exerciseCatalogQueryKey(trainerId),
+    enabled: Boolean(trainerId),
+    staleTime: 30 * 60_000,
+    retry: false,
+    queryFn: async () => {
       const exerciseRows: Exercise[] = [];
       let offset = 0;
       let total: number | null = null;
@@ -126,13 +146,6 @@ export function useExercises() {
         if (page.length === 0) break;
       } while (total == null || exerciseRows.length < total);
 
-      const { data: hiddenRows, error: hiddenError } = await supabase
-        .from('trainer_hidden_exercises')
-        .select('exercise_id')
-        .eq('trainer_id', trainerId);
-
-      if (hiddenError) throw hiddenError;
-
       const repairedExercises = exerciseRows.map(exercise => {
         const repaired = repairMojibakeRecord(exercise, ['name', 'muscle_group', 'category', 'equipment', 'pattern', 'goal', 'notes']);
         return {
@@ -140,48 +153,77 @@ export function useExercises() {
           muscle_group: repaired.muscle_group === 'Rear Delts' ? 'Плечи' : repaired.muscle_group,
         };
       });
-      const hiddenIds = new Set((hiddenRows ?? []).map(row => row.exercise_id));
-      setExercises(repairedExercises.filter(exercise => !hiddenIds.has(exercise.id)));
-      setHiddenExercises(repairedExercises.filter(exercise => hiddenIds.has(exercise.id)));
-    } catch (error) {
-      console.error('Failed to load exercise library', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => { load(); }, [load]);
+      return repairedExercises;
+    },
+  });
+  const hiddenQuery = useQuery({
+    queryKey: hiddenExerciseIdsQueryKey(trainerId),
+    enabled: Boolean(trainerId),
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('trainer_hidden_exercises')
+        .select('exercise_id')
+        .eq('trainer_id', trainerId);
+      if (error) throw error;
+      return (data ?? []).map(row => row.exercise_id);
+    },
+  });
+  const { exercises, hiddenExercises } = useMemo(() => {
+    const catalog = catalogQuery.data ?? [];
+    const hiddenIds = new Set(hiddenQuery.data ?? []);
+    return {
+      exercises: catalog.filter(exercise => !hiddenIds.has(exercise.id)),
+      hiddenExercises: catalog.filter(exercise => hiddenIds.has(exercise.id)),
+    };
+  }, [catalogQuery.data, hiddenQuery.data]);
+
   const hideExercise = useCallback(async (exerciseId: string) => {
     const { error } = await supabase.from('trainer_hidden_exercises').upsert({ trainer_id: getTrainerId(), exercise_id: exerciseId });
     if (error) throw error;
-    await load();
-  }, [load]);
+    queryClient.setQueryData<string[]>(hiddenExerciseIdsQueryKey(trainerId), current =>
+      current?.includes(exerciseId) ? current : [...(current ?? []), exerciseId],
+    );
+  }, [queryClient, trainerId]);
   const showExercise = useCallback(async (exerciseId: string) => {
     const { error } = await supabase.from('trainer_hidden_exercises').delete()
       .eq('trainer_id', getTrainerId()).eq('exercise_id', exerciseId);
     if (error) throw error;
-    await load();
-  }, [load]);
-  return { exercises, hiddenExercises, loading, reload: load, hideExercise, showExercise };
+    queryClient.setQueryData<string[]>(hiddenExerciseIdsQueryKey(trainerId), current =>
+      (current ?? []).filter(id => id !== exerciseId),
+    );
+  }, [queryClient, trainerId]);
+  return {
+    exercises,
+    hiddenExercises,
+    loading: catalogQuery.isLoading || hiddenQuery.isLoading,
+    reload: catalogQuery.refetch,
+    hideExercise,
+    showExercise,
+  };
 }
 
 export function useTemplates() {
-  const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
-  const [loading, setLoading] = useState(true);
-  const load = useCallback(async () => {
-    const { data: trainerTpls } = await supabase.from('workout_templates').select('*')
-      .eq('trainer_id', getTrainerId()).order('name');
-    const { data: globalTpls } = await supabase.from('workout_templates').select('*')
-      .or('is_global.eq.true,category.eq.global').order('name');
+  const trainerId = getTrainerId();
+  const { data = [], isLoading, refetch } = useQuery({
+    queryKey: templateCatalogQueryKey(trainerId),
+    enabled: Boolean(trainerId),
+    staleTime: 7 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data: trainerTpls } = await supabase.from('workout_templates').select('*')
+        .eq('trainer_id', trainerId).order('name');
+      const { data: globalTpls } = await supabase.from('workout_templates').select('*')
+        .or('is_global.eq.true,category.eq.global').order('name');
 
-    const all = [...(trainerTpls ?? []), ...(globalTpls ?? [])]
-      .map(template => repairMojibakeRecord(template as WorkoutTemplate, ['name', 'description', 'category']));
-    const seen = new Set<string>();
-    const deduped = all.filter(t => { if (seen.has(t.id)) return false; seen.add(t.id); return true; });
-    setTemplates(deduped);
-    setLoading(false);
-  }, []);
-  useEffect(() => { load(); }, [load]);
-  return { templates, loading, reload: load };
+      const all = [...(trainerTpls ?? []), ...(globalTpls ?? [])]
+        .map(template => repairMojibakeRecord(template as WorkoutTemplate, ['name', 'description', 'category']));
+      const seen = new Set<string>();
+      return all.filter(t => { if (seen.has(t.id)) return false; seen.add(t.id); return true; });
+    },
+  });
+  return { templates: data, loading: isLoading, reload: refetch };
 }
 
 export function useWorkoutExercises(workoutId: string | null) {

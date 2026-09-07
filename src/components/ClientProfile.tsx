@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
-import { useClient, useClientWorkouts, useTemplates } from '../lib/hooks';
+import { clientDetailQueryKey, useClient, useClientWorkouts, useTemplates } from '../lib/hooks';
 import { supabase, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { useQueryClient } from '@tanstack/react-query';
@@ -65,6 +65,12 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const queryClient = useQueryClient();
   const { workouts } = useClientWorkouts(clientId);
   const { templates, reload: reloadTemplates } = useTemplates();
+  const refreshClientCaches = async () => {
+    await Promise.all([
+      reloadClient(),
+      queryClient.invalidateQueries({ queryKey: ['clients', getTrainerId()], exact: true }),
+    ]);
+  };
   const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
   const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
@@ -203,7 +209,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
       await saveClientMeasurement(clientId, payload, editingMeasurementId);
       await loadMeasurements();
-      await reloadClient();
+      await refreshClientCaches();
       resetMeasurementForm();
     } catch (err) {
       console.error('Save measurement error:', err);
@@ -220,7 +226,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       if (editingMeasurementId === measurement.id) resetMeasurementForm();
       setExpandedMeasurementId(current => current === measurement.id ? null : current);
       await loadMeasurements();
-      await reloadClient();
+      await refreshClientCaches();
     } catch (err) {
       console.error('Delete measurement error:', err);
       alert('Не удалось удалить замер. Попробуйте ещё раз.');
@@ -271,7 +277,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       }).eq('id', clientId).eq('trainer_id', getTrainerId());
       if (error) throw error;
       setShowEditProfile(false);
-      await reloadClient();
+      await refreshClientCaches();
     } catch (err) {
       console.error('Save profile error:', err);
       alert('Не удалось сохранить профиль клиента.');
@@ -290,7 +296,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       }, latestMeasurement ?? null);
       setShowEditData(false);
       await loadMeasurements();
-      await reloadClient();
+      await refreshClientCaches();
     } catch (err) {
       console.error('Save client data error:', err);
       alert('Не удалось сохранить данные клиента.');
@@ -314,6 +320,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       if (!data) throw new Error('Client was not found or cannot be deleted');
 
       clearClientBrowserData(trainerId, clientId);
+      queryClient.removeQueries({ queryKey: clientDetailQueryKey(trainerId, clientId), exact: true });
+      await queryClient.invalidateQueries({ queryKey: ['clients', trainerId], exact: true });
       onNavigate('clients');
     } catch (error) {
       console.error('Delete client error:', error);
