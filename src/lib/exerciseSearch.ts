@@ -285,25 +285,36 @@ const catalogTokenSimilarity = (queryToken: string, candidateToken: string, rela
 const catalogQueryTokens = (query: string): CatalogQueryToken[] => tokenizeRawExerciseSearch(query)
   .map(raw => ({ raw, stem: stemToken(raw) }));
 
+type CatalogTokenMatch = ReturnType<typeof catalogTokenSimilarity> & { fieldWeight: number };
+
+const bestCatalogTokenMatch = (
+  queryToken: CatalogQueryToken,
+  candidates: SearchToken[],
+  relaxed: boolean,
+  allowVeryShortPrefix = false,
+): CatalogTokenMatch => {
+  let best: CatalogTokenMatch = { similarity: 0, fieldWeight: 0, kind: 'none' };
+  for (const candidate of candidates) {
+    for (const queryValue of new Set([queryToken.raw, queryToken.stem])) {
+      const match = allowVeryShortPrefix && queryValue.length === 1 && candidate.value.startsWith(queryValue)
+        ? { similarity: 0.64, kind: 'prefix' as const }
+        : catalogTokenSimilarity(queryValue, candidate.value, relaxed);
+      const strength = match.similarity * candidate.weight;
+      if (strength > best.similarity * best.fieldWeight) {
+        best = { ...match, fieldWeight: candidate.weight };
+      }
+    }
+  }
+  return best;
+};
+
 const scoreCatalogExercise = (exercise: CatalogSearchableExercise, rawQuery: string, relaxed: boolean) => {
   const normalizedQuery = normalizeExerciseSearchText(rawQuery);
   const queryTokens = catalogQueryTokens(rawQuery);
   if (!normalizedQuery || queryTokens.length === 0) return 0;
   const index = buildCatalogCandidateIndex(exercise);
 
-  const matches = queryTokens.map(queryToken => {
-    let best = { similarity: 0, fieldWeight: 0, kind: 'none' as 'exact' | 'prefix' | 'fuzzy' | 'none' };
-    for (const candidate of index.tokens) {
-      for (const queryValue of new Set([queryToken.raw, queryToken.stem])) {
-        const match = catalogTokenSimilarity(queryValue, candidate.value, relaxed);
-        const strength = match.similarity * candidate.weight;
-        if (strength > best.similarity * best.fieldWeight) {
-          best = { ...match, fieldWeight: candidate.weight };
-        }
-      }
-    }
-    return best;
-  });
+  const matches = queryTokens.map(queryToken => bestCatalogTokenMatch(queryToken, index.tokens, relaxed));
 
   const matchedCount = matches.filter(match => match.similarity > 0).length;
   const unmatchedCount = queryTokens.length - matchedCount;
@@ -330,6 +341,43 @@ const scoreCatalogExercise = (exercise: CatalogSearchableExercise, rawQuery: str
   return score >= (relaxed ? 24 : 38) ? Number(score.toFixed(3)) : 0;
 };
 
+const scorePredictiveCatalogExercise = (exercise: CatalogSearchableExercise, rawQuery: string) => {
+  const queryTokens = catalogQueryTokens(rawQuery);
+  if (queryTokens.length < 2) return 0;
+
+  const anchorTokens = queryTokens.slice(0, -1);
+  const trailingToken = queryTokens[queryTokens.length - 1]!;
+  const index = buildCatalogCandidateIndex(exercise);
+  const anchorMatches = anchorTokens.map(token => bestCatalogTokenMatch(token, index.tokens, true));
+
+  // Prediction is only allowed on top of a meaningful, already-recognized anchor.
+  if (anchorMatches.some(match => match.similarity < 0.66)) return 0;
+
+  const trailingMatch = bestCatalogTokenMatch(trailingToken, index.tokens, true, true);
+  const isVeryShortTrailingToken = trailingToken.raw.length <= 2;
+  if (!isVeryShortTrailingToken && trailingMatch.similarity === 0) return 0;
+
+  const anchorScore = anchorMatches.reduce(
+    (sum, match) => sum + match.similarity * match.fieldWeight * 10,
+    0,
+  );
+  const anchorNameMatches = anchorTokens.filter(token =>
+    index.nameTokens.has(token.raw) || index.nameTokens.has(token.stem)
+  ).length;
+
+  // A one-character suffix is weak evidence. Its influence grows smoothly as
+  // the user types more characters and it becomes discriminating.
+  const trailingConfidence = Math.min(1, trailingToken.raw.length / 5);
+  const trailingBoost = trailingMatch.similarity > 0
+    ? trailingMatch.similarity * trailingMatch.fieldWeight * (5 + 25 * trailingConfidence)
+    : -6;
+  let score = anchorScore + anchorNameMatches * 12 + trailingBoost;
+
+  if (anchorMatches.every(match => match.kind === 'exact')) score += 20;
+  if (exercise.is_custom) score += 0.001;
+  return score >= 28 ? Number(score.toFixed(3)) : 0;
+};
+
 export const searchExerciseCatalog = <T extends CatalogSearchableExercise>(
   exercises: T[],
   query: string,
@@ -340,12 +388,15 @@ export const searchExerciseCatalog = <T extends CatalogSearchableExercise>(
       .map(exercise => ({ exercise, relevanceScore: 0 }));
   }
 
-  const rank = (relaxed: boolean) => exercises
+  const rank = (relaxed: boolean, predictive: boolean) => exercises
     .filter(exercise => !exercise.is_archived)
     .map((exercise, originalIndex) => ({
       exercise,
       originalIndex,
-      relevanceScore: scoreCatalogExercise(exercise, query, relaxed),
+      relevanceScore: Math.max(
+        scoreCatalogExercise(exercise, query, relaxed),
+        predictive ? scorePredictiveCatalogExercise(exercise, query) : 0,
+      ),
     }))
     .filter(result => result.relevanceScore > 0)
     .sort((left, right) =>
@@ -354,8 +405,8 @@ export const searchExerciseCatalog = <T extends CatalogSearchableExercise>(
       left.originalIndex - right.originalIndex
     );
 
-  const strictResults = rank(false);
-  return (strictResults.length > 0 ? strictResults : rank(true))
+  const strictResults = rank(false, true);
+  return (strictResults.length > 0 ? strictResults : rank(true, true))
     .map(({ exercise, relevanceScore }) => ({ exercise, relevanceScore }));
 };
 

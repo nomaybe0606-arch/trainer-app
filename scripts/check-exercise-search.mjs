@@ -95,4 +95,29 @@ scenario(() => assert.equal(results('тяга блока', sameNameExercises)[0]
 scenario(() => assert.ok(names('присед').includes('Приседания в машине Смита')));
 scenario(() => assert.deepEqual(names('абракадабра'), []));
 
+const legPressTypingSequence = ['жим', 'жим ', 'жим н', 'жим но', 'жим ног', 'жим ногами'];
+scenario(() => {
+  for (const query of legPressTypingSequence) {
+    assert.ok(names(query).length > 0, `incremental query "${query}" must keep useful results`);
+    assert.ok(names(query).includes('Жим ногами'), `incremental query "${query}" must retain Жим ногами`);
+  }
+});
+scenario(() => {
+  for (const query of ['жим н', 'жим но', 'жим ног', 'жим ногами']) {
+    assert.equal(names(query)[0], 'Жим ногами', `"${query}" must rank Жим ногами first`);
+  }
+});
+scenario(() => assert.ok(names('разг н').includes('Разгибание ног')));
+scenario(() => assert.equal(names('разг ног')[0], 'Разгибание ног'));
+scenario(() => assert.ok(names('жим г').includes('Жим гантелей сидя')));
+scenario(() => assert.equal(names('жим ган')[0], 'Жим гантелей сидя'));
+scenario(() => assert.ok(names('верт т').includes('Тяга верхнего блока')));
+scenario(() => assert.equal(names('верт тя')[0], 'Тяга верхнего блока'));
+scenario(() => assert.ok(names('жым н').includes('Жим ногами')));
+scenario(() => assert.ok(names('жим ногм').includes('Жим ногами')));
+scenario(() => assert.ok(names('жим ногамм').includes('Жим ногами')));
+scenario(() => assert.deepEqual(names('фывапролдж'), []));
+scenario(() => assert.deepEqual(names('н'), []));
+scenario(() => assert.ok(!names('жим н')[0]?.includes('грудь')));
+
 console.log(`Exercise search checks passed: ${scenarioCount} scenarios`);
