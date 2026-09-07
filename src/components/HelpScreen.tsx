@@ -2,7 +2,8 @@ import { ArrowLeft, Bug, ChevronDown, Lightbulb, Paperclip, Send, X } from 'luci
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Screen } from '../lib/types';
-import { submitFeedback, type FeedbackType } from '../lib/feedbackService';
+import { feedbackQueryKey, submitFeedback, type FeedbackType } from '../lib/feedbackService';
+import { getTrainerId } from '../lib/supabase';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 
 interface Props {
@@ -52,7 +53,16 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
         additionalContext: feedbackType === 'idea' ? additionalContext : undefined,
         sourceScreen: sourceScreen ?? returnTo ?? 'help',
       });
-      await queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: feedbackQueryKey(getTrainerId(), 'new-count'),
+          exact: true,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: feedbackQueryKey(getTrainerId(), 'all'),
+          exact: true,
+        }),
+      ]);
       closeForm();
       setFeedbackType(null);
       setMessage('');

@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
-import { clientDetailQueryKey, useClient, useClientWorkouts, useTemplates } from '../lib/hooks';
+import {
+  activeClientsQueryKey,
+  clientDetailQueryKey,
+  clientWorkoutsQueryKey,
+  dashboardDayWorkoutsQueryKey,
+  dashboardMonthWorkoutsQueryKey,
+  scheduleSlotsQueryKey,
+  useClient,
+  useClientWorkouts,
+  useTemplates,
+} from '../lib/hooks';
 import { supabase, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
 import {
@@ -19,11 +29,13 @@ import WorkoutHoldPreview from './WorkoutHoldPreview';
 import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import {
   loadClientMeasurements,
+  clientMeasurementsQueryKey,
   deleteClientMeasurement,
   saveClientData as saveClientDataService,
   saveClientMeasurement,
   type ClientMeasurement,
 } from '../lib/clientProgressService';
+import { workoutDetailQueryKey } from '../lib/workoutDetail';
 
 interface Props { clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -61,14 +73,28 @@ const parseGoalMode = (goal?: string | null) => {
 };
 
 export default function ClientProfile({ clientId, returnTo, onNavigate }: Props) {
+  const trainerId = getTrainerId();
   const { client, loading: cLoading, reload: reloadClient } = useClient(clientId);
   const queryClient = useQueryClient();
   const { workouts } = useClientWorkouts(clientId);
   const { templates, reload: reloadTemplates } = useTemplates();
+  const { data: measurements = [] } = useQuery({
+    queryKey: clientMeasurementsQueryKey(trainerId, clientId),
+    staleTime: 2 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      try {
+        return await loadClientMeasurements(clientId);
+      } catch (err) {
+        console.error('Load measurements error:', err);
+        return [];
+      }
+    },
+  });
   const refreshClientCaches = async () => {
     await Promise.all([
       reloadClient(),
-      queryClient.invalidateQueries({ queryKey: ['clients', getTrainerId()], exact: true }),
+      queryClient.invalidateQueries({ queryKey: activeClientsQueryKey(trainerId), exact: true }),
     ]);
   };
   const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
@@ -87,7 +113,6 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [showCompletedModal, setShowCompletedModal] = useState(false);
   const [showMeasurementsModal, setShowMeasurementsModal] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<{ workoutId: string; date: string; time: string } | null>(null);
-  const [measurements, setMeasurements] = useState<ClientMeasurement[]>([]);
   const [editingMeasurementId, setEditingMeasurementId] = useState<string | null>(null);
   const [expandedMeasurementId, setExpandedMeasurementId] = useState<string | null>(null);
   const [measurementDraft, setMeasurementDraft] = useState(emptyMeasurementDraft);
@@ -122,19 +147,6 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const sb: Record<string, string> = { completed: 'badge-green', scheduled: 'badge-blue', draft: 'badge-gray', skipped: 'badge-red' };
   const statusRu: Record<string, string> = { completed: 'Завершена', scheduled: 'Запланировано', draft: 'Черновик', skipped: 'Пропущена' };
   const goalMode = useMemo(() => parseGoalMode(client?.goal), [client?.goal]);
-
-  const loadMeasurements = useCallback(async () => {
-    try {
-      setMeasurements(await loadClientMeasurements(clientId));
-    } catch (err) {
-      console.error('Load measurements error:', err);
-      setMeasurements([]);
-    }
-  }, [clientId]);
-
-  useEffect(() => {
-    loadMeasurements();
-  }, [loadMeasurements]);
 
   const latestMeasurement = measurements[0];
   const clientExtra = useMemo(
@@ -207,8 +219,11 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         notes: measurementDraft.notes.trim(),
       };
 
-      await saveClientMeasurement(clientId, payload, editingMeasurementId);
-      await loadMeasurements();
+      const nextMeasurements = await saveClientMeasurement(clientId, payload, editingMeasurementId);
+      queryClient.setQueryData(
+        clientMeasurementsQueryKey(trainerId, clientId),
+        nextMeasurements,
+      );
       await refreshClientCaches();
       resetMeasurementForm();
     } catch (err) {
@@ -222,10 +237,13 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const removeMeasurement = async (measurement: ClientMeasurement) => {
     if (!window.confirm('Удалить этот замер?')) return;
     try {
-      await deleteClientMeasurement(clientId, measurement.id);
+      const nextMeasurements = await deleteClientMeasurement(clientId, measurement.id);
       if (editingMeasurementId === measurement.id) resetMeasurementForm();
       setExpandedMeasurementId(current => current === measurement.id ? null : current);
-      await loadMeasurements();
+      queryClient.setQueryData(
+        clientMeasurementsQueryKey(trainerId, clientId),
+        nextMeasurements,
+      );
       await refreshClientCaches();
     } catch (err) {
       console.error('Delete measurement error:', err);
@@ -289,13 +307,16 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const saveClientData = async () => {
     setSaving(true);
     try {
-      await saveClientDataService(clientId, {
+      const nextMeasurements = await saveClientDataService(clientId, {
         weight: editWeight ? parseFloat(editWeight.replace(',', '.')) : null,
         goal: editGoal.trim(),
         limitations: editLimitations.trim(),
       }, latestMeasurement ?? null);
       setShowEditData(false);
-      await loadMeasurements();
+      queryClient.setQueryData(
+        clientMeasurementsQueryKey(trainerId, clientId),
+        nextMeasurements,
+      );
       await refreshClientCaches();
     } catch (err) {
       console.error('Save client data error:', err);
@@ -307,7 +328,6 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
   const deleteClient = async () => {
     setDeleting(true);
-    const trainerId = getTrainerId();
     try {
       const { data, error } = await supabase
         .from('clients')
@@ -321,7 +341,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
       clearClientBrowserData(trainerId, clientId);
       queryClient.removeQueries({ queryKey: clientDetailQueryKey(trainerId, clientId), exact: true });
-      await queryClient.invalidateQueries({ queryKey: ['clients', trainerId], exact: true });
+      await queryClient.invalidateQueries({ queryKey: activeClientsQueryKey(trainerId), exact: true });
       onNavigate('clients');
     } catch (error) {
       console.error('Delete client error:', error);
@@ -348,10 +368,30 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   };
 
   const deleteWorkout = async (id: string) => {
+    const workout = workouts.find(item => item.id === id);
     await deleteWorkoutCompletely(id);
     setDeleteTemplateId(null);
-    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: workoutDetailQueryKey(trainerId, id),
+        exact: true,
+        refetchType: 'none',
+      }),
+      queryClient.invalidateQueries({ queryKey: clientWorkoutsQueryKey(trainerId, clientId), exact: true }),
+      queryClient.invalidateQueries({ queryKey: scheduleSlotsQueryKey(trainerId, clientId), exact: true }),
+      workout?.scheduled_date
+        ? queryClient.invalidateQueries({
+          queryKey: dashboardDayWorkoutsQueryKey(trainerId, workout.scheduled_date),
+          exact: true,
+        })
+        : Promise.resolve(),
+      workout?.scheduled_date
+        ? queryClient.invalidateQueries({
+          queryKey: dashboardMonthWorkoutsQueryKey(trainerId, workout.scheduled_date.slice(0, 7)),
+          exact: true,
+        })
+        : Promise.resolve(),
+    ]);
   };
 
   const scheduledWorkouts = workouts.filter(w => w.status === 'scheduled');
@@ -368,18 +408,55 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
   const saveWorkoutSchedule = async () => {
     if (!editingSchedule) return;
-    await rescheduleWorkout(editingSchedule.workoutId, editingSchedule.date, editingSchedule.time || null);
+    const previousDate = workouts.find(item => item.id === editingSchedule.workoutId)?.scheduled_date ?? null;
+    const resultingWorkoutId = await rescheduleWorkout(
+      editingSchedule.workoutId,
+      editingSchedule.date,
+      editingSchedule.time || null,
+    );
+    const workoutId = editingSchedule.workoutId;
+    const nextDate = editingSchedule.date;
     setEditingSchedule(null);
-    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    const dates = new Set([previousDate, nextDate].filter((date): date is string => Boolean(date)));
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: workoutDetailQueryKey(trainerId, workoutId), exact: true, refetchType: 'none',
+      }),
+      resultingWorkoutId !== workoutId
+        ? queryClient.invalidateQueries({
+          queryKey: workoutDetailQueryKey(trainerId, resultingWorkoutId), exact: true, refetchType: 'none',
+        })
+        : Promise.resolve(),
+      queryClient.invalidateQueries({ queryKey: clientWorkoutsQueryKey(trainerId, clientId), exact: true }),
+      queryClient.invalidateQueries({ queryKey: scheduleSlotsQueryKey(trainerId, clientId), exact: true }),
+      ...[...dates].flatMap(date => [
+        queryClient.invalidateQueries({ queryKey: dashboardDayWorkoutsQueryKey(trainerId, date), exact: true }),
+        queryClient.invalidateQueries({ queryKey: dashboardMonthWorkoutsQueryKey(trainerId, date.slice(0, 7)), exact: true }),
+      ]),
+    ]);
   };
 
   const resetWorkoutSchedule = async () => {
     if (!editingSchedule) return;
+    const previousDate = workouts.find(item => item.id === editingSchedule.workoutId)?.scheduled_date ?? null;
     await rescheduleWorkout(editingSchedule.workoutId, '', null);
+    const workoutId = editingSchedule.workoutId;
     setEditingSchedule(null);
-    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: workoutDetailQueryKey(trainerId, workoutId), exact: true, refetchType: 'none',
+      }),
+      queryClient.invalidateQueries({ queryKey: clientWorkoutsQueryKey(trainerId, clientId), exact: true }),
+      queryClient.invalidateQueries({ queryKey: scheduleSlotsQueryKey(trainerId, clientId), exact: true }),
+      previousDate
+        ? queryClient.invalidateQueries({ queryKey: dashboardDayWorkoutsQueryKey(trainerId, previousDate), exact: true })
+        : Promise.resolve(),
+      previousDate
+        ? queryClient.invalidateQueries({
+          queryKey: dashboardMonthWorkoutsQueryKey(trainerId, previousDate.slice(0, 7)), exact: true,
+        })
+        : Promise.resolve(),
+    ]);
   };
 
   const searchByDate = async () => {

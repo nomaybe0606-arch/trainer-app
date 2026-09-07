@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadFeedback,
+  feedbackQueryKey,
   archiveFeedback,
   archiveResolvedFeedback,
   updateFeedbackStatus,
@@ -10,6 +11,7 @@ import {
   type FeedbackStatus,
   type FeedbackType,
 } from '../lib/feedbackService';
+import { getTrainerId } from '../lib/supabase';
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 
@@ -37,6 +39,7 @@ const STATUS_CLASSES: Record<FeedbackStatus, string> = {
 };
 
 export default function AdminDashboard({ adminModeControl }: { adminModeControl?: ReactNode }) {
+  const trainerId = getTrainerId();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<FeedbackFilter>('all');
   const [view, setView] = useState<'inbox' | 'history'>('inbox');
@@ -48,8 +51,9 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
   const { menu: feedbackActionMenu, bindHoldActions: bindFeedbackActions, closeMenu: closeFeedbackActions, chooseAction: chooseFeedbackAction } = useHoldActionMenu();
 
   const { data: feedback = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin-feedback'],
+    queryKey: feedbackQueryKey(trainerId, 'all'),
     queryFn: loadFeedback,
+    staleTime: 2 * 60_000,
     refetchInterval: 30_000,
   });
 
@@ -83,8 +87,8 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
       await updateFeedbackStatus(item.id, status);
       setSelectedFeedback(current => current?.id === item.id ? { ...current, status } : current);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['admin-feedback'] }),
-        queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] }),
+        queryClient.invalidateQueries({ queryKey: feedbackQueryKey(trainerId, 'all'), exact: true }),
+        queryClient.invalidateQueries({ queryKey: feedbackQueryKey(trainerId, 'new-count'), exact: true }),
       ]);
     } catch (error) {
       console.error('Update feedback status error:', error);
@@ -102,7 +106,7 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
     setArchiving(true);
     try {
       await archiveResolvedFeedback();
-      await queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
+      await queryClient.invalidateQueries({ queryKey: feedbackQueryKey(trainerId, 'all'), exact: true });
     } catch (error) {
       console.error('Archive resolved feedback error:', error);
     } finally {
@@ -117,8 +121,8 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
       setSelectedFeedback(current => current?.id === item.id ? null : current);
       setArchiveConfirmFeedback(null);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['admin-feedback'] }),
-        queryClient.invalidateQueries({ queryKey: ['new-feedback-count'] }),
+        queryClient.invalidateQueries({ queryKey: feedbackQueryKey(trainerId, 'all'), exact: true }),
+        queryClient.invalidateQueries({ queryKey: feedbackQueryKey(trainerId, 'new-count'), exact: true }),
       ]);
     } catch (error) {
       console.error('Archive feedback error:', error);

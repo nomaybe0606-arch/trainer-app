@@ -1,0 +1,65 @@
+import { supabase } from './supabase';
+import type { Exercise } from './types';
+
+export interface WorkoutDetailExercise {
+  id: string;
+  exercise_id: string;
+  order_index: number;
+  prescribed_sets: number;
+  prescribed_reps: number;
+  prescribed_rpe: number | null;
+  rest_seconds: number;
+  notes: string | null;
+  exercise: Exercise | null;
+}
+
+export interface WorkoutDetail {
+  id: string;
+  client_id: string;
+  trainer_id: string;
+  template_id: string | null;
+  name: string;
+  status: string;
+  scheduled_date: string | null;
+  scheduled_time: string | null;
+  updated_at: string;
+  workout_exercises: WorkoutDetailExercise[];
+}
+
+export const workoutDetailQueryKey = (trainerId: string, workoutId: string) =>
+  ['workouts', trainerId, 'detail', workoutId] as const;
+
+export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
+  const { data, error } = await supabase
+    .from('workouts')
+    .select(`
+      id, client_id, trainer_id, template_id, name, status,
+      scheduled_date, scheduled_time, updated_at,
+      workout_exercises(
+        id, exercise_id, order_index, prescribed_sets, prescribed_reps,
+        prescribed_rpe, rest_seconds, notes,
+        exercise:exercise_library!workout_exercises_exercise_id_fkey(*)
+      )
+    `)
+    .eq('id', workoutId)
+    .eq('trainer_id', trainerId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return null;
+
+  const detail = data as unknown as WorkoutDetail;
+  return {
+    ...detail,
+    workout_exercises: [...(detail.workout_exercises ?? [])]
+      .sort((left, right) => left.order_index - right.order_index),
+  };
+}
+
+export const workoutDetailQueryOptions = (trainerId: string, workoutId: string) => ({
+  queryKey: workoutDetailQueryKey(trainerId, workoutId),
+  enabled: Boolean(trainerId && workoutId),
+  staleTime: 20_000,
+  retry: false,
+  queryFn: () => loadWorkoutDetail(trainerId, workoutId),
+});

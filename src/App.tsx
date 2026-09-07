@@ -23,7 +23,7 @@ import AdminModeSwitch from './components/AdminModeSwitch';
 import BottomNav from './components/BottomNav';
 import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange, supabase } from './lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { loadCurrentUserRole, loadNewFeedbackCount } from './lib/feedbackService';
+import { feedbackQueryKey, loadCurrentUserRole, loadNewFeedbackCount } from './lib/feedbackService';
 
 type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
 type RouteState = { screen: Screen; data: NavData };
@@ -146,9 +146,10 @@ export default function App() {
   });
   const isAdmin = userRole === 'admin';
   const { data: newFeedbackCount = 0 } = useQuery({
-    queryKey: ['new-feedback-count', activeTrainerId],
+    queryKey: feedbackQueryKey(activeTrainerId, 'new-count'),
     queryFn: loadNewFeedbackCount,
     enabled: authReady && Boolean(activeTrainerId) && isAdmin,
+    staleTime: 2 * 60_000,
     refetchInterval: 10_000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -203,7 +204,14 @@ export default function App() {
     const channel = supabase
       .channel(`admin-feedback-badge:${activeTrainerId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'feedback' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['new-feedback-count', activeTrainerId] });
+        queryClient.invalidateQueries({
+          queryKey: feedbackQueryKey(activeTrainerId, 'new-count'),
+          exact: true,
+        });
+        queryClient.invalidateQueries({
+          queryKey: feedbackQueryKey(activeTrainerId, 'all'),
+          exact: true,
+        });
       })
       .subscribe();
 

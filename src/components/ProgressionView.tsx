@@ -1,9 +1,16 @@
 import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
-import { useClient, useExercises } from '../lib/hooks';
+import {
+  clientWorkoutsQueryKey,
+  dashboardDayWorkoutsQueryKey,
+  dashboardMonthWorkoutsQueryKey,
+  scheduleSlotsQueryKey,
+  useClient,
+  useExercises,
+} from '../lib/hooks';
 import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type ExerciseVariationValue, type Screen } from '../lib/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addWorkoutSet,
   addWorkoutExerciseToPlan,
@@ -42,6 +49,7 @@ import {
   updateWorkoutExerciseState,
   updateWorkoutSetState,
 } from '../lib/workoutState';
+import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -140,6 +148,7 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 };
 
 export default function ProgressionView({ workoutId, clientId, returnTo, onNavigate }: Props) {
+  const trainerId = getTrainerId();
   const visualViewportStyle = useVisualViewportStyle();
   const [activeClientId, setActiveClientId] = useState(clientId);
   const [name, setName] = useState('');
@@ -182,6 +191,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const { exercises: libraryExercises, hiddenExercises, loading: exerciseLibraryLoading, reload: reloadExercises, showExercise } = useExercises();
+  const workoutDetailQuery = useQuery(workoutDetailQueryOptions(trainerId, workoutId));
   if (!exerciseLibraryLoading) exerciseLibraryInitializedRef.current = true;
   const exerciseLibraryReady = exerciseLibraryInitializedRef.current;
   const standardExercises = useMemo(() => libraryExercises.filter(exercise => !exercise.is_custom), [libraryExercises]);
@@ -223,6 +233,38 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const queryClient = useQueryClient();
   const backScreen = returnTo ?? 'client';
   const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
+  const invalidateWorkoutDetail = (id = workoutId) => queryClient.invalidateQueries({
+    queryKey: workoutDetailQueryKey(trainerId, id),
+    exact: true,
+    refetchType: 'none',
+  });
+  const invalidateCurrentWorkoutQueries = async ({
+    workoutIds = [workoutId],
+    clientIds = [activeClientId],
+    dates = [scheduledDate],
+  }: {
+    workoutIds?: string[];
+    clientIds?: string[];
+    dates?: Array<string | null>;
+  } = {}) => {
+    const invalidations: Promise<void>[] = [];
+    for (const id of new Set(workoutIds.filter(Boolean))) {
+      invalidations.push(invalidateWorkoutDetail(id));
+    }
+    for (const id of new Set(clientIds.filter(Boolean))) {
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: clientWorkoutsQueryKey(trainerId, id), exact: true }),
+        queryClient.invalidateQueries({ queryKey: scheduleSlotsQueryKey(trainerId, id), exact: true }),
+      );
+    }
+    for (const date of new Set(dates.filter((value): value is string => Boolean(value)))) {
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: dashboardDayWorkoutsQueryKey(trainerId, date), exact: true }),
+        queryClient.invalidateQueries({ queryKey: dashboardMonthWorkoutsQueryKey(trainerId, date.slice(0, 7)), exact: true }),
+      );
+    }
+    await Promise.all(invalidations);
+  };
 
   const replaceExercisesState = (next: Exercise[]) => {
     exercisesRef.current = next;
@@ -304,15 +346,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         }
         return;
       }
+      if (!workoutDetailQuery.isSuccess) {
+        if (workoutDetailQuery.error && !cancelled) {
+          console.error('Load workout progression error:', workoutDetailQuery.error);
+          replaceExercisesState([]);
+          setLoadError('РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ С‚СЂРµРЅРёСЂРѕРІРєСѓ.');
+          setLoading(false);
+        }
+        return;
+      }
 
       try {
-      const { data: w, error: workoutError } = await supabase
-        .from('workouts')
-        .select('name, status, scheduled_date, scheduled_time, template_id, client_id')
-        .eq('id', workoutId)
-        .eq('trainer_id', getTrainerId())
-        .maybeSingle();
-      if (workoutError) throw workoutError;
+      const w = workoutDetailQuery.data;
       if (!w) {
         if (!cancelled) {
           setName('');
@@ -332,27 +377,35 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledDate(w.scheduled_date);
       setScheduledTime(w.scheduled_time?.substring(0, 5) ?? null);
 
-      const { data: exs, error: exercisesError } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, notes, exercise:exercise_library!workout_exercises_exercise_id_fkey(name, muscle_group, equipment, variation_type, is_custom)')
-        .eq('workout_id', workoutId).order('order_index');
-      if (exercisesError) throw exercisesError;
-      if (!exs) return;
-
-      let workoutExercises = (exs as any[]) ?? [];
+      let workoutExercises: any[] = w.workout_exercises;
 
       if (workoutExercises.length === 0 && w) {
         if (cancelled) return;
         const created = await materializeMissingExercises(w.template_id, w.name);
         workoutExercises = created;
+        await queryClient.invalidateQueries({
+          queryKey: workoutDetailQueryKey(trainerId, workoutId),
+          exact: true,
+          refetchType: 'none',
+        });
       }
 
-      const results: Exercise[] = [];
-      for (const ex of workoutExercises) {
-        const { data: sets, error: setsError } = await supabase.from('workout_exercise_sets').select('*')
-          .eq('workout_exercise_id', ex.id).order('set_number');
-        if (setsError) throw setsError;
+      const workoutExerciseIds = workoutExercises.map(exercise => exercise.id);
+      const { data: allSets, error: setsError } = workoutExerciseIds.length > 0
+        ? await supabase.from('workout_exercise_sets').select('*')
+          .in('workout_exercise_id', workoutExerciseIds)
+          .order('workout_exercise_id')
+          .order('set_number')
+        : { data: [], error: null };
+      if (setsError) throw setsError;
+      const setsByExercise = new Map<string, any[]>();
+      for (const set of allSets ?? []) {
+        const existing = setsByExercise.get(set.workout_exercise_id) ?? [];
+        existing.push(set);
+        setsByExercise.set(set.workout_exercise_id, existing);
+      }
 
-        results.push({
+      const results: Exercise[] = workoutExercises.map(ex => ({
           id: ex.id,
           exerciseId: ex.exercise_id,
           exerciseName: ex.exercise?.name ?? 'Неизвестно',
@@ -363,7 +416,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             : ex.exercise?.variation_type ?? 'none',
           notes: ex.notes ?? '',
           historyState: 'empty',
-          sets: (sets ?? []).map((s: any) => ({
+          sets: (setsByExercise.get(ex.id) ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
             weight: Number(s.weight) || 0,
@@ -372,8 +425,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             variation_value: s.variation_value ?? null,
             completed: s.completed,
           })),
-        });
-      }
+        }));
       let historyFailed = false;
       let historyByExercise: Awaited<ReturnType<typeof loadClientExerciseHistory>> = {};
       try {
@@ -417,7 +469,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     load();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workoutId, clientId, exerciseLibraryReady]);
+  }, [workoutId, clientId, exerciseLibraryReady, workoutDetailQuery.data, workoutDetailQuery.error, workoutDetailQuery.isSuccess]);
 
   const materializeMissingExercises = async (templateId: string | null, workoutName: string) => {
     if (templateId) {
@@ -526,6 +578,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       if (error) throw error;
     }).then(() => {
       markSavedIfIdle();
+      void invalidateWorkoutDetail();
     }).catch(error => {
       console.error('Save exercise comment error:', error);
       setAutosaveStatus('error');
@@ -546,6 +599,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         updateExercisesState(exercises => removeWorkoutSetState(exercises, exerciseId, setId));
       });
       markSavedIfIdle();
+      await invalidateWorkoutDetail();
     } catch (error) {
       console.error('Delete set error:', error);
       setAutosaveStatus('error');
@@ -573,6 +627,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         updateExercisesState(exercises => appendWorkoutSetState(exercises, exerciseId, createdSet));
       });
       markSavedIfIdle();
+      await invalidateWorkoutDetail();
     } catch (error) {
       console.error('Add set error:', error);
       setAutosaveStatus('error');
@@ -597,6 +652,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         reorderWorkoutExercises(exercisesRef.current.map(exercise => exercise.id))
       );
       markSavedIfIdle();
+      await invalidateWorkoutDetail();
     } catch (err) {
       console.error('Reorder exercise error:', err);
       setAutosaveStatus('error');
@@ -614,6 +670,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         updateExercisesState(current => removeWorkoutExerciseState(current, exerciseId));
       });
       markSavedIfIdle();
+      await invalidateWorkoutDetail();
     } catch (error) {
       console.error('Delete exercise error:', error);
       setAutosaveStatus('error');
@@ -672,8 +729,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         })));
       });
       markSavedIfIdle();
-      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+      await invalidateCurrentWorkoutQueries();
     } catch (error) {
       console.error('Replace workout exercise error:', error);
       setAutosaveStatus('error');
@@ -746,8 +802,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       });
       if (replacementId) setExpandedExercise(replacementId);
       markSavedIfIdle();
-      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+      await invalidateCurrentWorkoutQueries();
     } catch (error) {
       console.error('Replace remaining workout exercise sets error:', error);
       setAutosaveStatus('error');
@@ -806,8 +861,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setShowExercisePicker(false);
       setExerciseSearch('');
       markSavedIfIdle();
-      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+      await invalidateCurrentWorkoutQueries();
     } catch (err) {
       console.error('Add exercise to workout error:', err);
       setAutosaveStatus('error');
@@ -877,8 +931,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setName(workout.name);
       setExpandedExercise(null);
       markSavedIfIdle();
-      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+      await invalidateCurrentWorkoutQueries();
     } catch (error) {
       for (const createdId of createdIds.reverse()) {
         await supabase.from('workout_exercise_sets').delete().eq('workout_exercise_id', createdId);
@@ -957,8 +1010,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         await finishWorkoutService(workoutId);
         await drainWorkoutSaveQueues();
         setStatus('completed');
-        await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-        await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+        await invalidateCurrentWorkoutQueries();
         goBack();
       }
       setAutosaveStatus('saved');
@@ -1010,8 +1062,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledTime(nextTime);
       setShowEditWorkout(false);
       setAutosaveStatus('saved');
-      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+      await invalidateCurrentWorkoutQueries({
+        workoutIds: [workoutId, resultingWorkoutId],
+        dates: [scheduledDate, nextDate],
+      });
       if (resultingWorkoutId !== workoutId) {
         onNavigate('progression', {
           workoutId: resultingWorkoutId,

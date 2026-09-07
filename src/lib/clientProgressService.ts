@@ -32,6 +32,9 @@ const localMeasurementsKey = (clientId: string) => `coachflowClientMeasurements:
 const measurementsCacheKey = (clientId: string) => `coachflowClientMeasurementsCache:${getTrainerId()}:${clientId}`;
 let measurementsTableAvailable: boolean | null = null;
 
+export const clientMeasurementsQueryKey = (trainerId: string, clientId: string) =>
+  ['measurements', trainerId, clientId] as const;
+
 const isMissingMeasurementsTable = (error: unknown) => {
   const code = (error as { code?: string } | null)?.code;
   const message = ((error as { message?: string } | null)?.message ?? '').toLowerCase();
@@ -200,7 +203,7 @@ export async function saveClientMeasurement(
   if (measurementsTableAvailable === false) {
     const sorted = saveMeasurementLocally(clientId, measurement, measurementId);
     await updateClientMeasurementSummary(clientId, sorted[0]);
-    return;
+    return sorted;
   }
 
   const payload = {
@@ -226,7 +229,7 @@ export async function saveClientMeasurement(
       localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'false');
       const sorted = saveMeasurementLocally(clientId, measurement, measurementId);
       await updateClientMeasurementSummary(clientId, sorted[0]);
-      return;
+      return sorted;
     }
     throw error;
   }
@@ -235,7 +238,7 @@ export async function saveClientMeasurement(
   localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'true');
   const cached = loadCachedMeasurements(clientId).filter(measurement => measurement.id !== savedMeasurement.id);
   saveCachedMeasurements(clientId, [savedMeasurement as ClientMeasurement, ...cached]);
-  await syncClientMeasurementSummary(clientId);
+  return syncClientMeasurementSummary(clientId);
 }
 
 export async function deleteClientMeasurement(clientId: string, measurementId: string) {
@@ -243,7 +246,7 @@ export async function deleteClientMeasurement(clientId: string, measurementId: s
     const remaining = loadLocalMeasurements(clientId).filter(item => item.id !== measurementId);
     saveLocalMeasurements(clientId, remaining);
     await updateClientMeasurementSummary(clientId, remaining[0]);
-    return;
+    return remaining;
   }
 
   const { error } = await supabase.from('client_measurements').delete().eq('id', measurementId).eq('client_id', clientId);
@@ -254,7 +257,7 @@ export async function deleteClientMeasurement(clientId: string, measurementId: s
       const remaining = loadLocalMeasurements(clientId).filter(item => item.id !== measurementId);
       saveLocalMeasurements(clientId, remaining);
       await updateClientMeasurementSummary(clientId, remaining[0]);
-      return;
+      return remaining;
     }
     throw error;
   }
@@ -265,12 +268,13 @@ export async function deleteClientMeasurement(clientId: string, measurementId: s
     clientId,
     loadCachedMeasurements(clientId).filter(measurement => measurement.id !== measurementId),
   );
-  await syncClientMeasurementSummary(clientId);
+  return syncClientMeasurementSummary(clientId);
 }
 
 export async function syncClientMeasurementSummary(clientId: string) {
   const measurements = await loadClientMeasurements(clientId);
   await updateClientMeasurementSummary(clientId, measurements[0]);
+  return measurements;
 }
 
 export async function saveClientData(
@@ -287,7 +291,7 @@ export async function saveClientData(
 
   const previousWeight = latestMeasurement?.weight ?? null;
   if (data.weight !== previousWeight) {
-    await saveClientMeasurement(clientId, {
+    return saveClientMeasurement(clientId, {
       measured_at: new Date().toISOString().split('T')[0],
       weight: data.weight,
       chest: latestMeasurement?.chest ?? null,
@@ -298,8 +302,7 @@ export async function saveClientData(
       calf: latestMeasurement?.calf ?? null,
       notes: latestMeasurement?.notes ?? '',
     });
-    return;
   }
 
-  await syncClientMeasurementSummary(clientId);
+  return syncClientMeasurementSummary(clientId);
 }

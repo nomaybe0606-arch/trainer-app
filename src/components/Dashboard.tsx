@@ -1,9 +1,17 @@
 import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
-import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react';
-import { useClients, useTrainerProfile } from '../lib/hooks';
+import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import {
+  clientWorkoutsQueryKey,
+  dashboardDayWorkoutsQueryKey,
+  dashboardMonthWorkoutsQueryKey,
+  scheduleSlotsQueryKey,
+  useClientWorkouts,
+  useClients,
+  useTrainerProfile,
+} from '../lib/hooks';
 import { supabase, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unscheduleWorkout } from '../lib/workoutService';
 import TimeWheel from './TimeWheel';
 import { usePreferences } from '../lib/preferencesContext';
@@ -11,6 +19,7 @@ import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import WorkoutHoldPreview from './WorkoutHoldPreview';
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
+import { workoutDetailQueryKey } from '../lib/workoutDetail';
 
 interface TodayWorkout {
   id: string;
@@ -97,6 +106,7 @@ const buildDashboardGreeting = (date = new Date()) => {
 };
 
 export default function Dashboard({ onNavigate, adminModeControl }: Props) {
+  const trainerId = getTrainerId();
   const { language } = usePreferences();
   const locale = language === 'en' ? 'en-US' : 'ru-RU';
   const { clients } = useClients();
@@ -105,8 +115,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
   const { menu: workoutActionMenu, bindHoldActions: bindWorkoutActions, closeMenu: closeWorkoutActions, chooseAction: chooseWorkoutAction } = useHoldActionMenu();
   const { menu: clientActionMenu, bindHoldActions: bindClientActions, closeMenu: closeClientActions, chooseAction: chooseClientAction } = useHoldActionMenu();
-  const [todayWorkouts, setTodayWorkouts] = useState<TodayWorkout[]>([]);
-  const [todayLoading, setTodayLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(initialDashboardDate);
   const [calendarMonth, setCalendarMonth] = useState(() => fromDateValue(initialDashboardDate()));
   const [showCalendar, setShowCalendar] = useState(false);
@@ -120,7 +128,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     document.addEventListener('pointerdown', closeOnOutsideClick);
     return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
   }, [showCalendar]);
-  const [monthWorkoutDates, setMonthWorkoutDates] = useState<Set<string>>(new Set());
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editingTimeId, setEditingTimeId] = useState<string | null>(null);
@@ -130,6 +137,52 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
   const [dashboardGreeting, setDashboardGreeting] = useState(buildDashboardGreeting);
   const trainerName = trainerProfile?.first_name.trim() ?? '';
+  const calendarYearMonth = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`;
+
+  const { data: todayWorkouts = [], isLoading: todayLoading, error: todayWorkoutsError } = useQuery({
+    queryKey: dashboardDayWorkoutsQueryKey(trainerId, selectedDate),
+    enabled: Boolean(trainerId),
+    staleTime: 45_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workouts')
+        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name), workout_exercises(id)')
+        .eq('trainer_id', trainerId)
+        .eq('scheduled_date', selectedDate)
+        .in('status', ['draft', 'scheduled', 'completed'])
+        .order('scheduled_time', { ascending: true });
+      if (error) throw error;
+      return (data as unknown as TodayWorkout[] | null) ?? [];
+    },
+  });
+
+  const { data: monthWorkoutDateValues = [], error: monthWorkoutDatesError } = useQuery({
+    queryKey: dashboardMonthWorkoutsQueryKey(trainerId, calendarYearMonth),
+    enabled: Boolean(trainerId),
+    staleTime: 2 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const start = `${calendarYearMonth}-01`;
+      const end = toDateValue(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0));
+      const { data, error } = await supabase.from('workouts')
+        .select('scheduled_date')
+        .eq('trainer_id', trainerId)
+        .gte('scheduled_date', start)
+        .lte('scheduled_date', end)
+        .in('status', ['draft', 'scheduled', 'completed']);
+      if (error) throw error;
+      return (data ?? []).map(workout => workout.scheduled_date).filter((date): date is string => Boolean(date));
+    },
+  });
+  const monthWorkoutDates = useMemo(() => new Set(monthWorkoutDateValues), [monthWorkoutDateValues]);
+
+  useEffect(() => {
+    if (todayWorkoutsError) console.error('Load dashboard workouts error:', todayWorkoutsError);
+  }, [todayWorkoutsError]);
+
+  useEffect(() => {
+    if (monthWorkoutDatesError) console.error('Load month workout dates error:', monthWorkoutDatesError);
+  }, [monthWorkoutDatesError]);
 
   const todayDate = toDateValue(new Date());
   const selectedDateObj = fromDateValue(selectedDate);
@@ -157,29 +210,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     setShowCalendar(false);
   };
 
-  const loadToday = useCallback(async () => {
-    setTodayLoading(true);
-    try {
-      const { data, error } = await supabase.from('workouts')
-        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name), workout_exercises(id)')
-        .eq('trainer_id', getTrainerId())
-        .eq('scheduled_date', selectedDate)
-        .in('status', ['draft', 'scheduled', 'completed'])
-        .order('scheduled_time', { ascending: true });
-      if (error) throw error;
-      setTodayWorkouts((data as any) ?? []);
-    } catch (err) {
-      console.error('Load dashboard workouts error:', err);
-      setTodayWorkouts([]);
-    } finally {
-      setTodayLoading(false);
-    }
-  }, [selectedDate]);
-
-  useEffect(() => {
-    loadToday();
-  }, [loadToday]);
-
   useEffect(() => {
     const timer = window.setInterval(() => {
       setDashboardGreeting(current => {
@@ -191,34 +221,22 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    const start = toDateValue(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1));
-    const end = toDateValue(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0));
-
-    async function loadMonthWorkoutDates() {
-      try {
-        const { data, error } = await supabase.from('workouts')
-          .select('scheduled_date')
-          .eq('trainer_id', getTrainerId())
-          .gte('scheduled_date', start)
-          .lte('scheduled_date', end)
-          .in('status', ['draft', 'scheduled', 'completed']);
-        if (error) throw error;
-        setMonthWorkoutDates(new Set((data ?? []).map(w => w.scheduled_date).filter(Boolean)));
-      } catch (err) {
-        console.error('Load month workout dates error:', err);
-        setMonthWorkoutDates(new Set());
-      }
-    }
-
-    loadMonthWorkoutDates();
-  }, [calendarMonth]);
-
   const todayStats = useMemo(() => {
     const total = todayWorkouts.length;
     const uniqueClients = new Set(todayWorkouts.map(w => w.client_id)).size;
     return { total, uniqueClients };
   }, [todayWorkouts]);
+
+  const invalidateWorkoutDate = (date: string) => Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: dashboardDayWorkoutsQueryKey(trainerId, date),
+      exact: true,
+    }),
+    queryClient.invalidateQueries({
+      queryKey: dashboardMonthWorkoutsQueryKey(trainerId, date.slice(0, 7)),
+      exact: true,
+    }),
+  ]);
 
   const formatTime = (timeStr: string | null) => {
     if (!timeStr) return '--:--';
@@ -247,21 +265,61 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       await unscheduleWorkout(id);
     }
     setDeleteId(null);
-    setTodayWorkouts(prev => prev.filter(w => w.id !== id));
-    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
-    await loadToday();
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: workoutDetailQueryKey(trainerId, id),
+        exact: true,
+        refetchType: 'none',
+      }),
+      invalidateWorkoutDate(workout?.scheduled_date ?? selectedDate),
+      workout?.client_id
+        ? queryClient.invalidateQueries({
+          queryKey: clientWorkoutsQueryKey(trainerId, workout.client_id),
+          exact: true,
+        })
+        : Promise.resolve(),
+      workout?.client_id
+        ? queryClient.invalidateQueries({
+          queryKey: scheduleSlotsQueryKey(trainerId, workout.client_id),
+          exact: true,
+        })
+        : Promise.resolve(),
+    ]);
   };
 
   const updateTime = async (id: string, newTime: string) => {
     if (!newTime) return;
-    await rescheduleWorkout(id, selectedDate, newTime);
+    const resultingWorkoutId = await rescheduleWorkout(id, selectedDate, newTime);
     setEditingTimeId(null);
     setEditingTimeValue('');
     setRecentlySavedTimeId(id);
-    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-    await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
-    loadToday();
+    const workout = todayWorkouts.find(item => item.id === id);
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: workoutDetailQueryKey(trainerId, id), exact: true, refetchType: 'none',
+      }),
+      resultingWorkoutId !== id
+        ? queryClient.invalidateQueries({
+          queryKey: workoutDetailQueryKey(trainerId, resultingWorkoutId), exact: true, refetchType: 'none',
+        })
+        : Promise.resolve(),
+      queryClient.invalidateQueries({
+        queryKey: dashboardDayWorkoutsQueryKey(trainerId, selectedDate),
+        exact: true,
+      }),
+      workout?.client_id
+        ? queryClient.invalidateQueries({
+          queryKey: clientWorkoutsQueryKey(trainerId, workout.client_id),
+          exact: true,
+        })
+        : Promise.resolve(),
+      workout?.client_id
+        ? queryClient.invalidateQueries({
+          queryKey: scheduleSlotsQueryKey(trainerId, workout.client_id),
+          exact: true,
+        })
+        : Promise.resolve(),
+    ]);
     window.setTimeout(() => {
       setRecentlySavedTimeId(current => current === id ? null : current);
     }, 1800);
@@ -305,12 +363,31 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     }
 
     setChangingClientWorkoutId(null);
-    await queryClient.invalidateQueries({ queryKey: ['workouts'] });
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['client-workouts', getTrainerId(), previousClientId], refetchType: 'all' }),
-      queryClient.invalidateQueries({ queryKey: ['client-workouts', getTrainerId(), nextClientId], refetchType: 'all' }),
+      queryClient.invalidateQueries({
+        queryKey: workoutDetailQueryKey(trainerId, workout.id), exact: true, refetchType: 'none',
+      }),
+      queryClient.invalidateQueries({
+        queryKey: dashboardDayWorkoutsQueryKey(trainerId, selectedDate),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: clientWorkoutsQueryKey(trainerId, previousClientId),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: clientWorkoutsQueryKey(trainerId, nextClientId),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: scheduleSlotsQueryKey(trainerId, previousClientId),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: scheduleSlotsQueryKey(trainerId, nextClientId),
+        exact: true,
+      }),
     ]);
-    await loadToday();
   };
 
   const sb: Record<string, string> = { completed: 'badge-green', scheduled: 'badge-blue', draft: 'badge-gray', skipped: 'badge-red' };
@@ -647,10 +724,24 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
           selectedDate={selectedDate}
           selectedDateLabel={selectedDateLabel}
           onClose={() => setShowScheduleModal(false)}
-          onSuccess={() => {
-  loadToday();
-  queryClient.invalidateQueries({ queryKey: ['workouts'] });
-}}
+          onSuccess={async (clientId, affectedWorkoutIds) => {
+            await Promise.all([
+              ...affectedWorkoutIds.map(workoutId => queryClient.invalidateQueries({
+                queryKey: workoutDetailQueryKey(trainerId, workoutId),
+                exact: true,
+                refetchType: 'none',
+              })),
+              invalidateWorkoutDate(selectedDate),
+              queryClient.invalidateQueries({
+                queryKey: clientWorkoutsQueryKey(trainerId, clientId),
+                exact: true,
+              }),
+              queryClient.invalidateQueries({
+                queryKey: scheduleSlotsQueryKey(trainerId, clientId),
+                exact: true,
+              }),
+            ]);
+          }}
         />
       )}
     </div>
@@ -662,42 +753,33 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
   selectedDate: string;
   selectedDateLabel: string;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (clientId: string, affectedWorkoutIds: string[]) => void | Promise<void>;
 }) {
   const [selectedClient, setSelectedClient] = useState('');
   const [selectedTime, setSelectedTime] = useState('09:00');
   const [selectedWorkoutId, setSelectedWorkoutId] = useState('');
-  const [clientWorkouts, setClientWorkouts] = useState<{ id: string; name: string; status: string; scheduled_date: string | null }[]>([]);
   const [creating, setCreating] = useState(false);
-
-  useEffect(() => {
-    if (selectedClient) {
-      supabase.from('workouts')
-        .select('id, name, status, scheduled_date')
-        .eq('client_id', selectedClient)
-        .eq('trainer_id', getTrainerId())
-        .eq('status', 'scheduled')
-        .then(({ data }) => {
-          setClientWorkouts((data as any) ?? []);
-        });
-    } else {
-      setClientWorkouts([]);
-      setSelectedWorkoutId('');
-    }
-  }, [selectedClient]);
+  const { workouts: selectedClientWorkouts } = useClientWorkouts(selectedClient || null);
+  const clientWorkouts = useMemo(
+    () => selectedClientWorkouts.filter(workout => workout.status === 'scheduled'),
+    [selectedClientWorkouts],
+  );
 
   const handleCreate = async () => {
     if (!selectedClient) return;
     setCreating(true);
 
     try {
+      let resultingWorkoutId: string;
       if (selectedWorkoutId) {
-        await rescheduleWorkout(selectedWorkoutId, selectedDate, selectedTime);
+        resultingWorkoutId = await rescheduleWorkout(selectedWorkoutId, selectedDate, selectedTime);
       } else {
-        await scheduleEmptyWorkout(selectedClient, selectedDate, selectedTime);
+        resultingWorkoutId = await scheduleEmptyWorkout(selectedClient, selectedDate, selectedTime);
       }
 
-      onSuccess();
+      await onSuccess(selectedClient, [...new Set(
+        selectedWorkoutId ? [selectedWorkoutId, resultingWorkoutId] : [resultingWorkoutId],
+      )]);
       onClose();
     } catch (err) {
       console.error('Schedule workout error:', err);
@@ -719,7 +801,10 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
             <label className="text-[10px] text-gray-400 uppercase tracking-wider">Клиент</label>
             <select
               value={selectedClient}
-              onChange={e => setSelectedClient(e.target.value)}
+              onChange={e => {
+                setSelectedClient(e.target.value);
+                setSelectedWorkoutId('');
+              }}
               className="input-field mt-0.5 w-full"
             >
               <option value="">Выберите клиента</option>

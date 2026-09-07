@@ -50,18 +50,24 @@ export default function TemplatesScreen({ returnTo, onNavigate }: Props) {
           .eq('trainer_id', getTrainerId()).eq('category', 'client').order('name');
         data = d ?? [];
 
-        for (const template of data) {
-          if (template.client_id) {
-            const { data: client } = await supabase
-              .from('clients')
-              .select('first_name, last_name')
-              .eq('id', template.client_id)
-              .eq('trainer_id', getTrainerId())
-              .maybeSingle();
-            if (client) {
-              template.client_name = `${client.first_name} ${client.last_name}`;
-            }
-          }
+        const clientIds = [...new Set(
+          data.map(template => template.client_id).filter((id): id is string => Boolean(id)),
+        )];
+        if (clientIds.length > 0) {
+          const { data: clients, error: clientsError } = await supabase
+            .from('clients')
+            .select('id, first_name, last_name')
+            .eq('trainer_id', getTrainerId())
+            .in('id', clientIds);
+          if (clientsError) throw clientsError;
+          const clientNames = new Map((clients ?? []).map(client => [
+            client.id,
+            `${client.first_name} ${client.last_name}`,
+          ]));
+          data = data.map(template => ({
+            ...template,
+            client_name: template.client_id ? clientNames.get(template.client_id) : undefined,
+          }));
         }
       }
 

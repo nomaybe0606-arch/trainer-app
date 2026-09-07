@@ -6,8 +6,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { repairMojibakeRecord } from './textEncoding';
 
 export const trainerProfileQueryKey = (trainerId: string) => ['trainer-profile', trainerId] as const;
+export const activeClientsQueryKey = (trainerId: string) => ['clients', trainerId, 'active'] as const;
 export const clientDetailQueryKey = (trainerId: string, clientId: string) =>
   ['clients', trainerId, 'detail', clientId] as const;
+export const clientWorkoutsQueryKey = (trainerId: string, clientId: string) =>
+  ['workouts', trainerId, 'client', clientId] as const;
+export const dashboardDayWorkoutsQueryKey = (trainerId: string, date: string) =>
+  ['workouts', trainerId, 'day', date, 'draft-scheduled-completed'] as const;
+export const dashboardMonthWorkoutsQueryKey = (trainerId: string, yearMonth: string) =>
+  ['workouts', trainerId, 'month', yearMonth, 'draft-scheduled-completed'] as const;
+export const scheduleSlotsQueryKey = (trainerId: string, clientId: string) =>
+  ['workouts', trainerId, 'schedule-slots', clientId] as const;
 export const exerciseCatalogQueryKey = (trainerId: string) => ['exercises', trainerId, 'catalog'] as const;
 export const hiddenExerciseIdsQueryKey = (trainerId: string) => ['exercises', trainerId, 'hidden-ids'] as const;
 export const templateCatalogQueryKey = (trainerId: string) => ['templates', trainerId, 'catalog'] as const;
@@ -31,7 +40,8 @@ export function useTrainerProfile() {
 export function useClients() {
   const trainerId = getTrainerId();
   const { data = [], isLoading, refetch } = useQuery({
-    queryKey: ['clients', trainerId],
+    queryKey: activeClientsQueryKey(trainerId),
+    staleTime: 2.5 * 60_000,
     queryFn: async () => {
       const { data } = await supabase
         .from('clients')
@@ -75,8 +85,9 @@ export function useClient(clientId: string | null) {
 export function useClientWorkouts(clientId: string | null) {
   const trainerId = getTrainerId();
   const { data = [], isLoading } = useQuery({
-    queryKey: ['client-workouts', trainerId, clientId],
+    queryKey: clientWorkoutsQueryKey(trainerId, clientId ?? ''),
     enabled: !!clientId,
+    staleTime: 60_000,
     queryFn: async () => {
       const { data } = await supabase
         .from('workouts')

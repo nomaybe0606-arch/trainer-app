@@ -1,6 +1,15 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft } from 'lucide-react';
-import { useExercises, useTemplates, useClient, useClients } from '../lib/hooks';
+import {
+  clientWorkoutsQueryKey,
+  dashboardDayWorkoutsQueryKey,
+  dashboardMonthWorkoutsQueryKey,
+  scheduleSlotsQueryKey,
+  useExercises,
+  useTemplates,
+  useClient,
+  useClients,
+} from '../lib/hooks';
 import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
@@ -13,7 +22,7 @@ import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import SwipeSortableItem from './SwipeSortableItem';
 import { exerciseWeightLabel } from '../lib/progression';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExercises } from '../lib/exerciseSearch';
@@ -25,6 +34,7 @@ import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
 import { loadClientExerciseHistory, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
+import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
@@ -106,6 +116,7 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 };
 
 export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
+  const trainerId = getTrainerId();
   const queryClient = useQueryClient();
   const visualViewportStyle = useVisualViewportStyle();
   const restoredDraft = useRef(Boolean(initialDraft));
@@ -113,8 +124,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const dirtyRef = useRef(initialDraft?.dirty ?? false);
   const builderRevisionRef = useRef(0);
   const entryEditsRevisionRef = useRef(0);
-  const workoutLoadRequestRef = useRef(0);
+  const workoutLoadEntryRevisionRef = useRef(0);
   const workoutUpdatedAtRef = useRef<string | null>(null);
+  const originalWorkoutDateRef = useRef<string | null>(scheduledDate ?? null);
   const templateApplyRequestRef = useRef(0);
   const [selectedClientId, setSelectedClientId] = useState(initialDraft?.selectedClientId ?? clientId ?? '');
   const activeClientId = clientId ?? (selectedClientId || undefined);
@@ -122,6 +134,41 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const { clients } = useClients();
   const { exercises, hiddenExercises, reload: reloadExercises, hideExercise, showExercise } = useExercises();
   const { templates, reload: reloadTemplates } = useTemplates();
+  const workoutDetailQuery = useQuery({
+    ...workoutDetailQueryOptions(trainerId, workoutId ?? ''),
+    enabled: Boolean(workoutId) && !restoredDraft.current,
+  });
+  const { data: scheduleSlots = [], error: scheduleSlotsError } = useQuery({
+    queryKey: scheduleSlotsQueryKey(trainerId, activeClientId ?? ''),
+    enabled: Boolean(activeClientId),
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('workouts')
+        .select('id, scheduled_date, scheduled_time, template_id, workout_exercises(id)')
+        .eq('trainer_id', trainerId)
+        .eq('client_id', activeClientId!)
+        .in('status', ['draft', 'scheduled'])
+        .not('scheduled_date', 'is', null)
+        .not('scheduled_time', 'is', null)
+        .order('scheduled_date', { ascending: true })
+        .order('scheduled_time', { ascending: true })
+        .limit(30);
+      if (error) throw error;
+      return (data ?? [])
+        .filter(row => row.template_id === null && (row.workout_exercises ?? []).length === 0)
+        .map(row => ({
+          id: row.id,
+          date: row.scheduled_date as string,
+          time: (row.scheduled_time as string).substring(0, 5),
+        }));
+    },
+  });
+  const availableScheduleSlots = useMemo(
+    () => scheduleSlots.filter(slot => slot.id !== workoutId),
+    [scheduleSlots, workoutId],
+  );
   const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
   const { menu: scheduleActionMenu, bindHoldActions: bindScheduleActions, closeMenu: closeScheduleActions, chooseAction: chooseScheduleAction } = useHoldActionMenu();
   const { menu: exerciseActionMenu, bindHoldActions: bindExerciseActions, closeMenu: closeExerciseActions, chooseAction: chooseExerciseAction } = useHoldActionMenu();
@@ -150,7 +197,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ClientExerciseHistoryItem[]>>({});
   const [exerciseHistoryLoading, setExerciseHistoryLoading] = useState(false);
   const [exerciseHistoryError, setExerciseHistoryError] = useState(false);
-  const [availableScheduleSlots, setAvailableScheduleSlots] = useState<AvailableScheduleSlot[]>([]);
   const [scheduleSlotToDelete, setScheduleSlotToDelete] = useState<AvailableScheduleSlot | null>(null);
 
   // New exercise form
@@ -201,10 +247,30 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     const id = scheduleSlotToDelete.id;
     try {
       await deleteWorkoutCompletely(id);
-      setAvailableScheduleSlots(current => current.filter(slot => slot.id !== id));
       setScheduleSlotToDelete(null);
-      await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      await queryClient.invalidateQueries({ queryKey: ['client-workouts'] });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: workoutDetailQueryKey(trainerId, id),
+          exact: true,
+          refetchType: 'none',
+        }),
+        queryClient.invalidateQueries({
+          queryKey: scheduleSlotsQueryKey(trainerId, activeClientId ?? ''),
+          exact: true,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: clientWorkoutsQueryKey(trainerId, activeClientId ?? ''),
+          exact: true,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: dashboardDayWorkoutsQueryKey(trainerId, scheduleSlotToDelete.date),
+          exact: true,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: dashboardMonthWorkoutsQueryKey(trainerId, scheduleSlotToDelete.date.slice(0, 7)),
+          exact: true,
+        }),
+      ]);
     } catch (error) {
       console.error('Delete client schedule slot error:', error);
       alert('Не удалось удалить запись. Попробуйте ещё раз.');
@@ -233,45 +299,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   }, [clientId]);
 
   useEffect(() => {
-    if (!activeClientId) {
-      setAvailableScheduleSlots([]);
-      return;
+    if (scheduleSlotsError) {
+      console.error('Load available client schedule slots error:', scheduleSlotsError);
     }
-
-    let cancelled = false;
-    async function loadAvailableScheduleSlots() {
-      const { data, error } = await supabase
-        .from('workouts')
-        .select('id, scheduled_date, scheduled_time, template_id, workout_exercises(id)')
-        .eq('trainer_id', getTrainerId())
-        .eq('client_id', activeClientId)
-        .in('status', ['draft', 'scheduled'])
-        .not('scheduled_date', 'is', null)
-        .not('scheduled_time', 'is', null)
-        .order('scheduled_date', { ascending: true })
-        .order('scheduled_time', { ascending: true })
-        .limit(30);
-
-      if (error) {
-        console.error('Load available client schedule slots error:', error);
-        if (!cancelled) setAvailableScheduleSlots([]);
-        return;
-      }
-
-      if (!cancelled) {
-        setAvailableScheduleSlots((data ?? [])
-          .filter(row => row.id !== workoutId && row.template_id === null && (row.workout_exercises ?? []).length === 0)
-          .map(row => ({
-            id: row.id,
-            date: row.scheduled_date as string,
-            time: (row.scheduled_time as string).substring(0, 5),
-          })));
-      }
-    }
-
-    void loadAvailableScheduleSlots();
-    return () => { cancelled = true; };
-  }, [activeClientId, workoutId]);
+  }, [scheduleSlotsError]);
 
   useEffect(() => {
     const hasDraftContent = Boolean(
@@ -375,12 +406,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     return () => { cancelled = true; };
   }, [activeClientId, exerciseHistoryKey, workoutId]);
 
-  // Load existing workout if workoutId provided
+  // Reset the editor once when the route changes; cached detail is applied below.
   useEffect(() => {
     if (restoredDraft.current) return;
-    const requestId = ++workoutLoadRequestRef.current;
-    const entryEditsRevision = entryEditsRevisionRef.current;
-    let cancelled = false;
+    workoutLoadEntryRevisionRef.current = entryEditsRevisionRef.current;
     setEntries([]);
     entriesRef.current = [];
     setWorkoutName('');
@@ -391,47 +420,34 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setTemplateNameError('');
     dirtyRef.current = false;
     setDirty(false);
-
-    if (!workoutId) return () => { cancelled = true; };
-    const isCurrentRequest = () => !cancelled && workoutLoadRequestRef.current === requestId;
-    async function loadWorkout() {
-      const { data: w } = await supabase
-        .from('workouts')
-        .select('name, scheduled_date, scheduled_time, template_id, updated_at')
-        .eq('id', workoutId)
-        .eq('trainer_id', getTrainerId())
-        .maybeSingle();
-      if (!isCurrentRequest()) return;
-      if (w && !dirtyRef.current) {
-        setWorkoutName(w.name);
-        workoutUpdatedAtRef.current = w.updated_at;
-        setSelectedTemplateId(w.template_id ?? '');
-        if (scheduledDate === undefined) setWorkoutDate(w.scheduled_date ?? '');
-        if (scheduledTime === undefined) setWorkoutTime(w.scheduled_time?.substring(0, 5) ?? '');
-      }
-
-      const { data: exs } = await supabase.from('workout_exercises')
-        .select('id, exercise_id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds, exercise:exercise_library!workout_exercises_exercise_id_fkey(*)')
-        .eq('workout_id', workoutId).order('order_index');
-      if (!isCurrentRequest() || entryEditsRevisionRef.current !== entryEditsRevision) return;
-      if (exs && (exs as any).length > 0) {
-        const loadedEntries = (exs as any).map((ex: any) => ({
-          tempId: crypto.randomUUID(),
-          workoutExerciseId: ex.id,
-          exercise: ex.exercise,
-          sets: ex.prescribed_sets,
-          reps: ex.prescribed_reps,
-          rpe: ex.prescribed_rpe,
-          rest: ex.rest_seconds,
-          weight: null,
-        }));
-        entriesRef.current = loadedEntries;
-        setEntries(loadedEntries);
-      }
-    }
-    void loadWorkout();
-    return () => { cancelled = true; };
   }, [workoutId, scheduledDate, scheduledTime]);
+
+  useEffect(() => {
+    if (restoredDraft.current || !workoutId || !workoutDetailQuery.isSuccess) return;
+    if (dirtyRef.current || entryEditsRevisionRef.current !== workoutLoadEntryRevisionRef.current) return;
+    const workout = workoutDetailQuery.data;
+    if (!workout) return;
+
+    setWorkoutName(workout.name);
+    workoutUpdatedAtRef.current = workout.updated_at;
+    originalWorkoutDateRef.current = workout.scheduled_date;
+    setSelectedTemplateId(workout.template_id ?? '');
+    if (scheduledDate === undefined) setWorkoutDate(workout.scheduled_date ?? '');
+    if (scheduledTime === undefined) setWorkoutTime(workout.scheduled_time?.substring(0, 5) ?? '');
+
+    const loadedEntries = workout.workout_exercises.map(exercise => ({
+      tempId: crypto.randomUUID(),
+      workoutExerciseId: exercise.id,
+      exercise: exercise.exercise!,
+      sets: exercise.prescribed_sets,
+      reps: exercise.prescribed_reps,
+      rpe: exercise.prescribed_rpe,
+      rest: exercise.rest_seconds,
+      weight: null,
+    }));
+    entriesRef.current = loadedEntries;
+    setEntries(loadedEntries);
+  }, [scheduledDate, scheduledTime, workoutDetailQuery.data, workoutDetailQuery.isSuccess, workoutId]);
 
   const addExercise = (exercise: Exercise) => {
     setEntries(prev => [...prev, { tempId: crypto.randomUUID(), exercise, sets: 3, reps: 10, rpe: null, rest: 90, weight: null }]);
@@ -743,6 +759,46 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             setShowSaveAsTemplate(false);
             setTemplateName('');
           }
+
+          const affectedDates = new Set(
+            [originalWorkoutDateRef.current, workoutDate || null]
+              .filter((date): date is string => Boolean(date)),
+          );
+          const invalidations = [
+            queryClient.invalidateQueries({
+              queryKey: workoutDetailQueryKey(trainerId, finalWorkoutId),
+              exact: true,
+              refetchType: 'none',
+            }),
+            queryClient.invalidateQueries({
+              queryKey: clientWorkoutsQueryKey(trainerId, activeClientId),
+              exact: true,
+            }),
+            queryClient.invalidateQueries({
+              queryKey: scheduleSlotsQueryKey(trainerId, activeClientId),
+              exact: true,
+            }),
+          ];
+          if (workoutId && workoutId !== finalWorkoutId) {
+            invalidations.push(queryClient.invalidateQueries({
+              queryKey: workoutDetailQueryKey(trainerId, workoutId),
+              exact: true,
+              refetchType: 'none',
+            }));
+          }
+          for (const date of affectedDates) {
+            invalidations.push(
+              queryClient.invalidateQueries({
+                queryKey: dashboardDayWorkoutsQueryKey(trainerId, date),
+                exact: true,
+              }),
+              queryClient.invalidateQueries({
+                queryKey: dashboardMonthWorkoutsQueryKey(trainerId, date.slice(0, 7)),
+                exact: true,
+              }),
+            );
+          }
+          await Promise.all(invalidations);
 
           dirtyRef.current = false;
           setDirty(false);

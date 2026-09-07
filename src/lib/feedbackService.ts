@@ -4,6 +4,9 @@ export type UserRole = 'user' | 'admin';
 export type FeedbackType = 'bug' | 'idea';
 export type FeedbackStatus = 'new' | 'in_progress' | 'resolved';
 
+export const feedbackQueryKey = (trainerId: string, statusScope: string) =>
+  ['feedback', trainerId, statusScope] as const;
+
 export interface FeedbackItem {
   id: string;
   user_id: string;
