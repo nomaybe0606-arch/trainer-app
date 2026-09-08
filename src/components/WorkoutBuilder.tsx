@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2 } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
@@ -30,7 +30,7 @@ import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { replaceExercisePreservingPlan } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
-import { loadClientExerciseHistory, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
+import { loadExerciseHistory, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
@@ -199,8 +199,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(new Set());
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ClientExerciseHistoryItem[]>>({});
-  const [exerciseHistoryLoading, setExerciseHistoryLoading] = useState(false);
-  const [exerciseHistoryError, setExerciseHistoryError] = useState(false);
+  const [historyNextPage, setHistoryNextPage] = useState<Record<string, number | null>>({});
+  const [historyLoadingId, setHistoryLoadingId] = useState<string | null>(null);
+  const [historyErrorId, setHistoryErrorId] = useState<string | null>(null);
   const [scheduleSlotToDelete, setScheduleSlotToDelete] = useState<AvailableScheduleSlot | null>(null);
 
   // New exercise form
@@ -361,55 +362,42 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     ])
   ), [client?.limitations, exercises, hiddenExercises]);
 
-  const exerciseHistoryKey = useMemo(
-    () => Array.from(new Set(entries.map(entry => entry.exercise.id))).sort().join('|'),
-    [entries]
-  );
-  const exerciseHistoryTargetsRef = useRef(entries.map(entry => ({
-    id: entry.exercise.id,
-    name: entry.exercise.name,
-    isCustom: entry.exercise.is_custom,
-  })));
-  exerciseHistoryTargetsRef.current = entries.map(entry => ({
-    id: entry.exercise.id,
-    name: entry.exercise.name,
-    isCustom: entry.exercise.is_custom,
-  }));
+  useEffect(() => {
+    setHistoryByExercise({});
+    setHistoryNextPage({});
+    setHistoryErrorId(null);
+  }, [activeClientId]);
+
+  const expandedEntry = entries.find(entry => entry.tempId === expanded);
+  const fetchExerciseHistoryPage = useCallback(async (exerciseId: string, page: number) => {
+    if (!activeClientId || historyLoadingId) return;
+    setHistoryLoadingId(exerciseId);
+    setHistoryErrorId(null);
+    try {
+      const result = await loadExerciseHistory({
+        clientId: activeClientId,
+        exerciseId,
+        excludeWorkoutId: workoutId,
+        page,
+      });
+      setHistoryByExercise(current => ({
+        ...current,
+        [exerciseId]: page === 0 ? result.items : [...(current[exerciseId] ?? []), ...result.items],
+      }));
+      setHistoryNextPage(current => ({ ...current, [exerciseId]: result.nextPage }));
+    } catch (error) {
+      console.error('Load exercise history error:', error);
+      setHistoryErrorId(exerciseId);
+    } finally {
+      setHistoryLoadingId(null);
+    }
+  }, [activeClientId, historyLoadingId, workoutId]);
 
   useEffect(() => {
-    if (!activeClientId || !exerciseHistoryKey) {
-      setHistoryByExercise({});
-      setExerciseHistoryLoading(false);
-      setExerciseHistoryError(false);
-      return;
-    }
-
-    let cancelled = false;
-    const historyClientId = activeClientId;
-    async function loadExerciseHistory() {
-      setExerciseHistoryLoading(true);
-      setExerciseHistoryError(false);
-      try {
-        const nextHistory = await loadClientExerciseHistory({
-          clientId: historyClientId,
-          targets: exerciseHistoryTargetsRef.current,
-          excludeWorkoutId: workoutId,
-        });
-        if (!cancelled) setHistoryByExercise(nextHistory);
-      } catch (error) {
-        console.error('Load exercise history error:', error);
-        if (!cancelled) {
-          setHistoryByExercise({});
-          setExerciseHistoryError(true);
-        }
-      } finally {
-        if (!cancelled) setExerciseHistoryLoading(false);
-      }
-    }
-
-    void loadExerciseHistory();
-    return () => { cancelled = true; };
-  }, [activeClientId, exerciseHistoryKey, workoutId]);
+    const exerciseId = expandedEntry?.exercise.id;
+    if (!exerciseId || !activeClientId || historyByExercise[exerciseId] !== undefined) return;
+    void fetchExerciseHistoryPage(exerciseId, 0);
+  }, [activeClientId, expandedEntry?.exercise.id, fetchExerciseHistoryPage, historyByExercise]);
 
   // Reset the editor once when the route changes; cached detail is applied below.
   useEffect(() => {
@@ -1140,12 +1128,19 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                             {item.notes && <p data-no-translate className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
                           </div>
                         ))}
+                        {historyNextPage[entry.exercise.id] !== null && historyNextPage[entry.exercise.id] !== undefined && (
+                          <button type="button" disabled={historyLoadingId === entry.exercise.id}
+                            onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[entry.exercise.id]!)}
+                            className="btn-ghost w-full py-2 text-xs text-primary-600">
+                            {historyLoadingId === entry.exercise.id ? 'Загружаем…' : 'Показать ещё'}
+                          </button>
+                        )}
                       </div>
                     ) : (
-                      <p className={`text-xs ${exerciseHistoryError ? 'text-red-400' : 'text-gray-400'}`}>
-                        {exerciseHistoryLoading
+                      <p className={`text-xs ${historyErrorId === entry.exercise.id ? 'text-red-400' : 'text-gray-400'}`}>
+                        {historyLoadingId === entry.exercise.id
                           ? 'Проверяем историю…'
-                          : exerciseHistoryError
+                          : historyErrorId === entry.exercise.id
                             ? 'Не удалось загрузить историю'
                             : 'Ранее не выполнялось'}
                       </p>

@@ -37,7 +37,7 @@ import { searchExerciseCatalog } from '../lib/exerciseSearch';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
-import { loadClientExerciseHistory } from '../lib/exerciseHistoryService';
+import { loadLatestExercisePerformance, loadLatestExercisePerformances } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
@@ -243,7 +243,26 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   }, [variationPickerKey]);
   const queryClient = useQueryClient();
   const backScreen = returnTo ?? 'client';
-  const goBack = () => onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
+  const goBack = async () => {
+    if (hasPendingWorkoutSaves()) {
+      setSaving(true);
+      try {
+        await drainWorkoutSaveQueues();
+      } catch (error) {
+        console.error('Save before leaving workout error:', error);
+        setAutosaveStatus('error');
+        setSaving(false);
+        alert('Не удалось сохранить последние изменения. Тренировка осталась открыта — проверьте подключение и попробуйте ещё раз.');
+        return;
+      }
+      setSaving(false);
+    }
+    if (autosaveStatus === 'error') {
+      alert('Есть несохранённые изменения. Тренировка останется открыта, пока сохранение не будет повторено.');
+      return;
+    }
+    onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
+  };
   const invalidateWorkoutDetail = (id = workoutId) => queryClient.invalidateQueries({
     queryKey: workoutDetailQueryKey(trainerId, id),
     exact: true,
@@ -430,7 +449,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         }));
       if (!cancelled) replaceExercisesState(results);
 
-      void loadClientExerciseHistory({
+      void loadLatestExercisePerformances({
           clientId: workoutClientId,
           targets: workoutExercises.map(exercise => ({
             id: exercise.exercise_id,
@@ -438,11 +457,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             isCustom: exercise.exercise?.is_custom,
           })),
           excludeWorkoutId: workoutId,
-          limitPerExercise: 1,
         }).then(historyByExercise => {
           if (cancelled) return;
           updateExercisesState(current => current.map(exercise => {
-            const lastPerformance = historyByExercise[exercise.exerciseId]?.[0];
+            const lastPerformance = historyByExercise[exercise.exerciseId];
             return {
               ...exercise,
               historyState: lastPerformance ? 'found' as const : 'empty' as const,
@@ -785,15 +803,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       ? 'none'
       : exercise.variation_type ?? 'none';
 
-  const loadLatestExercisePerformance = async (exercise: LibraryExercise) => {
+  const loadReplacementLatestPerformance = async (exercise: LibraryExercise) => {
     try {
-      const history = await loadClientExerciseHistory({
+      const item = await loadLatestExercisePerformance({
         clientId: activeClientId,
-        targets: [{ id: exercise.id, name: exercise.name, isCustom: exercise.is_custom }],
+        exerciseId: exercise.id,
         excludeWorkoutId: workoutId,
-        limitPerExercise: 1,
       });
-      return { item: history[exercise.id]?.[0], state: history[exercise.id]?.length ? 'found' as const : 'empty' as const };
+      return { item, state: item ? 'found' as const : 'empty' as const };
     } catch (error) {
       console.error('Load latest exercise performance error:', error);
       return { item: undefined, state: 'error' as const };
@@ -809,7 +826,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         await setSaveQueueRef.current.drain();
         const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
         if (!current) return;
-        const latestPerformance = await loadLatestExercisePerformance(replacement);
+        const latestPerformance = await loadReplacementLatestPerformance(replacement);
         await replaceWorkoutExercise(workoutExerciseId, replacement.id, current.exerciseId);
         const variationType = normalizedVariationType(replacement);
         if (variationType !== current.variationType) {
@@ -861,7 +878,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         if (latestRemainingSets.length === 0) return;
         const completedIds = new Set(latestCompletedSets.map(set => set.id));
         const remainingIds = new Set(latestRemainingSets.map(set => set.id));
-        const latestPerformance = await loadLatestExercisePerformance(replacement);
+        const latestPerformance = await loadReplacementLatestPerformance(replacement);
         replacementId = await replaceRemainingWorkoutExerciseSets(
           workoutExerciseId,
           replacement.id,
@@ -939,7 +956,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length);
         if (!workoutExercise) throw new Error('Workout exercise was not created');
-        const latestPerformance = await loadLatestExercisePerformance(exercise);
+        const latestPerformance = await loadReplacementLatestPerformance(exercise);
         addedExerciseId = workoutExercise.id;
         updateExercisesState(current => [...current, {
           id: workoutExercise.id,
@@ -1100,7 +1117,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         await drainWorkoutSaveQueues();
         setStatus('completed');
         await invalidateCurrentWorkoutQueries();
-        goBack();
+        await goBack();
       }
       setAutosaveStatus('saved');
     } catch (err) {
