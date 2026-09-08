@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft, Link2, Unlink2 } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import {
@@ -15,12 +15,12 @@ import {
   addWorkoutSet,
   addWorkoutExerciseToPlan,
   deleteWorkoutSet,
-  deleteWorkoutExercise,
   finishWorkout as finishWorkoutService,
   reorderWorkoutExercises,
   replaceRemainingWorkoutExerciseSets,
   replaceWorkoutExercise,
   rescheduleWorkout,
+  saveWorkoutPlan,
   saveWorkoutSets,
   updateWorkoutSetValue,
   type WorkoutSetMutableField,
@@ -44,13 +44,12 @@ import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
 import {
   appendWorkoutSetState,
   KeyedAsyncQueue,
-  removeWorkoutExerciseState,
   removeWorkoutSetState,
   updateWorkoutExerciseState,
   updateWorkoutSetState,
 } from '../lib/workoutState';
 import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
-import { exerciseGroupLabels, moveLogicalBlock } from '../lib/exerciseGroups';
+import { dissolveExerciseGroup, dissolveSingletonGroups, exerciseGroupLabels, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -81,6 +80,7 @@ interface Exercise {
   groupOrder?: number | null;
   continuationIndex?: number;
   roundOffset?: number;
+  restSeconds?: number;
 }
 
 interface PendingExerciseReplacement {
@@ -162,6 +162,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
   const [scheduledTime, setScheduledTime] = useState<string | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [selectedLogicalExerciseIds, setSelectedLogicalExerciseIds] = useState<Set<string>>(new Set());
   const exercisesRef = useRef<Exercise[]>([]);
   const exercisesRevisionRef = useRef(0);
   const setSaveQueueRef = useRef(new KeyedAsyncQueue());
@@ -416,6 +417,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           groupOrder: ex.group_slot?.position ?? null,
           continuationIndex: ex.continuation_index ?? 0,
           roundOffset: ex.round_offset ?? 0,
+          restSeconds: ex.rest_seconds ?? 90,
           sets: (ex.workout_exercise_sets ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
@@ -648,6 +650,97 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     });
   };
 
+  const logicalExerciseId = (exercise: Exercise) => exercise.groupSlotId ?? exercise.id;
+
+  const saveAggregateSnapshot = (snapshot: Exercise[], nextName = name) => saveWorkoutPlan({
+    workoutId,
+    templateId: workoutDetailQuery.data?.template_id ?? null,
+    clientId: activeClientId,
+    name: nextName,
+    scheduledDate,
+    scheduledTime,
+    entries: snapshot.map(exercise => ({
+      workoutExerciseId: exercise.id,
+      exercise: { id: exercise.exerciseId },
+      sets: exercise.sets.length,
+      reps: exercise.sets[0]?.reps ?? 0,
+      rpe: exercise.sets[0]?.rpe ?? null,
+      rest: exercise.restSeconds ?? 90,
+      weight: exercise.sets[0]?.weight ?? 0,
+      groupId: exercise.groupId ?? null,
+      groupSlotId: exercise.groupSlotId ?? null,
+      groupOrder: exercise.groupOrder ?? null,
+      continuationIndex: exercise.continuationIndex ?? 0,
+      roundOffset: exercise.roundOffset ?? 0,
+    })),
+  });
+
+  const markRelatedWorkoutQueriesStale = async () => {
+    const invalidations = [
+      queryClient.invalidateQueries({ queryKey: clientWorkoutsQueryKey(trainerId, activeClientId), exact: true, refetchType: 'none' }),
+      queryClient.invalidateQueries({ queryKey: scheduleSlotsQueryKey(trainerId, activeClientId), exact: true, refetchType: 'none' }),
+    ];
+    if (scheduledDate) {
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: dashboardDayWorkoutsQueryKey(trainerId, scheduledDate), exact: true, refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: dashboardMonthWorkoutsQueryKey(trainerId, scheduledDate.slice(0, 7)), exact: true, refetchType: 'none' }),
+      );
+    }
+    await Promise.all(invalidations);
+  };
+
+  const persistExerciseGroups = async (buildNext: (current: Exercise[]) => Exercise[]) => {
+    setAutosaveStatus('saving');
+    try {
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        await setSaveQueueRef.current.drain();
+        await noteSaveQueueRef.current.drain();
+        const nextExercises = buildNext(exercisesRef.current);
+        await saveAggregateSnapshot(nextExercises);
+        replaceExercisesState(nextExercises);
+      });
+      setSelectedLogicalExerciseIds(new Set());
+      markSavedIfIdle();
+      await invalidateWorkoutDetail();
+      await markRelatedWorkoutQueriesStale();
+    } catch (error) {
+      console.error('Save active workout exercise groups error:', error);
+      setAutosaveStatus('error');
+    }
+  };
+
+  const combineSelectedExercises = () => {
+    if (selectedLogicalExerciseIds.size < 2) return;
+    const selected = new Set(selectedLogicalExerciseIds);
+    void persistExerciseGroups(current => {
+      const slots: Exercise[][] = [];
+      const seen = new Set<string>();
+      current.forEach(exercise => {
+        const key = logicalExerciseId(exercise);
+        if (!selected.has(key) || seen.has(key)) return;
+        seen.add(key);
+        slots.push(current.filter(candidate => logicalExerciseId(candidate) === key));
+      });
+      if (slots.length < 2) return current;
+      const groupId = crypto.randomUUID();
+      const selectedRows = new Set(slots.flat().map(exercise => exercise.id));
+      const firstIndex = current.findIndex(exercise => selectedRows.has(exercise.id));
+      const grouped = slots.flatMap((segments, groupOrder) => {
+        const groupSlotId = crypto.randomUUID();
+        return [...segments]
+          .sort((a, b) => (a.continuationIndex ?? 0) - (b.continuationIndex ?? 0))
+          .map(segment => ({ ...segment, groupId, groupSlotId, groupOrder }));
+      });
+      const next = normalizeExerciseGroupOrders(dissolveSingletonGroups(current.filter(exercise => !selectedRows.has(exercise.id))));
+      next.splice(firstIndex, 0, ...grouped);
+      return next;
+    });
+  };
+
+  const dissolveActiveExerciseGroup = (groupId: string) => {
+    void persistExerciseGroups(current => dissolveExerciseGroup(current, groupId));
+  };
+
   const saveExerciseOrder = async () => {
     setAutosaveStatus('saving');
     try {
@@ -666,14 +759,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
-        const remainingIds = exercisesRef.current
-          .filter(exercise => exercise.id !== exerciseId)
-          .map(exercise => exercise.id);
-        await deleteWorkoutExercise(exerciseId, remainingIds);
-        updateExercisesState(current => removeWorkoutExerciseState(current, exerciseId));
+        await setSaveQueueRef.current.drain();
+        await noteSaveQueueRef.current.drain();
+        const current = exercisesRef.current;
+        const selected = current.find(exercise => exercise.id === exerciseId);
+        if (!selected) return;
+        const logicalId = logicalExerciseId(selected);
+        const next = normalizeExerciseGroupOrders(dissolveSingletonGroups(
+          current.filter(exercise => logicalExerciseId(exercise) !== logicalId),
+        ));
+        await saveAggregateSnapshot(next);
+        replaceExercisesState(next);
       });
       markSavedIfIdle();
       await invalidateWorkoutDetail();
+      await markRelatedWorkoutQueriesStale();
     } catch (error) {
       console.error('Delete exercise error:', error);
       setAutosaveStatus('error');
@@ -880,56 +980,39 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const copyPreviousWorkout = async (workout: PreviousWorkoutPlan) => {
     if (exercisesRef.current.length > 0 || workout.exercises.length === 0) return;
     setAutosaveStatus('saving');
-    const createdIds: string[] = [];
     let copied = false;
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        await setSaveQueueRef.current.drain();
+        await noteSaveQueueRef.current.drain();
         if (exercisesRef.current.length > 0) return;
-        const copiedExercises: Exercise[] = [];
-        for (const [index, item] of workout.exercises.entries()) {
-          const created = await addWorkoutExerciseToPlan(workoutId, item.exercise.id, index, {
+        const runtimeGroupIds = new Map<string, string>();
+        const runtimeSlotIds = new Map<string, string>();
+        workout.exercises.forEach(item => {
+          if (item.groupId && !runtimeGroupIds.has(item.groupId)) runtimeGroupIds.set(item.groupId, crypto.randomUUID());
+          if (item.groupSlotId && !runtimeSlotIds.has(item.groupSlotId)) runtimeSlotIds.set(item.groupSlotId, crypto.randomUUID());
+        });
+        await saveWorkoutPlan({
+          workoutId,
+          templateId: null,
+          clientId: activeClientId,
+          name: workout.name,
+          scheduledDate,
+          scheduledTime,
+          entries: workout.exercises.map(item => ({
+            exercise: { id: item.exercise.id },
             sets: item.sets,
             reps: 0,
             rpe: null,
             rest: item.rest,
-          });
-          if (!created) throw new Error('Workout exercise was not copied');
-          createdIds.push(created.id);
-          const latestPerformance = await loadLatestExercisePerformance(item.exercise);
-          copiedExercises.push({
-            id: created.id,
-            exerciseId: item.exercise.id,
-            exerciseName: item.exercise.name,
-            muscleGroup: item.exercise.muscle_group,
-            equipment: item.exercise.equipment,
-            variationType: normalizedVariationType(item.exercise),
-            notes: '',
-            historyState: latestPerformance.state,
-            sets: created.sets.map(set => ({
-              id: set.id,
-              set_number: set.set_number,
-              weight: 0,
-              reps: 0,
-              rpe: null,
-              variation_value: null,
-              completed: false,
-              baseWeight: latestPerformance.item?.lastWeight || undefined,
-              baseReps: latestPerformance.item?.lastReps || undefined,
-            })),
-          });
-        }
-
-        const { data: updatedWorkout, error: nameError } = await supabase
-          .from('workouts')
-          .update({ name: workout.name, template_id: null })
-          .eq('id', workoutId)
-          .eq('trainer_id', getTrainerId())
-          .select('id')
-          .maybeSingle();
-        if (nameError) throw nameError;
-        if (!updatedWorkout) throw new Error('Copied workout was not saved');
-
-        replaceExercisesState(copiedExercises);
+            weight: 0,
+            groupId: item.groupId ? runtimeGroupIds.get(item.groupId) ?? null : null,
+            groupSlotId: item.groupSlotId ? runtimeSlotIds.get(item.groupSlotId) ?? null : null,
+            groupOrder: item.groupOrder,
+            continuationIndex: item.continuationIndex,
+            roundOffset: item.roundOffset,
+          })),
+        });
         copied = true;
       });
       if (!copied) {
@@ -938,13 +1021,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       }
       setName(workout.name);
       setExpandedExercise(null);
+      await invalidateWorkoutDetail();
+      await workoutDetailQuery.refetch();
+      await markRelatedWorkoutQueriesStale();
       markSavedIfIdle();
-      await invalidateCurrentWorkoutQueries();
     } catch (error) {
-      for (const createdId of createdIds.reverse()) {
-        await supabase.from('workout_exercise_sets').delete().eq('workout_exercise_id', createdId);
-        await supabase.from('workout_exercises').delete().eq('id', createdId);
-      }
       setAutosaveStatus('error');
       throw error;
     }
@@ -1141,6 +1222,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             </div>
           )}
 
+          {status !== 'completed' && exercises.length >= 2 && (
+            <div className="card flex items-center justify-between gap-3 p-3">
+              <p className="text-xs text-gray-500">Выбрано: {selectedLogicalExerciseIds.size}</p>
+              <button type="button" onClick={combineSelectedExercises} disabled={selectedLogicalExerciseIds.size < 2 || autosaveStatus === 'saving'} className="btn-secondary gap-1.5 text-xs">
+                <Link2 className="h-4 w-4" />Объединить
+              </button>
+            </div>
+          )}
+
           {exercises.map(ex => {
             const avgWeight = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length : 0;
             const avgReps = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.reps, 0) / ex.sets.length : 0;
@@ -1161,7 +1251,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               >
               <div className={`card overflow-visible ${groupLabel ? 'border-l-4 border-l-primary-400' : ''}`}>
                 {isFirstGroupRow && (
-                  <div className="rounded-t-xl bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-700">Группа {groupLabel?.replace(/\d+$/, '')}</div>
+                  <div className="flex items-center justify-between rounded-t-xl bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-700">
+                    <span>Группа {groupLabel?.replace(/\d+$/, '')}</span>
+                    {status !== 'completed' && ex.groupId && (
+                      <button type="button" onClick={() => dissolveActiveExerciseGroup(ex.groupId!)} disabled={autosaveStatus === 'saving'} className="inline-flex items-center gap-1 text-primary-600">
+                        <Unlink2 className="h-3.5 w-3.5" />Разъединить группу
+                      </button>
+                    )}
+                  </div>
                 )}
                 <div
                   className="pressable p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
@@ -1170,6 +1267,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   <div data-drag-handle className="pressable-none text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1 mt-0.5 shrink-0" aria-label="Удерживайте для перемещения">
                     <GripVertical className="w-4 h-4 pointer-events-none" />
                   </div>
+                  {status !== 'completed' && (ex.continuationIndex ?? 0) === 0 && (
+                    <input
+                      type="checkbox"
+                      checked={selectedLogicalExerciseIds.has(logicalExerciseId(ex))}
+                      onClick={event => event.stopPropagation()}
+                      onChange={() => setSelectedLogicalExerciseIds(current => {
+                        const next = new Set(current);
+                        const key = logicalExerciseId(ex);
+                        if (next.has(key)) next.delete(key); else next.add(key);
+                        return next;
+                      })}
+                      aria-label={`Выбрать ${ex.exerciseName}`}
+                      className="h-4 w-4 shrink-0 accent-primary-600"
+                    />
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-900 truncate">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}

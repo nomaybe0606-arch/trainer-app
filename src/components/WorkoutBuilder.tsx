@@ -38,7 +38,7 @@ import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workout
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
-import { dissolveSingletonGroups, exerciseGroupLabels, moveLogicalBlock } from '../lib/exerciseGroups';
+import { dissolveExerciseGroup, dissolveSingletonGroups, exerciseGroupLabels, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -499,7 +499,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       roundOffset: 0,
     }));
     setEntries(current => {
-      const rest = current.filter(entry => !selectedIds.has(entry.tempId));
+      const rest = normalizeExerciseGroupOrders(dissolveSingletonGroups(current.filter(entry => !selectedIds.has(entry.tempId))));
       rest.splice(firstIndex, 0, ...grouped);
       return rest;
     });
@@ -508,9 +508,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const dissolveGroup = (groupId: string) => {
-    setEntries(current => current.map(entry => entry.groupId === groupId
-      ? { ...entry, groupId: null, groupSlotId: null, groupOrder: null, continuationIndex: 0, roundOffset: 0 }
-      : entry));
+    setEntries(current => dissolveExerciseGroup(current, groupId));
     markEntriesDirty();
   };
 

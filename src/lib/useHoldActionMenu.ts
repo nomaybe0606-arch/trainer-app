@@ -39,7 +39,7 @@ export function useHoldActionMenu() {
   const pointerId = useRef<number | null>(null);
   const start = useRef({ x: 0, y: 0 });
   const sourceElement = useRef<HTMLElement | null>(null);
-  const { beginPointerSequence, suppressClickFrom, consumeIfSuppressed } = useGestureClickGuard();
+  const { beginPointerSequence, suppressClickFrom, suppressNextClick, consumeIfSuppressed } = useGestureClickGuard();
 
   const clearPending = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -94,6 +94,7 @@ export function useHoldActionMenu() {
         return;
       }
       suppressClickFrom(sourceElement.current);
+      suppressNextClick();
       const actionId = actionAtPoint(event.clientX, event.clientY);
       const action = current.actions.find(item => item.id === actionId && !item.disabled);
       closeMenu();
@@ -127,7 +128,7 @@ export function useHoldActionMenu() {
       clearPending();
       if (closeTimer.current) clearTimeout(closeTimer.current);
     };
-  }, [clearPending, closeMenu, suppressClickFrom]);
+  }, [clearPending, closeMenu, suppressClickFrom, suppressNextClick]);
 
   const bindHoldActions = useCallback(({ actions, onClick }: BindOptions) => ({
     'data-interactive-gesture': true,
