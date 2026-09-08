@@ -10,6 +10,10 @@ export interface WorkoutDetailExercise {
   prescribed_rpe: number | null;
   rest_seconds: number;
   notes: string | null;
+  group_slot_id: string | null;
+  continuation_index: number;
+  round_offset: number;
+  group_slot: { id: string; group_id: string | null; position: number | null } | null;
   exercise: Exercise | null;
   workout_exercise_sets: WorkoutDetailSet[];
 }
@@ -49,7 +53,9 @@ export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
       scheduled_date, scheduled_time, updated_at,
       workout_exercises(
         id, exercise_id, order_index, prescribed_sets, prescribed_reps,
-        prescribed_rpe, rest_seconds, notes,
+        prescribed_rpe, rest_seconds, notes, group_slot_id,
+        continuation_index, round_offset,
+        group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id, group_id, position),
         exercise:exercise_library!workout_exercises_exercise_id_fkey(*),
         workout_exercise_sets(*)
       )

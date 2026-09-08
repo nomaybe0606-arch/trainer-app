@@ -50,6 +50,7 @@ import {
   updateWorkoutSetState,
 } from '../lib/workoutState';
 import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
+import { exerciseGroupLabels, moveLogicalBlock } from '../lib/exerciseGroups';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -75,6 +76,11 @@ interface Exercise {
   notes: string;
   sets: ExerciseSet[];
   historyState: 'found' | 'empty' | 'error';
+  groupId?: string | null;
+  groupSlotId?: string | null;
+  groupOrder?: number | null;
+  continuationIndex?: number;
+  roundOffset?: number;
 }
 
 interface PendingExerciseReplacement {
@@ -198,6 +204,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   } = useExercises();
   const workoutDetailQuery = useQuery(workoutDetailQueryOptions(trainerId, workoutId));
   const standardExercises = useMemo(() => libraryExercises.filter(exercise => !exercise.is_custom), [libraryExercises]);
+  const groupLabels = useMemo(() => exerciseGroupLabels(exercises), [exercises]);
   const { client } = useClient(activeClientId);
 
   const replacementWorkoutExercise = exercises.find(exercise => exercise.id === replacementExerciseId) ?? null;
@@ -404,6 +411,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             : ex.exercise?.variation_type ?? 'none',
           notes: ex.notes ?? '',
           historyState: 'empty',
+          groupId: ex.group_slot?.group_id ?? null,
+          groupSlotId: ex.group_slot_id ?? null,
+          groupOrder: ex.group_slot?.position ?? null,
+          continuationIndex: ex.continuation_index ?? 0,
+          roundOffset: ex.round_offset ?? 0,
           sets: (ex.workout_exercise_sets ?? []).map((s: any) => ({
             id: s.id,
             set_number: s.set_number,
@@ -631,11 +643,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const moveExercise = (exerciseId: string, dir: 'up' | 'down') => {
     updateExercisesState(currentExercises => {
       const currentIndex = currentExercises.findIndex(exercise => exercise.id === exerciseId);
-      const nextIndex = dir === 'up' ? currentIndex - 1 : currentIndex + 1;
-      if (currentIndex < 0 || nextIndex < 0 || nextIndex >= currentExercises.length) return currentExercises;
-      const next = [...currentExercises];
-      [next[currentIndex], next[nextIndex]] = [next[nextIndex]!, next[currentIndex]!];
-      return next;
+      if (currentIndex < 0) return currentExercises;
+      return moveLogicalBlock(currentExercises, currentIndex, dir);
     });
   };
 
@@ -780,7 +789,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               baseReps: latestPerformance.item?.lastReps || undefined,
             }));
           next[sourceIndex] = { ...source, sets: currentCompletedSets };
-          next.splice(sourceIndex + 1, 0, {
+           next.splice(sourceIndex + 1, 0, {
             id: replacementId,
             exerciseId: replacement.id,
             exerciseName: replacement.name,
@@ -788,7 +797,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             equipment: replacement.equipment,
             variationType,
             notes: source.notes,
-            historyState: latestPerformance.state,
+             historyState: latestPerformance.state,
+             groupId: source.groupId,
+             groupSlotId: source.groupSlotId,
+             groupOrder: source.groupOrder,
+             continuationIndex: (source.continuationIndex ?? 0) + 1,
+             roundOffset: (source.roundOffset ?? 0) + currentCompletedSets.length,
             sets: currentRemainingSets,
           });
           return next;
@@ -1136,6 +1150,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               ? calculateProgressPercentage(avgWeight, avgReps, baseW, baseR ?? 0, ex.equipment)
               : null;
             const isExpanded = expandedExercise === null || expandedExercise === ex.id;
+            const groupLabel = ex.groupSlotId ? groupLabels.get(ex.groupSlotId) : undefined;
+            const isFirstGroupRow = Boolean(ex.groupId) && exercises.findIndex(candidate => candidate.groupId === ex.groupId) === exercises.indexOf(ex);
 
             return (
               <SwipeSortableItem
@@ -1143,7 +1159,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 onMove={direction => moveExercise(ex.id, direction)}
                 onDragEnd={saveExerciseOrder}
               >
-              <div className="card overflow-visible">
+              <div className={`card overflow-visible ${groupLabel ? 'border-l-4 border-l-primary-400' : ''}`}>
+                {isFirstGroupRow && (
+                  <div className="rounded-t-xl bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-700">Группа {groupLabel?.replace(/\d+$/, '')}</div>
+                )}
                 <div
                   className="pressable p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
                   onClick={() => setExpandedExercise(isExpanded ? '' : ex.id)}
@@ -1152,7 +1171,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     <GripVertical className="w-4 h-4 pointer-events-none" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">{ex.exerciseName}</p>
+                    <p className="text-sm font-semibold text-gray-900 truncate">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{ex.exerciseName}</p>
+                    {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
                     <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
                     {ex.historyState === 'found' ? (
                       <p className="mt-2 text-xs text-gray-400">

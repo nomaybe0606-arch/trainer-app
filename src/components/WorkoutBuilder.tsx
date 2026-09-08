@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2 } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
@@ -38,6 +38,7 @@ import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workout
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
+import { dissolveSingletonGroups, exerciseGroupLabels, moveLogicalBlock } from '../lib/exerciseGroups';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -49,6 +50,11 @@ export interface WorkoutEntry {
   rest: number;
   weight: number | null;
   suggestion?: ProgressionSuggestion;
+  groupId?: string | null;
+  groupSlotId?: string | null;
+  groupOrder?: number | null;
+  continuationIndex?: number;
+  roundOffset?: number;
 }
 
 const isUpperBodyDumbbellExercise = (equipment: ExerciseEquipment, muscleGroup: string) =>
@@ -194,6 +200,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [templateNameError, setTemplateNameError] = useState('');
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
+  const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(new Set());
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ClientExerciseHistoryItem[]>>({});
   const [exerciseHistoryLoading, setExerciseHistoryLoading] = useState(false);
   const [exerciseHistoryError, setExerciseHistoryError] = useState(false);
@@ -232,6 +239,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     return exercises.filter(exercise => !usedExerciseIds.has(exercise.id));
   }, [entries, exercises, replacementEntryId]);
   const standardExercises = useMemo(() => exercises.filter(exercise => !exercise.is_custom), [exercises]);
+  const groupLabels = useMemo(() => exerciseGroupLabels(entries), [entries]);
 
   const replaceBuilderExercise = (exercise: Exercise) => {
     if (!replacementEntryId) return;
@@ -444,6 +452,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       rpe: exercise.prescribed_rpe,
       rest: exercise.rest_seconds,
       weight: null,
+      groupId: exercise.group_slot?.group_id ?? null,
+      groupSlotId: exercise.group_slot_id,
+      groupOrder: exercise.group_slot?.position ?? null,
+      continuationIndex: exercise.continuation_index ?? 0,
+      roundOffset: exercise.round_offset ?? 0,
     }));
     entriesRef.current = loadedEntries;
     setEntries(loadedEntries);
@@ -458,22 +471,48 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const removeEntry = (tempId: string) => {
     markEntriesDirty();
-    setEntries(prev => prev.filter(e => e.tempId !== tempId));
+    setEntries(prev => dissolveSingletonGroups(prev.filter(e => e.tempId !== tempId)));
+    setSelectedEntryIds(current => { const next = new Set(current); next.delete(tempId); return next; });
   };
 
   const moveEntry = (tempId: string, dir: 'up' | 'down') => setEntries(prev => {
     const idx = prev.findIndex(e => e.tempId === tempId);
     if (idx < 0) return prev;
-    const ni = dir === 'up' ? idx - 1 : idx + 1;
-    if (ni < 0 || ni >= prev.length) return prev;
+    const next = moveLogicalBlock(prev, idx, dir);
+    if (next === prev) return prev;
     markEntriesDirty();
-    const copy = [...prev];
-    const a = copy[idx]!;
-    const b = copy[ni]!;
-    copy[idx] = b;
-    copy[ni] = a;
-    return copy;
+    return next;
   });
+
+  const combineSelectedEntries = () => {
+    const selected = entries.filter(entry => selectedEntryIds.has(entry.tempId) && (entry.continuationIndex ?? 0) === 0);
+    if (selected.length < 2) return;
+    const groupId = crypto.randomUUID();
+    const selectedIds = new Set(selected.map(entry => entry.tempId));
+    const firstIndex = entries.findIndex(entry => selectedIds.has(entry.tempId));
+    const grouped = selected.map((entry, groupOrder) => ({
+      ...entry,
+      groupId,
+      groupSlotId: crypto.randomUUID(),
+      groupOrder,
+      continuationIndex: 0,
+      roundOffset: 0,
+    }));
+    setEntries(current => {
+      const rest = current.filter(entry => !selectedIds.has(entry.tempId));
+      rest.splice(firstIndex, 0, ...grouped);
+      return rest;
+    });
+    setSelectedEntryIds(new Set());
+    markEntriesDirty();
+  };
+
+  const dissolveGroup = (groupId: string) => {
+    setEntries(current => current.map(entry => entry.groupId === groupId
+      ? { ...entry, groupId: null, groupSlotId: null, groupOrder: null, continuationIndex: 0, roundOffset: 0 }
+      : entry));
+    markEntriesDirty();
+  };
 
   const updateEntry = (tempId: string, field: keyof WorkoutEntry, value: WorkoutEntry[keyof WorkoutEntry]) => {
     markEntriesDirty();
@@ -511,6 +550,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       console.warn('Load template exercises error, using fallback if possible:', error);
     }
 
+    const runtimeGroupIds = new Map<string, string>();
+    ((te as any[]) ?? []).forEach(t => {
+      if (t.group_id && !runtimeGroupIds.has(t.group_id)) runtimeGroupIds.set(t.group_id, crypto.randomUUID());
+    });
     const templateEntries = ((te as any[]) ?? [])
       .filter(t => t.exercise)
       .map((t: any) => ({
@@ -521,6 +564,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         rpe: t.target_rpe ?? null,
         rest: Number(t.rest_seconds) || 0,
         weight: null,
+        groupId: t.group_id ? runtimeGroupIds.get(t.group_id) ?? null : null,
+        groupSlotId: t.group_id ? crypto.randomUUID() : null,
+        groupOrder: t.group_order ?? null,
+        continuationIndex: 0,
+        roundOffset: 0,
       }));
     const nextEntries = templateEntries.length > 0 ? templateEntries : createFallbackEntries(template);
 
@@ -1031,19 +1079,39 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       )}
 
       <div className="px-4 mt-4 space-y-2">
+        {entries.length >= 2 && (
+          <div className="card flex items-center justify-between gap-3 p-3">
+            <p className="text-xs text-gray-500">Выбрано: {selectedEntryIds.size}</p>
+            <button type="button" onClick={combineSelectedEntries} disabled={selectedEntryIds.size < 2} className="btn-secondary gap-1.5 text-xs">
+              <Link2 className="h-4 w-4" />Объединить
+            </button>
+          </div>
+        )}
         {entries.map(entry => {
           const isExp = expanded === entry.tempId;
           const s = entry.suggestion;
+          const groupLabel = entry.groupSlotId ? groupLabels.get(entry.groupSlotId) : undefined;
+          const isFirstGroupRow = Boolean(entry.groupId) && entries.findIndex(candidate => candidate.groupId === entry.groupId) === entries.indexOf(entry);
           return (
             <SwipeSortableItem
               key={entry.tempId}
               onMove={direction => moveEntry(entry.tempId, direction)}
             >
-            <div className="card overflow-hidden">
+            <div className={`card overflow-hidden ${groupLabel ? 'border-l-4 border-l-primary-400' : ''}`}>
+              {isFirstGroupRow && entry.groupId && (
+                <div className="flex items-center justify-between bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700">
+                  <span>Группа {groupLabel?.replace(/\d+$/, '')}</span>
+                  <button type="button" onClick={() => dissolveGroup(entry.groupId!)} className="inline-flex items-center gap-1 text-primary-600"><Unlink2 className="h-3.5 w-3.5" />Разъединить группу</button>
+                </div>
+              )}
               <div className="pressable p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
+                <input type="checkbox" checked={selectedEntryIds.has(entry.tempId)} disabled={(entry.continuationIndex ?? 0) > 0}
+                  onClick={event => event.stopPropagation()}
+                  onChange={() => setSelectedEntryIds(current => { const next = new Set(current); if (next.has(entry.tempId)) next.delete(entry.tempId); else next.add(entry.tempId); return next; })}
+                  aria-label={`Выбрать ${entry.exercise.name}`} className="h-4 w-4 accent-primary-600" />
                 <div data-drag-handle className="pressable-none text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
+                  <p className="text-sm font-semibold text-gray-900">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{entry.exercise.name}</p>
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>
                 </div>
                 <button

@@ -9,6 +9,8 @@ export interface TemplateEntryInput {
   reps: number;
   rpe: number | null;
   rest: number;
+  groupId?: string | null;
+  groupOrder?: number | null;
 }
 
 export async function clientTemplateNameExists(clientId: string, name: string) {
@@ -70,6 +72,30 @@ export async function createWorkoutTemplate(
   }
 
   if (entries.length > 0) {
+    const groupedEntries = new Map<string, TemplateEntryInput[]>();
+    entries.forEach(entry => {
+      if (!entry.groupId) return;
+      const group = groupedEntries.get(entry.groupId) ?? [];
+      group.push(entry);
+      groupedEntries.set(entry.groupId, group);
+    });
+    const templateGroupIds = new Map<string, string>();
+    const groups = [...groupedEntries].filter(([, members]) => members.length >= 2);
+    if (groups.length > 0) {
+      groups.forEach(([groupId]) => templateGroupIds.set(groupId, crypto.randomUUID()));
+      const { error: groupsError } = await supabase.from('workout_template_exercise_groups').insert(
+        groups.map(([groupId]) => ({
+          id: templateGroupIds.get(groupId),
+          template_id: template.id,
+          rest_between_exercises_seconds: 0,
+          rest_between_rounds_seconds: 90,
+        })),
+      );
+      if (groupsError) {
+        await deleteWorkoutTemplate(template.id);
+        return { ok: false as const, reason: 'save-failed' as const, error: groupsError };
+      }
+    }
     const { error: exercisesError } = await supabase.from('workout_template_exercises').insert(
       entries.map((entry, index) => ({
         template_id: template.id,
@@ -79,6 +105,8 @@ export async function createWorkoutTemplate(
         target_reps: entry.reps,
         target_rpe: entry.rpe,
         rest_seconds: entry.rest,
+        group_id: entry.groupId ? templateGroupIds.get(entry.groupId) ?? null : null,
+        group_order: entry.groupId ? entry.groupOrder ?? null : null,
       }))
     );
 

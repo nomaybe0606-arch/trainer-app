@@ -60,3 +60,10 @@ runtime-qualified merely because this file exists or passes static counting.
 Migration 32 pgTAP suite. It covers the three atomic RPCs, ownership rejection,
 and deterministic rollback injection; its explicit transaction always rolls
 back fixtures and test-only triggers.
+
+`exercise_groups.test.sql` is the rollback-isolated exercise-group foundation
+suite. Its 20 assertions cover grouped aggregate save, superset/triset slot
+cardinality, singleton dissolution, full and repeated partial replacement,
+slot-safe reorder, cross-tenant rejection, injected rollback, grouped merge,
+and exact template-to-workout group materialization. Run it only after migration
+`20260908120000` on a clean local or disposable database, never production.

@@ -9,6 +9,11 @@ export interface WorkoutPlanEntryInput {
   rpe: number | null;
   rest: number;
   weight?: number | null;
+  groupId?: string | null;
+  groupSlotId?: string | null;
+  groupOrder?: number | null;
+  continuationIndex?: number;
+  roundOffset?: number;
 }
 
 export interface WorkoutPlanInput {
@@ -59,6 +64,13 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput) {
       rpe: entry.rpe,
       rest_seconds: entry.rest,
       weight: entry.weight ?? null,
+      group_id: entry.groupId ?? null,
+      group_slot_id: entry.groupSlotId ?? null,
+      group_order: entry.groupOrder ?? null,
+      continuation_index: entry.continuationIndex ?? 0,
+      round_offset: entry.roundOffset ?? 0,
+      group_rest_between_exercises_seconds: entry.groupId ? 0 : null,
+      group_rest_between_rounds_seconds: entry.groupId ? 90 : null,
     })),
     p_expected_updated_at: input.expectedUpdatedAt ?? null,
   });
