@@ -1,7 +1,7 @@
 import { ArrowRightLeft, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { exerciseReplacementTierLabel, findExerciseReplacements, type ExerciseSimilarityTier } from '../lib/exerciseSimilarity';
-import { searchExercises } from '../lib/exerciseSearch';
+import { useEffect, useMemo, useState } from 'react';
+import { exerciseReplacementTierLabel, findExerciseReplacements, searchExerciseReplacements, type ExerciseSimilarityTier } from '../lib/exerciseSimilarity';
+import { searchExerciseCatalog } from '../lib/exerciseSearch';
 import type { Exercise } from '../lib/types';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 
@@ -12,32 +12,38 @@ interface Props {
   onSelect: (exercise: Exercise) => void;
 }
 
-const TIER_ORDER: ExerciseSimilarityTier[] = ['direct', 'close', 'conditional'];
+const TIER_ORDER: ExerciseSimilarityTier[] = ['direct', 'same_movement', 'close', 'fallback'];
 
 export default function ExerciseReplacementModal({ source, candidates, onClose, onSelect }: Props) {
   const visualViewportStyle = useVisualViewportStyle();
   const [query, setQuery] = useState('');
   const recommendations = useMemo(() => findExerciseReplacements(source, candidates), [candidates, source]);
-  const manualResults = useMemo(() => query.trim()
-    ? searchExercises(candidates.filter(exercise => exercise.id !== source.id), query).map(result => result.exercise)
+  const searchResults = useMemo(() => query.trim()
+    ? searchExerciseCatalog(candidates.filter(exercise => exercise.id !== source.id), query)
     : [], [candidates, query, source.id]);
-  const recommendedSearchResults = useMemo(() => {
-    const resultIds = new Set(manualResults.map(exercise => exercise.id));
-    return recommendations.filter(item => resultIds.has(item.exercise.id)).slice(0, 6);
-  }, [manualResults, recommendations]);
+  const manualResults = useMemo(() => searchResults.map(result => result.exercise), [searchResults]);
+  const recommendedSearchResults = useMemo(() => query.trim()
+    ? searchExerciseReplacements(source, candidates, query).slice(0, 6)
+    : [], [candidates, query, source]);
   const generalSearchResults = useMemo(() => {
     const recommendedIds = new Set(recommendedSearchResults.map(item => item.exercise.id));
     return manualResults.filter(exercise => !recommendedIds.has(exercise.id));
   }, [manualResults, recommendedSearchResults]);
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
+
   return (
     <div
-      className="fixed inset-x-0 z-[70] bg-black/40 flex items-end"
+      className="fixed inset-0 z-[70] bg-black/40 flex items-end overflow-hidden"
       style={visualViewportStyle}
       onPointerDown={event => event.target === event.currentTarget && onClose()}
     >
-      <div className="bg-white w-full min-h-0 max-h-full rounded-t-2xl flex flex-col overflow-hidden" style={{ maxHeight: 'min(86dvh, 760px)' }}>
-        <div className="shrink-0 p-4 border-b border-gray-100">
+      <div className="bg-white w-full min-h-0 rounded-t-2xl flex flex-col overflow-hidden" style={{ maxHeight: 'min(86%, 760px)' }}>
+        <div className="sticky top-0 z-10 shrink-0 bg-white p-4 border-b border-gray-100">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-wider text-gray-400">Заменить упражнение</p>

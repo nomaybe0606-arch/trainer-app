@@ -117,7 +117,10 @@ scenario(() => assert.ok(names('жым н').includes('Жим ногами')));
 scenario(() => assert.ok(names('жим ногм').includes('Жим ногами')));
 scenario(() => assert.ok(names('жим ногамм').includes('Жим ногами')));
 scenario(() => assert.deepEqual(names('фывапролдж'), []));
-scenario(() => assert.deepEqual(names('н'), []));
+scenario(() => assert.ok(names('\u0436').some(name => name.startsWith('\u0416\u0438\u043c'))));
+scenario(() => assert.ok(names('\u0436\u0438').some(name => name.startsWith('\u0416\u0438\u043c'))));
+scenario(() => assert.ok(names('\u043f').some(name => name.startsWith('\u041f\u043e\u0434'))));
+scenario(() => assert.ok(names('\u043f\u043e').some(name => name.startsWith('\u041f\u043e\u0434'))));
 scenario(() => assert.ok(!names('жим н')[0]?.includes('грудь')));
 
 console.log(`Exercise search checks passed: ${scenarioCount} scenarios`);

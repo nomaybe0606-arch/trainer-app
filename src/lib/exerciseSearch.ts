@@ -259,7 +259,7 @@ const buildCatalogCandidateIndex = (exercise: CatalogSearchableExercise) => {
 const catalogTokenSimilarity = (queryToken: string, candidateToken: string, relaxed: boolean) => {
   if (queryToken === candidateToken) return { similarity: 1, kind: 'exact' as const };
   const shortestLength = Math.min(queryToken.length, candidateToken.length);
-  if (shortestLength >= 2 && candidateToken.startsWith(queryToken)) {
+  if (queryToken.length >= 1 && candidateToken.startsWith(queryToken)) {
     return { similarity: 0.9, kind: 'prefix' as const };
   }
   if (shortestLength >= 3 && queryToken.startsWith(candidateToken)) {
@@ -267,7 +267,7 @@ const catalogTokenSimilarity = (queryToken: string, candidateToken: string, rela
   }
 
   const distance = damerauLevenshteinDistance(queryToken, candidateToken);
-  if (shortestLength >= 3 && distance === 1) {
+  if (queryToken.length >= 3 && shortestLength >= 3 && distance === 1) {
     return { similarity: shortestLength === 3 ? 0.74 : 0.84, kind: 'fuzzy' as const };
   }
   if (shortestLength >= 5 && distance === 2) {
@@ -282,8 +282,17 @@ const catalogTokenSimilarity = (queryToken: string, candidateToken: string, rela
   return { similarity: 0, kind: 'none' as const };
 };
 
-const catalogQueryTokens = (query: string): CatalogQueryToken[] => tokenizeRawExerciseSearch(query)
-  .map(raw => ({ raw, stem: stemToken(raw) }));
+const catalogQueryTokens = (query: string): CatalogQueryToken[] => {
+  const normalizedQuery = normalizeExerciseSearchText(query);
+  if (!normalizedQuery) return [];
+  const rawTokens = normalizedQuery.split(' ').filter(Boolean);
+  const hasActiveTrailingToken = !/\s$/u.test(query);
+  return rawTokens
+    // A currently typed trailing token is meaningful even when its completed
+    // form is a stop word (for example Russian "по" / "под").
+    .filter((raw, index) => !STOP_WORDS.has(raw) || (hasActiveTrailingToken && index === rawTokens.length - 1))
+    .map(raw => ({ raw, stem: stemToken(raw) }));
+};
 
 type CatalogTokenMatch = ReturnType<typeof catalogTokenSimilarity> & { fieldWeight: number };
 

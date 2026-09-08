@@ -1,7 +1,7 @@
-import { normalizeExerciseSearchText, scoreExerciseSearch, tokenizeExerciseSearch } from './exerciseSearch.ts';
+import { normalizeExerciseSearchText, scoreExerciseSearch, searchExerciseCatalog, tokenizeExerciseSearch } from './exerciseSearch.ts';
 import type { Exercise, ExerciseMovement, ExerciseSimilarityProfile } from './types';
 
-export type ExerciseSimilarityTier = 'direct' | 'close' | 'conditional';
+export type ExerciseSimilarityTier = 'direct' | 'same_movement' | 'close' | 'fallback';
 
 export interface ExerciseReplacement<T extends Exercise = Exercise> {
   exercise: T;
@@ -17,6 +17,11 @@ interface Metadata {
   equipment: string;
   position: string;
   unilateral: boolean;
+  gripType: 'pronated' | 'supinated' | 'neutral' | 'unknown';
+  gripWidth: 'narrow' | 'medium' | 'wide' | 'unknown';
+  angle: 'flat' | 'incline' | 'decline' | 'vertical' | 'unknown';
+  support: 'chest_supported' | 'supported' | 'unsupported' | 'unknown';
+  chain: 'open' | 'closed' | 'unknown';
   compound: boolean;
   complexity: number;
   axialLoad: number;
@@ -51,6 +56,9 @@ const normalizeMuscle = (value: string) => {
 const inferMovement = (exercise: Exercise): ExerciseMovement => {
   const value = normalizeExerciseSearchText(`${exercise.name} ${exercise.pattern} ${exercise.goal}`);
   const muscle = normalizeMuscle(exercise.muscle_group);
+  // Specific shoulder/scapular rules must precede generic "machine press" rules.
+  if (includesAny(value, ['контроль лопаток', 'лопаточн отжиман', 'w подъем', 'band pull apart'])) return 'scapular_control';
+  if (muscle === 'shoulders' && includesAny(value, ['жим', 'press'])) return 'vertical_push';
   if (includesAny(value, ['перенос груза', 'переноска', 'фермерск прогул', 'чемодан', 'suitcase carry', 'farmer carry', 'overhead carry', 'front rack carry'])) return 'loaded_carry';
   if (includesAny(value, ['антиротац', 'анти ротац', 'палоф', 'pallof'])) return 'core_anti_rotation';
   if (includesAny(value, ['антибоков', 'анти боков', 'боковая планка', 'копенгаген'])) return 'core_anti_lateral_flexion';
@@ -82,7 +90,6 @@ const inferMovement = (exercise: Exercise): ExerciseMovement => {
   if ((value.includes('сгибан') && value.includes('рук')) || includesAny(value, ['подъем на бицепс', 'bicep curl', 'biceps curl'])) return 'elbow_flexion';
   if ((value.includes('разгибан') && value.includes('рук')) || includesAny(value, ['французск', 'трицепс', 'tricep', 'skull crusher'])) return 'elbow_extension';
   if (includesAny(value, ['внешняя ротация плеч', 'внутренняя ротация плеч', 'shoulder rotation'])) return 'shoulder_rotation';
-  if (includesAny(value, ['контроль лопаток', 'лопаточн отжиман', 'w подъем', 'band pull apart'])) return 'scapular_control';
   if (muscle === 'chest' && includesAny(value, ['разведен', 'сведен', 'бабочк', 'кроссовер', 'fly'])) return 'chest_adduction';
   if (muscle === 'shoulders' && includesAny(value, ['махи в сторон', 'подъем рук в сторон', 'разведен гантел', 'отведен плеч', 'lateral raise'])) return 'shoulder_abduction';
   if (includesAny(value, ['отведен', 'боковая ходьба', 'монстр', 'hip abduction'])) return 'hip_abduction';
@@ -94,14 +101,46 @@ const inferMovement = (exercise: Exercise): ExerciseMovement => {
 };
 
 const inferTrajectory = (exercise: Exercise, movement: ExerciseMovement) => {
-  const value = normalizeExerciseSearchText(exercise.name);
+  const value = normalizeExerciseSearchText(`${exercise.name} ${exercise.pattern} ${exercise.goal} ${exercise.notes}`);
   if (movement === 'squat') {
     if (includesAny(value, ['жим ног', 'жим платформ'])) return 'leg_press';
-    if (includesAny(value, ['гакк'])) return 'hack_squat';
+    if (includesAny(value, ['гакк', 'маятников', 'belt squat', 'pendulum squat', 'приседания с поясом'])) return 'machine_squat';
     return 'squat';
   }
-  if (movement === 'vertical_pull' && includesAny(value, ['пуловер'])) return 'straight_arm_pull';
-  if (movement === 'horizontal_push' && includesAny(value, ['брусь'])) return 'dip';
+  if (movement === 'vertical_pull') {
+    if (includesAny(value, ['прямыми руками', 'пуловер', 'straight arm', 'pullover'])) return 'straight_arm_pulldown';
+    if (includesAny(value, ['подтяг', 'pull up', 'pullup'])) {
+      return includesAny(value, ['гравитрон', 'assisted']) ? 'assisted_pull_up' : 'pull_up';
+    }
+    return 'vertical_pulldown';
+  }
+  if (movement === 'horizontal_pull') {
+    return includesAny(value, ['упором груд', 'лежа грудью', 'лёжа грудью', 'chest supported', 'seal row'])
+      ? 'chest_supported_row'
+      : 'horizontal_row';
+  }
+  if (movement === 'knee_extension') {
+    if (includesAny(value, ['нордическ', 'reverse nordic'])) return 'reverse_nordic';
+    if (['machine', 'cable'].includes(normalizeEquipment(exercise)) || includesAny(value, ['тренажер', 'блок'])) return 'machine_leg_extension';
+    return 'knee_extension';
+  }
+  if (movement === 'knee_flexion') return 'hamstring_curl';
+  if (movement === 'hip_hinge') {
+    if (includesAny(value, ['румын', 'romanian', ' rdl '])) return 'rdl';
+    if (includesAny(value, ['гудморнинг', 'good morning'])) return 'good_morning';
+    if (includesAny(value, ['гиперэкстенз', 'гиперекстенз', 'back extension'])) return 'back_extension';
+    return 'hip_hinge';
+  }
+  if (movement === 'horizontal_push') {
+    if (includesAny(value, ['наклонн', 'incline', 'верх груди'])) return 'incline_chest_press';
+    if (includesAny(value, ['отрицательн', 'decline', 'низ груди'])) return 'decline_chest_press';
+    if (includesAny(value, ['брусь', 'dip'])) return 'dip';
+    return 'horizontal_chest_press';
+  }
+  if (movement === 'vertical_push') {
+    if (includesAny(value, ['уголком', 'pike push'])) return 'pike_push';
+    return 'vertical_shoulder_press';
+  }
   return movement;
 };
 
@@ -125,6 +164,59 @@ const normalizeEquipment = (exercise: Exercise) => {
   return normalizeExerciseSearchText(exercise.equipment) || 'other';
 };
 
+const inferModifiers = (exercise: Exercise, movement: ExerciseMovement, trajectory: string) => {
+  const text = normalizeExerciseSearchText(`${exercise.name} ${exercise.pattern} ${exercise.goal} ${exercise.notes}`);
+  const gripWidth = includesAny(text, ['широк хват', 'широким хват', 'широким прямым хват', 'wide grip'])
+    ? 'wide' as const
+    : includesAny(text, ['узк хват', 'узким хват', 'узким прямым хват', 'narrow grip', 'close grip'])
+      ? 'narrow' as const
+      : includesAny(text, ['средн хват', 'средним хват', 'хватом немного шире плеч', 'medium grip'])
+        ? 'medium' as const
+        : 'unknown' as const;
+  const gripType = includesAny(text, ['нейтральн хват', 'нейтральным хват', 'параллельн хват', 'параллельным хват', 'neutral grip'])
+    ? 'neutral' as const
+    : includesAny(text, ['обратн хват', 'обратным хват', 'супинирован', 'supinated', 'reverse grip'])
+      ? 'supinated' as const
+      : includesAny(text, ['прямым хват', 'прямой хват', 'пронирован', 'pronated']) || gripWidth !== 'unknown'
+        ? 'pronated' as const
+        : 'unknown' as const;
+  const unilateral = includesAny(text, [
+    'одной рук', 'одной ног', 'поочеред', 'попеременно', 'unilateral',
+    'single arm', 'single leg', 'one arm', 'one leg',
+  ]);
+  const position = includesAny(text, ['сидя', 'seated'])
+    ? 'seated'
+    : includesAny(text, ['лежа', 'лёжа', 'lying'])
+      ? 'lying'
+      : includesAny(text, ['стоя', 'standing'])
+        ? 'standing'
+        : 'unknown';
+  const angle = movement === 'vertical_push' || movement === 'vertical_pull'
+    ? 'vertical' as const
+    : includesAny(text, ['отрицательн наклон', 'decline'])
+      ? 'decline' as const
+      : includesAny(text, ['наклонн', 'incline', 'верх груди'])
+        ? 'incline' as const
+        : movement === 'horizontal_push'
+          ? 'flat' as const
+          : 'unknown' as const;
+  const support = includesAny(text, ['упором груд', 'лежа грудью', 'лёжа грудью', 'chest supported', 'seal row'])
+    ? 'chest_supported' as const
+    : includesAny(text, ['unsupported', 'без опоры'])
+      ? 'unsupported' as const
+      : includesAny(text, ['supported', 'фиксированн', 'fixed machine', 'скамь'])
+        ? 'supported' as const
+        : 'unknown' as const;
+  const chain = trajectory === 'machine_leg_extension'
+    ? 'open' as const
+    : trajectory === 'reverse_nordic' || movement === 'squat' || movement === 'lunge'
+      ? 'closed' as const
+      : movement === 'horizontal_push' || movement === 'vertical_push'
+        ? includesAny(text, ['отжиман', 'push up', 'pushup', 'pike push']) ? 'closed' as const : 'open' as const
+      : 'unknown' as const;
+  return { gripType, gripWidth, unilateral, position, angle, support, chain };
+};
+
 const isSimilarityProfile = (value: unknown): value is ExerciseSimilarityProfile => {
   if (!value || typeof value !== 'object') return false;
   const profile = value as Partial<ExerciseSimilarityProfile>;
@@ -143,6 +235,8 @@ const inferMetadataFromExercise = (exercise: Exercise): Metadata => {
   const text = normalizeExerciseSearchText(`${exercise.name} ${exercise.notes}`);
   const equipment = normalizeEquipment(exercise);
   const movement = inferMovement(exercise);
+  const trajectory = inferTrajectory(exercise, movement);
+  const modifiers = inferModifiers(exercise, movement, trajectory);
   const compound = [
     'horizontal_push', 'vertical_push', 'vertical_pull', 'horizontal_pull', 'squat', 'lunge',
     'hip_hinge', 'hip_extension', 'loaded_carry', 'power_hinge', 'conditioning', 'lower_body_power',
@@ -150,11 +244,10 @@ const inferMetadataFromExercise = (exercise: Exercise): Metadata => {
   const freeWeight = ['barbell', 'trap_bar', 'dumbbell', 'kettlebell'].includes(equipment);
   return {
     movement,
-    trajectory: inferTrajectory(exercise, movement),
+    trajectory,
     muscle: normalizeMuscle(exercise.muscle_group),
     equipment,
-    position: includesAny(text, ['сидя', 'seated']) ? 'seated' : includesAny(text, ['лежа', 'lying']) ? 'lying' : includesAny(text, ['стоя', 'standing']) ? 'standing' : 'unknown',
-    unilateral: includesAny(text, ['одной рук', 'одной ног', 'поочеред', 'попеременно', 'single arm', 'single leg', 'one arm', 'one leg']),
+    ...modifiers,
     compound,
     complexity: compound ? (freeWeight ? 3 : 2) : 1,
     axialLoad: includesAny(text, ['присед со штанг', 'станов', 'армейск', 'гудморнинг', 'deadlift', 'back squat']) ? 2 : freeWeight && includesAny(text, ['стоя', 'standing']) ? 1 : 0,
@@ -168,9 +261,17 @@ const inferMetadata = (exercise: Exercise): Metadata => {
     : null;
   if (!profile) return inferred;
 
+  const analogueMetadata = inferMetadataFromExercise({
+    ...exercise,
+    name: profile.sourceExerciseName,
+    pattern: profile.movement,
+    goal: '',
+    notes: '',
+    similarity_profile: null,
+  });
   return {
     movement: profile.movement,
-    trajectory: profile.trajectory,
+    trajectory: profile.trajectory === profile.movement ? analogueMetadata.trajectory : profile.trajectory,
     position: profile.position,
     unilateral: profile.unilateral,
     compound: profile.compound,
@@ -179,6 +280,11 @@ const inferMetadata = (exercise: Exercise): Metadata => {
     // Category and equipment remain owned by the custom exercise form.
     muscle: inferred.muscle,
     equipment: inferred.equipment,
+    gripType: analogueMetadata.gripType,
+    gripWidth: analogueMetadata.gripWidth,
+    angle: analogueMetadata.angle,
+    support: analogueMetadata.support,
+    chain: analogueMetadata.chain,
   };
 };
 
@@ -223,19 +329,81 @@ const equipmentSimilarity = (source: string, candidate: string) => {
   return 0;
 };
 
-const tierFor = (score: number, sameMovement: boolean, sameTrajectory: boolean, sameMuscle: boolean, noExtraDemand: boolean): ExerciseSimilarityTier | null => {
-  if (sameMovement && sameTrajectory && sameMuscle && noExtraDemand && score >= 72) return 'direct';
-  if (sameMuscle && score >= 46) return 'close';
-  if (score >= 27 && (sameMuscle || sameMovement)) return 'conditional';
-  return null;
-};
-
 const haveCompatibleMuscles = (source: Metadata, candidate: Metadata) => {
   if (source.muscle !== 'unknown' && source.muscle === candidate.muscle) return true;
   if (source.movement === 'hip_abduction' && candidate.movement === 'hip_abduction') {
     return ['glutes', 'abductors'].includes(source.muscle) && ['glutes', 'abductors'].includes(candidate.muscle);
   }
   return false;
+};
+
+const pairKey = (left: string, right: string) => [left, right].sort().join('::');
+
+// Small declarative families cover reliable biomechanical relationships that
+// are more specific than the broad movement taxonomy.
+const DIRECT_TRAJECTORY_PAIRS = new Set([
+  pairKey('vertical_pulldown', 'assisted_pull_up'),
+]);
+const CLOSE_TRAJECTORY_PAIRS = new Set([
+  pairKey('vertical_pulldown', 'straight_arm_pulldown'),
+  pairKey('pull_up', 'straight_arm_pulldown'),
+  pairKey('assisted_pull_up', 'straight_arm_pulldown'),
+  pairKey('rdl', 'back_extension'),
+  pairKey('machine_leg_extension', 'reverse_nordic'),
+]);
+
+const knownMismatch = (left: string, right: string) => left !== 'unknown' && right !== 'unknown' && left !== right;
+
+const hasSeriousModifierMismatch = (source: Metadata, candidate: Metadata) => {
+  if (source.unilateral !== candidate.unilateral) return true;
+  if (knownMismatch(source.chain, candidate.chain)) return true;
+  if (knownMismatch(source.angle, candidate.angle)) return true;
+  if (source.movement === 'vertical_pull' && (
+    knownMismatch(source.gripType, candidate.gripType) || knownMismatch(source.gripWidth, candidate.gripWidth)
+  )) return true;
+  if (source.trajectory === 'hamstring_curl' && knownMismatch(source.position, candidate.position)) return true;
+  if (source.trajectory === 'chest_supported_row' && source.support !== candidate.support) return true;
+  return false;
+};
+
+const replacementTier = (
+  source: Metadata,
+  candidate: Metadata,
+  sameMovement: boolean,
+  sameMuscle: boolean,
+  relatedMovement: boolean,
+  explicitAnalogue: boolean,
+): ExerciseSimilarityTier | null => {
+  const trajectoryPair = pairKey(source.trajectory, candidate.trajectory);
+  const obviousCompatibility = sameMuscle && (sameMovement || relatedMovement);
+  const incompatibleCoreFunctions = source.movement.startsWith('core_')
+    && candidate.movement.startsWith('core_')
+    && !sameMovement
+    && !relatedMovement;
+  if (incompatibleCoreFunctions) return null;
+  if (explicitAnalogue && obviousCompatibility && !hasSeriousModifierMismatch(source, candidate)) return 'direct';
+
+  if (sameMovement && sameMuscle) {
+    if (CLOSE_TRAJECTORY_PAIRS.has(trajectoryPair)) return 'close';
+    const compatibleTrajectory = source.trajectory === candidate.trajectory || DIRECT_TRAJECTORY_PAIRS.has(trajectoryPair);
+    if (compatibleTrajectory && !hasSeriousModifierMismatch(source, candidate)) return 'direct';
+    return 'same_movement';
+  }
+  if (sameMuscle && relatedMovement) return 'close';
+  if (sameMuscle || (sameMovement && source.muscle === 'unknown')) return 'fallback';
+  return null;
+};
+
+const modifierScore = (left: string, right: string, matchScore: number, mismatchPenalty: number) => {
+  if (left === 'unknown' || right === 'unknown') return 0;
+  return left === right ? matchScore : -mismatchPenalty;
+};
+
+const TIER_RANK: Record<ExerciseSimilarityTier, number> = {
+  direct: 0,
+  same_movement: 1,
+  close: 2,
+  fallback: 3,
 };
 
 export const findExerciseReplacements = <T extends Exercise>(source: Exercise, candidates: T[]): ExerciseReplacement<T>[] => {
@@ -249,43 +417,50 @@ export const findExerciseReplacements = <T extends Exercise>(source: Exercise, c
     seenNames.add(normalizedName);
     const candidateMeta = inferMetadata(exercise);
     const sameMovement = sourceMeta.movement !== 'other' && candidateMeta.movement === sourceMeta.movement;
-    const sameTrajectory = sameMovement && candidateMeta.trajectory === sourceMeta.trajectory;
     const relatedMovement = RELATED_MOVEMENTS[sourceMeta.movement]?.includes(candidateMeta.movement) ?? false;
     const sameMuscle = haveCompatibleMuscles(sourceMeta, candidateMeta);
+    const explicitAnalogue = source.similar_exercise_id === exercise.id
+      || exercise.similar_exercise_id === source.id
+      || Boolean(source.similar_exercise_id && source.similar_exercise_id === exercise.similar_exercise_id);
+    const tier = replacementTier(sourceMeta, candidateMeta, sameMovement, sameMuscle, relatedMovement, explicitAnalogue);
+    if (!tier) return [];
+    const seriousModifierMismatch = hasSeriousModifierMismatch(sourceMeta, candidateMeta);
     let score = 0;
     const reasons: string[] = [];
 
-    if (sameMovement) { score += 42; reasons.push('Тот же двигательный паттерн'); }
-    else if (relatedMovement) { score += 20; reasons.push('Похожая механика'); }
-    else if (sourceMeta.movement !== 'other' && candidateMeta.movement !== 'other') score -= 18;
+    if (explicitAnalogue) { score += 100; reasons.push('Указанный аналог'); }
+    if (sourceMeta.trajectory === candidateMeta.trajectory) score += seriousModifierMismatch ? 28 : 50;
+    else if (DIRECT_TRAJECTORY_PAIRS.has(pairKey(sourceMeta.trajectory, candidateMeta.trajectory))) score += 35;
+    if (sameMovement) { score += 35; reasons.push('Тот же двигательный паттерн'); }
+    else if (relatedMovement) { score += 16; reasons.push('Похожая механика'); }
     if (sameMuscle) { score += 30; reasons.push('Та же мышечная группа'); }
-    else if (sourceMeta.muscle !== 'unknown' && candidateMeta.muscle !== 'unknown') score -= 25;
     const equipmentScore = equipmentSimilarity(sourceMeta.equipment, candidateMeta.equipment);
-    score += equipmentScore;
+    score += equipmentScore * 1.25;
     if (equipmentScore >= 6 && candidateMeta.equipment !== sourceMeta.equipment) reasons.push('Близкий тип оборудования');
     else if (equipmentScore >= 3 && candidateMeta.equipment !== sourceMeta.equipment) reasons.push('Альтернативное сопротивление');
-    if (candidateMeta.position === sourceMeta.position && sourceMeta.position !== 'unknown') score += 4;
-    if (sameTrajectory) score += 5;
+    score += modifierScore(sourceMeta.gripType, candidateMeta.gripType, 8, 5);
+    score += modifierScore(sourceMeta.gripWidth, candidateMeta.gripWidth, 8, 5);
+    score += modifierScore(sourceMeta.angle, candidateMeta.angle, 7, 5);
+    score += modifierScore(sourceMeta.support, candidateMeta.support, 5, 3);
+    score += modifierScore(sourceMeta.chain, candidateMeta.chain, 8, 10);
+    score += sourceMeta.unilateral === candidateMeta.unilateral ? 7 : -25;
+    if (candidateMeta.position === sourceMeta.position && sourceMeta.position !== 'unknown') score += 5;
+    else if (knownMismatch(sourceMeta.position, candidateMeta.position)) score -= 3;
     if (source.goal && exercise.goal && normalizeExerciseSearchText(source.goal) === normalizeExerciseSearchText(exercise.goal)) score += 5;
-    if (candidateMeta.unilateral === sourceMeta.unilateral) score += 3;
     if (candidateMeta.compound === sourceMeta.compound) score += 4;
     else if (!sourceMeta.compound && candidateMeta.compound) score -= 8;
     if (candidateMeta.complexity > sourceMeta.complexity) score -= (candidateMeta.complexity - sourceMeta.complexity) * 7;
     if (candidateMeta.axialLoad > sourceMeta.axialLoad) score -= (candidateMeta.axialLoad - sourceMeta.axialLoad) * 10;
-    score += Math.min(10, scoreExerciseSearch(exercise, source.name) * 0.22);
+    score += Math.min(4, scoreExerciseSearch(exercise, source.name) * 0.08);
     const sharedTokens = tokenizeExerciseSearch(source.name).filter(token => tokenizeExerciseSearch(exercise.name).includes(token)).length;
     if (sharedTokens === 0 && !sameMovement) score -= 5;
 
-    const tier = tierFor(
-      score,
-      sameMovement,
-      sameTrajectory,
-      sameMuscle,
-      candidateMeta.complexity <= sourceMeta.complexity && candidateMeta.axialLoad <= sourceMeta.axialLoad,
-    );
-    return tier ? [{ exercise, score: Number(score.toFixed(2)), tier, reasons: reasons.slice(0, 2), originalIndex }] : [];
+    return [{ exercise, score: Number(score.toFixed(2)), tier, reasons: reasons.slice(0, 2), originalIndex }];
   }).sort((left, right) =>
-    right.score - left.score || left.exercise.name.localeCompare(right.exercise.name, 'ru') || left.originalIndex - right.originalIndex
+    TIER_RANK[left.tier] - TIER_RANK[right.tier]
+      || right.score - left.score
+      || left.exercise.name.localeCompare(right.exercise.name, 'ru')
+      || left.originalIndex - right.originalIndex
   ).map(result => ({
     exercise: result.exercise,
     score: result.score,
@@ -294,8 +469,29 @@ export const findExerciseReplacements = <T extends Exercise>(source: Exercise, c
   }));
 };
 
+export const searchExerciseReplacements = <T extends Exercise>(
+  source: Exercise,
+  candidates: T[],
+  query: string,
+): ExerciseReplacement<T>[] => {
+  const textScores = new Map(
+    searchExerciseCatalog(candidates.filter(exercise => exercise.id !== source.id), query)
+      .map(result => [result.exercise.id, result.relevanceScore]),
+  );
+
+  return findExerciseReplacements(source, candidates)
+    .filter(item => textScores.has(item.exercise.id))
+    .sort((left, right) =>
+      TIER_RANK[left.tier] - TIER_RANK[right.tier]
+      || (textScores.get(right.exercise.id) ?? 0) - (textScores.get(left.exercise.id) ?? 0)
+      || right.score - left.score
+      || left.exercise.name.localeCompare(right.exercise.name, 'ru')
+    );
+};
+
 export const exerciseReplacementTierLabel: Record<ExerciseSimilarityTier, string> = {
   direct: 'Прямая замена',
-  close: 'Близкая замена',
-  conditional: 'Условная замена',
+  same_movement: 'Тот же паттерн',
+  close: 'Близкая биомеханика',
+  fallback: 'Запасные варианты',
 };
