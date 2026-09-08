@@ -10,6 +10,10 @@ export function useGestureClickGuard() {
   const suppressGlobalClick = useRef(false);
 
   useEffect(() => {
+    const beginIndependentPointerSequence = () => {
+      suppressGlobalClick.current = false;
+      suppressedTarget.current = null;
+    };
     const consumeLongPressClick = (event: MouseEvent) => {
       if (!suppressGlobalClick.current) return;
       suppressGlobalClick.current = false;
@@ -17,8 +21,12 @@ export function useGestureClickGuard() {
       event.preventDefault();
       event.stopImmediatePropagation();
     };
+    window.addEventListener('pointerdown', beginIndependentPointerSequence, true);
     window.addEventListener('click', consumeLongPressClick, true);
-    return () => window.removeEventListener('click', consumeLongPressClick, true);
+    return () => {
+      window.removeEventListener('pointerdown', beginIndependentPointerSequence, true);
+      window.removeEventListener('click', consumeLongPressClick, true);
+    };
   }, []);
 
   const beginPointerSequence = useCallback(() => {

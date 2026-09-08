@@ -97,8 +97,15 @@ export function useHoldActionMenu() {
       suppressNextClick();
       const actionId = actionAtPoint(event.clientX, event.clientY);
       const action = current.actions.find(item => item.id === actionId && !item.disabled);
-      closeMenu();
-      action?.onSelect();
+      pointerId.current = null;
+      if (action) {
+        closeMenu();
+        action.onSelect();
+      } else {
+        const next = { ...current, activeActionId: null };
+        menuRef.current = next;
+        setMenu(next);
+      }
     };
 
     const handlePointerCancel = (event: globalThis.PointerEvent) => {

@@ -1,4 +1,4 @@
-import { ArrowLeft, Zap, Users, TrendingUp, BarChart3, Shield, Sparkles } from 'lucide-react';
+import { ArrowLeft, Zap, Users, TrendingUp, BarChart3, Shield } from 'lucide-react';
 import type { Screen } from '../lib/types';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
@@ -6,7 +6,6 @@ interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) =>
 export default function UpgradeScreen({ onNavigate }: Props) {
   const features = [
     { icon: Users, label: 'Unlimited clients', desc: 'No 3-client limit' },
-    { icon: Sparkles, label: 'AI progression suggestions', desc: 'Smart load recommendations' },
     { icon: TrendingUp, label: 'Advanced insights', desc: 'Deeper analytics & trends' },
     { icon: BarChart3, label: 'Trainer branding', desc: 'Custom profile & sharing' },
     { icon: Shield, label: 'Priority support', desc: 'Direct help channel' },
@@ -44,7 +43,6 @@ export default function UpgradeScreen({ onNavigate }: Props) {
               <div className="space-y-2.5">
                 {[
                   { label: 'Clients', free: '3', pro: 'Unlimited' },
-                  { label: 'Progression AI', free: 'Basic', pro: 'Advanced' },
                   { label: 'Analytics', free: 'Simple', pro: 'Deep insights' },
                   { label: 'Branding', free: 'No', pro: 'Full custom' },
                 ].map(r => (

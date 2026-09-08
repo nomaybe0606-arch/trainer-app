@@ -1,4 +1,4 @@
-import { Users, Calendar, TrendingUp, Zap, Sparkles, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
+import { Users, Calendar, TrendingUp, Zap, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   clientWorkoutsQueryKey,
@@ -601,14 +601,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                         ? <span className="text-[10px] font-medium text-emerald-600">Время сохранено</span>
                         : <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openWorkoutBuilder(w)}
-                      className="pressable inline-flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-primary-500 hover:bg-primary-50 hover:text-primary-600"
-                    >
-                      <Sparkles className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{hasWorkout ? 'Умное заполнение' : 'Создать с AI'}</span>
-                    </button>
                   </div>
                 </div>
               );

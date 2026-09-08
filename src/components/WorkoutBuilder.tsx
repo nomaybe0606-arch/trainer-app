@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Sparkles, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2 } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2 } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
@@ -10,9 +10,8 @@ import {
   useClient,
   useClients,
 } from '../lib/hooks';
-import { getProgressionSuggestions } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
-import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type WorkoutTemplate, type ProgressionSuggestion } from '../lib/types';
+import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type WorkoutTemplate } from '../lib/types';
 import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, saveWorkoutPlan } from '../lib/workoutService';
@@ -49,7 +48,6 @@ export interface WorkoutEntry {
   rpe: number | null;
   rest: number;
   weight: number | null;
-  suggestion?: ProgressionSuggestion;
   groupId?: string | null;
   groupSlotId?: string | null;
   groupOrder?: number | null;
@@ -194,7 +192,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(initialDraft?.expanded ?? null);
   const [replacementEntryId, setReplacementEntryId] = useState<string | null>(null);
-  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [showSaveAsTemplate, setShowSaveAsTemplate] = useState(false);
   const [templateName, setTemplateName] = useState(initialDraft?.templateName ?? '');
   const [templateNameError, setTemplateNameError] = useState('');
@@ -244,7 +241,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const replaceBuilderExercise = (exercise: Exercise) => {
     if (!replacementEntryId) return;
     setEntries(current => current.map(entry => entry.tempId === replacementEntryId
-      ? { ...replaceExercisePreservingPlan(entry, exercise), suggestion: undefined }
+      ? replaceExercisePreservingPlan(entry, exercise)
       : entry));
     markEntriesDirty();
     setReplacementEntryId(null);
@@ -632,36 +629,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     await reloadTemplates();
   };
 
-  const fetchSuggestions = async () => {
-    const baselineEntries = entriesRef.current;
-    if (!activeClientId || baselineEntries.length === 0) return;
-    const baselineById = new Map(baselineEntries.map(entry => [entry.tempId, {
-      exerciseId: entry.exercise.id,
-      sets: entry.sets,
-      reps: entry.reps,
-      rpe: entry.rpe,
-    }]));
-    setLoadingSuggestions(true);
-    const sugs = await getProgressionSuggestions(activeClientId, baselineEntries.map(entry => entry.exercise.id));
-    setEntries(prev => prev.map(entry => {
-      const baseline = baselineById.get(entry.tempId);
-      if (!baseline || baseline.exerciseId !== entry.exercise.id || baseline.sets !== entry.sets || baseline.reps !== entry.reps || baseline.rpe !== entry.rpe) {
-        return entry;
-      }
-      const s = sugs.find(s => s.exerciseId === entry.exercise.id);
-      return s ? { ...entry, sets: 3, reps: s.suggestedReps, rpe: 7.5, suggestion: s } : entry;
-    }));
-    setLoadingSuggestions(false);
-  };
-
-  const acceptSuggestion = (tempId: string, suggestion: ProgressionSuggestion) => {
-    updateEntry(tempId, 'reps', suggestion.suggestedReps);
-    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, suggestion: undefined } : e));
-  };
-
-  const dismissSuggestion = (tempId: string) =>
-    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, suggestion: undefined } : e));
-
   const resetExerciseForm = () => {
     setNewExName('');
     setNewExCategory('');
@@ -920,8 +887,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     finally { setSavingTemplate(false); }
   };
 
-  const confColor: Record<string, string> = { high: 'text-emerald-600 bg-emerald-50', medium: 'text-amber-600 bg-amber-50', low: 'text-gray-500 bg-gray-50' };
-  const confRu: Record<string, string> = { high: 'Точно', medium: 'Возможно', low: 'Неуверенно' };
 
   return (
     <div className="pb-20 min-h-screen bg-gray-50">
@@ -1053,11 +1018,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       )}
 
-      <div className="px-4 mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+      <div className="px-4 mt-3">
         <button onClick={() => setShowTplPicker(true)} className="btn-secondary gap-1.5 text-sm w-full"><Copy className="w-4 h-4" />Шаблон</button>
-        <button onClick={fetchSuggestions} disabled={loadingSuggestions || entries.length === 0 || !activeClientId} className="btn-primary gap-1.5 text-sm w-full">
-          {loadingSuggestions ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Sparkles className="w-4 h-4" />}Умное заполнение
-        </button>
       </div>
 
       {activeClientId && entries.length > 0 && (
@@ -1087,7 +1049,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         )}
         {entries.map(entry => {
           const isExp = expanded === entry.tempId;
-          const s = entry.suggestion;
           const groupLabel = entry.groupSlotId ? groupLabels.get(entry.groupSlotId) : undefined;
           const isFirstGroupRow = Boolean(entry.groupId) && entries.findIndex(candidate => candidate.groupId === entry.groupId) === entries.indexOf(entry);
           return (
@@ -1190,24 +1151,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       </p>
                     )}
                   </div>
-                  {s && (
-                    <div className="p-3 bg-primary-50 rounded-lg border border-primary-100">
-                      <div className="flex items-center gap-1.5 mb-2">
-                        <Sparkles className="w-3.5 h-3.5 text-primary-500" />
-                        <span className="text-xs font-semibold text-primary-700">Подсказка</span>
-                        <span className={`badge ${confColor[s.confidence]}`}>{confRu[s.confidence]}</span>
-                      </div>
-                      <p className="text-xs text-primary-700 mb-2">{s.reasoning}</p>
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="text-gray-500">Было: {s.lastWeight}кг x {s.lastReps}</span>
-                        <span className="text-primary-600 font-medium">Предлагаю: {s.suggestedWeight}кг x {s.suggestedReps}</span>
-                      </div>
-                      <div className="flex gap-2 mt-2">
-                        <button onClick={() => acceptSuggestion(entry.tempId, s)} className="btn-primary text-xs px-3 py-1.5 gap-1"><Sparkles className="w-3 h-3" />Применить</button>
-                        <button onClick={() => dismissSuggestion(entry.tempId)} className="btn-secondary text-xs px-3 py-1.5">Отклонить</button>
-                      </div>
-                    </div>
-                  )}
                   {client?.limitations && entry.exercise.muscle_group === 'Ноги' && (
                     <div className="flex items-center gap-1.5 p-2 bg-amber-50 rounded-lg border border-amber-100">
                       <AlertCircle className="w-3.5 h-3.5 text-amber-500" /><p className="text-xs text-amber-700">Ограничение клиента: <span data-no-translate>{client.limitations}</span></p>
