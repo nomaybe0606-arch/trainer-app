@@ -22,6 +22,7 @@ import {
   saveTrainerClientExtra,
 } from '../lib/clientBrowserStorage';
 import TimeWheelField from './TimeWheelField';
+import PerformanceTrend from './PerformanceTrend';
 import DatePickerField from './DatePickerField';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
@@ -103,7 +104,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showEditData, setShowEditData] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -535,63 +536,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </button>
         </div>
 
-        {/* Client Data */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest">Данные клиента</h3>
-            <button onClick={openEditData} className="btn-ghost p-1.5" aria-label="Редактировать данные клиента"><Pencil className="w-4 h-4 text-primary-600" /></button>
-          </div>
-          <div className="card divide-y divide-gray-50">
-            {(latestMeasurement?.weight ?? client.weight) != null ? (
-              <button
-                onClick={() => setShowMeasurementsModal(true)}
-                className="p-3.5 flex items-center gap-3 w-full text-left hover:bg-gray-50 transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center shrink-0"><Weight className="w-4 h-4 text-primary-500" /></div>
-                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{latestMeasurement?.weight ?? client.weight} кг</p><p className="text-xs text-gray-400">Последний вес</p></div>
-                <span className="text-xs font-medium text-primary-600 bg-primary-50 px-2 py-1 rounded-full">Замеры</span>
-                <ChevronRight className="w-4 h-4 text-gray-300" />
-              </button>
-            ) : (
-              <button
-                onClick={() => setShowMeasurementsModal(true)}
-                className="p-3.5 flex items-center gap-3 w-full text-left hover:bg-gray-50 transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Ruler className="w-4 h-4 text-gray-400" /></div>
-                <div className="flex-1"><p className="text-sm font-medium text-gray-400">Замеры</p><p className="text-xs text-gray-400">Добавить</p></div>
-                <ChevronRight className="w-4 h-4 text-gray-300" />
-              </button>
-            )}
-            {client.goal && (
-              <div className="p-3.5 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><TrendingUp className="w-4 h-4 text-emerald-500" /></div>
-                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.goal}</p><p className="text-xs text-gray-400">Цель</p></div>
-              </div>
-            )}
-            {client.limitations && (
-              <div className="p-3.5 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center shrink-0"><AlertTriangle className="w-4 h-4 text-amber-500" /></div>
-                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-amber-800">{client.limitations}</p><p className="text-xs text-gray-400">Ограничения</p></div>
-              </div>
-            )}
-            {client.measurement_notes && (
-              <div className="p-3.5 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-blue-500" /></div>
-                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.measurement_notes}</p><p className="text-xs text-gray-400">Замеры и комментарии</p></div>
-              </div>
-            )}
-            {client.notes && (
-              <div className="p-3.5 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-gray-500" /></div>
-                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.notes}</p><p className="text-xs text-gray-400">Заметки</p></div>
-              </div>
-            )}
-            {!client.weight && !client.goal && !client.limitations && !client.measurement_notes && !client.notes && (
-              <div className="p-6 text-center"><p className="text-xs text-gray-400">Данные не заполнены</p></div>
-            )}
-          </div>
-        </div>
-
+        {client.limitations && <p className="flex items-start gap-2 text-xs text-amber-700 px-1"><AlertTriangle className="h-4 w-4 shrink-0" /><span data-no-translate>{client.limitations}</span></p>}
         {/* Next Workout - Primary Focus */}
         {nextWorkout ? (
           <div>
@@ -718,6 +663,65 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
             </button>
           </div>
         )}
+        {/* Client Data */}
+        <details className="cf-disclosure">
+          <summary>Замеры и сведения о клиенте</summary>
+          <div className="px-4 pb-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest">Данные клиента</h3>
+            <button onClick={openEditData} className="btn-ghost p-1.5" aria-label="Редактировать данные клиента"><Pencil className="w-4 h-4 text-primary-600" /></button>
+          </div>
+          <div className="card divide-y divide-gray-50">
+            {(latestMeasurement?.weight ?? client.weight) != null ? (
+              <button
+                onClick={() => setShowMeasurementsModal(true)}
+                className="p-3.5 flex items-center gap-3 w-full text-left hover:bg-gray-50 transition-colors"
+              >
+                <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center shrink-0"><Weight className="w-4 h-4 text-primary-500" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-gray-900">{latestMeasurement?.weight ?? client.weight} кг</p><p className="text-xs text-gray-400">Последний вес</p></div>
+                <span className="text-xs font-medium text-primary-600 bg-primary-50 px-2 py-1 rounded-full">Замеры</span>
+                <ChevronRight className="w-4 h-4 text-gray-300" />
+              </button>
+            ) : (
+              <button
+                onClick={() => setShowMeasurementsModal(true)}
+                className="p-3.5 flex items-center gap-3 w-full text-left hover:bg-gray-50 transition-colors"
+              >
+                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Ruler className="w-4 h-4 text-gray-400" /></div>
+                <div className="flex-1"><p className="text-sm font-medium text-gray-400">Замеры</p><p className="text-xs text-gray-400">Добавить</p></div>
+                <ChevronRight className="w-4 h-4 text-gray-300" />
+              </button>
+            )}
+            {client.goal && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><TrendingUp className="w-4 h-4 text-emerald-500" /></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.goal}</p><p className="text-xs text-gray-400">Цель</p></div>
+              </div>
+            )}
+            {client.limitations && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center shrink-0"><AlertTriangle className="w-4 h-4 text-amber-500" /></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-amber-800">{client.limitations}</p><p className="text-xs text-gray-400">Ограничения</p></div>
+              </div>
+            )}
+            {client.measurement_notes && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-blue-500" /></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.measurement_notes}</p><p className="text-xs text-gray-400">Замеры и комментарии</p></div>
+              </div>
+            )}
+            {client.notes && (
+              <div className="p-3.5 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-gray-500" /></div>
+                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.notes}</p><p className="text-xs text-gray-400">Заметки</p></div>
+              </div>
+            )}
+            {!client.weight && !client.goal && !client.limitations && !client.measurement_notes && !client.notes && (
+              <div className="p-6 text-center"><p className="text-xs text-gray-400">Данные не заполнены</p></div>
+            )}
+          </div>
+          </div>
+        </details>
       </div>
 
       {/* Template Picker Modal with Tabs */}
@@ -1203,6 +1207,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest">История</h3>
+                <PerformanceTrend label="Вес тела" unit="кг" points={[...measurements].reverse().filter(item => item.weight != null).map(item => ({ date: item.measured_at, value: Number(item.weight) }))} />
                 {measurements.length === 0 ? (
                   <div className="rounded-lg bg-gray-50 p-4 text-center">
                     <p className="text-sm text-gray-400">Замеров пока нет</p>

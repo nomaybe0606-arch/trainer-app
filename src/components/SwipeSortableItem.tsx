@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type TouchEvent } from 'react';
 import { triggerLightHaptic } from '../lib/haptics';
+import { useGestureClickGuard } from '../lib/useGestureClickGuard';
 
 interface Props {
   children: ReactNode;
@@ -11,6 +12,7 @@ const LONG_PRESS_DELAY = 180;
 const EDGE_ZONE = 90;
 
 export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props) {
+  const { suppressNextClick } = useGestureClickGuard();
   const [dragging, setDragging] = useState(false);
   const [dragStyle, setDragStyle] = useState<CSSProperties>({});
   const itemRef = useRef<HTMLDivElement>(null);
@@ -137,7 +139,10 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
     setDragStyle({});
     reorderLocked.current = false;
     setDragging(false);
-    if (completedDrag) void onDragEnd?.();
+    if (completedDrag) {
+      suppressNextClick();
+      if (moved.current) void onDragEnd?.();
+    }
     window.setTimeout(() => { moved.current = false; }, 0);
   };
 

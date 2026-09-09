@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { compositionBlocks } from '../src/lib/exercisePresentation.ts';
+import { dissolveSingletonGroups, exerciseGroupLabels, moveLogicalBlock } from '../src/lib/exerciseGroups.ts';
+
+const a = { id: 'a', exerciseId: 'same', groupId: 'g', groupSlotId: 's1', groupOrder: 0, continuationIndex: 0 };
+const b = { id: 'b', exerciseId: 'same', groupId: 'g', groupSlotId: 's2', groupOrder: 1, continuationIndex: 0 };
+const c = { ...b, id: 'c', continuationIndex: 1, roundOffset: 1 };
+const d = { id: 'd', exerciseId: 'same' };
+const key = row => row.id;
+const rows = [a, b, c, d];
+const snapshot = JSON.stringify(rows);
+const blocks = compositionBlocks(rows, key);
+assert.equal(blocks.length, 2);
+assert.deepEqual(blocks[0].rows.map(key), ['a', 'b', 'c']);
+assert.equal(new Set(blocks[0].rows.map(row => row.groupSlotId)).size, 2);
+assert.deepEqual([...exerciseGroupLabels(rows).values()], ['A1', 'A2']);
+assert.deepEqual(compositionBlocks([c, a, b], key)[0].rows.map(key), ['a', 'b', 'c']);
+assert.deepEqual(moveLogicalBlock(rows, 1, 'down').map(key), ['d', 'a', 'b', 'c']);
+const dissolved = dissolveSingletonGroups([b, c, d]);
+assert.equal(dissolved[0].groupId, null);
+assert.equal(dissolved[0].groupSlotId, 's2');
+assert.equal(compositionBlocks(dissolved, key)[0].rows.length, 2);
+assert.equal(compositionBlocks([d, { ...d, id: 'e' }], key).length, 2);
+assert.equal(JSON.stringify(rows), snapshot);
+console.log('Exercise presentation: 11 assertions PASS (groups, order, continuation, same exercise IDs, immutability).');

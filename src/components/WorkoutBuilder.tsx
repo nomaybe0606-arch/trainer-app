@@ -19,7 +19,8 @@ import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
-import SwipeSortableItem from './SwipeSortableItem';
+import ExerciseComposition from './ExerciseComposition';
+import PerformanceTrend from './PerformanceTrend';
 import { exerciseWeightLabel } from '../lib/progression';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
@@ -197,6 +198,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [templateNameError, setTemplateNameError] = useState('');
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(new Set());
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ClientExerciseHistoryItem[]>>({});
   const [historyNextPage, setHistoryNextPage] = useState<Record<string, number | null>>({});
@@ -396,8 +398,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   useEffect(() => {
     const exerciseId = expandedEntry?.exercise.id;
     if (!exerciseId || !activeClientId || historyByExercise[exerciseId] !== undefined) return;
-    void fetchExerciseHistoryPage(exerciseId, 0);
-  }, [activeClientId, expandedEntry?.exercise.id, fetchExerciseHistoryPage, historyByExercise]);
+    if (historyErrorId !== exerciseId) void fetchExerciseHistoryPage(exerciseId, 0);
+  }, [activeClientId, expandedEntry?.exercise.id, fetchExerciseHistoryPage, historyByExercise, historyErrorId]);
 
   // Reset the editor once when the route changes; cached detail is applied below.
   useEffect(() => {
@@ -930,7 +932,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       )}
 
-      <div className="px-4 mt-3 flex justify-center gap-2">
+      <div className="px-4 mt-4">
+        <button type="button" onClick={() => setShowExPicker(true)} className="btn-primary w-full gap-2"><Plus className="h-4 w-4" />Добавить упражнение</button>
+      </div>
+      <details className="cf-disclosure mx-4 mt-3">
+        <summary>Параметры · {workoutDate || 'Без даты'}{workoutTime ? ` · ${workoutTime}` : ''} · шаблоны</summary>
+      <div className="px-4 mt-3 flex gap-2">
         <div>
           <DatePickerField
             value={workoutDate}
@@ -1026,41 +1033,43 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       )}
 
+      </details>
       <div className="px-4 mt-4 space-y-2">
         {entries.length >= 2 && (
-          <div className="card flex items-center justify-between gap-3 p-3">
-            <p className="text-xs text-gray-500">Выбрано: {selectedEntryIds.size}</p>
-            <button type="button" onClick={combineSelectedEntries} disabled={selectedEntryIds.size < 2} className="btn-secondary gap-1.5 text-xs">
-              <Link2 className="h-4 w-4" />Объединить
-            </button>
+          <div className="cf-selection-bar">
+            <button type="button" className="btn-ghost text-xs" aria-pressed={selectionMode} onClick={() => { setSelectionMode(!selectionMode); setSelectedEntryIds(new Set()); }}>{selectionMode ? 'Отмена выбора' : 'Выбрать упражнения'}</button>
+            {selectionMode && <button type="button" onClick={() => { combineSelectedEntries(); setSelectionMode(false); }} disabled={selectedEntryIds.size < 2} className="btn-secondary gap-1.5 text-xs">
+              <Link2 className="h-4 w-4" />Объединить ({selectedEntryIds.size})
+            </button>}
           </div>
         )}
-        {entries.map(entry => {
-          const isExp = expanded === entry.tempId;
+        <ExerciseComposition rows={entries} rowKey={entry => entry.tempId} expandedKey={expanded}
+          onMove={(entry, direction) => moveEntry(entry.tempId, direction)} renderRow={entry => {
+          const expandedRow = entries.find(candidate => candidate.tempId === expanded);
+          const isExp = expanded === entry.tempId || Boolean(expandedRow && (
+            (entry.groupId && expandedRow.groupId === entry.groupId) ||
+            (entry.groupSlotId && expandedRow.groupSlotId === entry.groupSlotId)
+          ));
           const groupLabel = entry.groupSlotId ? groupLabels.get(entry.groupSlotId) : undefined;
           const isFirstGroupRow = Boolean(entry.groupId) && entries.findIndex(candidate => candidate.groupId === entry.groupId) === entries.indexOf(entry);
           return (
-            <SwipeSortableItem
-              key={entry.tempId}
-              onMove={direction => moveEntry(entry.tempId, direction)}
-            >
-            <div className={`card overflow-hidden ${groupLabel ? 'border-l-4 border-l-primary-400' : ''}`}>
-              {isFirstGroupRow && entry.groupId && (
+            <div key={entry.tempId} className="cf-exercise-row overflow-hidden">
+              {isFirstGroupRow && entry.groupId && (isExp || selectionMode) && (
                 <div className="flex items-center justify-between bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700">
                   <span>Группа {groupLabel?.replace(/\d+$/, '')}</span>
                   <button type="button" onClick={() => dissolveGroup(entry.groupId!)} className="inline-flex items-center gap-1 text-primary-600"><Unlink2 className="h-3.5 w-3.5" />Разъединить группу</button>
                 </div>
               )}
-              <div className="pressable p-3.5 flex items-center gap-2 cursor-pointer" onClick={() => setExpanded(isExp ? null : entry.tempId)}>
-                <input type="checkbox" checked={selectedEntryIds.has(entry.tempId)} disabled={(entry.continuationIndex ?? 0) > 0}
+              <div className="cf-exercise-summary">
+                {selectionMode && <input type="checkbox" checked={selectedEntryIds.has(entry.tempId)} disabled={(entry.continuationIndex ?? 0) > 0}
                   onClick={event => event.stopPropagation()}
                   onChange={() => setSelectedEntryIds(current => { const next = new Set(current); if (next.has(entry.tempId)) next.delete(entry.tempId); else next.add(entry.tempId); return next; })}
-                  aria-label={`Выбрать ${entry.exercise.name}`} className="h-4 w-4 accent-primary-600" />
-                <div data-drag-handle className="pressable-none text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>
-                <div className="flex-1 min-w-0">
+                  aria-label={`Выбрать ${entry.exercise.name}`} className="h-5 w-5 accent-primary-600" />}
+                <div data-drag-handle className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>
+                <button type="button" className="flex-1 min-w-0 text-left py-2" aria-expanded={isExp} onClick={() => setExpanded(isExp ? null : entry.tempId)}>
                   <p className="text-sm font-semibold text-gray-900">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{entry.exercise.name}</p>
-                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}</p>
-                </div>
+                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{entry.weight ? ` · ${entry.weight} кг` : ''}</p>
+                </button>
                 <button
                   onClick={event => { event.stopPropagation(); setReplacementEntryId(entry.tempId); }}
                   className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 data-[pressed=true]:text-primary-600"
@@ -1069,13 +1078,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 >
                   <ArrowRightLeft className="w-4 h-4" />
                 </button>
-                <button
+                {isExp && <button
                   onClick={event => { event.stopPropagation(); removeEntry(entry.tempId); }}
                   className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600"
                   aria-label="Удалить упражнение"
                 >
                   <Trash2 className="w-4 h-4" />
-                </button>
+                </button>}
               </div>
               {isExp && (
                 <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
@@ -1096,13 +1105,21 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       </div>
                     ))}
                   </div>
-                  <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
+                  <details className="cf-disclosure">
+                    <summary>
+                      {historyByExercise[entry.exercise.id]?.[0]
+                        ? `Последний раз: ${historyByExercise[entry.exercise.id][0].lastWeight} кг × ${historyByExercise[entry.exercise.id][0].lastReps} · История`
+                        : 'История этого упражнения'}
+                    </summary>
+                  <div className="px-3 pb-3">
                     <div className="flex items-center gap-1.5 mb-2">
                       <History className="w-3.5 h-3.5 text-gray-400" />
                       <span className="text-xs font-semibold text-gray-700">История клиента</span>
                     </div>
                     {(historyByExercise[entry.exercise.id] ?? []).length > 0 ? (
                       <div className="space-y-2">
+                        <PerformanceTrend key={entry.exercise.id} label="Вес последнего подхода · загруженная история" unit="кг"
+                          points={[...(historyByExercise[entry.exercise.id] ?? [])].reverse().map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: `${item.lastReps} повт.` }))} />
                         {historyByExercise[entry.exercise.id]!.map((item, historyIndex) => (
                           <div key={`${item.workoutName}-${item.date}-${historyIndex}`} className="rounded-md bg-white px-2.5 py-2">
                             <div className="flex items-center justify-between gap-2">
@@ -1142,10 +1159,15 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                           ? 'Проверяем историю…'
                           : historyErrorId === entry.exercise.id
                             ? 'Не удалось загрузить историю'
-                            : 'Ранее не выполнялось'}
+                            : !activeClientId ? 'Выберите клиента, чтобы увидеть историю'
+                              : historyByExercise[entry.exercise.id] === undefined ? 'История ещё не загружена'
+                                : 'Ранее не выполнялось'}
                       </p>
                     )}
+                    {activeClientId && historyLoadingId !== entry.exercise.id && (historyErrorId === entry.exercise.id || historyByExercise[entry.exercise.id] === undefined) && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, 0)}>{historyErrorId === entry.exercise.id ? 'Повторить загрузку' : 'Загрузить историю'}</button>}
+                    {(historyByExercise[entry.exercise.id] ?? []).length === 0 && historyNextPage[entry.exercise.id] != null && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[entry.exercise.id]!)}>Проверить более ранние тренировки</button>}
                   </div>
+                  </details>
                   {client?.limitations && entry.exercise.muscle_group === 'Ноги' && (
                     <div className="flex items-center gap-1.5 p-2 bg-amber-50 rounded-lg border border-amber-100">
                       <AlertCircle className="w-3.5 h-3.5 text-amber-500" /><p className="text-xs text-amber-700">Ограничение клиента: <span data-no-translate>{client.limitations}</span></p>
@@ -1154,9 +1176,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </div>
               )}
             </div>
-            </SwipeSortableItem>
           );
-        })}
+        }} />
       </div>
 
       {replacementEntry && (

@@ -1,5 +1,6 @@
 import { User, Bell, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
+import BottomSheet from './BottomSheet';
 import type { Screen } from '../lib/types';
 import { clearTrainerSession } from '../lib/supabase';
 import { usePreferences } from '../lib/preferencesContext';
@@ -8,6 +9,7 @@ import { getCurrentSubscriptionPlan } from '../lib/subscriptionConfig';
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function SettingsScreen({ onNavigate }: Props) {
+  const [preference, setPreference] = useState<'theme' | 'language' | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { theme, language, setTheme, setLanguage } = usePreferences();
   const currentPlan = getCurrentSubscriptionPlan();
@@ -38,10 +40,10 @@ export default function SettingsScreen({ onNavigate }: Props) {
         {/* Upgrade Card - Highlighted */}
         <button
           onClick={() => onNavigate('subscription')}
-          className="w-full rounded-xl p-4 text-left transition-colors flex items-center gap-3 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 hover:border-amber-300"
+          className="card w-full p-4 text-left transition-colors flex items-center gap-3"
         >
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0">
-            <Zap className="w-5 h-5 text-white" />
+          <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+            <Zap className="w-5 h-5 text-gray-500" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
@@ -54,44 +56,30 @@ export default function SettingsScreen({ onNavigate }: Props) {
         </button>
 
         <div className="card divide-y divide-gray-50 px-4">
-          <div className="flex items-center justify-between gap-3 py-3">
-            <span className="text-sm text-gray-600">Тема</span>
-            <div className="inline-flex rounded-md bg-gray-100 p-0.5">
-              {([['light', 'Светлая'], ['dark', 'Темная']] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={theme === value}
-                  onClick={() => setTheme(value)}
-                  className={`pressable rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    theme === value ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 py-3">
-            <span className="text-sm text-gray-600">Язык</span>
-            <div className="inline-flex rounded-md bg-gray-100 p-0.5">
-              {([['ru', 'RU'], ['en', 'EN']] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={language === value}
-                  onClick={() => setLanguage(value)}
-                  className={`pressable rounded px-3 py-1 text-[11px] font-semibold transition-colors ${
-                    language === value ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <button type="button" className="cf-settings-row" onClick={() => setPreference('theme')}>
+            <span className="text-sm text-gray-900">Тема</span>
+            <span className="flex items-center gap-2 text-sm text-gray-500">{theme === 'dark' ? 'Тёмная' : 'Светлая'}<ChevronRight className="h-4 w-4" /></span>
+          </button>
+          <button type="button" className="cf-settings-row" onClick={() => setPreference('language')}>
+            <span className="text-sm text-gray-900">Язык</span>
+            <span className="flex items-center gap-2 text-sm text-gray-500">{language === 'ru' ? 'Русский' : 'English'}<ChevronRight className="h-4 w-4" /></span>
+          </button>
         </div>
+        {preference && <BottomSheet title={preference === 'theme' ? 'Тема' : 'Язык'} onClose={() => setPreference(null)}>
+          <div role="group" aria-label={preference === 'theme' ? 'Тема' : 'Язык'}>
+            {preference === 'theme'
+              ? ([['light', 'Светлая'], ['dark', 'Тёмная']] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={theme === value} className="cf-settings-row text-sm text-gray-900" onClick={() => { setTheme(value); setPreference(null); }}>
+                  {label}<span className="text-primary-600">{theme === value ? '✓' : ''}</span>
+                </button>
+              ))
+              : ([['ru', 'Русский'], ['en', 'English']] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={language === value} className="cf-settings-row text-sm text-gray-900" onClick={() => { setLanguage(value); setPreference(null); }}>
+                  {label}<span className="text-primary-600">{language === value ? '✓' : ''}</span>
+                </button>
+              ))}
+          </div>
+        </BottomSheet>}
 
         {/* Other Settings */}
         <div className="card divide-y divide-gray-50">

@@ -24,7 +24,9 @@ const focusNextEmptyField = (current: HTMLInputElement | HTMLSelectElement | HTM
   const currentIndex = fields.indexOf(current);
   const afterCurrent = currentIndex >= 0 ? fields.slice(currentIndex + 1) : fields;
   const beforeCurrent = currentIndex >= 0 ? fields.slice(0, currentIndex) : [];
-  const next = [...afterCurrent, ...beforeCurrent].find(field => !fieldValue(field)) ?? afterCurrent[0];
+  const next = current.closest('[data-input-flow="sequential"]')
+    ? afterCurrent.find(field => field.matches('[data-set-input]'))
+    : [...afterCurrent, ...beforeCurrent].find(field => !fieldValue(field)) ?? afterCurrent[0];
 
   if (next) {
     next.focus({ preventScroll: false });

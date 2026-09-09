@@ -29,7 +29,8 @@ import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
-import SwipeSortableItem from './SwipeSortableItem';
+import ExerciseComposition from './ExerciseComposition';
+import ExerciseHistorySheet from './ExerciseHistorySheet';
 import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progression';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
@@ -162,6 +163,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
   const [scheduledTime, setScheduledTime] = useState<string | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedLogicalExerciseIds, setSelectedLogicalExerciseIds] = useState<Set<string>>(new Set());
   const exercisesRef = useRef<Exercise[]>([]);
   const exercisesRevisionRef = useRef(0);
@@ -178,6 +180,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [editWorkoutDate, setEditWorkoutDate] = useState('');
   const [editWorkoutTime, setEditWorkoutTime] = useState('');
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
+  const [historyExercise, setHistoryExercise] = useState<{ exerciseId: string; name: string } | null>(null);
   const [variationPickerKey, setVariationPickerKey] = useState<string | null>(null);
   const [commentExerciseId, setCommentExerciseId] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
@@ -1240,15 +1243,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           )}
 
           {status !== 'completed' && exercises.length >= 2 && (
-            <div className="card flex items-center justify-between gap-3 p-3">
-              <p className="text-xs text-gray-500">Выбрано: {selectedLogicalExerciseIds.size}</p>
-              <button type="button" onClick={combineSelectedExercises} disabled={selectedLogicalExerciseIds.size < 2 || autosaveStatus === 'saving'} className="btn-secondary gap-1.5 text-xs">
-                <Link2 className="h-4 w-4" />Объединить
-              </button>
+            <div className="cf-selection-bar">
+              <button type="button" className="btn-ghost text-xs" aria-pressed={selectionMode} onClick={() => { setSelectionMode(!selectionMode); setSelectedLogicalExerciseIds(new Set()); }}>{selectionMode ? 'Отмена выбора' : 'Выбрать упражнения'}</button>
+              {selectionMode && <button type="button" onClick={() => { void combineSelectedExercises(); setSelectionMode(false); }} disabled={selectedLogicalExerciseIds.size < 2 || autosaveStatus === 'saving'} className="btn-secondary gap-1.5 text-xs">
+                <Link2 className="h-4 w-4" />Объединить ({selectedLogicalExerciseIds.size})
+              </button>}
             </div>
           )}
 
-          {exercises.map(ex => {
+          <ExerciseComposition rows={exercises} rowKey={ex => ex.id} expandedKey={expandedExercise}
+            onMove={(ex, direction) => moveExercise(ex.id, direction)} onDragEnd={saveExerciseOrder} renderRow={ex => {
             const avgWeight = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length : 0;
             const avgReps = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.reps, 0) / ex.sets.length : 0;
             const baseW = ex.sets[0]?.baseWeight;
@@ -1256,18 +1260,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             const weightPct = baseW
               ? calculateProgressPercentage(avgWeight, avgReps, baseW, baseR ?? 0, ex.equipment)
               : null;
-            const isExpanded = expandedExercise === null || expandedExercise === ex.id;
+            const expandedRow = exercises.find(candidate => candidate.id === expandedExercise);
+            const isExpanded = expandedExercise === ex.id || Boolean(expandedRow && (
+              (ex.groupId && expandedRow.groupId === ex.groupId) ||
+              (ex.groupSlotId && expandedRow.groupSlotId === ex.groupSlotId)
+            ));
             const groupLabel = ex.groupSlotId ? groupLabels.get(ex.groupSlotId) : undefined;
             const isFirstGroupRow = Boolean(ex.groupId) && exercises.findIndex(candidate => candidate.groupId === ex.groupId) === exercises.indexOf(ex);
 
             return (
-              <SwipeSortableItem
-                key={ex.id}
-                onMove={direction => moveExercise(ex.id, direction)}
-                onDragEnd={saveExerciseOrder}
-              >
-              <div className={`card overflow-visible ${groupLabel ? 'border-l-4 border-l-primary-400' : ''}`}>
-                {isFirstGroupRow && (
+              <div key={ex.id} className="cf-exercise-row">
+                {isFirstGroupRow && isExpanded && (
                   <div className="flex items-center justify-between rounded-t-xl bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-700">
                     <span>Группа {groupLabel?.replace(/\d+$/, '')}</span>
                     {status !== 'completed' && ex.groupId && (
@@ -1278,13 +1281,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   </div>
                 )}
                 <div
-                  className="pressable p-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100 flex items-start justify-between gap-2"
-                  onClick={() => setExpandedExercise(isExpanded ? '' : ex.id)}
+                  className="cf-exercise-summary"
                 >
-                  <div data-drag-handle className="pressable-none text-gray-300 touch-none cursor-grab active:cursor-grabbing p-1 -m-1 mt-0.5 shrink-0" aria-label="Удерживайте для перемещения">
+                  <div data-drag-handle className="cf-drag-handle pressable-none shrink-0" aria-label="Удерживайте для перемещения">
                     <GripVertical className="w-4 h-4 pointer-events-none" />
                   </div>
-                  {status !== 'completed' && (ex.continuationIndex ?? 0) === 0 && (
+                  {selectionMode && status !== 'completed' && (ex.continuationIndex ?? 0) === 0 && (
                     <input
                       type="checkbox"
                       checked={selectedLogicalExerciseIds.has(logicalExerciseId(ex))}
@@ -1299,11 +1301,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       className="h-4 w-4 shrink-0 accent-primary-600"
                     />
                   )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{ex.exerciseName}</p>
+                  <button type="button" className="flex-1 min-w-0 text-left py-1" aria-expanded={isExpanded} onClick={() => setExpandedExercise(isExpanded ? null : ex.id)}>
+                    <p className="text-sm font-semibold text-gray-900">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
                     <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
-                    {ex.historyState === 'found' ? (
+                    {isExpanded && (ex.historyState === 'found' ? (
                       <p className="mt-2 text-xs text-gray-400">
                         Последний раз: {(baseW ?? 0) > 0 ? `${baseW} кг × ${baseR ?? 0}` : `${baseR ?? 0} повт.`}
                       </p>
@@ -1311,8 +1313,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       <p className="mt-2 text-xs text-gray-300">Ранее не выполнялось</p>
                     ) : (
                       <p className="mt-2 text-xs text-red-400">История временно недоступна</p>
-                    )}
-                    {weightPct !== null && (
+                    ))}
+                    {!isExpanded && ex.notes && <p className="mt-1 text-xs text-gray-500 line-clamp-1" data-no-translate>{ex.notes}</p>}
+                    {isExpanded && weightPct !== null && (
                       <div className={`mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
                         weightPct > 100 ? 'bg-emerald-100 text-emerald-700' :
                         weightPct === 100 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
@@ -1321,7 +1324,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         {weightPct}% от базы
                       </div>
                     )}
-                  </div>
+                  </button>
                   <button
                     onClick={event => { event.stopPropagation(); setReplacementExerciseId(ex.id); }}
                     className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 data-[pressed=true]:text-primary-600 shrink-0"
@@ -1330,15 +1333,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   >
                     <ArrowRightLeft className="w-4 h-4" />
                   </button>
-                  <button
+                  {isExpanded && <button
                     onClick={event => { event.stopPropagation(); void removeExercise(ex.id); }}
                     className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 shrink-0"
                     aria-label="Удалить упражнение"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </button>}
                 </div>
-                {isExpanded && <div className="p-3 space-y-2">
+                {isExpanded && <div className="p-3 space-y-2" data-form-scope data-input-flow="sequential">
+                  <button type="button" className="btn-ghost text-xs text-primary-600" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName })}>История упражнения</button>
                   {ex.sets.length === 0 && (
                     <div className="rounded-lg bg-gray-50 p-3 text-center">
                       <p className="text-xs text-gray-400">Подходы не заданы. Добавьте первый подход перед выполнением.</p>
@@ -1349,15 +1353,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       ? calculateProgressPercentage(set.weight, set.reps, set.baseWeight, set.baseReps ?? 0, ex.equipment)
                       : null;
                     return (
-                      <div key={set.id} className={`flex items-center gap-2 p-2 rounded-lg ${set.completed ? 'bg-emerald-50' : 'bg-gray-50'}`}>
+                      <div key={set.id} className="cf-set-row" data-completed={set.completed}>
                         <button
                           type="button"
                           onClick={() => toggleComplete(ex.id, set.id, !set.completed)}
-                          className="pressable flex h-9 min-w-16 shrink-0 items-center gap-1 rounded-lg px-1"
+                          className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1"
                           aria-label={`${set.completed ? 'Снять выполнение' : 'Отметить выполненным'}, подход ${set.set_number}`}
                         >
                           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
-                            set.completed ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-400'
+                            set.completed ? 'bg-gray-200 text-gray-700' : 'bg-gray-100 text-gray-400'
                           }`}>
                             {set.completed && <Check className="h-3.5 w-3.5" />}
                           </span>
@@ -1372,13 +1376,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             placeholder={ex.equipment === 'Гравитрон' ? 'Противовес' : 'Вес'}
                             aria-label={exerciseWeightLabel(ex.equipment)}
                             title={exerciseWeightLabel(ex.equipment)}
-                            enterKeyHint="done"
-                            onKeyDown={event => {
-                              if (event.key === 'Enter') {
-                                event.preventDefault();
-                                event.currentTarget.blur();
-                              }
-                            }}
+                            enterKeyHint="next"
+                            data-set-input
                           />
                           <span className="shrink-0 self-center text-xs text-gray-400"><span className="hidden sm:inline">кг </span>x</span>
                           <ZeroClearingNumberInput
@@ -1386,13 +1385,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             onValueChange={value => updateSet(ex.id, set.id, 'reps', parseInt(value) || 0)}
                             className="input-field w-12 text-center text-xs py-1"
                             placeholder="Повт"
-                            enterKeyHint="done"
-                            onKeyDown={event => {
-                              if (event.key === 'Enter') {
-                                event.preventDefault();
-                                event.currentTarget.blur();
-                              }
-                            }}
+                            enterKeyHint="next"
+                            data-set-input
                           />
                           {pct !== null && <span className={`hidden sm:inline text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                           {ex.variationType !== 'none' && (
@@ -1472,17 +1466,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     )}
                   </div>
                 </div>}
-                <button
+                {isExpanded && <button
                   onClick={() => void addSetToExercise(ex.id)}
                   className="w-full p-3 flex items-center gap-2 justify-center text-xs text-primary-600 hover:bg-primary-50 border-t border-gray-100 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Добавить подход
-                </button>
+                </button>}
               </div>
-              </SwipeSortableItem>
             );
-          })}
+          }} />
 
           <button
             onClick={() => setShowExercisePicker(true)}
@@ -1506,6 +1499,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         </div>
       )}
 
+      {historyExercise && <ExerciseHistorySheet clientId={activeClientId} workoutId={workoutId} exerciseId={historyExercise.exerciseId} name={historyExercise.name} onClose={() => setHistoryExercise(null)} />}
       {showExercisePicker && (
         <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
           <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
@@ -1613,6 +1607,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   {muscleGroups.filter(group => group !== 'all').map(group => <option key={group} value={group}>{group}</option>)}
                 </select>
               </div>
+              <details className="cf-disclosure">
+                <summary>Оборудование и дополнительные сведения</summary>
+              <div className="px-3 pb-3 space-y-4">
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Оборудование</label>
                 <select value={newExerciseEquipment} onChange={event => setNewExerciseEquipment(event.target.value as ExerciseEquipment)} className="input-field mt-0.5">
@@ -1641,6 +1638,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Дополнительные заметки <span className="text-gray-300">(необязательно)</span></label>
                 <textarea value={newExerciseNotes} onChange={event => setNewExerciseNotes(event.target.value)} className="input-field mt-0.5 resize-none" rows={3} placeholder="Техника выполнения, особенности..." />
               </div>
+              </div>
+              </details>
             </div>
             <div className="shrink-0 border-t border-gray-100 p-3">
               <button

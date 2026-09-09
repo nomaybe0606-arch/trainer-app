@@ -368,7 +368,7 @@ export default function App() {
   }
 
   return (
-    <div key={activeTrainerId || 'anonymous'} className="max-w-lg mx-auto min-h-screen bg-gray-50">
+    <div key={activeTrainerId || 'anonymous'} className="cf-app">
       {renderScreen()}
       {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
     </div>

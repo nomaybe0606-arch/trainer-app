@@ -535,11 +535,11 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                   });
               return (
                 <div key={w.id} className="card p-2.5 hover:border-gray-200 transition-colors">
-                  <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem] items-stretch gap-1.5">
+                  <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2">
                     <button
                       type="button"
                       onClick={() => startTimeEdit(w.id, w.scheduled_time)}
-                      className="pressable group/time flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+                      className="pressable group/time row-span-2 flex min-h-20 min-w-0 flex-col justify-center gap-2 rounded-xl bg-gray-50 px-2 py-2 text-left transition-colors hover:bg-primary-50"
                       aria-label={`Изменить время: ${formatTime(w.scheduled_time)}`}
                     >
                       <span className="flex items-center justify-between text-[9px] uppercase tracking-wide text-gray-400">
@@ -560,35 +560,27 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                           onSelect: () => setChangingClientWorkoutId(w.id),
                         }],
                       })}
-                      className="pressable group/client flex h-14 min-w-0 flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+                      className="pressable group/client col-start-2 row-start-1 flex min-h-11 min-w-0 items-center rounded-lg px-2 text-left transition-colors hover:bg-gray-50"
                       aria-label={`Открыть клиента: ${clientName}`}
                       title={clientName}
                     >
-                      <span className="flex items-center justify-between gap-1 text-[9px] uppercase tracking-wide text-gray-400">
-                        <span className="inline-flex min-w-0 items-center gap-1"><UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />Клиент</span>
-                        <ChevronRight className="h-3 w-3 shrink-0 text-gray-300 transition-colors group-hover/client:text-primary-500" aria-hidden="true" />
-                      </span>
-                      <span data-no-translate className="block w-full truncate text-xs font-medium text-gray-800">{clientName}</span>
+                      <span data-no-translate className="block w-full truncate text-sm font-semibold text-gray-900">{clientName}</span>
                     </button>
 
                     <button
                       type="button"
                       {...workoutPressProps}
-                      className="pressable group/workout flex h-14 min-w-0 select-none flex-col justify-between rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-left transition-colors hover:border-primary-200 hover:bg-primary-50 [-webkit-touch-callout:none]"
+                      className="pressable group/workout col-start-2 row-start-2 flex min-h-11 min-w-0 select-none items-center rounded-lg px-2 text-left transition-colors hover:bg-gray-50 [-webkit-touch-callout:none]"
                       aria-label={`Открыть тренировку: ${hasWorkout ? w.name : 'Тренировка'}`}
                       title={hasWorkout ? w.name : 'Тренировка'}
                     >
-                      <span className="flex items-center justify-between gap-1 text-[9px] uppercase tracking-wide text-gray-400">
-                        <span className="inline-flex min-w-0 items-center gap-1"><Dumbbell className="h-3 w-3 shrink-0" aria-hidden="true" />Тренировка</span>
-                        <ChevronRight className="h-3 w-3 shrink-0 text-gray-300 transition-colors group-hover/workout:text-primary-500" aria-hidden="true" />
-                      </span>
-                      <span className="block w-full truncate text-xs font-medium text-gray-800">{hasWorkout ? w.name : 'Тренировка'}</span>
+                      <span className="block w-full truncate text-sm text-gray-500">{hasWorkout ? w.name : 'Тренировка'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDeleteId(w.id)}
-                      className="pressable-icon flex h-14 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 data-[pressed=true]:text-red-600"
+                      className="pressable-icon col-start-3 row-start-1 row-span-2 flex min-h-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 data-[pressed=true]:text-red-600"
                       aria-label="Убрать из расписания"
                     >
                       <Trash2 className="w-4 h-4" />

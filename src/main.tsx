@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './design-system.css';
 import { installMobileBehavior } from './lib/mobileBehavior.ts';
 import { installPressFeedback } from './lib/pressFeedback.ts';
 
