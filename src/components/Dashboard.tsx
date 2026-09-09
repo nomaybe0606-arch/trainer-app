@@ -1,4 +1,4 @@
-import { Users, Calendar, TrendingUp, Zap, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check } from 'lucide-react';
+import { Users, Calendar, TrendingUp, Zap, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check, Plus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   clientWorkoutsQueryKey,
@@ -534,8 +534,8 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                         ],
                   });
               return (
-                <div key={w.id} className="card p-2.5 hover:border-gray-200 transition-colors">
-                  <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2">
+                <div key={w.id} className="card overflow-hidden p-2.5 hover:border-gray-200 transition-colors">
+                  <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-2">
                     <button
                       type="button"
                       onClick={() => startTimeEdit(w.id, w.scheduled_time)}
@@ -560,7 +560,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                           onSelect: () => setChangingClientWorkoutId(w.id),
                         }],
                       })}
-                      className="pressable group/client col-start-2 row-start-1 flex min-h-11 min-w-0 items-center rounded-lg px-2 text-left transition-colors hover:bg-gray-50"
+                      className="pressable group/client col-start-2 row-start-1 flex min-h-9 min-w-0 items-end rounded-t-lg px-2 pt-1 text-left transition-colors hover:bg-gray-50"
                       aria-label={`Открыть клиента: ${clientName}`}
                       title={clientName}
                     >
@@ -570,29 +570,15 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                     <button
                       type="button"
                       {...workoutPressProps}
-                      className="pressable group/workout col-start-2 row-start-2 flex min-h-11 min-w-0 select-none items-center rounded-lg px-2 text-left transition-colors hover:bg-gray-50 [-webkit-touch-callout:none]"
+                      className="pressable group/workout col-start-2 row-start-2 flex min-h-11 min-w-0 select-none items-start justify-between gap-2 rounded-b-lg px-2 pb-1 text-left transition-colors hover:bg-gray-50 [-webkit-touch-callout:none]"
                       aria-label={`Открыть тренировку: ${hasWorkout ? w.name : 'Тренировка'}`}
                       title={hasWorkout ? w.name : 'Тренировка'}
                     >
-                      <span className="block w-full truncate text-sm text-gray-500">{hasWorkout ? w.name : 'Тренировка'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setDeleteId(w.id)}
-                      className="pressable-icon col-start-3 row-start-1 row-span-2 flex min-h-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 data-[pressed=true]:text-red-600"
-                      aria-label="Убрать из расписания"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="mt-2 flex min-w-0 items-center justify-between gap-2 px-1">
-                    <div className="min-w-0">
+                      <span className="block min-w-0 flex-1 truncate text-sm text-gray-500">{hasWorkout ? w.name : 'Тренировка'}</span>
                       {recentlySavedTimeId === w.id
-                        ? <span className="text-[10px] font-medium text-emerald-600">Время сохранено</span>
-                        : <span className={sb[w.status] ?? 'badge-gray'}>{statusRu[w.status] ?? w.status}</span>}
-                    </div>
+                        ? <span className="shrink-0 text-[10px] font-medium text-emerald-600">Сохранено</span>
+                        : <span className={`shrink-0 ${sb[w.status] ?? 'badge-gray'}`}>{statusRu[w.status] ?? w.status}</span>}
+                    </button>
                   </div>
                 </div>
               );
@@ -600,12 +586,12 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
 
             <button
               onClick={() => setShowScheduleModal(true)}
-              className="card p-3 w-full text-left hover:border-gray-200 transition-colors"
+              className="pressable w-full rounded-2xl border border-dashed border-gray-200 bg-white/60 p-3 text-left transition-colors hover:border-primary-200 hover:bg-primary-50/40"
             >
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-400 font-medium w-12">--:--</span>
-                <span className="text-xs text-gray-400">—</span>
-                <span className="text-sm text-gray-400 hover:text-gray-900 transition-colors">Записать на дату</span>
+                <span className="flex h-9 w-12 items-center justify-center rounded-xl bg-gray-50 text-xs font-medium text-gray-400">--:--</span>
+                <Plus className="h-4 w-4 text-primary-500" />
+                <span className="text-sm text-gray-500">Записать на дату</span>
               </div>
             </button>
           </div>

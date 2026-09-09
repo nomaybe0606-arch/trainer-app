@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2 } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
@@ -38,7 +38,8 @@ import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workout
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
-import { dissolveExerciseGroup, dissolveSingletonGroups, exerciseGroupLabels, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
+import { dissolveExerciseGroup, dissolveSingletonGroups, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
+import SwipeActionSurface from './SwipeActionSurface';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -239,7 +240,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     return exercises.filter(exercise => !usedExerciseIds.has(exercise.id));
   }, [entries, exercises, replacementEntryId]);
   const standardExercises = useMemo(() => exercises.filter(exercise => !exercise.is_custom), [exercises]);
-  const groupLabels = useMemo(() => exerciseGroupLabels(entries), [entries]);
+  const logicalEntryId = useCallback((entry: WorkoutEntry) => entry.groupSlotId ?? entry.tempId, []);
 
   const replaceBuilderExercise = (exercise: Exercise) => {
     if (!replacementEntryId) return;
@@ -457,9 +458,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const removeEntry = (tempId: string) => {
+    const target = entriesRef.current.find(entry => entry.tempId === tempId);
+    if (!target) return;
+    const logicalId = logicalEntryId(target);
     markEntriesDirty();
-    setEntries(prev => dissolveSingletonGroups(prev.filter(e => e.tempId !== tempId)));
-    setSelectedEntryIds(current => { const next = new Set(current); next.delete(tempId); return next; });
+    setEntries(prev => dissolveSingletonGroups(prev.filter(entry => logicalEntryId(entry) !== logicalId)));
+    setSelectedEntryIds(current => { const next = new Set(current); next.delete(logicalId); return next; });
   };
 
   const moveEntry = (tempId: string, dir: 'up' | 'down') => setEntries(prev => {
@@ -472,22 +476,27 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   });
 
   const combineSelectedEntries = () => {
-    const selected = entries.filter(entry => selectedEntryIds.has(entry.tempId) && (entry.continuationIndex ?? 0) === 0);
-    if (selected.length < 2) return;
+    const selectedLogicalIds = [...selectedEntryIds];
+    if (selectedLogicalIds.length < 2) return;
     const groupId = crypto.randomUUID();
-    const selectedIds = new Set(selected.map(entry => entry.tempId));
-    const firstIndex = entries.findIndex(entry => selectedIds.has(entry.tempId));
-    const grouped = selected.map((entry, groupOrder) => ({
-      ...entry,
-      groupId,
-      groupSlotId: crypto.randomUUID(),
-      groupOrder,
-      continuationIndex: 0,
-      roundOffset: 0,
-    }));
     setEntries(current => {
-      const rest = normalizeExerciseGroupOrders(dissolveSingletonGroups(current.filter(entry => !selectedIds.has(entry.tempId))));
-      rest.splice(firstIndex, 0, ...grouped);
+      const orderedLogicalIds = current
+        .map(logicalEntryId)
+        .filter((id, index, all) => selectedEntryIds.has(id) && all.indexOf(id) === index);
+      if (orderedLogicalIds.length < 2) return current;
+      const selectedSet = new Set(orderedLogicalIds);
+      const firstSelectedIndex = current.findIndex(entry => selectedSet.has(logicalEntryId(entry)));
+      const insertAt = current.slice(0, firstSelectedIndex)
+        .filter(entry => !selectedSet.has(logicalEntryId(entry))).length;
+      const grouped = orderedLogicalIds.flatMap((logicalId, groupOrder) => {
+        const segments = current.filter(entry => logicalEntryId(entry) === logicalId);
+        const groupSlotId = segments[0]?.groupSlotId ?? crypto.randomUUID();
+        return segments.map(entry => ({ ...entry, groupId, groupSlotId, groupOrder }));
+      });
+      const rest = normalizeExerciseGroupOrders(dissolveSingletonGroups(
+        current.filter(entry => !selectedSet.has(logicalEntryId(entry))),
+      ));
+      rest.splice(insertAt, 0, ...grouped);
       return rest;
     });
     setSelectedEntryIds(new Set());
@@ -889,7 +898,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             <h1 className="text-lg font-bold text-gray-900">Конструктор</h1>
             {client && <p className="text-xs text-gray-400 truncate">Для <span data-no-translate>{client.first_name} {client.last_name}</span></p>}
           </div>
-          <button
+          {entries.length > 0 && <button
             onClick={() => {
               if (activeClientId) saveWorkout(false);
               else {
@@ -902,7 +911,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           >
             {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
             {activeClientId ? 'Сохранить' : 'Сохранить шаблон'}
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -932,12 +941,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       )}
 
-      <div className="px-4 mt-4">
-        <button type="button" onClick={() => setShowExPicker(true)} className="btn-primary w-full gap-2"><Plus className="h-4 w-4" />Добавить упражнение</button>
-      </div>
-      <details className="cf-disclosure mx-4 mt-3">
+      <details className="cf-metadata-disclosure mx-4 mt-3">
         <summary>Параметры · {workoutDate || 'Без даты'}{workoutTime ? ` · ${workoutTime}` : ''} · шаблоны</summary>
-      <div className="px-4 mt-3 flex gap-2">
+      <div className="mt-3 flex gap-2">
         <div>
           <DatePickerField
             value={workoutDate}
@@ -954,7 +960,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       </div>
 
       {availableScheduleSlots.length > 0 && (
-        <div className="px-4 mt-2">
+        <div className="mt-2">
           <div className="rounded-xl border border-primary-100 bg-primary-50/60 px-3 py-2.5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-primary-700">
               <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1013,12 +1019,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       )}
 
-      <div className="px-4 mt-3">
+      <div className="mt-3">
         <button onClick={() => setShowTplPicker(true)} className="btn-secondary gap-1.5 text-sm w-full"><Copy className="w-4 h-4" />Шаблон</button>
       </div>
 
       {activeClientId && entries.length > 0 && (
-        <div className="px-4 mt-2">
+        <div className="mt-2">
           <button
             onClick={() => {
               setTemplateName(prev => prev || workoutName);
@@ -1034,11 +1040,15 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       )}
 
       </details>
+      <div className="px-4 mt-4">
+        <button type="button" onClick={() => setShowExPicker(true)} className="btn-primary w-full gap-2"><Plus className="h-4 w-4" />Добавить упражнение</button>
+      </div>
       <div className="px-4 mt-4 space-y-2">
-        {entries.length >= 2 && (
+        {selectionMode && (
           <div className="cf-selection-bar">
-            <button type="button" className="btn-ghost text-xs" aria-pressed={selectionMode} onClick={() => { setSelectionMode(!selectionMode); setSelectedEntryIds(new Set()); }}>{selectionMode ? 'Отмена выбора' : 'Выбрать упражнения'}</button>
-            {selectionMode && <button type="button" onClick={() => { combineSelectedEntries(); setSelectionMode(false); }} disabled={selectedEntryIds.size < 2} className="btn-secondary gap-1.5 text-xs">
+            <button type="button" className="btn-ghost text-xs" onClick={() => { setSelectionMode(false); setSelectedEntryIds(new Set()); }}>Отмена</button>
+            <span className="text-xs text-gray-500">Выбрано: {selectedEntryIds.size}</span>
+            {selectedEntryIds.size >= 2 && <button type="button" onClick={() => { combineSelectedEntries(); setSelectionMode(false); }} className="btn-primary gap-1.5 text-xs">
               <Link2 className="h-4 w-4" />Объединить ({selectedEntryIds.size})
             </button>}
           </div>
@@ -1050,44 +1060,46 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             (entry.groupId && expandedRow.groupId === entry.groupId) ||
             (entry.groupSlotId && expandedRow.groupSlotId === entry.groupSlotId)
           ));
-          const groupLabel = entry.groupSlotId ? groupLabels.get(entry.groupSlotId) : undefined;
-          const isFirstGroupRow = Boolean(entry.groupId) && entries.findIndex(candidate => candidate.groupId === entry.groupId) === entries.indexOf(entry);
+          const logicalId = logicalEntryId(entry);
+          const selected = selectedEntryIds.has(logicalId);
+          const isLogicalStart = entries.findIndex(candidate => logicalEntryId(candidate) === logicalId) === entries.indexOf(entry);
+          const toggleSelection = () => setSelectedEntryIds(current => {
+            const next = new Set(current);
+            if (next.has(logicalId)) next.delete(logicalId); else next.add(logicalId);
+            return next;
+          });
           return (
-            <div key={entry.tempId} className="cf-exercise-row overflow-hidden">
-              {isFirstGroupRow && entry.groupId && (isExp || selectionMode) && (
-                <div className="flex items-center justify-between bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700">
-                  <span>Группа {groupLabel?.replace(/\d+$/, '')}</span>
-                  <button type="button" onClick={() => dissolveGroup(entry.groupId!)} className="inline-flex items-center gap-1 text-primary-600"><Unlink2 className="h-3.5 w-3.5" />Разъединить группу</button>
-                </div>
-              )}
-              <div className="cf-exercise-summary">
-                {selectionMode && <input type="checkbox" checked={selectedEntryIds.has(entry.tempId)} disabled={(entry.continuationIndex ?? 0) > 0}
-                  onClick={event => event.stopPropagation()}
-                  onChange={() => setSelectedEntryIds(current => { const next = new Set(current); if (next.has(entry.tempId)) next.delete(entry.tempId); else next.add(entry.tempId); return next; })}
-                  aria-label={`Выбрать ${entry.exercise.name}`} className="h-5 w-5 accent-primary-600" />}
-                <div data-drag-handle className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>
-                <button type="button" className="flex-1 min-w-0 text-left py-2" aria-expanded={isExp} onClick={() => setExpanded(isExp ? null : entry.tempId)}>
-                  <p className="text-sm font-semibold text-gray-900">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{entry.exercise.name}</p>
+            <SwipeActionSurface key={entry.tempId} selected={selected} disabled={selectionMode || !isLogicalStart}
+              onDelete={isLogicalStart ? () => removeEntry(entry.tempId) : undefined}
+              holdProps={!selectionMode && isLogicalStart ? bindExerciseActions({
+                actions: [
+                  { id: 'select', label: 'Выбрать', icon: <Check className="h-4 w-4" />, onSelect: () => { setSelectionMode(true); setSelectedEntryIds(new Set([logicalId])); } },
+                  { id: 'replace', label: 'Заменить', icon: <ArrowRightLeft className="h-4 w-4" />, onSelect: () => setReplacementEntryId(entry.tempId) },
+                  ...(entry.groupId ? [{ id: 'ungroup', label: 'Разъединить группу', icon: <Unlink2 className="h-4 w-4" />, onSelect: () => dissolveGroup(entry.groupId!) }] : []),
+                  { id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => removeEntry(entry.tempId) },
+                ],
+              }) : undefined}>
+            <div className="cf-exercise-row overflow-hidden">
+              <div className="cf-exercise-summary" role={selectionMode ? 'checkbox' : undefined}
+                aria-checked={selectionMode ? selected : undefined} tabIndex={selectionMode ? 0 : undefined}
+                onClick={selectionMode ? toggleSelection : undefined}
+                onKeyDown={selectionMode ? event => {
+                  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleSelection(); }
+                } : undefined}>
+                {selectionMode && isLogicalStart && <span className="cf-selection-indicator shrink-0" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
+                {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>}
+                <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
+                  <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
+                  {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{entry.weight ? ` · ${entry.weight} кг` : ''}</p>
                 </button>
-                <button
-                  onClick={event => { event.stopPropagation(); setReplacementEntryId(entry.tempId); }}
-                  className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 data-[pressed=true]:text-primary-600"
-                  aria-label="Заменить упражнение"
-                  title="Заменить"
-                >
-                  <ArrowRightLeft className="w-4 h-4" />
-                </button>
-                {isExp && <button
-                  onClick={event => { event.stopPropagation(); removeEntry(entry.tempId); }}
-                  className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600"
-                  aria-label="Удалить упражнение"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>}
               </div>
               {isExp && (
-                <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
+                <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3" data-no-swipe>
+                  <div className="flex items-center justify-end gap-1">
+                    <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementEntryId(entry.tempId)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
+                    <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => removeEntry(entry.tempId)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
+                  </div>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {[
                       { label: exerciseWeightLabel(entry.exercise.equipment), val: entry.weight ?? '', field: 'weight' },
@@ -1176,6 +1188,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </div>
               )}
             </div>
+            </SwipeActionSurface>
           );
         }} />
       </div>
@@ -1188,10 +1201,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           onSelect={replaceBuilderExercise}
         />
       )}
-
-      <div className="px-4 mt-3">
-        <button onClick={() => setShowExPicker(true)} className="btn-secondary w-full gap-2 text-sm border-dashed border-gray-300"><Plus className="w-4 h-4" />Добавить упражнение</button>
-      </div>
 
       {entries.length > 0 && (
         <div className="px-4 mt-4"><div className="card p-3.5 flex items-center justify-between">

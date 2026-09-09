@@ -141,6 +141,10 @@ export function useHoldActionMenu() {
     'data-interactive-gesture': true,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (!event.isPrimary || event.button !== 0 || actions.length === 0) return;
+      const nestedControl = (event.target as HTMLElement).closest<HTMLElement>(
+        'button, input, textarea, select, [contenteditable="true"], [data-drag-handle], [data-no-hold]',
+      );
+      if (nestedControl && nestedControl !== event.currentTarget && !nestedControl.hasAttribute('data-hold-source')) return;
       beginPointerSequence();
       clearPending();
       if (closeTimer.current) clearTimeout(closeTimer.current);

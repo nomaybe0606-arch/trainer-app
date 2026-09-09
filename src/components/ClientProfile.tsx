@@ -104,7 +104,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showEditData, setShowEditData] = useState(false);
-  const [showHistory, setShowHistory] = useState(true);
+  const [showHistory, setShowHistory] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -499,36 +499,33 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       </div>
 
       <div className="px-4 pt-4 space-y-4">
-        <div className="card p-5">
-          <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-lg font-bold shrink-0">
-              {client.first_name[0]}{client.last_name[0]}
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 data-no-translate className="text-lg font-bold text-gray-900">{client.first_name} {client.last_name}</h2>
-              {client.goal && <div className="flex items-center gap-1.5 mt-1"><TrendingUp className="w-3.5 h-3.5 text-primary-500" /><p data-no-translate className="text-sm text-gray-600">{client.goal}</p></div>}
-            </div>
+        <section className="cf-client-context">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-1 text-sm text-gray-600">
+            {client.goal && <span data-no-translate className="max-w-full truncate">{client.goal}</span>}
+            {client.goal && (latestMeasurement?.weight ?? client.weight) != null && <span aria-hidden="true">·</span>}
+            {(latestMeasurement?.weight ?? client.weight) != null && <span>{latestMeasurement?.weight ?? client.weight} кг</span>}
+            {(client.goal || (latestMeasurement?.weight ?? client.weight) != null) && client.limitations && <span aria-hidden="true">·</span>}
+            {client.limitations && <span data-no-translate className="inline-flex min-w-0 items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{client.limitations}</span></span>}
           </div>
-
-          <div className="grid grid-cols-3 gap-3 mt-5">
-            <button onClick={() => setShowCompletedModal(true)} className="bg-gray-50 rounded-lg p-3 text-center hover:bg-gray-100 transition-colors">
+          <div className="grid grid-cols-3 divide-x divide-gray-100 rounded-xl bg-white py-2 shadow-sm shadow-gray-100/50">
+            <button onClick={() => setShowCompletedModal(true)} className="pressable px-2 py-1 text-center">
               <p className="text-lg font-bold text-gray-900">{completedWorkouts.length}</p>
               <span className="inline-flex items-center justify-center gap-0.5 text-[10px] text-gray-500 uppercase tracking-wider">
                 Готово <ChevronRight className="w-3 h-3" />
               </span>
             </button>
-            <button onClick={() => setShowPlanModal(true)} className="bg-gray-50 rounded-lg p-3 text-center hover:bg-gray-100 transition-colors">
+            <button onClick={() => setShowPlanModal(true)} className="pressable px-2 py-1 text-center">
               <p className="text-lg font-bold text-gray-900">{scheduledWorkouts.length}</p>
               <span className="inline-flex items-center justify-center gap-0.5 text-[10px] text-gray-500 uppercase tracking-wider">
                 План <ChevronRight className="w-3 h-3" />
               </span>
             </button>
-            <div className="rounded-lg p-3 text-center bg-emerald-50/50">
+            <div className="px-2 py-1 text-center">
               <p className="text-lg font-bold text-emerald-600">{workouts.length > 0 ? Math.round((completedWorkouts.length / workouts.length) * 100) : 0}%</p>
               <p className="text-[10px] text-gray-400 uppercase tracking-wider">Выполнение</p>
             </div>
           </div>
-        </div>
+        </section>
 
         <div>
           <button onClick={() => onNavigate('workout-builder', { clientId: client.id })} className="btn-primary w-full gap-2 py-3 text-sm">
@@ -536,7 +533,6 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </button>
         </div>
 
-        {client.limitations && <p className="flex items-start gap-2 text-xs text-amber-700 px-1"><AlertTriangle className="h-4 w-4 shrink-0" /><span data-no-translate>{client.limitations}</span></p>}
         {/* Next Workout - Primary Focus */}
         {nextWorkout ? (
           <div>
@@ -664,14 +660,14 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </div>
         )}
         {/* Client Data */}
-        <details className="cf-disclosure">
+        <details className="cf-metadata-disclosure">
           <summary>Замеры и сведения о клиенте</summary>
           <div className="px-4 pb-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest">Данные клиента</h3>
             <button onClick={openEditData} className="btn-ghost p-1.5" aria-label="Редактировать данные клиента"><Pencil className="w-4 h-4 text-primary-600" /></button>
           </div>
-          <div className="card divide-y divide-gray-50">
+          <div className="divide-y divide-gray-100 rounded-xl bg-white">
             {(latestMeasurement?.weight ?? client.weight) != null ? (
               <button
                 onClick={() => setShowMeasurementsModal(true)}
@@ -692,18 +688,6 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 <ChevronRight className="w-4 h-4 text-gray-300" />
               </button>
             )}
-            {client.goal && (
-              <div className="p-3.5 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><TrendingUp className="w-4 h-4 text-emerald-500" /></div>
-                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.goal}</p><p className="text-xs text-gray-400">Цель</p></div>
-              </div>
-            )}
-            {client.limitations && (
-              <div className="p-3.5 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center shrink-0"><AlertTriangle className="w-4 h-4 text-amber-500" /></div>
-                <div className="flex-1"><p data-no-translate className="text-sm font-medium text-amber-800">{client.limitations}</p><p className="text-xs text-gray-400">Ограничения</p></div>
-              </div>
-            )}
             {client.measurement_notes && (
               <div className="p-3.5 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-blue-500" /></div>
@@ -716,7 +700,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 <div className="flex-1"><p data-no-translate className="text-sm font-medium text-gray-900">{client.notes}</p><p className="text-xs text-gray-400">Заметки</p></div>
               </div>
             )}
-            {!client.weight && !client.goal && !client.limitations && !client.measurement_notes && !client.notes && (
+            {!client.weight && !client.measurement_notes && !client.notes && (
               <div className="p-6 text-center"><p className="text-xs text-gray-400">Данные не заполнены</p></div>
             )}
           </div>

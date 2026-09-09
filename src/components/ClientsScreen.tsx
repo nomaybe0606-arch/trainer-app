@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Plus, Search, X, ChevronRight, AlertTriangle, UserPlus, Weight, Trash2 } from 'lucide-react';
+import { Plus, Search, X, ChevronRight, UserPlus, Weight, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { clientDetailQueryKey, useClients } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { FREE_ACTIVE_CLIENT_LIMIT, getCurrentSubscriptionPlan } from '../lib/subscriptionConfig';
+import SwipeActionSurface from './SwipeActionSurface';
+import HoldActionMenu from './HoldActionMenu';
+import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -21,6 +24,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
   const [adding, setAdding] = useState(false);
   const [deleteClientId, setDeleteClientId] = useState<string | null>(null);
   const [showClientLimit, setShowClientLimit] = useState(false);
+  const { menu: clientMenu, bindHoldActions: bindClientActions, closeMenu: closeClientMenu, chooseAction: chooseClientAction } = useHoldActionMenu();
 
   const openAddClient = () => {
     const freeLimitReached = getCurrentSubscriptionPlan() === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT;
@@ -105,10 +109,15 @@ export default function ClientsScreen({ onNavigate }: Props) {
           </div>
         ) : (
           filtered.map(c => (
-            <div key={c.id} className="card p-3.5 flex items-center gap-2 hover:border-gray-200 data-[pressed=true]:bg-gray-50 transition-colors bg-white">
-              <button
+            <SwipeActionSurface key={c.id} onDelete={() => setDeleteClientId(c.id)}
+              holdProps={bindClientActions({
+                actions: [{ id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => setDeleteClientId(c.id) }],
+              })}>
+            <button
+                type="button"
+                data-hold-source
                 onClick={() => onNavigate('client', { clientId: c.id })}
-                className="flex-1 min-w-0 text-left"
+                className="card pressable-none flex w-full items-center gap-2 bg-white p-3.5 text-left transition-colors hover:border-gray-200"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-sm font-semibold shrink-0">
@@ -116,28 +125,16 @@ export default function ClientsScreen({ onNavigate }: Props) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p data-no-translate className="text-sm font-semibold text-gray-900 truncate">{c.first_name} {c.last_name}</p>
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <div className="flex min-w-0 items-center gap-1.5 text-xs text-gray-400">
                       <span data-no-translate={Boolean(c.goal) || undefined} className="truncate">{c.goal || 'Цель не указана'}</span>
                       {c.weight != null && <><span>&middot;</span><span className="flex items-center gap-0.5"><Weight className="w-3 h-3" />{c.weight}кг</span></>}
+                      {c.limitations && <><span>&middot;</span><span data-no-translate className="truncate text-amber-600">{c.limitations}</span></>}
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
                 </div>
-                {c.limitations && (
-                  <div className="mt-1.5 ml-[52px] flex items-center gap-1.5">
-                    <AlertTriangle className="w-3 h-3 text-amber-400" />
-                    <span className="text-xs text-gray-400 truncate">{c.limitations}</span>
-                  </div>
-                )}
               </button>
-              <button
-                onClick={() => setDeleteClientId(c.id)}
-                className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors shrink-0"
-                aria-label="Удалить клиента"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
+            </SwipeActionSurface>
           ))
         )}
       </div>
@@ -204,6 +201,8 @@ export default function ClientsScreen({ onNavigate }: Props) {
           </div>
         </div>
       )}
+
+      <HoldActionMenu menu={clientMenu} onClose={closeClientMenu} onChoose={chooseClientAction} />
 
       {showClientLimit && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4">

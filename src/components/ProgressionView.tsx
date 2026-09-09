@@ -31,6 +31,9 @@ import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
 import ExerciseHistorySheet from './ExerciseHistorySheet';
+import SwipeActionSurface from './SwipeActionSurface';
+import HoldActionMenu from './HoldActionMenu';
+import BottomSheet from './BottomSheet';
 import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progression';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
@@ -50,7 +53,8 @@ import {
   updateWorkoutSetState,
 } from '../lib/workoutState';
 import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
-import { dissolveExerciseGroup, dissolveSingletonGroups, exerciseGroupLabels, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
+import { dissolveExerciseGroup, dissolveSingletonGroups, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
+import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -208,7 +212,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   } = useExercises();
   const workoutDetailQuery = useQuery(workoutDetailQueryOptions(trainerId, workoutId));
   const standardExercises = useMemo(() => libraryExercises.filter(exercise => !exercise.is_custom), [libraryExercises]);
-  const groupLabels = useMemo(() => exerciseGroupLabels(exercises), [exercises]);
+  const { menu: exerciseMenu, bindHoldActions: bindExerciseActions, closeMenu: closeExerciseMenu, chooseAction: chooseExerciseAction } = useHoldActionMenu();
   const { client } = useClient(activeClientId);
 
   const replacementWorkoutExercise = exercises.find(exercise => exercise.id === replacementExerciseId) ?? null;
@@ -1242,10 +1246,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             </div>
           )}
 
-          {status !== 'completed' && exercises.length >= 2 && (
+          {status !== 'completed' && selectionMode && (
             <div className="cf-selection-bar">
-              <button type="button" className="btn-ghost text-xs" aria-pressed={selectionMode} onClick={() => { setSelectionMode(!selectionMode); setSelectedLogicalExerciseIds(new Set()); }}>{selectionMode ? 'Отмена выбора' : 'Выбрать упражнения'}</button>
-              {selectionMode && <button type="button" onClick={() => { void combineSelectedExercises(); setSelectionMode(false); }} disabled={selectedLogicalExerciseIds.size < 2 || autosaveStatus === 'saving'} className="btn-secondary gap-1.5 text-xs">
+              <button type="button" className="btn-ghost text-xs" onClick={() => { setSelectionMode(false); setSelectedLogicalExerciseIds(new Set()); }}>Отмена</button>
+              <span className="text-xs text-gray-500">Выбрано: {selectedLogicalExerciseIds.size}</span>
+              {selectedLogicalExerciseIds.size >= 2 && <button type="button" onClick={() => { void combineSelectedExercises(); setSelectionMode(false); }} disabled={autosaveStatus === 'saving'} className="btn-primary gap-1.5 text-xs">
                 <Link2 className="h-4 w-4" />Объединить ({selectedLogicalExerciseIds.size})
               </button>}
             </div>
@@ -1265,44 +1270,43 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               (ex.groupId && expandedRow.groupId === ex.groupId) ||
               (ex.groupSlotId && expandedRow.groupSlotId === ex.groupSlotId)
             ));
-            const groupLabel = ex.groupSlotId ? groupLabels.get(ex.groupSlotId) : undefined;
-            const isFirstGroupRow = Boolean(ex.groupId) && exercises.findIndex(candidate => candidate.groupId === ex.groupId) === exercises.indexOf(ex);
+            const logicalId = logicalExerciseId(ex);
+            const selected = selectedLogicalExerciseIds.has(logicalId);
+            const toggleSelection = () => setSelectedLogicalExerciseIds(current => {
+              const next = new Set(current);
+              if (next.has(logicalId)) next.delete(logicalId); else next.add(logicalId);
+              return next;
+            });
 
             return (
-              <div key={ex.id} className="cf-exercise-row">
-                {isFirstGroupRow && isExpanded && (
-                  <div className="flex items-center justify-between rounded-t-xl bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-700">
-                    <span>Группа {groupLabel?.replace(/\d+$/, '')}</span>
-                    {status !== 'completed' && ex.groupId && (
-                      <button type="button" onClick={() => dissolveActiveExerciseGroup(ex.groupId!)} disabled={autosaveStatus === 'saving'} className="inline-flex items-center gap-1 text-primary-600">
-                        <Unlink2 className="h-3.5 w-3.5" />Разъединить группу
-                      </button>
-                    )}
-                  </div>
-                )}
+              <SwipeActionSurface key={ex.id} selected={selected}
+                disabled={status === 'completed' || selectionMode}
+                onDelete={status === 'completed' ? undefined : () => void removeExercise(ex.id)}
+                holdProps={status === 'completed' || selectionMode ? undefined : bindExerciseActions({
+                  actions: [
+                    { id: 'select', label: 'Выбрать', icon: <Check className="h-4 w-4" />, onSelect: () => { setSelectionMode(true); setSelectedLogicalExerciseIds(new Set([logicalId])); } },
+                    { id: 'replace', label: 'Заменить', icon: <ArrowRightLeft className="h-4 w-4" />, onSelect: () => setReplacementExerciseId(ex.id) },
+                    ...(ex.groupId ? [{ id: 'ungroup', label: 'Разъединить группу', icon: <Unlink2 className="h-4 w-4" />, onSelect: () => dissolveActiveExerciseGroup(ex.groupId!) }] : []),
+                    { id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void removeExercise(ex.id) },
+                  ],
+                })}>
+              <div className="cf-exercise-row">
                 <div
                   className="cf-exercise-summary"
+                  role={selectionMode ? 'checkbox' : undefined}
+                  aria-checked={selectionMode ? selected : undefined}
+                  tabIndex={selectionMode ? 0 : undefined}
+                  onClick={selectionMode ? toggleSelection : undefined}
+                  onKeyDown={selectionMode ? event => {
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleSelection(); }
+                  } : undefined}
                 >
-                  <div data-drag-handle className="cf-drag-handle pressable-none shrink-0" aria-label="Удерживайте для перемещения">
+                  {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none shrink-0" aria-label="Удерживайте для перемещения">
                     <GripVertical className="w-4 h-4 pointer-events-none" />
-                  </div>
-                  {selectionMode && status !== 'completed' && (ex.continuationIndex ?? 0) === 0 && (
-                    <input
-                      type="checkbox"
-                      checked={selectedLogicalExerciseIds.has(logicalExerciseId(ex))}
-                      onClick={event => event.stopPropagation()}
-                      onChange={() => setSelectedLogicalExerciseIds(current => {
-                        const next = new Set(current);
-                        const key = logicalExerciseId(ex);
-                        if (next.has(key)) next.delete(key); else next.add(key);
-                        return next;
-                      })}
-                      aria-label={`Выбрать ${ex.exerciseName}`}
-                      className="h-4 w-4 shrink-0 accent-primary-600"
-                    />
-                  )}
-                  <button type="button" className="flex-1 min-w-0 text-left py-1" aria-expanded={isExpanded} onClick={() => setExpandedExercise(isExpanded ? null : ex.id)}>
-                    <p className="text-sm font-semibold text-gray-900">{groupLabel && <span className="mr-2 text-primary-600">{groupLabel}</span>}{ex.exerciseName}</p>
+                  </div>}
+                  {selectionMode && (ex.continuationIndex ?? 0) === 0 && <span className="cf-selection-indicator shrink-0" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
+                  <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-1" aria-expanded={selectionMode ? undefined : isExpanded} onClick={selectionMode ? undefined : () => setExpandedExercise(isExpanded ? null : ex.id)}>
+                    <p className="text-sm font-semibold text-gray-900">{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
                     <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
                     {isExpanded && (ex.historyState === 'found' ? (
@@ -1325,23 +1329,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       </div>
                     )}
                   </button>
-                  <button
-                    onClick={event => { event.stopPropagation(); setReplacementExerciseId(ex.id); }}
-                    className="btn-ghost p-1.5 text-gray-300 hover:text-primary-500 data-[pressed=true]:text-primary-600 shrink-0"
-                    aria-label="Заменить упражнение"
-                    title="Заменить"
-                  >
-                    <ArrowRightLeft className="w-4 h-4" />
-                  </button>
-                  {isExpanded && <button
-                    onClick={event => { event.stopPropagation(); void removeExercise(ex.id); }}
-                    className="btn-ghost p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 shrink-0"
-                    aria-label="Удалить упражнение"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>}
                 </div>
-                {isExpanded && <div className="p-3 space-y-2" data-form-scope data-input-flow="sequential">
+                {isExpanded && <div className="p-3 space-y-2" data-form-scope data-input-flow="sequential" data-no-swipe>
+                  <div className="flex items-center justify-end gap-1">
+                    <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementExerciseId(ex.id)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
+                    <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => void removeExercise(ex.id)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
+                  </div>
                   <button type="button" className="btn-ghost text-xs text-primary-600" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName })}>История упражнения</button>
                   {ex.sets.length === 0 && (
                     <div className="rounded-lg bg-gray-50 p-3 text-center">
@@ -1474,6 +1467,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   Добавить подход
                 </button>}
               </div>
+              </SwipeActionSurface>
             );
           }} />
 
@@ -1500,6 +1494,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       )}
 
       {historyExercise && <ExerciseHistorySheet clientId={activeClientId} workoutId={workoutId} exerciseId={historyExercise.exerciseId} name={historyExercise.name} onClose={() => setHistoryExercise(null)} />}
+      <HoldActionMenu menu={exerciseMenu} onClose={closeExerciseMenu} onChoose={chooseExerciseAction} />
       {showExercisePicker && (
         <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
           <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
@@ -1709,13 +1704,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       })()}
       {/* Edit Workout Modal */}
       {showEditWorkout && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">Редактировать тренировку</h2>
-              <button onClick={() => setShowEditWorkout(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-4 space-y-4">
+        <BottomSheet title="Редактировать тренировку" onClose={() => setShowEditWorkout(false)}>
+            <div className="cf-edit-composition space-y-3 pb-2">
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Название</label>
                 <input
@@ -1725,27 +1715,26 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   className="input-field mt-0.5 w-full"
                 />
               </div>
-              <div className="flex justify-center gap-2">
-                <div>
+              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-gray-50 p-2">
+                <div className="min-w-0">
                   <DatePickerField
                     value={editWorkoutDate}
                     onChange={setEditWorkoutDate}
                     label="Дата тренировки"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <TimeWheelField
                     value={editWorkoutTime}
                     onChange={setEditWorkoutTime}
                   />
                 </div>
               </div>
-              <button onClick={saveWorkoutMeta} className="btn-primary w-full py-3">
+              <button onClick={saveWorkoutMeta} className="btn-primary w-full">
                 Сохранить
               </button>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
     </div>
   );

@@ -19,7 +19,7 @@
 body { background: var(--cf-canvas); }
 .cf-app { max-width: 640px; margin-inline: auto; min-height: 100dvh; background: var(--cf-canvas); }
 .cf-app > [class*="pb-20"], .cf-app > [class*="pb-24"] { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-.cf-app > div > .sticky.top-0 { border-bottom-color: transparent; padding-top: env(safe-area-inset-top); }
+.cf-app > div > .sticky.top-0 { border-bottom: 0; background: transparent; backdrop-filter: none; padding-top: env(safe-area-inset-top); }
 .card, .dark .card { background: var(--cf-surface); border: 0; border-radius: var(--cf-radius); box-shadow: 0 2px 12px rgb(0 0 0 / 2%); }
 .btn-primary, .btn-secondary, .btn-ghost { min-height: var(--cf-control); min-width: var(--cf-control); border-radius: 12px; }
 .btn-secondary { background: var(--cf-surface); border-color: var(--cf-divider); }
@@ -27,14 +27,19 @@ body { background: var(--cf-canvas); }
 button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
 .btn-ghost:focus-visible { outline: 2px solid #3b82f6; }
 button:disabled { opacity: .45; cursor: default; }
-.cf-nav { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom)); left: 16px; right: 16px; z-index: 40; width: calc(100% - 32px); max-width: 440px; margin-inline: auto; border: 1px solid var(--cf-divider); border-radius: 24px; background: var(--cf-glass); backdrop-filter: blur(24px); box-shadow: 0 8px 32px rgb(0 0 0 / 10%); }
+.cf-nav { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom)); left: 16px; right: 16px; z-index: 40; width: calc(100% - 32px); max-width: 440px; margin-inline: auto; border: 1px solid var(--cf-divider); border-radius: 24px; background: var(--cf-glass); backdrop-filter: blur(24px); box-shadow: 0 8px 32px rgb(0 0 0 / 10%); transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease; }
+.cf-nav[data-compact=true] { transform: translateY(calc(26px + env(safe-area-inset-bottom))); opacity: .82; }
 .cf-nav-items { display: flex; justify-content: space-around; padding: 6px; }
-.cf-nav-button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 18px; font-size: 10px; font-weight: 600; }
+.cf-nav-button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 18px; font-size: 10px; font-weight: 600; transition: transform 120ms ease, background-color 160ms ease, color 160ms ease; }
+.cf-nav-button[data-pressed=true] { transform: scale(.94); }
 .cf-sheet-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 40%); overflow: hidden; overscroll-behavior: contain; }
 .cf-sheet { width: 100%; max-width: 600px; max-height: calc(100% - 12px); display: flex; flex-direction: column; min-height: 0; border-radius: 24px 24px 0 0; background: var(--cf-surface); box-shadow: 0 -12px 64px rgb(0 0 0 / 15%); }
 .cf-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; flex-shrink: 0; }
 .cf-sheet-body { flex: 1; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .cf-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; width: 100%; text-align: left; }
+.cf-subscription-row { border-color: #fde68a; background: #fffbeb; }
+.cf-subscription-row:active { background: #fef3c7; }
+.dark .cf-subscription-row { border-color: rgb(146 64 14 / 45%); background: rgb(120 53 15 / 22%); }
 .cf-exercise-composition { background: var(--cf-surface); border-radius: 16px; box-shadow: 0 2px 12px rgb(0 0 0 / 2%); }
 .cf-exercise-composition-group { box-shadow: inset 3px 0 0 #93b4ed; }
 .cf-exercise-row + .cf-exercise-row { border-top: 1px solid var(--cf-divider); }
@@ -46,11 +51,24 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-selection-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .cf-disclosure { border-radius: 16px; background: var(--cf-surface); }
 .cf-disclosure > summary { cursor: pointer; padding: 14px 16px; font-size: 13px; font-weight: 500; color: #64748b; }
+.cf-metadata-disclosure { border: 0; background: transparent; }
+.cf-metadata-disclosure > summary { cursor: pointer; list-style: none; border-radius: 12px; padding: 9px 12px; color: #64748b; font-size: 12px; background: color-mix(in srgb, var(--cf-muted) 72%, transparent); }
+.cf-metadata-disclosure > summary::-webkit-details-marker { display: none; }
+.cf-metadata-disclosure[open] > summary { color: #111827; }
+.dark .cf-metadata-disclosure[open] > summary { color: #f3f4f6; }
 .cf-set-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .cf-set-row[data-completed=true] { opacity: .85; }
 .cf-set-row .input-field { background: var(--cf-muted); border-color: transparent; }
 .cf-set-row > button { min-width: 32px; min-height: 44px; }
 .cf-set-row input { scroll-margin-block: 100px; }
+.cf-swipe-shell { position: relative; overflow: hidden; background: rgb(254 242 242); }
+.cf-swipe-shell:has(> .cf-swipe-foreground > .card) { border-radius: var(--cf-radius); }
+.cf-swipe-delete { position: absolute; inset-block: 0; right: 0; width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: rgb(185 28 28); font-size: 10px; font-weight: 600; }
+.cf-swipe-foreground { position: relative; z-index: 1; background: var(--cf-surface); touch-action: pan-y; transition: transform 180ms cubic-bezier(.2,.8,.2,1), background-color 120ms ease, filter 90ms ease; }
+.cf-swipe-foreground[data-pressed=true]:not([data-swiping=true]) { transform: scale(.985); filter: brightness(.985); }
+.cf-selectable-selected .cf-swipe-foreground { background: color-mix(in srgb, #3b82f6 8%, var(--cf-surface)); }
+.cf-selection-indicator { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 999px; border: 1.5px solid #cbd5e1; color: transparent; transition: 120ms ease; }
+.cf-selection-indicator[data-selected=true] { border-color: #2563eb; background: #2563eb; color: white; transform: scale(1.03); }
 @media (prefers-reduced-motion: reduce) {
   .cf-app *, .cf-sheet *, .cf-nav * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
