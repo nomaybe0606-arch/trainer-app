@@ -1088,8 +1088,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 onKeyDown={selectionMode ? event => {
                   if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleSelection(); }
                 } : undefined}>
-                {selectionMode && isLogicalStart && <span className="cf-selection-indicator shrink-0" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
-                {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>}
+                <div className="cf-exercise-leading shrink-0">
+                  {selectionMode && isLogicalStart && <span className="cf-selection-indicator" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
+                  {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>}
+                </div>
                 <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}

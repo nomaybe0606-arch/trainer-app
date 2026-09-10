@@ -4,8 +4,9 @@
   --cf-surface: #fff;
   --cf-muted: #f0f2f5;
   --cf-divider: #e8ebef;
-  --cf-glass: rgb(255 255 255 / 90%);
+  --cf-glass: rgb(255 255 255 / 82%);
   --cf-radius: 16px;
+  --cf-exercise-radius: 18px;
   --cf-gutter: 16px;
   --cf-control: 44px;
 }
@@ -14,7 +15,7 @@
   --cf-surface: #1a1c20;
   --cf-muted: #24272c;
   --cf-divider: #30343b;
-  --cf-glass: rgb(26 28 32 / 92%);
+  --cf-glass: rgb(26 28 32 / 86%);
 }
 body { background: var(--cf-canvas); }
 .cf-app { max-width: 640px; margin-inline: auto; min-height: 100dvh; background: var(--cf-canvas); }
@@ -28,7 +29,7 @@ body { background: var(--cf-canvas); }
 button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
 .btn-ghost:focus-visible { outline: 2px solid #3b82f6; }
 button:disabled { opacity: .45; cursor: default; }
-.cf-nav { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom)); left: 16px; right: 16px; z-index: 40; width: calc(100% - 32px); max-width: 440px; margin-inline: auto; border: 1px solid var(--cf-divider); border-radius: 24px; background: var(--cf-glass); backdrop-filter: blur(24px); box-shadow: 0 8px 32px rgb(0 0 0 / 10%); transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease; }
+.cf-nav { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom)); left: 16px; right: 16px; z-index: 40; width: calc(100% - 32px); max-width: 440px; margin-inline: auto; border: 1px solid var(--cf-divider); border-radius: 24px; background: var(--cf-glass); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%); box-shadow: 0 8px 32px rgb(0 0 0 / 10%); transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease; }
 .cf-nav[data-compact=true] { transform: translateY(calc(26px + env(safe-area-inset-bottom))); opacity: .82; }
 .cf-nav-items { display: flex; justify-content: space-around; padding: 6px; }
 .cf-nav-button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 18px; font-size: 10px; font-weight: 600; transition: transform 120ms ease, background-color 160ms ease, color 160ms ease; }
@@ -41,13 +42,14 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-subscription-row { border-color: #fde68a; background: #fffbeb; }
 .cf-subscription-row:active { background: #fef3c7; }
 .dark .cf-subscription-row { border-color: rgb(146 64 14 / 45%); background: rgb(120 53 15 / 22%); }
-.cf-exercise-composition { background: var(--cf-surface); border-radius: 16px; box-shadow: 0 2px 12px rgb(0 0 0 / 2%); }
+.cf-exercise-composition { overflow: hidden; background: var(--cf-surface); border-radius: var(--cf-exercise-radius); box-shadow: 0 2px 12px rgb(0 0 0 / 2%); }
 .cf-exercise-composition-group { box-shadow: inset 3px 0 0 #93b4ed; }
 .cf-exercise-row + .cf-exercise-row { border-top: 1px solid var(--cf-divider); }
 .cf-composition-heading, .cf-composition-footer { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 16px; color: #64748b; font-size: 11px; font-weight: 600; }
 .cf-composition-heading { justify-content: space-between; }
 .cf-composition-footer > span { flex: 1; }
 .cf-exercise-summary { min-height: 72px; display: flex; align-items: center; gap: 4px; padding: 8px 12px; cursor: pointer; }
+.cf-exercise-leading { display: flex; width: 28px; flex: 0 0 28px; align-items: center; justify-content: center; align-self: stretch; }
 .cf-drag-handle { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 44px; color: #94a3b8; cursor: grab; touch-action: none; }
 .cf-selection-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .cf-disclosure { border-radius: 16px; background: var(--cf-surface); }
@@ -69,9 +71,11 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-set-row .input-field { background: var(--cf-muted); border-color: transparent; }
 .cf-set-row > button { min-width: 32px; min-height: 44px; }
 .cf-set-row input { scroll-margin-block: 100px; }
-.cf-swipe-shell { position: relative; overflow: hidden; background: color-mix(in srgb, #ef4444 9%, var(--cf-canvas)); }
+.cf-swipe-shell { position: relative; overflow: hidden; background: transparent; }
+.cf-swipe-shell[data-revealed=true] { background: color-mix(in srgb, #ef4444 9%, var(--cf-canvas)); }
 .cf-swipe-shell:has(> .cf-swipe-foreground > .card) { border-radius: var(--cf-radius); }
-.cf-swipe-delete { position: absolute; inset-block: 0; right: 0; width: 88px; display: flex; align-items: center; justify-content: center; padding: 7px; color: rgb(185 28 28); }
+.cf-swipe-delete { position: absolute; inset-block: 0; right: 0; width: 88px; display: flex; visibility: hidden; align-items: center; justify-content: center; padding: 7px; color: rgb(185 28 28); opacity: 0; pointer-events: none; transition: opacity 90ms ease; }
+.cf-swipe-shell[data-revealed=true] .cf-swipe-delete { visibility: visible; opacity: 1; pointer-events: auto; }
 .cf-swipe-delete-pill { display: flex; min-height: 46px; width: 74px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 15px; background: #fee2e2; font-size: 10px; font-weight: 650; box-shadow: inset 0 0 0 1px rgb(239 68 68 / 10%); transition: width 120ms ease, min-height 120ms ease, border-radius 120ms ease, transform 90ms ease; }
 .cf-swipe-delete:active .cf-swipe-delete-pill { transform: scale(.94); background: #fecaca; }
 .cf-swipe-shell[data-full-ready=true] .cf-swipe-delete { width: 100%; padding: 0; }

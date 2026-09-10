@@ -142,7 +142,8 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
     close();
   };
 
-  return <div ref={root} className={`cf-swipe-shell ${selected ? 'cf-selectable-selected' : ''}`} data-full-ready={fullReady}>
+  return <div ref={root} className={`cf-swipe-shell ${selected ? 'cf-selectable-selected' : ''}`}
+    data-revealed={offset < 0} data-full-ready={fullReady}>
     {onDelete && <button type="button" className="cf-swipe-delete" aria-label={deleteLabel}
       style={{ width: Math.max(ACTION_WIDTH, Math.abs(offset)) }}
       onFocus={() => { moveTo(-ACTION_WIDTH); document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id })); }}

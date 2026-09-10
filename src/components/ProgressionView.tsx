@@ -1300,10 +1300,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleSelection(); }
                   } : undefined}
                 >
-                  {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none shrink-0" aria-label="Удерживайте для перемещения">
-                    <GripVertical className="w-4 h-4 pointer-events-none" />
-                  </div>}
-                  {selectionMode && (ex.continuationIndex ?? 0) === 0 && <span className="cf-selection-indicator shrink-0" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
+                  <div className="cf-exercise-leading shrink-0">
+                    {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения">
+                      <GripVertical className="w-4 h-4 pointer-events-none" />
+                    </div>}
+                    {selectionMode && (ex.continuationIndex ?? 0) === 0 && <span className="cf-selection-indicator" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
+                  </div>
                   <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-1" aria-expanded={selectionMode ? undefined : isExpanded} onClick={selectionMode ? undefined : () => setExpandedExercise(isExpanded ? null : ex.id)}>
                     <p className="text-sm font-semibold text-gray-900">{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
