@@ -24,6 +24,7 @@
     "check:exercise-library": "node --experimental-strip-types scripts/check-exercise-library-expansion.mjs",
     "check:exercise-history": "node --experimental-strip-types scripts/check-exercise-history.mjs",
     "check:workout-state": "node --experimental-strip-types scripts/check-workout-state.mjs",
+    "check:gestures": "node --experimental-strip-types scripts/check-swipe-gesture.mjs",
     "check:domain": "npm run check:exercise-search && npm run check:exercise-similarity && npm run check:exercise-library && npm run check:exercise-history && npm run check:workout-state",
     "ios:sync": "cap sync ios",
     "ios:open": "cap open ios",

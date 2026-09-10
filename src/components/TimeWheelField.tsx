@@ -1,6 +1,7 @@
-import { Clock, X } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { useState } from 'react';
 import TimeWheel from './TimeWheel';
+import BottomSheet from './BottomSheet';
 
 interface TimeWheelFieldProps {
   value: string;
@@ -37,29 +38,23 @@ export default function TimeWheelField({
         onClick={openPicker}
         aria-label={`${label}: ${value || placeholder}`}
         title={value || placeholder}
-        className={`pressable-icon inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 transition-colors hover:bg-gray-50 ${className}`}
+        className={`cf-meta-control pressable inline-flex shrink-0 items-center gap-2 ${className}`}
       >
         <Clock className="w-4 h-4 text-primary-600 shrink-0" />
         <span className="text-sm text-gray-500">{value || placeholder}</span>
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[70] bg-black/40 flex items-end" onMouseDown={event => event.target === event.currentTarget && setOpen(false)}>
-          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">{label}</h2>
-              <button onClick={() => setOpen(false)} className="btn-ghost p-1.5">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-4">
+        <BottomSheet title={label} onClose={() => setOpen(false)}>
+            <div className="pb-2">
               <TimeWheel value={draft} onChange={setDraft} />
-              <button onClick={save} className="btn-primary w-full py-3 mt-2">
+              <div className="mt-2 flex justify-end">
+              <button onClick={save} className="btn-primary px-5">
                 Готово
               </button>
+              </div>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
     </>
   );

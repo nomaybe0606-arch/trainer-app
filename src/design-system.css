@@ -19,7 +19,8 @@
 body { background: var(--cf-canvas); }
 .cf-app { max-width: 640px; margin-inline: auto; min-height: 100dvh; background: var(--cf-canvas); }
 .cf-app > [class*="pb-20"], .cf-app > [class*="pb-24"] { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-.cf-app > div > .sticky.top-0 { border-bottom: 0; background: transparent; backdrop-filter: none; padding-top: env(safe-area-inset-top); }
+.cf-app > div > .sticky.top-0 { border-bottom: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none; padding-top: env(safe-area-inset-top); }
+.cf-app > div > .sticky.top-0::after { display: none !important; content: none !important; }
 .card, .dark .card { background: var(--cf-surface); border: 0; border-radius: var(--cf-radius); box-shadow: 0 2px 12px rgb(0 0 0 / 2%); }
 .btn-primary, .btn-secondary, .btn-ghost { min-height: var(--cf-control); min-width: var(--cf-control); border-radius: 12px; }
 .btn-secondary { background: var(--cf-surface); border-color: var(--cf-divider); }
@@ -56,14 +57,26 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-metadata-disclosure > summary::-webkit-details-marker { display: none; }
 .cf-metadata-disclosure[open] > summary { color: #111827; }
 .dark .cf-metadata-disclosure[open] > summary { color: #f3f4f6; }
+.cf-meta-composition { border-radius: 18px; background: var(--cf-surface); padding: 10px; box-shadow: 0 2px 12px rgb(0 0 0 / 2%); }
+.cf-meta-name { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--cf-muted); padding: 10px 12px; font-size: 16px; font-weight: 600; color: inherit; outline: none; }
+.cf-meta-name:focus { box-shadow: inset 0 0 0 2px rgb(59 130 246 / 45%); }
+.cf-meta-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .72fr); gap: 8px; margin-top: 8px; }
+.cf-meta-control { min-width: 0; min-height: 44px; justify-content: flex-start; border: 0; border-radius: 12px; background: var(--cf-muted); padding: 8px 11px; color: #475569; }
+.cf-meta-control[data-pressed=true] { background: color-mix(in srgb, var(--cf-muted) 78%, #94a3b8); }
+.dark .cf-meta-control { color: #d1d5db; }
 .cf-set-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .cf-set-row[data-completed=true] { opacity: .85; }
 .cf-set-row .input-field { background: var(--cf-muted); border-color: transparent; }
 .cf-set-row > button { min-width: 32px; min-height: 44px; }
 .cf-set-row input { scroll-margin-block: 100px; }
-.cf-swipe-shell { position: relative; overflow: hidden; background: rgb(254 242 242); }
+.cf-swipe-shell { position: relative; overflow: hidden; background: color-mix(in srgb, #ef4444 9%, var(--cf-canvas)); }
 .cf-swipe-shell:has(> .cf-swipe-foreground > .card) { border-radius: var(--cf-radius); }
-.cf-swipe-delete { position: absolute; inset-block: 0; right: 0; width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: rgb(185 28 28); font-size: 10px; font-weight: 600; }
+.cf-swipe-delete { position: absolute; inset-block: 0; right: 0; width: 88px; display: flex; align-items: center; justify-content: center; padding: 7px; color: rgb(185 28 28); }
+.cf-swipe-delete-pill { display: flex; min-height: 46px; width: 74px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 15px; background: #fee2e2; font-size: 10px; font-weight: 650; box-shadow: inset 0 0 0 1px rgb(239 68 68 / 10%); transition: width 120ms ease, min-height 120ms ease, border-radius 120ms ease, transform 90ms ease; }
+.cf-swipe-delete:active .cf-swipe-delete-pill { transform: scale(.94); background: #fecaca; }
+.cf-swipe-shell[data-full-ready=true] .cf-swipe-delete { width: 100%; padding: 0; }
+.cf-swipe-shell[data-full-ready=true] .cf-swipe-delete-pill { width: 100%; min-height: 100%; border-radius: 0; background: #ef4444; color: white; }
+.cf-swipe-shell[data-full-ready=true] .cf-swipe-delete-pill svg { transform: scale(1.18); }
 .cf-swipe-foreground { position: relative; z-index: 1; background: var(--cf-surface); touch-action: pan-y; transition: transform 180ms cubic-bezier(.2,.8,.2,1), background-color 120ms ease, filter 90ms ease; }
 .cf-swipe-foreground[data-pressed=true]:not([data-swiping=true]) { transform: scale(.985); filter: brightness(.985); }
 .cf-selectable-selected .cf-swipe-foreground { background: color-mix(in srgb, #3b82f6 8%, var(--cf-surface)); }

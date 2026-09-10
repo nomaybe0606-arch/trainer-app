@@ -1,6 +1,7 @@
-import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { usePreferences } from '../lib/preferencesContext';
+import BottomSheet from './BottomSheet';
 
 interface Props {
   value: string;
@@ -47,19 +48,14 @@ export default function DatePickerField({ value, onChange, label = 'Выбери
 
   return (
     <>
-      <button type="button" onClick={openPicker} aria-label={`${label}: ${formatted}`} title={formatted} className={`pressable-icon inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 transition-colors hover:bg-gray-50 ${className}`}>
-        <span className="text-sm text-gray-500">{formatted}</span>
+      <button type="button" onClick={openPicker} aria-label={`${label}: ${formatted}`} title={formatted} className={`cf-meta-control pressable inline-flex shrink-0 items-center gap-2 ${className}`}>
         <Calendar className="h-4 w-4 shrink-0 text-primary-600" />
+        <span className="min-w-0 truncate text-sm text-gray-600">{formatted}</span>
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[70] flex items-end bg-black/40" onMouseDown={event => event.target === event.currentTarget && setOpen(false)}>
-          <div className="w-full rounded-t-2xl bg-white">
-            <div className="flex items-center justify-between border-b border-gray-100 p-4">
-              <h2 className="text-base font-bold text-gray-900">{label}</h2>
-              <button type="button" onClick={() => setOpen(false)} className="btn-ghost p-1.5"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="mx-auto max-w-md p-4">
+        <BottomSheet title={label} onClose={() => setOpen(false)}>
+            <div className="mx-auto max-w-md pb-2">
               <div className="mb-3 flex items-center justify-between">
                 <button type="button" onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="btn-ghost p-2"><ChevronLeft className="h-4 w-4" /></button>
                 <p className="text-sm font-semibold capitalize text-gray-900">{month.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>
@@ -79,8 +75,7 @@ export default function DatePickerField({ value, onChange, label = 'Выбери
                 })}
               </div>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
     </>
   );

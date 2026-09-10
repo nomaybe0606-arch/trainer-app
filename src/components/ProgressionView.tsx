@@ -25,15 +25,14 @@ import {
   updateWorkoutSetValue,
   type WorkoutSetMutableField,
 } from '../lib/workoutService';
-import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
-import DatePickerField from './DatePickerField';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
 import ExerciseHistorySheet from './ExerciseHistorySheet';
 import SwipeActionSurface from './SwipeActionSurface';
 import HoldActionMenu from './HoldActionMenu';
 import BottomSheet from './BottomSheet';
+import WorkoutMetaEditor from './WorkoutMetaEditor';
 import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progression';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
@@ -1705,34 +1704,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       {/* Edit Workout Modal */}
       {showEditWorkout && (
         <BottomSheet title="Редактировать тренировку" onClose={() => setShowEditWorkout(false)}>
-            <div className="cf-edit-composition space-y-3 pb-2">
-              <div>
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider">Название</label>
-                <input
-                  type="text"
-                  value={editWorkoutName}
-                  onChange={e => setEditWorkoutName(e.target.value)}
-                  className="input-field mt-0.5 w-full"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-gray-50 p-2">
-                <div className="min-w-0">
-                  <DatePickerField
-                    value={editWorkoutDate}
-                    onChange={setEditWorkoutDate}
-                    label="Дата тренировки"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <TimeWheelField
-                    value={editWorkoutTime}
-                    onChange={setEditWorkoutTime}
-                  />
-                </div>
-              </div>
-              <button onClick={saveWorkoutMeta} className="btn-primary w-full">
+            <div className="space-y-3 pb-2">
+              <WorkoutMetaEditor name={editWorkoutName} onNameChange={setEditWorkoutName}
+                date={editWorkoutDate} onDateChange={setEditWorkoutDate}
+                time={editWorkoutTime} onTimeChange={setEditWorkoutTime} />
+              <div className="flex justify-end">
+              <button onClick={saveWorkoutMeta} className="btn-primary px-5">
                 Сохранить
               </button>
+              </div>
             </div>
         </BottomSheet>
       )}

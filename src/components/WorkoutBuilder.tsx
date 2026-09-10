@@ -921,7 +921,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           value={workoutName}
           onChange={e => { setWorkoutName(e.target.value); markDirty(); }}
           placeholder="Название тренировки (напр., Верх тяга)"
-          className="input-field text-base font-medium"
+          className="cf-meta-name"
         />
       </div>
 
@@ -943,18 +943,20 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
       <details className="cf-metadata-disclosure mx-4 mt-3">
         <summary>Параметры · {workoutDate || 'Без даты'}{workoutTime ? ` · ${workoutTime}` : ''} · шаблоны</summary>
-      <div className="mt-3 flex gap-2">
-        <div>
+      <div className="cf-meta-controls mt-3">
+        <div className="min-w-0">
           <DatePickerField
             value={workoutDate}
             onChange={value => { setWorkoutDate(value); markDirty(); }}
             label="Дата тренировки"
+            className="w-full"
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <TimeWheelField
             value={workoutTime}
             onChange={value => { setWorkoutTime(value); markDirty(); }}
+            className="w-full"
           />
         </div>
       </div>

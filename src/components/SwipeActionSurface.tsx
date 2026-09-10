@@ -1,6 +1,7 @@
-import { useRef, useState, type HTMLAttributes, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type PointerEvent, type ReactNode } from 'react';
 import { Trash2 } from 'lucide-react';
 import { LONG_PRESS_DELAY_MS } from '../lib/interactionTimings';
+import { fullSwipeThreshold, lockSwipeAxis, resolveSwipeRelease, type SwipeAxis } from '../lib/swipeGesture';
 
 type HoldProps = Pick<HTMLAttributes<HTMLDivElement>,
   'onPointerDown' | 'onPointerMove' | 'onPointerCancel' | 'onContextMenu' | 'onClick'>;
@@ -14,51 +15,121 @@ interface Props {
   selected?: boolean;
 }
 
-const ACTION_WIDTH = 84;
-const OPEN_THRESHOLD = 52;
+const ACTION_WIDTH = 88;
+const OPEN_EVENT = 'coachflow:swipe-open';
 
-/** Touch follows the finger. Release reveals one action; deletion still needs an explicit tap. */
+const suppressClickFromCompletedSwipe = () => {
+  let timeout = 0;
+  const clear = () => {
+    document.removeEventListener('click', consume, true);
+    document.removeEventListener('pointerdown', clear, true);
+    window.clearTimeout(timeout);
+  };
+  const consume = (event: MouseEvent) => {
+    clear();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  document.addEventListener('click', consume, true);
+  document.addEventListener('pointerdown', clear, true);
+  timeout = window.setTimeout(clear, 600);
+};
+
+/** Touch follows the finger: a partial release reveals the action, while a full swipe commits it. */
 export default function SwipeActionSurface({ children, onDelete, deleteLabel = 'Удалить', holdProps, disabled, selected }: Props) {
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const tracking = useRef<{ pointerId: number; x: number; y: number; startedAt: number; swiping: boolean } | null>(null);
-  const suppressClick = useRef(false);
+  const [fullReady, setFullReady] = useState(false);
+  const settleTimer = useRef<number | null>(null);
+  const tracking = useRef<{
+    pointerId: number; startX: number; startY: number; startOffset: number;
+    startedAt: number; axis: SwipeAxis;
+  } | null>(null);
   const offsetRef = useRef(0);
-  const moveTo = (value: number) => { offsetRef.current = value; setOffset(value); };
+  const moveTo = useCallback((value: number) => { offsetRef.current = value; setOffset(value); }, []);
+
+  const close = useCallback(() => {
+    setFullReady(false);
+    moveTo(0);
+  }, [moveTo]);
+
+  useEffect(() => {
+    const closeOther = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== id) close();
+    };
+    const closeFromOutside = (event: globalThis.PointerEvent) => {
+      if (offsetRef.current < 0 && !root.current?.contains(event.target as Node)) close();
+    };
+    document.addEventListener(OPEN_EVENT, closeOther);
+    document.addEventListener('pointerdown', closeFromOutside, true);
+    return () => {
+      document.removeEventListener(OPEN_EVENT, closeOther);
+      document.removeEventListener('pointerdown', closeFromOutside, true);
+      if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    };
+  }, [close, id]);
 
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     holdProps?.onPointerDown?.(event);
     if (disabled || !onDelete || event.pointerType === 'mouse' || event.button !== 0) return;
     if ((event.target as HTMLElement).closest('[data-no-swipe]')) return;
-    tracking.current = { pointerId: event.pointerId, x: event.clientX - offset, y: event.clientY, startedAt: performance.now(), swiping: false };
+    tracking.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startOffset: offsetRef.current,
+      startedAt: performance.now(),
+      axis: 'pending',
+    };
   };
   const pointerMove = (event: PointerEvent<HTMLDivElement>) => {
     holdProps?.onPointerMove?.(event);
     const gesture = tracking.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
-    if (!gesture.swiping && performance.now() - gesture.startedAt >= LONG_PRESS_DELAY_MS) {
+    if (gesture.axis === 'pending' && performance.now() - gesture.startedAt >= LONG_PRESS_DELAY_MS) {
       tracking.current = null;
       return;
     }
-    const dx = event.clientX - gesture.x;
-    const dy = event.clientY - gesture.y;
-    if (!gesture.swiping && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+    const deltaX = event.clientX - gesture.startX;
+    const deltaY = event.clientY - gesture.startY;
+    gesture.axis = lockSwipeAxis(gesture.axis, deltaX, deltaY);
+    if (gesture.axis === 'vertical') {
       tracking.current = null;
       return;
     }
-    if (dx < -8 || (offset < 0 && dx < 8)) {
-      gesture.swiping = true;
-      setDragging(true);
-      moveTo(Math.max(-ACTION_WIDTH, Math.min(0, dx)));
-      if (event.cancelable) event.preventDefault();
-    }
+    if (gesture.axis !== 'horizontal') return;
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+    const width = root.current?.clientWidth ?? window.innerWidth;
+    const nextOffset = Math.max(-width, Math.min(0, gesture.startOffset + deltaX));
+    moveTo(nextOffset);
+    setFullReady(Math.abs(nextOffset) >= fullSwipeThreshold(width));
+    if (event.cancelable) event.preventDefault();
   };
   const finish = (event: PointerEvent<HTMLDivElement>) => {
     const gesture = tracking.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
-    if (gesture.swiping) {
-      suppressClick.current = true;
-      moveTo(offsetRef.current <= -OPEN_THRESHOLD ? -ACTION_WIDTH : 0);
+    if (gesture.axis === 'horizontal') {
+      suppressClickFromCompletedSwipe();
+      const width = root.current?.clientWidth ?? window.innerWidth;
+      const result = resolveSwipeRelease(offsetRef.current, width);
+      if (result === 'delete') {
+        moveTo(-width);
+        setFullReady(true);
+        onDelete?.();
+        settleTimer.current = window.setTimeout(() => {
+          settleTimer.current = null;
+          close();
+        }, 160);
+      } else if (result === 'open') {
+        moveTo(-ACTION_WIDTH);
+        setFullReady(false);
+        document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id }));
+      } else {
+        close();
+      }
     }
     tracking.current = null;
     setDragging(false);
@@ -68,13 +139,15 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
     if (tracking.current?.pointerId !== event.pointerId) return;
     tracking.current = null;
     setDragging(false);
-    moveTo(0);
+    close();
   };
 
-  return <div className={`cf-swipe-shell ${selected ? 'cf-selectable-selected' : ''}`}>
+  return <div ref={root} className={`cf-swipe-shell ${selected ? 'cf-selectable-selected' : ''}`} data-full-ready={fullReady}>
     {onDelete && <button type="button" className="cf-swipe-delete" aria-label={deleteLabel}
-      onFocus={() => moveTo(-ACTION_WIDTH)} onClick={() => { moveTo(0); onDelete(); }}>
-      <Trash2 className="h-4 w-4" /><span>{deleteLabel}</span>
+      style={{ width: Math.max(ACTION_WIDTH, Math.abs(offset)) }}
+      onFocus={() => { moveTo(-ACTION_WIDTH); document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id })); }}
+      onClick={() => { close(); onDelete(); }}>
+      <span className="cf-swipe-delete-pill"><Trash2 className="h-4 w-4" /><span>{fullReady ? 'Отпустите' : deleteLabel}</span></span>
     </button>}
     <div
       {...holdProps}
@@ -86,14 +159,8 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
       onPointerUp={event => { finish(event); }}
       onPointerCancel={cancel}
       onClickCapture={event => {
-        if (suppressClick.current) {
-          suppressClick.current = false;
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
         if (offset < 0) {
-          moveTo(0);
+          close();
           event.preventDefault();
           event.stopPropagation();
         }

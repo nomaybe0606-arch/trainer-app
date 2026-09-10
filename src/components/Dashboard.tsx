@@ -18,6 +18,9 @@ import { usePreferences } from '../lib/preferencesContext';
 import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import WorkoutHoldPreview from './WorkoutHoldPreview';
 import HoldActionMenu from './HoldActionMenu';
+import SwipeActionSurface from './SwipeActionSurface';
+import BottomSheet from './BottomSheet';
+import TimeWheelField from './TimeWheelField';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import { workoutDetailQueryKey } from '../lib/workoutDetail';
 
@@ -534,7 +537,9 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                         ],
                   });
               return (
-                <div key={w.id} className="card overflow-hidden p-2.5 hover:border-gray-200 transition-colors">
+                <SwipeActionSurface key={w.id} disabled={w.status === 'completed'}
+                  onDelete={w.status === 'completed' ? undefined : () => void deleteWorkout(w.id)} deleteLabel="Убрать">
+                <div className="card overflow-hidden p-2.5 hover:border-gray-200 transition-colors">
                   <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-2">
                     <button
                       type="button"
@@ -570,17 +575,18 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                     <button
                       type="button"
                       {...workoutPressProps}
-                      className="pressable group/workout col-start-2 row-start-2 flex min-h-11 min-w-0 select-none items-start justify-between gap-2 rounded-b-lg px-2 pb-1 text-left transition-colors hover:bg-gray-50 [-webkit-touch-callout:none]"
+                      className="pressable group/workout col-start-2 row-start-2 flex min-h-11 min-w-0 select-none items-start justify-start gap-2 rounded-b-lg px-2 pb-1 text-left transition-colors hover:bg-gray-50 [-webkit-touch-callout:none]"
                       aria-label={`Открыть тренировку: ${hasWorkout ? w.name : 'Тренировка'}`}
                       title={hasWorkout ? w.name : 'Тренировка'}
                     >
-                      <span className="block min-w-0 flex-1 truncate text-sm text-gray-500">{hasWorkout ? w.name : 'Тренировка'}</span>
+                      <span className="block max-w-[72%] truncate text-sm text-gray-500">{hasWorkout ? w.name : 'Тренировка'}</span>
                       {recentlySavedTimeId === w.id
                         ? <span className="shrink-0 text-[10px] font-medium text-emerald-600">Сохранено</span>
                         : <span className={`shrink-0 ${sb[w.status] ?? 'badge-gray'}`}>{statusRu[w.status] ?? w.status}</span>}
                     </button>
                   </div>
                 </div>
+                </SwipeActionSurface>
               );
             })}
 
@@ -671,20 +677,16 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       )}
 
       {editingTimeId && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">Время записи</h2>
-              <button onClick={cancelTimeEdit} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-4">
+        <BottomSheet title="Время записи" onClose={cancelTimeEdit}>
+            <div className="pb-2">
               <TimeWheel value={editingTimeValue} onChange={setEditingTimeValue} />
-              <button onClick={() => updateTime(editingTimeId, editingTimeValue)} className="btn-primary w-full py-3 mt-2">
+              <div className="mt-2 flex justify-end">
+              <button onClick={() => updateTime(editingTimeId, editingTimeValue)} className="btn-primary px-5">
                 Готово
               </button>
+              </div>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
 
       {/* Schedule Modal */}
@@ -760,13 +762,8 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-      <div className="bg-white w-full rounded-t-2xl overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-base font-bold text-gray-900">Записать на {selectedDateLabel.toLowerCase()}</h2>
-          <button onClick={onClose} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
-        </div>
-        <div className="p-4 space-y-4">
+    <BottomSheet title={`Записать на ${selectedDateLabel.toLowerCase()}`} onClose={onClose}>
+        <div className="space-y-4 pb-2">
           <div>
             <label className="text-[10px] text-gray-400 uppercase tracking-wider">Клиент</label>
             <select
@@ -803,16 +800,12 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
             </div>
           )}
 
-          <div>
-            <label className="text-[10px] text-gray-400 uppercase tracking-wider mb-2 block">Время</label>
-            <TimeWheel value={selectedTime} onChange={setSelectedTime} />
-          </div>
+          <TimeWheelField value={selectedTime} onChange={setSelectedTime} className="w-full" />
 
-          <button onClick={handleCreate} disabled={!selectedClient || creating} className="btn-primary w-full py-3">
+          <div className="flex justify-end"><button onClick={handleCreate} disabled={!selectedClient || creating} className="btn-primary px-5">
             {creating ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Записать'}
-          </button>
+          </button></div>
         </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }

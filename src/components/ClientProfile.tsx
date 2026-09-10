@@ -21,7 +21,6 @@ import {
   loadTrainerClientExtra,
   saveTrainerClientExtra,
 } from '../lib/clientBrowserStorage';
-import TimeWheelField from './TimeWheelField';
 import PerformanceTrend from './PerformanceTrend';
 import DatePickerField from './DatePickerField';
 import TemplateHoldPreview from './TemplateHoldPreview';
@@ -37,6 +36,8 @@ import {
   type ClientMeasurement,
 } from '../lib/clientProgressService';
 import { workoutDetailQueryKey } from '../lib/workoutDetail';
+import BottomSheet from './BottomSheet';
+import WorkoutMetaEditor from './WorkoutMetaEditor';
 
 interface Props { clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -989,18 +990,14 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
       {/* Date Search Modal */}
       {showDateSearch && (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-end">
-          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">Поиск по дате</h2>
-              <button onClick={() => setShowDateSearch(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-4 space-y-4">
-              <div className="flex justify-center">
+        <BottomSheet title="Поиск по дате" onClose={() => setShowDateSearch(false)}>
+            <div className="space-y-4 pb-2">
+              <div>
                 <DatePickerField
                   value={searchDate}
                   onChange={setSearchDate}
                   label="Дата тренировки"
+                  className="w-full"
                 />
               </div>
               <div className="flex gap-2">
@@ -1038,41 +1035,29 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 <p className="text-xs text-gray-400 text-center">Тренировок не найдено</p>
               )}
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
 
       {/* Schedule Edit Modal */}
       {editingSchedule && (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-end">
-          <div className="bg-white w-full rounded-t-2xl overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">Дата и время</h2>
-              <button onClick={() => setEditingSchedule(null)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-4 space-y-4">
-              <div className="flex justify-center gap-2">
-                <DatePickerField
-                  value={editingSchedule.date}
-                  onChange={value => setEditingSchedule(prev => prev ? { ...prev, date: value } : prev)}
-                  label="Дата тренировки"
-                />
-                <TimeWheelField
-                  value={editingSchedule.time}
-                  onChange={value => setEditingSchedule(prev => prev ? { ...prev, time: value } : prev)}
-                />
-              </div>
+        <BottomSheet title="Дата и время" onClose={() => setEditingSchedule(null)}>
+            <div className="space-y-3 pb-2">
+              <WorkoutMetaEditor
+                date={editingSchedule.date}
+                onDateChange={value => setEditingSchedule(prev => prev ? { ...prev, date: value } : prev)}
+                time={editingSchedule.time}
+                onTimeChange={value => setEditingSchedule(prev => prev ? { ...prev, time: value } : prev)}
+              />
               <div className="flex gap-2">
-                <button onClick={resetWorkoutSchedule} className="btn-secondary flex-1 py-3">
+                <button onClick={resetWorkoutSchedule} className="btn-secondary flex-1">
                   Сбросить
                 </button>
-                <button onClick={saveWorkoutSchedule} disabled={!editingSchedule.date} className="btn-primary flex-1 py-3">
+                <button onClick={saveWorkoutSchedule} disabled={!editingSchedule.date} className="btn-primary flex-1">
                   Сохранить
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
 
       {/* Completed Workouts Modal */}
