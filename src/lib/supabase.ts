@@ -1,5 +1,13 @@
 import { createClient, type Session } from '@supabase/supabase-js';
 import { clearTrainerClientBrowserData } from './clientBrowserStorage';
+import {
+  createStableAuthStorageController,
+  removeIdentityScopedStorage,
+  resolveAuthStorageMode,
+  TrainerIdentityState,
+  writeIdentityScopedStorage,
+  type TrainerIdentitySnapshot,
+} from './sessionIsolation';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -8,6 +16,7 @@ const LEGACY_TRAINER_MAP_KEY = 'coachflowTrainerIds';
 const LEGACY_PROFILE_KEY = 'trainerProfile';
 const REMEMBER_SESSION_KEY = 'coachflowRememberTrainerSession';
 const AUTH_STORAGE_KEY = 'coachflowAuthSession';
+const AUTH_STORAGE_MODE_KEY = 'coachflowAuthStorageMode';
 
 interface TrainerSession {
   email: string;
@@ -36,6 +45,8 @@ export interface TrainerProfileInput {
 }
 
 let currentTrainerSession: TrainerSession | null = null;
+const trainerIdentityState = new TrainerIdentityState();
+const authStateCallbacks = new Set<(isAuthenticated: boolean, trainerId: string) => void>();
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const fullNameFor = (firstName: string, lastName: string) => `${firstName.trim()} ${lastName.trim()}`.trim();
@@ -53,31 +64,27 @@ const LEGACY_DEMO_PROFILE = {
   bioPrefix: legacyDemoValue([1055, 1077, 1088, 1089, 1086, 1085, 1072, 1083, 1100, 1085, 1099, 1081, 32, 1090, 1088, 1077, 1085, 1077, 1088]),
 };
 
-const rememberTrainerSession = () =>
-  localStorage.getItem(REMEMBER_SESSION_KEY) !== 'false';
-
 const setRememberTrainerSession = (remember: boolean) => {
+  const mode = remember ? 'persistent' : 'session';
   localStorage.setItem(REMEMBER_SESSION_KEY, remember ? 'true' : 'false');
+  sessionStorage.setItem(AUTH_STORAGE_MODE_KEY, mode);
+  authStorageController.selectModeForLocalAuthentication(mode);
 };
 
-const authStorage = {
-  getItem: (key: string) => {
-    const storage = rememberTrainerSession() ? localStorage : sessionStorage;
-    return storage.getItem(key);
-  },
-  setItem: (key: string, value: string) => {
-    const storage = rememberTrainerSession() ? localStorage : sessionStorage;
-    storage.setItem(key, value);
-  },
-  removeItem: (key: string) => {
-    localStorage.removeItem(key);
-    sessionStorage.removeItem(key);
-  },
-};
+const initialAuthStorageMode = resolveAuthStorageMode(
+  sessionStorage.getItem(AUTH_STORAGE_MODE_KEY),
+  localStorage.getItem(REMEMBER_SESSION_KEY),
+);
+sessionStorage.setItem(AUTH_STORAGE_MODE_KEY, initialAuthStorageMode);
 
-const clearStoredAuthSession = () => {
-  localStorage.removeItem(AUTH_STORAGE_KEY);
-  sessionStorage.removeItem(AUTH_STORAGE_KEY);
+const authStorageController = createStableAuthStorageController(
+  localStorage,
+  sessionStorage,
+  initialAuthStorageMode,
+);
+
+const clearSelectedAuthSession = () => {
+  authStorageController.storage.removeItem(AUTH_STORAGE_KEY);
 };
 
 const clearLegacyProfileStorage = () => {
@@ -106,11 +113,12 @@ const applyAuthSession = (session: Session | null) => {
       trainerId: session.user.id,
     }
     : null;
+  trainerIdentityState.transition(nextTrainerId ?? '');
 };
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: authStorage,
+    storage: authStorageController.storage,
     storageKey: AUTH_STORAGE_KEY,
     persistSession: true,
     autoRefreshToken: true,
@@ -126,22 +134,30 @@ export async function initializeTrainerSession() {
 }
 
 export function onTrainerAuthStateChange(callback: (isAuthenticated: boolean, trainerId: string) => void) {
+  authStateCallbacks.add(callback);
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (!authStorageController.matchesAuthEvent(AUTH_STORAGE_KEY, session)) return;
+    if (session) authStorageController.resumeWrites();
     applyAuthSession(session);
     callback(Boolean(session), session?.user.id ?? '');
   });
 
-  return () => data.subscription.unsubscribe();
+  return () => {
+    authStateCallbacks.delete(callback);
+    data.subscription.unsubscribe();
+  };
 }
 
 export async function signInTrainer(email: string, password: string, rememberMe: boolean) {
   const previousTrainerId = currentTrainerSession?.trainerId;
   if (previousTrainerId) clearTrainerClientBrowserData(previousTrainerId);
 
-  setRememberTrainerSession(rememberMe);
   clearLegacyTrainerStorage();
-  clearStoredAuthSession();
+  clearSelectedAuthSession();
+  setRememberTrainerSession(rememberMe);
+  clearSelectedAuthSession();
   currentTrainerSession = null;
+  trainerIdentityState.transition('', true);
 
   const { data, error } = await supabase.auth.signInWithPassword({
     email: normalizeEmail(email),
@@ -186,10 +202,12 @@ export async function updateTrainerPassword(password: string) {
 }
 
 export async function registerTrainer(email: string, password: string, firstName: string, lastName: string) {
-  setRememberTrainerSession(true);
   clearLegacyTrainerStorage();
-  clearStoredAuthSession();
+  clearSelectedAuthSession();
+  setRememberTrainerSession(true);
+  clearSelectedAuthSession();
   currentTrainerSession = null;
+  trainerIdentityState.transition('', true);
 
   const trimmedFirstName = firstName.trim();
   const trimmedLastName = lastName.trim();
@@ -233,6 +251,48 @@ export function getTrainerSession(): TrainerSession {
 
 export function getTrainerId() {
   return getTrainerSession().trainerId;
+}
+
+export function captureTrainerIdentity(): TrainerIdentitySnapshot {
+  const identity = trainerIdentityState.capture();
+  if (!identity) throw new Error('Trainer is not authenticated');
+  return identity;
+}
+
+export function isTrainerIdentityCurrent(identity: TrainerIdentitySnapshot) {
+  return trainerIdentityState.isCurrent(identity);
+}
+
+export function assertTrainerIdentityCurrent(identity: TrainerIdentitySnapshot) {
+  if (!isTrainerIdentityCurrent(identity)) {
+    throw new Error('Trainer session changed while the operation was in progress');
+  }
+}
+
+export function writeTrainerIdentityScopedStorage(
+  identity: TrainerIdentitySnapshot,
+  key: string,
+  value: string,
+) {
+  return writeIdentityScopedStorage(
+    trainerIdentityState,
+    identity,
+    localStorage,
+    key,
+    value,
+  );
+}
+
+export function removeTrainerIdentityScopedStorage(
+  identity: TrainerIdentitySnapshot,
+  key: string,
+) {
+  return removeIdentityScopedStorage(
+    trainerIdentityState,
+    identity,
+    localStorage,
+    key,
+  );
 }
 
 type EnsureTrainerProfileInput = Partial<Pick<TrainerProfileInput, 'firstName' | 'lastName' | 'email'>>;
@@ -432,10 +492,12 @@ export async function updateTrainerProfile(profile: TrainerProfileInput) {
 export async function clearTrainerSession() {
   const trainerId = currentTrainerSession?.trainerId;
   await supabase.auth.signOut();
+  trainerIdentityState.transition('', true);
+  authStorageController.suspendWrites();
   if (trainerId) clearTrainerClientBrowserData(trainerId);
   currentTrainerSession = null;
   clearLegacyTrainerStorage();
-  clearStoredAuthSession();
+  clearSelectedAuthSession();
 }
 
 export async function deleteTrainerAccount() {
@@ -445,8 +507,11 @@ export async function deleteTrainerAccount() {
   const { error } = await supabase.rpc('delete_trainer_account');
   if (error) throw error;
 
+  trainerIdentityState.transition('', true);
+  authStorageController.suspendWrites();
   clearTrainerClientBrowserData(sessionData.session.user.id);
   currentTrainerSession = null;
   clearLegacyTrainerStorage();
-  clearStoredAuthSession();
+  clearSelectedAuthSession();
+  authStateCallbacks.forEach(callback => callback(false, ''));
 }

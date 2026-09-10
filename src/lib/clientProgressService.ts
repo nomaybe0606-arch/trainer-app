@@ -1,4 +1,11 @@
-import { getTrainerId, supabase } from './supabase';
+import {
+  assertTrainerIdentityCurrent,
+  captureTrainerIdentity,
+  removeTrainerIdentityScopedStorage,
+  supabase,
+  writeTrainerIdentityScopedStorage,
+} from './supabase';
+import type { TrainerIdentitySnapshot } from './sessionIsolation';
 
 export interface ClientMeasurement {
   id: string;
@@ -28,8 +35,10 @@ export interface ClientMeasurementInput {
 }
 
 const MEASUREMENTS_TABLE_KEY = 'coachflowUseClientMeasurementsTable';
-const localMeasurementsKey = (clientId: string) => `coachflowClientMeasurements:${getTrainerId()}:${clientId}`;
-const measurementsCacheKey = (clientId: string) => `coachflowClientMeasurementsCache:${getTrainerId()}:${clientId}`;
+const localMeasurementsKey = (trainerId: string, clientId: string) =>
+  `coachflowClientMeasurements:${trainerId}:${clientId}`;
+const measurementsCacheKey = (trainerId: string, clientId: string) =>
+  `coachflowClientMeasurementsCache:${trainerId}:${clientId}`;
 let measurementsTableAvailable: boolean | null = null;
 
 export const clientMeasurementsQueryKey = (trainerId: string, clientId: string) =>
@@ -59,23 +68,49 @@ function loadStoredMeasurements(key: string) {
   }
 }
 
-const loadLocalMeasurements = (clientId: string) => loadStoredMeasurements(localMeasurementsKey(clientId));
-const loadCachedMeasurements = (clientId: string) => loadStoredMeasurements(measurementsCacheKey(clientId));
+const loadLocalMeasurements = (identity: TrainerIdentitySnapshot, clientId: string) => {
+  assertTrainerIdentityCurrent(identity);
+  return loadStoredMeasurements(localMeasurementsKey(identity.trainerId, clientId));
+};
 
-function saveLocalMeasurements(clientId: string, measurements: ClientMeasurement[]) {
-  localStorage.setItem(localMeasurementsKey(clientId), JSON.stringify(sortMeasurements(measurements)));
+const loadCachedMeasurements = (identity: TrainerIdentitySnapshot, clientId: string) => {
+  assertTrainerIdentityCurrent(identity);
+  return loadStoredMeasurements(measurementsCacheKey(identity.trainerId, clientId));
+};
+
+function saveLocalMeasurements(
+  identity: TrainerIdentitySnapshot,
+  clientId: string,
+  measurements: ClientMeasurement[],
+) {
+  assertTrainerIdentityCurrent(identity);
+  writeTrainerIdentityScopedStorage(
+    identity,
+    localMeasurementsKey(identity.trainerId, clientId),
+    JSON.stringify(sortMeasurements(measurements)),
+  );
 }
 
-function saveCachedMeasurements(clientId: string, measurements: ClientMeasurement[]) {
-  localStorage.setItem(measurementsCacheKey(clientId), JSON.stringify(sortMeasurements(measurements)));
+function saveCachedMeasurements(
+  identity: TrainerIdentitySnapshot,
+  clientId: string,
+  measurements: ClientMeasurement[],
+) {
+  assertTrainerIdentityCurrent(identity);
+  writeTrainerIdentityScopedStorage(
+    identity,
+    measurementsCacheKey(identity.trainerId, clientId),
+    JSON.stringify(sortMeasurements(measurements)),
+  );
 }
 
 function saveMeasurementLocally(
+  identity: TrainerIdentitySnapshot,
   clientId: string,
   measurement: ClientMeasurementInput,
   measurementId?: string | null,
 ) {
-  const measurements = loadLocalMeasurements(clientId);
+  const measurements = loadLocalMeasurements(identity, clientId);
   const now = new Date().toISOString();
   const nextMeasurement: ClientMeasurement = {
     id: measurementId ?? crypto.randomUUID(),
@@ -95,7 +130,7 @@ function saveMeasurementLocally(
     ? measurements.map(item => item.id === measurementId ? nextMeasurement : item)
     : [nextMeasurement, ...measurements];
   const sorted = sortMeasurements(next);
-  saveLocalMeasurements(clientId, sorted);
+  saveLocalMeasurements(identity, clientId, sorted);
   return sorted;
 }
 
@@ -114,23 +149,36 @@ const measurementPayload = (measurement: ClientMeasurement) => ({
   created_at: measurement.created_at,
 });
 
+const saveMeasurementsTableAvailability = (
+  identity: TrainerIdentitySnapshot,
+  available: boolean,
+) => {
+  assertTrainerIdentityCurrent(identity);
+  measurementsTableAvailable = available;
+  writeTrainerIdentityScopedStorage(identity, MEASUREMENTS_TABLE_KEY, String(available));
+};
+
 async function migrateLocalMeasurements(
+  identity: TrainerIdentitySnapshot,
   clientId: string,
   remoteMeasurements: ClientMeasurement[],
 ) {
-  const localMeasurements = loadLocalMeasurements(clientId);
+  const localMeasurements = loadLocalMeasurements(identity, clientId);
   if (localMeasurements.length === 0) {
     const sorted = sortMeasurements(remoteMeasurements);
-    saveCachedMeasurements(clientId, sorted);
+    saveCachedMeasurements(identity, clientId, sorted);
     return sorted;
   }
 
   const remoteIds = new Set(remoteMeasurements.map(measurement => measurement.id));
   const missingLocalMeasurements = localMeasurements.filter(measurement => !remoteIds.has(measurement.id));
   if (missingLocalMeasurements.length === 0) {
-    localStorage.removeItem(localMeasurementsKey(clientId));
+    removeTrainerIdentityScopedStorage(
+      identity,
+      localMeasurementsKey(identity.trainerId, clientId),
+    );
     const sorted = sortMeasurements(remoteMeasurements);
-    saveCachedMeasurements(clientId, sorted);
+    saveCachedMeasurements(identity, clientId, sorted);
     return sorted;
   }
 
@@ -139,34 +187,48 @@ async function migrateLocalMeasurements(
     .upsert(missingLocalMeasurements.map(measurement => measurementPayload({ ...measurement, client_id: clientId })), { onConflict: 'id' })
     .select('*');
 
+  assertTrainerIdentityCurrent(identity);
   if (error) {
     console.error('Migrate local measurements error:', error);
     const combined = sortMeasurements([
       ...remoteMeasurements,
       ...missingLocalMeasurements.filter(measurement => !remoteIds.has(measurement.id)),
     ]);
-    saveCachedMeasurements(clientId, combined);
+    saveCachedMeasurements(identity, clientId, combined);
     return combined;
   }
 
-  localStorage.removeItem(localMeasurementsKey(clientId));
+  removeTrainerIdentityScopedStorage(
+    identity,
+    localMeasurementsKey(identity.trainerId, clientId),
+  );
   const uploaded = (data as ClientMeasurement[]) ?? missingLocalMeasurements;
   const combined = sortMeasurements([...remoteMeasurements, ...uploaded]);
-  saveCachedMeasurements(clientId, combined);
+  saveCachedMeasurements(identity, clientId, combined);
   return combined;
 }
 
-async function updateClientMeasurementSummary(clientId: string, latest: ClientMeasurement | undefined) {
+async function updateClientMeasurementSummary(
+  identity: TrainerIdentitySnapshot,
+  clientId: string,
+  latest: ClientMeasurement | undefined,
+) {
+  assertTrainerIdentityCurrent(identity);
   const { error } = await supabase.from('clients').update({
     weight: latest?.weight ?? null,
     measurement_notes: latest?.notes ?? '',
-  }).eq('id', clientId).eq('trainer_id', getTrainerId());
+  }).eq('id', clientId).eq('trainer_id', identity.trainerId);
 
+  assertTrainerIdentityCurrent(identity);
   if (error) throw error;
 }
 
-export async function loadClientMeasurements(clientId: string) {
-  if (measurementsTableAvailable === false) return loadLocalMeasurements(clientId);
+async function loadClientMeasurementsForIdentity(
+  identity: TrainerIdentitySnapshot,
+  clientId: string,
+) {
+  assertTrainerIdentityCurrent(identity);
+  if (measurementsTableAvailable === false) return loadLocalMeasurements(identity, clientId);
 
   const { data, error } = await supabase
     .from('client_measurements')
@@ -175,14 +237,14 @@ export async function loadClientMeasurements(clientId: string) {
     .order('measured_at', { ascending: false })
     .order('created_at', { ascending: false });
 
+  assertTrainerIdentityCurrent(identity);
   if (error) {
     if (isMissingMeasurementsTable(error)) {
-      measurementsTableAvailable = false;
-      localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'false');
-      return loadLocalMeasurements(clientId);
+      saveMeasurementsTableAvailability(identity, false);
+      return loadLocalMeasurements(identity, clientId);
     }
-    const cached = loadCachedMeasurements(clientId);
-    const pendingLocal = loadLocalMeasurements(clientId);
+    const cached = loadCachedMeasurements(identity, clientId);
+    const pendingLocal = loadLocalMeasurements(identity, clientId);
     if (cached.length > 0 || pendingLocal.length > 0) {
       const byId = new Map([...cached, ...pendingLocal].map(measurement => [measurement.id, measurement]));
       return sortMeasurements([...byId.values()]);
@@ -190,19 +252,24 @@ export async function loadClientMeasurements(clientId: string) {
     throw error;
   }
 
-  measurementsTableAvailable = true;
-  localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'true');
-  return migrateLocalMeasurements(clientId, (data as ClientMeasurement[]) ?? []);
+  saveMeasurementsTableAvailability(identity, true);
+  return migrateLocalMeasurements(identity, clientId, (data as ClientMeasurement[]) ?? []);
 }
 
-export async function saveClientMeasurement(
+export async function loadClientMeasurements(clientId: string) {
+  return loadClientMeasurementsForIdentity(captureTrainerIdentity(), clientId);
+}
+
+async function saveClientMeasurementForIdentity(
+  identity: TrainerIdentitySnapshot,
   clientId: string,
   measurement: ClientMeasurementInput,
-  measurementId?: string | null
+  measurementId?: string | null,
 ) {
+  assertTrainerIdentityCurrent(identity);
   if (measurementsTableAvailable === false) {
-    const sorted = saveMeasurementLocally(clientId, measurement, measurementId);
-    await updateClientMeasurementSummary(clientId, sorted[0]);
+    const sorted = saveMeasurementLocally(identity, clientId, measurement, measurementId);
+    await updateClientMeasurementSummary(identity, clientId, sorted[0]);
     return sorted;
   }
 
@@ -223,75 +290,117 @@ export async function saveClientMeasurement(
     ? await supabase.from('client_measurements').upsert({ id: measurementId, ...payload }, { onConflict: 'id' }).select('*').single()
     : await supabase.from('client_measurements').insert(payload).select('*').single();
 
+  assertTrainerIdentityCurrent(identity);
   if (error) {
     if (isMissingMeasurementsTable(error)) {
-      measurementsTableAvailable = false;
-      localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'false');
-      const sorted = saveMeasurementLocally(clientId, measurement, measurementId);
-      await updateClientMeasurementSummary(clientId, sorted[0]);
+      saveMeasurementsTableAvailability(identity, false);
+      const sorted = saveMeasurementLocally(identity, clientId, measurement, measurementId);
+      await updateClientMeasurementSummary(identity, clientId, sorted[0]);
       return sorted;
     }
     throw error;
   }
 
-  measurementsTableAvailable = true;
-  localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'true');
-  const cached = loadCachedMeasurements(clientId).filter(measurement => measurement.id !== savedMeasurement.id);
-  saveCachedMeasurements(clientId, [savedMeasurement as ClientMeasurement, ...cached]);
-  return syncClientMeasurementSummary(clientId);
+  saveMeasurementsTableAvailability(identity, true);
+  const cached = loadCachedMeasurements(identity, clientId)
+    .filter(measurementItem => measurementItem.id !== savedMeasurement.id);
+  saveCachedMeasurements(identity, clientId, [savedMeasurement as ClientMeasurement, ...cached]);
+  return syncClientMeasurementSummaryForIdentity(identity, clientId);
 }
 
-export async function deleteClientMeasurement(clientId: string, measurementId: string) {
+export async function saveClientMeasurement(
+  clientId: string,
+  measurement: ClientMeasurementInput,
+  measurementId?: string | null,
+) {
+  return saveClientMeasurementForIdentity(
+    captureTrainerIdentity(),
+    clientId,
+    measurement,
+    measurementId,
+  );
+}
+
+async function deleteClientMeasurementForIdentity(
+  identity: TrainerIdentitySnapshot,
+  clientId: string,
+  measurementId: string,
+) {
+  assertTrainerIdentityCurrent(identity);
   if (measurementsTableAvailable === false) {
-    const remaining = loadLocalMeasurements(clientId).filter(item => item.id !== measurementId);
-    saveLocalMeasurements(clientId, remaining);
-    await updateClientMeasurementSummary(clientId, remaining[0]);
+    const remaining = loadLocalMeasurements(identity, clientId)
+      .filter(item => item.id !== measurementId);
+    saveLocalMeasurements(identity, clientId, remaining);
+    await updateClientMeasurementSummary(identity, clientId, remaining[0]);
     return remaining;
   }
 
-  const { error } = await supabase.from('client_measurements').delete().eq('id', measurementId).eq('client_id', clientId);
+  const { error } = await supabase.from('client_measurements')
+    .delete()
+    .eq('id', measurementId)
+    .eq('client_id', clientId);
+
+  assertTrainerIdentityCurrent(identity);
   if (error) {
     if (isMissingMeasurementsTable(error)) {
-      measurementsTableAvailable = false;
-      localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'false');
-      const remaining = loadLocalMeasurements(clientId).filter(item => item.id !== measurementId);
-      saveLocalMeasurements(clientId, remaining);
-      await updateClientMeasurementSummary(clientId, remaining[0]);
+      saveMeasurementsTableAvailability(identity, false);
+      const remaining = loadLocalMeasurements(identity, clientId)
+        .filter(item => item.id !== measurementId);
+      saveLocalMeasurements(identity, clientId, remaining);
+      await updateClientMeasurementSummary(identity, clientId, remaining[0]);
       return remaining;
     }
     throw error;
   }
 
-  measurementsTableAvailable = true;
-  localStorage.setItem(MEASUREMENTS_TABLE_KEY, 'true');
+  saveMeasurementsTableAvailability(identity, true);
   saveCachedMeasurements(
+    identity,
     clientId,
-    loadCachedMeasurements(clientId).filter(measurement => measurement.id !== measurementId),
+    loadCachedMeasurements(identity, clientId)
+      .filter(measurement => measurement.id !== measurementId),
   );
-  return syncClientMeasurementSummary(clientId);
+  return syncClientMeasurementSummaryForIdentity(identity, clientId);
+}
+
+export async function deleteClientMeasurement(clientId: string, measurementId: string) {
+  return deleteClientMeasurementForIdentity(
+    captureTrainerIdentity(),
+    clientId,
+    measurementId,
+  );
+}
+
+async function syncClientMeasurementSummaryForIdentity(
+  identity: TrainerIdentitySnapshot,
+  clientId: string,
+) {
+  const measurements = await loadClientMeasurementsForIdentity(identity, clientId);
+  await updateClientMeasurementSummary(identity, clientId, measurements[0]);
+  return measurements;
 }
 
 export async function syncClientMeasurementSummary(clientId: string) {
-  const measurements = await loadClientMeasurements(clientId);
-  await updateClientMeasurementSummary(clientId, measurements[0]);
-  return measurements;
+  return syncClientMeasurementSummaryForIdentity(captureTrainerIdentity(), clientId);
 }
 
 export async function saveClientData(
   clientId: string,
   data: { weight: number | null; goal: string; limitations: string },
-  latestMeasurement?: ClientMeasurement | null
+  latestMeasurement?: ClientMeasurement | null,
 ) {
+  const identity = captureTrainerIdentity();
   const { error } = await supabase.from('clients').update({
     goal: data.goal.trim(),
     limitations: data.limitations.trim(),
-  }).eq('id', clientId).eq('trainer_id', getTrainerId());
+  }).eq('id', clientId).eq('trainer_id', identity.trainerId);
 
+  assertTrainerIdentityCurrent(identity);
   if (error) throw error;
 
   const previousWeight = latestMeasurement?.weight ?? null;
   if (data.weight !== previousWeight) {
-    return saveClientMeasurement(clientId, {
+    return saveClientMeasurementForIdentity(identity, clientId, {
       measured_at: new Date().toISOString().split('T')[0],
       weight: data.weight,
       chest: latestMeasurement?.chest ?? null,
@@ -304,5 +413,5 @@ export async function saveClientData(
     });
   }
 
-  return syncClientMeasurementSummary(clientId);
+  return syncClientMeasurementSummaryForIdentity(identity, clientId);
 }
