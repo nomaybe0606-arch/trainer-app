@@ -18,6 +18,7 @@
     "check:phase1c": "node scripts/generate-phase1c-rehearsal-bundle.mjs && node scripts/check-phase1c-candidate.mjs",
     "check:phase2a5": "node --experimental-strip-types scripts/check-phase2a5-remediation.mjs",
     "check:session-isolation": "node --experimental-strip-types scripts/check-session-isolation.mjs",
+    "check:pro-personalization": "node --experimental-strip-types scripts/check-pro-personalization.mjs",
     "check:migration32": "node scripts/check-migration32-transactional-workouts.mjs",
     "check:exercise-groups": "node scripts/check-exercise-groups.mjs",
     "check:exercise-search": "node --experimental-strip-types scripts/check-exercise-search.mjs",

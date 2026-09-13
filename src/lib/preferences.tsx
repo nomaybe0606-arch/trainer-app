@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PreferencesContext, type AppLanguage, type AppTheme } from './preferencesContext';
+import { getTrainerId, onTrainerAuthStateChange } from './supabase';
+import { accentThemeStorageKey, normalizeAccentTheme, readAccentTheme, type AccentTheme } from './themes';
+import { hasProAccess } from './subscriptionConfig';
 
 const textDictionary: Record<string, string> = {
   'Настройки': 'Settings',
@@ -441,6 +444,51 @@ Object.assign(textDictionary, {
   '\u0412 \u0448\u0430\u0431\u043b\u043e\u043d\u0435 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0443\u043f\u0440\u0430\u0436\u043d\u0435\u043d\u0438\u0439': 'This template has no exercises yet',
 });
 
+Object.assign(textDictionary, {
+  'Оформление': 'Appearance',
+  'Стандартная': 'Standard',
+  'Оливковая': 'Olive',
+  'Песочная': 'Sand',
+  'Пыльная роза': 'Dusty Rose',
+  'Изменить пароль': 'Change password',
+  'Новый пароль': 'New password',
+  'Повторите пароль': 'Confirm password',
+  'Сохранить пароль': 'Save password',
+  'Пароль изменён': 'Password changed',
+  'Заполните оба поля.': 'Fill in both fields.',
+  'Пароли не совпадают.': 'Passwords do not match.',
+  'Пароль должен содержать не менее 6 символов.': 'Password must have at least 6 characters.',
+  'Для смены пароля войдите в аккаунт заново и повторите попытку.': 'Sign in again before changing your password.',
+  'Пароль не соответствует требованиям безопасности аккаунта. Выберите более длинный и сложный пароль.': 'Choose a longer, stronger password to meet account requirements.',
+  'Новый пароль должен отличаться от текущего.': 'Choose a password different from the current one.',
+  'Сессия завершилась. Войдите в аккаунт заново.': 'Your session ended. Sign in again.',
+  'Не удалось изменить пароль. Проверьте подключение и попробуйте ещё раз.': 'Could not change your password. Check your connection and try again.',
+  'Минимум 6 символов. Если для аккаунта действуют более строгие требования, приложение сообщит о них.': 'At least 6 characters. The app will show any stronger account requirements.',
+  'Доступно в CoachFlow Pro': 'Available in CoachFlow Pro',
+  'Безлимит клиентов и дополнительные возможности персонализации.': 'Unlimited clients and extra personalization options.',
+  'До 3 клиентов бесплатно · Pro для персонализации': 'Up to 3 clients free · Pro for personalization',
+  'До 3 клиентов': 'Up to 3 clients',
+  'Полный функционал': 'Full functionality',
+  'История тренировок': 'Workout history',
+  'Проведение тренировок': 'Conduct workouts',
+  '∞ клиентов': 'Unlimited clients',
+  'Эксклюзивные темы': 'Exclusive themes',
+  'Цветовые метки клиентов': 'Client color labels',
+  'Любимые упражнения ⭐': 'Favorite exercises ⭐',
+  'Подключение позже': 'Coming later',
+  'Ваш тариф': 'Your plan',
+  'Оплата пока не подключена. Free сохраняет все рабочие возможности CoachFlow.': 'Payments are not connected yet. Free keeps every core CoachFlow workflow.',
+  'Безлимит клиентов и персонализация': 'Unlimited clients and personalization',
+  'Цветовая метка · Pro': 'Color label · Pro',
+  'Без метки': 'No label',
+  'Цветовая метка клиента': 'Client color label',
+  'Любимые упражнения': 'Favorite exercises',
+  'Добавить в любимые': 'Add to favorites',
+  'Убрать из любимых': 'Remove from favorites',
+  'Не удалось сохранить избранное. Попробуйте ещё раз.': 'Could not save favorites. Try again.',
+  'Избранное временно недоступно.': 'Favorites are temporarily unavailable.',
+});
+
 const reverseDictionary = Object.fromEntries(
   Object.entries(textDictionary).map(([ru, en]) => [en, ru])
 );
@@ -546,9 +594,14 @@ const translateDocument = (language: AppLanguage) => {
 };
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [activeTrainerId, setActiveTrainerId] = useState(() => getTrainerId());
   const [theme, setThemeState] = useState<AppTheme>(() =>
     localStorage.getItem('coachflowTheme') === 'dark' ? 'dark' : 'light'
   );
+  const [accentTheme, setAccentThemeState] = useState<AccentTheme>(() => {
+    const trainerId = getTrainerId();
+    return trainerId && hasProAccess(trainerId) ? readAccentTheme(trainerId) : 'standard';
+  });
   const [language, setLanguageState] = useState<AppLanguage>(() =>
     localStorage.getItem('coachflowLanguage') === 'en' ? 'en' : 'ru'
   );
@@ -557,6 +610,15 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('coachflowTheme', theme);
   }, [theme]);
+
+  useEffect(() => onTrainerAuthStateChange((_authenticated, trainerId) => {
+    setActiveTrainerId(trainerId);
+    setAccentThemeState(trainerId && hasProAccess(trainerId) ? readAccentTheme(trainerId) : 'standard');
+  }), []);
+
+  useEffect(() => {
+    document.documentElement.dataset.cfTheme = hasProAccess(activeTrainerId) ? accentTheme : 'standard';
+  }, [accentTheme, activeTrainerId]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -572,16 +634,26 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   const setTheme = useCallback((nextTheme: AppTheme) => setThemeState(nextTheme), []);
+  const setAccentTheme = useCallback((nextTheme: AccentTheme) => {
+    const trainerId = getTrainerId();
+    if (!trainerId) return;
+    const normalized = normalizeAccentTheme(nextTheme);
+    if (normalized !== 'standard' && !hasProAccess(trainerId)) return;
+    localStorage.setItem(accentThemeStorageKey(trainerId), normalized);
+    setAccentThemeState(normalized);
+  }, []);
   const setLanguage = useCallback((nextLanguage: AppLanguage) => setLanguageState(nextLanguage), []);
   const t = useCallback((text: string) => translateRaw(text, language), [language]);
 
   const value = useMemo(() => ({
     theme,
+    accentTheme,
     language,
     setTheme,
+    setAccentTheme,
     setLanguage,
     t,
-  }), [language, setLanguage, setTheme, t, theme]);
+  }), [accentTheme, language, setAccentTheme, setLanguage, setTheme, t, theme]);
 
   return (
     <PreferencesContext.Provider value={value}>

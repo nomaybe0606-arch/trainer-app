@@ -38,6 +38,9 @@ import {
 import { workoutDetailQueryKey } from '../lib/workoutDetail';
 import BottomSheet from './BottomSheet';
 import WorkoutMetaEditor from './WorkoutMetaEditor';
+import { CLIENT_COLORS, clientColorValue, normalizeClientColor, type ClientColorId } from '../lib/personalization';
+import { hasProPersonalization } from '../lib/subscriptionConfig';
+import ProFeatureNotice from './ProFeatureNotice';
 
 interface Props { clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -97,6 +100,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
     await Promise.all([
       reloadClient(),
       queryClient.invalidateQueries({ queryKey: activeClientsQueryKey(trainerId), exact: true }),
+      queryClient.invalidateQueries({ queryKey: ['workouts', trainerId, 'day'] }),
     ]);
   };
   const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
@@ -134,6 +138,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [editLastName, setEditLastName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
+  const [editColor, setEditColor] = useState<ClientColorId | null>(null);
+  const [showProNotice, setShowProNotice] = useState(false);
 
   // Data edit
   const [editWeight, setEditWeight] = useState('');
@@ -270,6 +276,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       setEditLastName(client.last_name);
       setEditPhone(clientExtra.phone || client.phone || '');
       setEditEmail(clientExtra.email || client.email || '');
+      setEditColor(normalizeClientColor(client.color_label));
       setShowEditProfile(true);
     }
   };
@@ -294,6 +301,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         last_name: editLastName.trim(),
         phone: nextPhone || null,
         email: nextEmail || null,
+        ...(hasProPersonalization(getTrainerId()) ? { color_label: editColor } : {}),
       }).eq('id', clientId).eq('trainer_id', getTrainerId());
       if (error) throw error;
       setShowEditProfile(false);
@@ -494,7 +502,10 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4 flex items-center gap-3">
           <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 data-no-translate className="text-lg font-bold text-gray-900 flex-1">{client.first_name} {client.last_name}</h1>
+          <h1 className="flex flex-1 items-center gap-2 text-lg font-bold text-gray-900">
+            {clientColorValue(client.color_label) && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: clientColorValue(client.color_label)! }} aria-label="Цветовая метка клиента" />}
+            <span data-no-translate>{client.first_name} {client.last_name}</span>
+          </h1>
           <button onClick={openEditProfile} className="btn-ghost px-2 py-1.5"><Pencil className="w-4 h-4 text-gray-400" /></button>
         </div>
       </div>
@@ -851,7 +862,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               <div className="flex justify-center">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-2xl font-bold">
+                <div className={`w-20 h-20 rounded-2xl ${editColor ? '' : 'bg-gradient-to-br from-primary-400 to-primary-600'} flex items-center justify-center text-white text-2xl font-bold`} style={editColor ? { backgroundColor: clientColorValue(editColor)! } : undefined}>
                   {editFirstName[0]}{editLastName[0]}
                 </div>
               </div>
@@ -873,6 +884,17 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Email</label>
                 <input type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="client@email.com" className="input-field mt-0.5" />
               </div>
+              <div>
+                <p className="mb-2 text-[10px] uppercase tracking-wider text-gray-400">Цветовая метка · Pro</p>
+                {hasProPersonalization(getTrainerId()) ? <div className="flex flex-wrap gap-2" role="group" aria-label="Цветовая метка клиента">
+                  <button type="button" onClick={() => setEditColor(null)} aria-label="Без метки" aria-pressed={editColor === null}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-xs text-gray-500">—</button>
+                  {CLIENT_COLORS.map(color => <button key={color.id} type="button" onClick={() => setEditColor(color.id)}
+                    aria-label={color.label} aria-pressed={editColor === color.id} title={color.label}
+                    className={`h-9 w-9 rounded-full border-2 ${editColor === color.id ? 'border-gray-900' : 'border-transparent'}`}
+                    style={{ backgroundColor: color.value }} />)}
+                </div> : <button type="button" onClick={() => setShowProNotice(true)} className="btn-secondary w-full text-sm">Доступно в CoachFlow Pro</button>}
+              </div>
             </div>
             <div className="p-4 border-t border-gray-100 space-y-2">
               <button onClick={saveProfile} disabled={saving} className="btn-primary w-full py-3">
@@ -885,6 +907,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </div>
         </div>
       )}
+      {showProNotice && <ProFeatureNotice onClose={() => setShowProNotice(false)} />}
 
       {/* Delete Client Confirmation */}
       {showDeleteConfirm && (

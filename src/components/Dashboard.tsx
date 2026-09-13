@@ -10,6 +10,7 @@ import {
   useTrainerProfile,
 } from '../lib/hooks';
 import { supabase, getTrainerId } from '../lib/supabase';
+import { hasProAccess } from '../lib/subscriptionConfig';
 import type { Screen } from '../lib/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout, unscheduleWorkout } from '../lib/workoutService';
@@ -23,6 +24,7 @@ import BottomSheet from './BottomSheet';
 import TimeWheelField from './TimeWheelField';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import { workoutDetailQueryKey } from '../lib/workoutDetail';
+import { clientColorValue } from '../lib/personalization';
 
 interface TodayWorkout {
   id: string;
@@ -31,7 +33,7 @@ interface TodayWorkout {
   status: string;
   name: string;
   client_id: string;
-  client?: { first_name: string; last_name: string } | null;
+  client?: { first_name: string; last_name: string; color_label?: string | null } | null;
   workout_exercises?: { id: string }[];
 }
 
@@ -137,7 +139,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const [editingTimeValue, setEditingTimeValue] = useState('');
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
   const [changingClientWorkoutId, setChangingClientWorkoutId] = useState<string | null>(null);
-  const isPro = localStorage.getItem('subscriptionPlan') === 'pro';
+  const isPro = hasProAccess(trainerId);
   const [dashboardGreeting, setDashboardGreeting] = useState(buildDashboardGreeting);
   const trainerName = trainerProfile?.first_name.trim() ?? '';
   const calendarYearMonth = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`;
@@ -149,7 +151,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     retry: false,
     queryFn: async () => {
       const { data, error } = await supabase.from('workouts')
-        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name), workout_exercises(id)')
+        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name, color_label), workout_exercises(id)')
         .eq('trainer_id', trainerId)
         .eq('scheduled_date', selectedDate)
         .in('status', ['draft', 'scheduled', 'completed'])
@@ -569,7 +571,8 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                       aria-label={`Открыть клиента: ${clientName}`}
                       title={clientName}
                     >
-                      <span data-no-translate className="block w-full truncate text-sm font-semibold text-gray-900">{clientName}</span>
+                      {clientColorValue(w.client?.color_label) && <span className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full align-middle" style={{ backgroundColor: clientColorValue(w.client?.color_label)! }} aria-label="Цветовая метка клиента" />}
+                      <span data-no-translate className="inline-block max-w-[calc(100%-1rem)] truncate align-middle text-sm font-semibold text-gray-900">{clientName}</span>
                     </button>
 
                     <button
@@ -609,7 +612,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
         <button onClick={() => onNavigate('subscription')} className="card p-4 w-full text-left hover:border-primary-200 transition-colors group">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center"><Zap className="w-5 h-5 text-white" /></div>
-            <div className="flex-1"><p className="text-sm font-semibold text-gray-900">Обновить до Pro</p><p className="text-xs text-gray-400">Безлимит клиентов и весь конструктор</p></div>
+            <div className="flex-1"><p className="text-sm font-semibold text-gray-900">Обновить до Pro</p><p className="text-xs text-gray-400">Безлимит клиентов и персонализация</p></div>
             <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary-400 transition-colors" />
           </div>
         </button>

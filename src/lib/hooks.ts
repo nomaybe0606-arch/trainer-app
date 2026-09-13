@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase, getTrainerId, getTrainerProfile } from './supabase';
 import type { Client, Exercise, WorkoutExercise, WorkoutSet, WorkoutTemplate, ProgressionSuggestion } from './types';
 import { isInverseWeightEquipment } from './progression';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { repairMojibakeRecord } from './textEncoding';
+import { hasProPersonalization } from './subscriptionConfig';
 
 export const trainerProfileQueryKey = (trainerId: string) => ['trainer-profile', trainerId] as const;
 export const activeClientsQueryKey = (trainerId: string) => ['clients', trainerId, 'active'] as const;
@@ -19,6 +20,7 @@ export const scheduleSlotsQueryKey = (trainerId: string, clientId: string) =>
   ['workouts', trainerId, 'schedule-slots', clientId] as const;
 export const exerciseCatalogQueryKey = (trainerId: string) => ['exercises', trainerId, 'catalog'] as const;
 export const hiddenExerciseIdsQueryKey = (trainerId: string) => ['exercises', trainerId, 'hidden-ids'] as const;
+export const favoriteExerciseIdsQueryKey = (trainerId: string) => ['exercises', trainerId, 'favorite-ids'] as const;
 export const templateCatalogQueryKey = (trainerId: string) => ['templates', trainerId, 'catalog'] as const;
 
 export function useTrainerProfile() {
@@ -213,6 +215,42 @@ export function useExercises() {
     hideExercise,
     showExercise,
   };
+}
+
+export function useFavoriteExercises() {
+  const trainerId = getTrainerId();
+  const queryClient = useQueryClient();
+  const pendingIds = useRef(new Set<string>());
+  const query = useQuery({
+    queryKey: favoriteExerciseIdsQueryKey(trainerId),
+    enabled: Boolean(trainerId) && hasProPersonalization(trainerId),
+    retry: false,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('trainer_favorite_exercises')
+        .select('exercise_id').eq('trainer_id', trainerId);
+      if (error) throw error;
+      return (data ?? []).map(row => row.exercise_id);
+    },
+  });
+  const favoriteIds = useMemo(() => new Set(query.data ?? []), [query.data]);
+  const toggleFavorite = useCallback(async (exerciseId: string) => {
+    if (!trainerId || pendingIds.current.has(exerciseId)) return;
+    pendingIds.current.add(exerciseId);
+    try {
+      const isFavorite = (queryClient.getQueryData<string[]>(favoriteExerciseIdsQueryKey(trainerId)) ?? []).includes(exerciseId);
+      const result = isFavorite
+        ? await supabase.from('trainer_favorite_exercises').delete().eq('trainer_id', trainerId).eq('exercise_id', exerciseId)
+        : await supabase.from('trainer_favorite_exercises').insert({ trainer_id: trainerId, exercise_id: exerciseId });
+      if (result.error) throw result.error;
+      queryClient.setQueryData<string[]>(favoriteExerciseIdsQueryKey(trainerId), current =>
+        isFavorite ? (current ?? []).filter(id => id !== exerciseId) : [...new Set([...(current ?? []), exerciseId])]
+      );
+    } finally {
+      pendingIds.current.delete(exerciseId);
+    }
+  }, [queryClient, trainerId]);
+  return { favoriteIds, toggleFavorite, loading: query.isLoading, error: query.error };
 }
 
 export function useTemplates() {

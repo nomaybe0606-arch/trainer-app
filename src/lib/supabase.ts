@@ -201,6 +201,16 @@ export async function updateTrainerPassword(password: string) {
   if (error) throw error;
 }
 
+export async function changeAccountPassword(password: string) {
+  const trainerId = getTrainerId();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !trainerId || sessionData.session?.user.id !== trainerId) {
+    throw new Error('Trainer session changed');
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
 export async function registerTrainer(email: string, password: string, firstName: string, lastName: string) {
   clearLegacyTrainerStorage();
   clearSelectedAuthSession();

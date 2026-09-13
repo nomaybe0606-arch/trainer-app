@@ -13,20 +13,22 @@ export const SUBSCRIPTION_PRICES = {
 export const SUBSCRIPTION_PLANS = {
   free: {
     id: 'free',
-    name: 'Free',
+    name: 'Бесплатно',
     features: [
-      `До ${FREE_ACTIVE_CLIENT_LIMIT} активных клиентов`,
-      'Основной функционал приложения',
-      'Конструктор тренировок',
+      `До ${FREE_ACTIVE_CLIENT_LIMIT} клиентов`,
+      'Полный функционал',
+      'История тренировок',
+      'Проведение тренировок',
     ],
   },
   pro: {
     id: 'pro',
     name: 'Pro',
     features: [
-      'Без ограничений по количеству клиентов',
-      'Весь функционал конструктора',
-      'История и аналитика прогресса',
+      '∞ клиентов',
+      'Эксклюзивные темы',
+      'Цветовые метки клиентов',
+      'Любимые упражнения ⭐',
     ],
   },
   ai: {
@@ -60,5 +62,20 @@ export const getProPrice = (period: BillingPeriod) => {
   };
 };
 
-export const getCurrentSubscriptionPlan = (): 'free' | 'pro' =>
-  localStorage.getItem('subscriptionPlan') === 'pro' ? 'pro' : 'free';
+// TEMPORARY BETA PRO ALLOWLIST
+// Remove when server-side billing entitlement is enabled.
+const betaProUserIds = new Set(['2e4e401d-e804-438e-ad89-40d616e3dda4']);
+
+// Billing is not connected. Frontend access is a preview gate, not a security boundary.
+const hasRealProEntitlement = (userId: string): boolean => {
+  void userId;
+  return false;
+};
+
+export const hasProAccess = (userId: string | null | undefined): boolean =>
+  Boolean(userId && (hasRealProEntitlement(userId) || betaProUserIds.has(userId)));
+
+export const getCurrentSubscriptionPlan = (userId: string | null | undefined): 'free' | 'pro' =>
+  hasProAccess(userId) ? 'pro' : 'free';
+
+export const hasProPersonalization = hasProAccess;

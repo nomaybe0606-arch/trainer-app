@@ -67,3 +67,9 @@ cardinality, singleton dissolution, full and repeated partial replacement,
 slot-safe reorder, cross-tenant rejection, injected rollback, grouped merge,
 and exact template-to-workout group materialization. Run it only after migration
 `20260908120000` on a clean local or disposable database, never production.
+
+`pro_personalization.test.sql` is a rollback-isolated qualification suite for
+`20260914120000_add_pro_personalization.sql`. Its 9 assertions cover null-safe
+client colors, palette validation, cross-trainer client isolation, favorite
+creation, visibility, and cross-trainer delete protection. Run it only on a
+local or disposable database after applying the new migration, never production.

@@ -72,6 +72,7 @@ export interface Client {
   weight: number | null;
   measurement_notes: string;
   is_active: boolean;
+  color_label?: string | null;
   created_at: string;
 }
 

@@ -1,12 +1,15 @@
 import { createContext, useContext } from 'react';
+import type { AccentTheme } from './themes';
 
 export type AppTheme = 'light' | 'dark';
 export type AppLanguage = 'ru' | 'en';
 
 export interface PreferencesContextValue {
   theme: AppTheme;
+  accentTheme: AccentTheme;
   language: AppLanguage;
   setTheme: (theme: AppTheme) => void;
+  setAccentTheme: (theme: AccentTheme) => void;
   setLanguage: (language: AppLanguage) => void;
   t: (text: string) => string;
 }

@@ -1,27 +1,16 @@
-import { ArrowLeft, Check, LockKeyhole, Sparkles, Users, Zap } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, Check, LockKeyhole, Users, Zap } from 'lucide-react';
 import type { Screen } from '../lib/types';
+import { getTrainerId } from '../lib/supabase';
 import {
   getCurrentSubscriptionPlan,
-  getProPrice,
   SUBSCRIPTION_PLANS,
-  type BillingPeriod,
 } from '../lib/subscriptionConfig';
 
 interface Props { returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
-  const [billing, setBilling] = useState<BillingPeriod>('monthly');
   const backScreen = returnTo ?? 'settings';
-  const currentPlan = getCurrentSubscriptionPlan();
-  const proPrice = getProPrice(billing);
-
-  const choosePro = () => {
-    onNavigate('subscription-checkout', {
-      billingPeriod: billing,
-      returnTo: 'subscription',
-    });
-  };
+  const currentPlan = getCurrentSubscriptionPlan(getTrainerId());
 
   return (
     <div className="pb-24 min-h-screen bg-gray-50">
@@ -38,30 +27,10 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
       </div>
 
       <div className="px-4 pt-5 space-y-4">
-        <div className="flex gap-1 bg-gray-100 rounded-xl p-1" aria-label="Период подписки">
-          <button
-            type="button"
-            onClick={() => setBilling('monthly')}
-            aria-pressed={billing === 'monthly'}
-            className={`pressable flex-1 py-2.5 rounded-lg font-medium text-sm transition-colors ${billing === 'monthly' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
-          >
-            Ежемесячно
-          </button>
-          <button
-            type="button"
-            onClick={() => setBilling('yearly')}
-            aria-pressed={billing === 'yearly'}
-            className={`pressable relative flex-1 py-2.5 rounded-lg font-medium text-sm transition-colors ${billing === 'yearly' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
-          >
-            Ежегодно
-            <span className="absolute -top-2 right-2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-semibold text-white">-20%</span>
-          </button>
-        </div>
-
         <PlanCard
           icon={<Users className="h-5 w-5" />}
           name={SUBSCRIPTION_PLANS.free.name}
-          price="Бесплатно"
+          price="До 3 клиентов"
           features={[...SUBSCRIPTION_PLANS.free.features]}
           current={currentPlan === 'free'}
         />
@@ -70,27 +39,14 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
           highlighted
           icon={<Zap className="h-5 w-5" />}
           name={SUBSCRIPTION_PLANS.pro.name}
-          price={proPrice.label}
-          caption={billing === 'yearly' ? `${proPrice.amount} ₽ в месяц при оплате за год` : 'Оплата каждый месяц'}
+          price={currentPlan === 'pro' ? 'Ваш тариф' : 'Подключение позже'}
           features={[...SUBSCRIPTION_PLANS.pro.features]}
           current={currentPlan === 'pro'}
-          actionLabel={currentPlan === 'pro' ? undefined : 'Выбрать Pro'}
-          onAction={choosePro}
-        />
-
-        <PlanCard
-          icon={<Sparkles className="h-5 w-5" />}
-          name={SUBSCRIPTION_PLANS.ai.name}
-          price="Цена появится позже"
-          badge="Скоро"
-          features={[...SUBSCRIPTION_PLANS.ai.features]}
-          actionLabel="В разработке"
-          disabled
         />
 
         <div className="rounded-xl border border-gray-100 bg-white p-4 text-center">
           <LockKeyhole className="mx-auto h-4 w-4 text-gray-300" />
-          <p className="mt-2 text-xs text-gray-400">Оплата пока не подключена. Нажатие не изменит ваш текущий тариф.</p>
+          <p className="mt-2 text-xs text-gray-400">Оплата пока не подключена. Free сохраняет все рабочие возможности CoachFlow.</p>
         </div>
       </div>
     </div>

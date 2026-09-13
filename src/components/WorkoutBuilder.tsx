@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
   dashboardMonthWorkoutsQueryKey,
   scheduleSlotsQueryKey,
   useExercises,
+  useFavoriteExercises,
   useTemplates,
   useClient,
   useClients,
@@ -40,6 +41,9 @@ import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
 import { dissolveExerciseGroup, dissolveSingletonGroups, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
 import SwipeActionSurface from './SwipeActionSurface';
+import { orderCatalogForFavorites } from '../lib/personalization';
+import { hasProPersonalization } from '../lib/subscriptionConfig';
+import ProFeatureNotice from './ProFeatureNotice';
 
 export interface WorkoutEntry {
   tempId: string;
@@ -139,6 +143,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const { client } = useClient(activeClientId ?? null);
   const { clients } = useClients();
   const { exercises, hiddenExercises, reload: reloadExercises, hideExercise, showExercise } = useExercises();
+  const { favoriteIds, toggleFavorite, error: favoriteLoadError } = useFavoriteExercises();
+  const isPro = hasProPersonalization(trainerId);
+  const [showProNotice, setShowProNotice] = useState(false);
+  const [favoriteError, setFavoriteError] = useState('');
   const { templates, reload: reloadTemplates } = useTemplates();
   const workoutDetailQuery = useQuery({
     ...workoutDetailQueryOptions(trainerId, workoutId ?? ''),
@@ -351,10 +359,18 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     [muscleGroups]
   );
 
-  const filtered = useMemo(() => searchExerciseCatalog(
+  const filtered = useMemo(() => orderCatalogForFavorites(searchExerciseCatalog(
     exercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
     search,
-  ).map(result => result.exercise), [exercises, search, muscleFilter]);
+  ), isPro ? favoriteIds : new Set<string>(), search), [exercises, favoriteIds, isPro, search, muscleFilter]);
+  const favoriteQuickAccess = useMemo(() =>
+    !search.trim() && isPro ? filtered.filter(exercise => favoriteIds.has(exercise.id)).slice(0, 6) : [],
+    [favoriteIds, filtered, isPro, search]);
+  const handleFavoriteClick = (exerciseId: string) => {
+    if (!isPro) { setShowProNotice(true); return; }
+    setFavoriteError('');
+    void toggleFavorite(exerciseId).catch(() => setFavoriteError('Не удалось сохранить избранное. Попробуйте ещё раз.'));
+  };
   const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
     muscleFilter === 'all' || exercise.muscle_group === muscleFilter
   ), [hiddenExercises, muscleFilter]);
@@ -1237,6 +1253,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
               <div className="relative"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>
+              {favoriteQuickAccess.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto" aria-label="Любимые упражнения">
+                {favoriteQuickAccess.map(exercise => <button key={exercise.id} type="button" onClick={() => addExercise(exercise)}
+                  className="shrink-0 rounded-full bg-primary-50 px-2.5 py-1 text-xs text-primary-700">★ {exercise.name}</button>)}
+              </div>}
+              {(favoriteError || favoriteLoadError) && isPro && <p role="alert" className="mt-2 text-xs text-red-600">{favoriteError || 'Избранное временно недоступно.'}</p>}
               <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
                 {muscleGroups.map(g => (<button key={g} onClick={() => setMuscleFilter(g)} className={`pressable shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${muscleFilter === g ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{g === 'all' ? 'Все' : g}</button>))}
               </div>
@@ -1245,9 +1266,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               {filtered.map(ex => {
                 const safety = exerciseSafetyById.get(ex.id);
                 return (
-                  <button
-                    key={ex.id}
-                    {...bindExerciseActions({
+                  <div key={ex.id} className="flex items-center border-b border-gray-50">
+                    <button type="button" aria-label={`Добавить упражнение: ${ex.name}`}
+                      {...bindExerciseActions({
                       onClick: () => addExercise(ex),
                       actions: [
                         ...(ex.is_custom && ex.trainer_id === getTrainerId() ? [{ id: 'edit', label: 'Редактировать', icon: <Pencil className="h-4 w-4" />, onSelect: () => openEditExercise(ex) }] : []),
@@ -1255,8 +1276,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                         ...(ex.is_custom && ex.trainer_id === getTrainerId() ? [{ id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void archiveExercise(ex) }] : []),
                       ],
                     })}
-                    className="pressable w-full select-none text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 data-[pressed=true]:bg-primary-50 [-webkit-touch-callout:none]"
-                  >
+                      className="pressable flex min-w-0 flex-1 select-none items-center gap-3 p-3.5 pr-1 text-left hover:bg-gray-50 data-[pressed=true]:bg-primary-50 [-webkit-touch-callout:none]">
                     <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
                     <div className="flex-1 min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5">
@@ -1267,8 +1287,15 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       <p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p>
                       {safety && <p className={`mt-0.5 line-clamp-1 text-[10px] ${safety.severity === 'avoid' ? 'text-red-500' : 'text-amber-600'}`}>{safety.profiles.map(profile => profile.label).join(', ')}</p>}
                     </div>
-                    <Plus className="w-4 h-4 text-primary-400" />
-                  </button>
+                      <Plus className="h-4 w-4 shrink-0 text-primary-400" />
+                    </button>
+                    <button type="button" data-no-hold aria-label={`${favoriteIds.has(ex.id) ? 'Убрать из любимых' : 'Добавить в любимые'}: ${ex.name}`}
+                      aria-pressed={favoriteIds.has(ex.id)} title="Любимые упражнения"
+                      onClick={event => { event.stopPropagation(); handleFavoriteClick(ex.id); }}
+                      className={`mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${favoriteIds.has(ex.id) ? 'text-amber-500' : 'text-gray-300'}`}>
+                      <Star className="h-4 w-4" fill={favoriteIds.has(ex.id) ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
                 );
               })}
               {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
@@ -1308,6 +1335,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
       <HoldActionMenu menu={scheduleActionMenu} onClose={closeScheduleActions} onChoose={chooseScheduleAction} />
       <HoldActionMenu menu={exerciseActionMenu} onClose={closeExerciseActions} onChoose={chooseExerciseAction} />
+      {showProNotice && <ProFeatureNotice onClose={() => setShowProNotice(false)} />}
 
       {/* New Exercise Modal */}
       {showNewExercise && (

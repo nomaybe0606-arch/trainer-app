@@ -8,6 +8,7 @@ import { FREE_ACTIVE_CLIENT_LIMIT, getCurrentSubscriptionPlan } from '../lib/sub
 import SwipeActionSurface from './SwipeActionSurface';
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
+import { clientColorValue } from '../lib/personalization';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -27,7 +28,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
   const { menu: clientMenu, bindHoldActions: bindClientActions, closeMenu: closeClientMenu, chooseAction: chooseClientAction } = useHoldActionMenu();
 
   const openAddClient = () => {
-    const freeLimitReached = getCurrentSubscriptionPlan() === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT;
+    const freeLimitReached = getCurrentSubscriptionPlan(getTrainerId()) === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT;
     if (freeLimitReached) {
       setShowClientLimit(true);
       return;
@@ -41,7 +42,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
 
   const addClient = async () => {
     if (!newFirst.trim()) return;
-    if (getCurrentSubscriptionPlan() === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT) {
+    if (getCurrentSubscriptionPlan(getTrainerId()) === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT) {
       setShowAdd(false);
       setShowClientLimit(true);
       return;
@@ -120,7 +121,8 @@ export default function ClientsScreen({ onNavigate }: Props) {
                 className="card pressable-none flex w-full items-center gap-2 bg-white p-3.5 text-left transition-colors hover:border-gray-200"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-sm font-semibold shrink-0">
+                  <div className={`w-10 h-10 rounded-full ${clientColorValue(c.color_label) ? '' : 'bg-gradient-to-br from-primary-400 to-primary-600'} flex items-center justify-center text-white text-sm font-semibold shrink-0`}
+                    style={clientColorValue(c.color_label) ? { backgroundColor: clientColorValue(c.color_label)! } : undefined}>
                     {c.first_name[0]}{c.last_name[0]}
                   </div>
                   <div className="flex-1 min-w-0">
