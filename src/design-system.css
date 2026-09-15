@@ -60,6 +60,7 @@
 .dark[data-cf-theme='sand'] { --cf-canvas: #171410; --cf-surface: #201c18; --cf-muted: #2c2721; --cf-divider: #3b342d; --cf-glass: rgb(32 28 24 / 86%); --cf-surface-tint: #28231e; --cf-selected: rgb(168 137 104 / 20%); }
 .dark[data-cf-theme='dusty-rose'] { --cf-canvas: #171316; --cf-surface: #211b1f; --cf-muted: #2c252a; --cf-divider: #3b3036; --cf-glass: rgb(33 27 31 / 86%); --cf-surface-tint: #282126; --cf-selected: rgb(168 101 120 / 20%); }
 :root[data-cf-theme]:not([data-cf-theme='standard']) .cf-app { background: var(--cf-surface-tint); }
+:root:not(.dark) .cf-app > .bg-gray-50 { background: var(--cf-surface-tint); }
 :root[data-cf-theme]:not([data-cf-theme='standard']) .cf-nav-button[aria-current='page'] { background: var(--cf-selected); }
 :root[data-cf-theme]:not([data-cf-theme='standard']) .cf-exercise-composition-group { box-shadow: inset 3px 0 0 var(--cf-border-accent); }
 .dark[data-cf-theme]:not([data-cf-theme='standard']) .text-primary-600,

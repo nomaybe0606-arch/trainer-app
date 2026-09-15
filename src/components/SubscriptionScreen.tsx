@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, LockKeyhole, Users, Zap } from 'lucide-react';
+import { ArrowLeft, Check, LockKeyhole, Sparkles, Users, Zap } from 'lucide-react';
 import type { Screen } from '../lib/types';
 import { getTrainerId } from '../lib/supabase';
 import {
@@ -42,6 +42,17 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
           price={currentPlan === 'pro' ? 'Ваш тариф' : 'Подключение позже'}
           features={[...SUBSCRIPTION_PLANS.pro.features]}
           current={currentPlan === 'pro'}
+        />
+
+        <PlanCard
+          icon={<Sparkles className="h-5 w-5" />}
+          name={SUBSCRIPTION_PLANS.ai.name}
+          price="В разработке"
+          caption="Будущий тариф — пока недоступен"
+          badge="Скоро"
+          features={[...SUBSCRIPTION_PLANS.ai.features]}
+          actionLabel="В разработке"
+          disabled
         />
 
         <div className="rounded-xl border border-gray-100 bg-white p-4 text-center">

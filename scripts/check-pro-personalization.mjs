@@ -97,6 +97,8 @@ for (const theme of ACCENT_THEMES.filter(item => item.pro)) {
 for (const token of ['accent', 'accent-soft', 'accent-strong', 'surface-tint', 'border-accent', 'selected']) {
   assert.ok((css.match(new RegExp(`--cf-${token}:`, 'g')) ?? []).length >= ACCENT_THEMES.length, `${token} is complete`);
 }
+assert.match(css, /:root:not\(\.dark\) \.cf-app > \.bg-gray-50 \{ background: var\(--cf-surface-tint\); \}/);
+assert.doesNotMatch(css, /\.dark \.cf-app > \.bg-gray-50 \{ background: var\(--cf-surface-tint\); \}/);
 for (const shade of [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]) {
   assert.ok((css.match(new RegExp(`--cf-primary-${shade}:`, 'g')) ?? []).length >= ACCENT_THEMES.length, `primary ${shade} is complete`);
 }
@@ -174,5 +176,10 @@ const builder = readFileSync('src/components/WorkoutBuilder.tsx', 'utf8');
 assert.match(builder, /event\.stopPropagation\(\); handleFavoriteClick\(ex\.id\)/);
 assert.match(builder, /data-no-hold aria-label=/);
 assert.match(builder, /<button type="button" aria-label=\{`Добавить упражнение:/);
+const subscriptionScreen = readFileSync('src/components/SubscriptionScreen.tsx', 'utf8');
+assert.match(subscriptionScreen, /name=\{SUBSCRIPTION_PLANS\.ai\.name\}/);
+assert.match(subscriptionScreen, /price="В разработке"/);
+assert.match(subscriptionScreen, /actionLabel="В разработке"[\s\S]*?disabled/);
+assert.doesNotMatch(subscriptionScreen, /name=\{SUBSCRIPTION_PLANS\.ai\.name\}[\s\S]{0,500}onAction=/);
 
 console.log('Pro personalization checks passed: password, themes, client colors, favorites, RLS fixtures, row-click isolation.');
