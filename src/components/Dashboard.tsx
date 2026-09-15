@@ -734,31 +734,40 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
   const [selectedTime, setSelectedTime] = useState('09:00');
   const [selectedWorkoutId, setSelectedWorkoutId] = useState('');
   const [creating, setCreating] = useState(false);
-  const { workouts: selectedClientWorkouts } = useClientWorkouts(selectedClient || null);
+  const { workouts: selectedClientWorkouts, loading: clientWorkoutsLoading } = useClientWorkouts(selectedClient || null);
   const clientWorkouts = useMemo(
-    () => selectedClientWorkouts.filter(workout => workout.status === 'scheduled'),
+    () => selectedClientWorkouts.filter(workout => workout.status === 'scheduled' || workout.status === 'draft'),
     [selectedClientWorkouts],
   );
 
   const handleCreate = async () => {
-    if (!selectedClient) return;
+    if (!selectedClient || clientWorkoutsLoading || (clientWorkouts.length > 0 && !selectedWorkoutId)) return;
+    if ((!selectedWorkoutId || selectedWorkoutId === 'new') && clientWorkouts.some(workout =>
+      workout.scheduled_date === selectedDate && workout.scheduled_time?.substring(0, 5) === selectedTime
+    )) {
+      alert('На это время уже есть запись клиента. Выберите её вместо создания новой.');
+      return;
+    }
     setCreating(true);
 
     try {
       let resultingWorkoutId: string;
-      if (selectedWorkoutId) {
+      if (selectedWorkoutId && selectedWorkoutId !== 'new') {
         resultingWorkoutId = await rescheduleWorkout(selectedWorkoutId, selectedDate, selectedTime);
       } else {
         resultingWorkoutId = await scheduleEmptyWorkout(selectedClient, selectedDate, selectedTime);
       }
 
       await onSuccess(selectedClient, [...new Set(
-        selectedWorkoutId ? [selectedWorkoutId, resultingWorkoutId] : [resultingWorkoutId],
+        selectedWorkoutId && selectedWorkoutId !== 'new'
+          ? [selectedWorkoutId, resultingWorkoutId] : [resultingWorkoutId],
       )]);
       onClose();
     } catch (err) {
       console.error('Schedule workout error:', err);
-      alert('Не удалось записать тренировку.');
+      alert((err as { code?: string })?.code === '23505'
+        ? 'На это время уже назначена заполненная тренировка. Обе тренировки сохранены; выберите другое время.'
+        : 'Не удалось записать тренировку.');
     } finally {
       setCreating(false);
     }
@@ -786,18 +795,19 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
 
           {selectedClient && clientWorkouts.length > 0 && (
             <div>
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider">Запланированная тренировка</label>
+              <label className="text-[10px] text-gray-400 uppercase tracking-wider">Тренировка клиента</label>
               <select
                 value={selectedWorkoutId}
                 onChange={e => setSelectedWorkoutId(e.target.value)}
                 className="input-field mt-0.5 w-full"
               >
-                <option value="">Новая запись</option>
+                <option value="">Выберите тренировку или новую запись</option>
                 {clientWorkouts.map(w => (
-                  <option key={w.id} value={w.id}>{w.name} {w.scheduled_date ? `(${w.scheduled_date})` : ''}</option>
+                  <option key={w.id} value={w.id}>{w.name} ({w.scheduled_date ?? 'без даты'})</option>
                 ))}
+                <option value="new">Новая пустая запись — без переноса существующей тренировки</option>
               </select>
-              {selectedWorkoutId && (
+              {selectedWorkoutId && selectedWorkoutId !== 'new' && (
                 <p className="text-xs text-gray-400 mt-1">Выбранная тренировка будет перенесена на эту дату</p>
               )}
             </div>
@@ -805,7 +815,7 @@ function ScheduleModal({ clients, selectedDate, selectedDateLabel, onClose, onSu
 
           <TimeWheelField value={selectedTime} onChange={setSelectedTime} className="w-full" />
 
-          <div className="flex justify-end"><button onClick={handleCreate} disabled={!selectedClient || creating} className="btn-primary px-5">
+          <div className="flex justify-end"><button onClick={handleCreate} disabled={!selectedClient || creating || clientWorkoutsLoading || (clientWorkouts.length > 0 && !selectedWorkoutId)} className="btn-primary px-5">
             {creating ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : 'Записать'}
           </button></div>
         </div>

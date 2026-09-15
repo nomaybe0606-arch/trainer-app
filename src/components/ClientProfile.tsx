@@ -16,6 +16,7 @@ import type { Screen } from '../lib/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutTemplate } from '../lib/templateService';
 import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
+import { reconcileRescheduledWorkouts } from '../lib/workoutCache';
 import {
   clearClientBrowserData,
   loadTrainerClientExtra,
@@ -419,13 +420,24 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const saveWorkoutSchedule = async () => {
     if (!editingSchedule) return;
     const previousDate = workouts.find(item => item.id === editingSchedule.workoutId)?.scheduled_date ?? null;
-    const resultingWorkoutId = await rescheduleWorkout(
-      editingSchedule.workoutId,
-      editingSchedule.date,
-      editingSchedule.time || null,
-    );
+    let resultingWorkoutId: string;
+    try {
+      resultingWorkoutId = await rescheduleWorkout(
+        editingSchedule.workoutId,
+        editingSchedule.date,
+        editingSchedule.time || null,
+      );
+    } catch (error) {
+      console.error('Reschedule workout error:', error);
+      alert((error as { code?: string })?.code === '23505'
+        ? 'На это время уже назначена заполненная тренировка. Обе тренировки сохранены; выберите другое время.'
+        : 'Не удалось перенести тренировку. Изменения не сохранены.');
+      return;
+    }
     const workoutId = editingSchedule.workoutId;
     const nextDate = editingSchedule.date;
+    queryClient.setQueryData(clientWorkoutsQueryKey(trainerId, clientId), current =>
+      reconcileRescheduledWorkouts(current as typeof workouts | undefined, workoutId, resultingWorkoutId, nextDate || null, editingSchedule.time || null));
     setEditingSchedule(null);
     const dates = new Set([previousDate, nextDate].filter((date): date is string => Boolean(date)));
     await Promise.all([
@@ -451,6 +463,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
     const previousDate = workouts.find(item => item.id === editingSchedule.workoutId)?.scheduled_date ?? null;
     await rescheduleWorkout(editingSchedule.workoutId, '', null);
     const workoutId = editingSchedule.workoutId;
+    queryClient.setQueryData(clientWorkoutsQueryKey(trainerId, clientId), current =>
+      reconcileRescheduledWorkouts(current as typeof workouts | undefined, workoutId, workoutId, null, null));
     setEditingSchedule(null);
     await Promise.all([
       queryClient.invalidateQueries({

@@ -141,14 +141,24 @@ export async function updateWorkoutExerciseSetCount(workoutExerciseId: string, s
   if (error) throw error;
 }
 
-export async function deleteWorkoutSet(setId: string, workoutExerciseId: string, nextSetCount: number) {
+export async function deleteWorkoutSet(setId: string, workoutExerciseId: string, remainingSetIds: string[]) {
   const { error } = await supabase
     .from('workout_exercise_sets')
     .delete()
     .eq('id', setId);
   if (error) throw error;
 
-  await updateWorkoutExerciseSetCount(workoutExerciseId, nextSetCount);
+  // Renumber the surviving rows by their immutable IDs. Never assign deleted
+  // set values to a new position or rely on a positional match after removal.
+  for (const [index, id] of remainingSetIds.entries()) {
+    const { error: renumberError } = await supabase
+      .from('workout_exercise_sets')
+      .update({ set_number: index + 1 })
+      .eq('id', id)
+      .eq('workout_exercise_id', workoutExerciseId);
+    if (renumberError) throw renumberError;
+  }
+  await updateWorkoutExerciseSetCount(workoutExerciseId, remainingSetIds.length);
 }
 
 export async function reorderWorkoutExercises(workoutExerciseIds: string[]) {

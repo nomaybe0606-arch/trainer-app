@@ -26,7 +26,7 @@ import {
   type WorkoutSetMutableField,
 } from '../lib/workoutService';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
-import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
+import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
 import ExerciseHistorySheet from './ExerciseHistorySheet';
 import SwipeActionSurface from './SwipeActionSurface';
@@ -37,6 +37,8 @@ import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progres
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExerciseCatalog } from '../lib/exerciseSearch';
+import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
+import { workoutLoadFailureMessage } from '../lib/workoutLoadRecovery';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
@@ -191,6 +193,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [pendingReplacement, setPendingReplacement] = useState<PendingExerciseReplacement | null>(null);
   const [replacingExercise, setReplacingExercise] = useState(false);
   const [showCreateExercise, setShowCreateExercise] = useState(false);
+  const createExerciseScroll = useKeyboardAwareSheetScroll(showCreateExercise);
   const [creatingExercise, setCreatingExercise] = useState(false);
   const [newExerciseName, setNewExerciseName] = useState('');
   const [newExerciseCategory, setNewExerciseCategory] = useState('');
@@ -202,6 +205,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
+  useEffect(() => {
+    if (showExercisePicker) return;
+    setExerciseSearch('');
+    setMuscleFilter('all');
+    setShowHiddenExercises(false);
+  }, [showExercisePicker]);
   const {
     exercises: libraryExercises,
     hiddenExercises,
@@ -210,7 +219,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     showExercise,
   } = useExercises();
   const workoutDetailQuery = useQuery(workoutDetailQueryOptions(trainerId, workoutId));
-  const standardExercises = useMemo(() => libraryExercises.filter(exercise => !exercise.is_custom), [libraryExercises]);
+  const refetchWorkoutDetail = workoutDetailQuery.refetch;
+  const standardExercises = useMemo(() => [...libraryExercises, ...hiddenExercises].filter(exercise => !exercise.is_custom), [libraryExercises, hiddenExercises]);
   const { menu: exerciseMenu, bindHoldActions: bindExerciseActions, closeMenu: closeExerciseMenu, chooseAction: chooseExerciseAction } = useHoldActionMenu();
   const { client } = useClient(activeClientId);
 
@@ -321,10 +331,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (!hasPendingWorkoutSaves()) setAutosaveStatus('saved');
   };
 
-  const muscleGroups = useMemo(() => {
-    const groups = new Set(['Приводящие', ...[...libraryExercises, ...hiddenExercises].map(e => e.muscle_group)]);
-    return ['all', ...Array.from(groups).sort()];
-  }, [libraryExercises, hiddenExercises]);
+  const muscleGroups = useMemo(() => orderExerciseCategories(
+    [...libraryExercises, ...hiddenExercises].map(exercise => exercise.muscle_group),
+  ), [libraryExercises, hiddenExercises]);
 
   const filteredExercises = useMemo(() => searchExerciseCatalog(
     libraryExercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
@@ -353,6 +362,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const openCreateExercise = () => {
     resetCreateExerciseForm();
     setShowExercisePicker(false);
+    setExerciseSearch('');
+    setMuscleFilter('all');
     setShowCreateExercise(true);
   };
 
@@ -385,7 +396,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         if (workoutDetailQuery.error && !cancelled) {
           console.error('Load workout progression error:', workoutDetailQuery.error);
           replaceExercisesState([]);
-          setLoadError('РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ С‚СЂРµРЅРёСЂРѕРІРєСѓ.');
+          setLoadError(workoutLoadFailureMessage(navigator.onLine));
           setLoading(false);
         }
         return;
@@ -490,7 +501,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         console.error('Load workout progression error:', err);
         if (!cancelled) {
           replaceExercisesState([]);
-          setLoadError('Не удалось открыть тренировку.');
+          setLoadError(workoutLoadFailureMessage(navigator.onLine));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -500,6 +511,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workoutId, clientId, exerciseLibraryLoading, workoutDetailQuery.data, workoutDetailQuery.error, workoutDetailQuery.isSuccess]);
+
+  useEffect(() => {
+    if (!loadError || !workoutDetailQuery.error) return;
+    const retryWhenOnline = () => {
+      setLoading(true);
+      setLoadError(null);
+      void refetchWorkoutDetail();
+    };
+    window.addEventListener('online', retryWhenOnline);
+    return () => window.removeEventListener('online', retryWhenOnline);
+  }, [loadError, workoutDetailQuery.error, refetchWorkoutDetail]);
 
   const materializeMissingExercises = async (templateId: string | null, workoutName: string) => {
     if (templateId) {
@@ -625,9 +647,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
+        await setSaveQueueRef.current.drain();
         const current = exercisesRef.current.find(exercise => exercise.id === exerciseId);
         if (!current?.sets.some(set => set.id === setId)) return;
-        await deleteWorkoutSet(setId, exerciseId, current.sets.length - 1);
+        await deleteWorkoutSet(setId, exerciseId, current.sets.filter(set => set.id !== setId).map(set => set.id));
         updateExercisesState(exercises => removeWorkoutSetState(exercises, exerciseId, setId));
       });
       markSavedIfIdle();
@@ -1216,9 +1239,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           <Dumbbell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
           <p className="text-sm font-medium text-gray-700">Тренировка не открылась</p>
           <p className="text-xs text-gray-400 mt-1">{loadError}</p>
-          <button onClick={goBack} className="btn-secondary text-sm mt-4 mx-auto">
-            Назад
-          </button>
+          <div className="mt-4 flex justify-center gap-2">
+            <button type="button" onClick={() => { setLoading(true); setLoadError(null); void refetchWorkoutDetail(); }} className="btn-primary text-sm">Повторить</button>
+            <button type="button" onClick={goBack} className="btn-secondary text-sm">Назад</button>
+          </div>
         </div>
       ) : exercises.length === 0 ? (
         <div className="px-4 pt-12">
@@ -1498,7 +1522,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       <HoldActionMenu menu={exerciseMenu} onClose={closeExerciseMenu} onChoose={chooseExerciseAction} />
       {showExercisePicker && (
         <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
-          <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
+          <div className="bg-white w-full max-h-full min-h-0 rounded-t-2xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2>
@@ -1584,14 +1608,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       )}
       {showCreateExercise && (
         <div className="fixed inset-0 z-[60] bg-black/40 flex items-end" style={visualViewportStyle}>
-          <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
+          <div className="bg-white w-full max-h-full min-h-0 rounded-t-2xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between shrink-0">
               <h2 className="text-base font-bold text-gray-900">Создать упражнение</h2>
               <button onClick={closeCreateExercise} className="btn-ghost p-1.5" aria-label="Закрыть">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div ref={createExerciseScroll.scrollerRef} onFocusCapture={createExerciseScroll.onFocusCapture} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-24 space-y-4">
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Название упражнения</label>
                 <input value={newExerciseName} onChange={event => setNewExerciseName(event.target.value)} className="input-field mt-0.5" placeholder="Например: Жим гантелей сидя" autoFocus />

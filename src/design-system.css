@@ -83,8 +83,10 @@
 body { background: var(--cf-canvas); }
 .cf-app { max-width: 640px; margin-inline: auto; min-height: 100dvh; background: var(--cf-canvas); }
 .cf-app > [class*="pb-20"], .cf-app > [class*="pb-24"] { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-.cf-app > div > .sticky.top-0 { border-bottom: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none; padding-top: env(safe-area-inset-top); }
+.cf-app > div > .sticky.top-0 { border-bottom: 0 !important; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: env(safe-area-inset-top); }
+.cf-app > div > .sticky.top-0::before { content: ''; position: absolute; inset: 0 0 -28px; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--cf-surface) 10%, transparent); -webkit-backdrop-filter: blur(18px) saturate(135%); backdrop-filter: blur(18px) saturate(135%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%); }
 .cf-app > div > .sticky.top-0::after { display: none !important; content: none !important; }
+.cf-app > div > .sticky.top-0 > * { position: relative; z-index: 1; }
 .card, .dark .card { background: var(--cf-surface); border: 0; border-radius: var(--cf-radius); box-shadow: 0 2px 12px rgb(0 0 0 / 2%); }
 .btn-primary, .btn-secondary, .btn-ghost { min-height: var(--cf-control); min-width: var(--cf-control); border-radius: 12px; }
 .btn-secondary { background: var(--cf-surface); border-color: var(--cf-divider); }

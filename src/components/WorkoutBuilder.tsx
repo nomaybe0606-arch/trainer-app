@@ -19,7 +19,7 @@ import { deleteWorkoutCompletely, saveWorkoutPlan } from '../lib/workoutService'
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import DatePickerField from './DatePickerField';
-import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
+import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
 import PerformanceTrend from './PerformanceTrend';
 import { exerciseWeightLabel } from '../lib/progression';
@@ -27,6 +27,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExerciseCatalog } from '../lib/exerciseSearch';
+import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
+import { reconcileRescheduledWorkouts } from '../lib/workoutCache';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
@@ -152,7 +154,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     ...workoutDetailQueryOptions(trainerId, workoutId ?? ''),
     enabled: Boolean(workoutId) && !restoredDraft.current,
   });
-  const { data: scheduleSlots = [], error: scheduleSlotsError } = useQuery({
+  const { data: scheduleSlots = [], error: scheduleSlotsError, isLoading: scheduleSlotsLoading } = useQuery({
     queryKey: scheduleSlotsQueryKey(trainerId, activeClientId ?? ''),
     enabled: Boolean(activeClientId),
     staleTime: 30_000,
@@ -196,9 +198,16 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
   const [showNewExercise, setShowNewExercise] = useState(false);
+  const createExerciseScroll = useKeyboardAwareSheetScroll(showNewExercise);
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
+  useEffect(() => {
+    if (showExPicker) return;
+    setSearch('');
+    setMuscleFilter('all');
+    setShowHiddenExercises(false);
+  }, [showExPicker]);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(initialDraft?.expanded ?? null);
   const [replacementEntryId, setReplacementEntryId] = useState<string | null>(null);
@@ -247,7 +256,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     const usedExerciseIds = new Set(entries.filter(entry => entry.tempId !== replacementEntryId).map(entry => entry.exercise.id));
     return exercises.filter(exercise => !usedExerciseIds.has(exercise.id));
   }, [entries, exercises, replacementEntryId]);
-  const standardExercises = useMemo(() => exercises.filter(exercise => !exercise.is_custom), [exercises]);
+  const standardExercises = useMemo(() => [...exercises, ...hiddenExercises].filter(exercise => !exercise.is_custom), [exercises, hiddenExercises]);
   const logicalEntryId = useCallback((entry: WorkoutEntry) => entry.groupSlotId ?? entry.tempId, []);
 
   const replaceBuilderExercise = (exercise: Exercise) => {
@@ -349,10 +358,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     });
   }, [clientId, dirty, entries, expanded, onDraftChange, onDraftClear, selectedClientId, templateName, workoutDate, workoutName, workoutTime]);
 
-  const muscleGroups = useMemo(() => {
-    const groups = new Set(['Приводящие', ...[...exercises, ...hiddenExercises].map(e => e.muscle_group)]);
-    return ['all', ...Array.from(groups).sort()];
-  }, [exercises, hiddenExercises]);
+  const muscleGroups = useMemo(() => orderExerciseCategories(
+    [...exercises, ...hiddenExercises].map(exercise => exercise.muscle_group),
+  ), [exercises, hiddenExercises]);
 
   const exerciseCategoryOptions = useMemo(
     () => muscleGroups.filter(group => group !== 'all'),
@@ -658,6 +666,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setEditingExercise(null);
     resetExerciseForm();
     setShowExPicker(false);
+    setSearch('');
+    setMuscleFilter('all');
     setShowNewExercise(true);
   };
 
@@ -763,6 +773,16 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       }
     }
     if (builderRevisionRef.current !== saveRevision) return;
+    if (activeClientId && !workoutId && !workoutDate) {
+      if (scheduleSlotsLoading || scheduleSlotsError) {
+        alert('Не удалось проверить свободные записи клиента. Попробуйте сохранить ещё раз.');
+        return;
+      }
+      if (availableScheduleSlots.length > 0 && !window.confirm(
+        `У клиента ${availableScheduleSlots.length === 1 ? 'есть пустая запись' : 'есть пустые записи'} в расписании. ` +
+        'Сохранить отдельную тренировку без даты? Чтобы использовать существующую запись, нажмите «Отмена» и выберите её в параметрах.'
+      )) return;
+    }
     setSaving(true);
     try {
       if (activeClientId) {
@@ -792,6 +812,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             [originalWorkoutDateRef.current, workoutDate || null]
               .filter((date): date is string => Boolean(date)),
           );
+          if (workoutId && workoutId !== finalWorkoutId) {
+            queryClient.setQueryData(clientWorkoutsQueryKey(trainerId, activeClientId), current =>
+              reconcileRescheduledWorkouts(current as Array<{
+                id: string; name: string; status: string; template_id: string | null;
+                scheduled_date: string | null; scheduled_time: string | null;
+              }> | undefined, workoutId, finalWorkoutId, workoutDate || null, workoutTime || null));
+          }
           const invalidations = [
             queryClient.invalidateQueries({
               queryKey: workoutDetailQueryKey(trainerId, finalWorkoutId),
@@ -841,7 +868,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       }
     } catch (err) {
       console.error('Save error:', err);
-      alert('Не удалось сохранить тренировку с упражнениями. Проверьте подключение и попробуйте ещё раз.');
+      alert((err as { code?: string })?.code === '23505'
+        ? 'На это время уже назначена заполненная тренировка. Обе тренировки сохранены; выберите другое время.'
+        : 'Не удалось сохранить тренировку с упражнениями. Проверьте подключение и попробуйте ещё раз.');
     }
     finally { setSaving(false); }
   };
@@ -1248,7 +1277,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
       {/* Exercise Picker Modal */}
       {showExPicker && (
-        <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
           <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
@@ -1339,12 +1368,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
       {/* New Exercise Modal */}
       {showNewExercise && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end">
-          <div className="bg-white w-full max-h-[90vh] rounded-t-2xl overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-100">
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
+          <div className="bg-white w-full max-h-full min-h-0 rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100 shrink-0">
               <div className="flex items-center justify-between"><h2 className="text-base font-bold text-gray-900">{editingExercise ? 'Редактировать упражнение' : 'Создать упражнение'}</h2><button onClick={closeExerciseForm} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div ref={createExerciseScroll.scrollerRef} onFocusCapture={createExerciseScroll.onFocusCapture} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-24 space-y-4">
               <div>
                 <label className="text-[10px] text-gray-400 uppercase tracking-wider">Название упражнения</label>
                 <input type="text" value={newExName} onChange={e => setNewExName(e.target.value)} placeholder="Например: Жим гантелей сидя" className="input-field mt-0.5" autoFocus />
@@ -1385,7 +1414,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <textarea value={newExNotes} onChange={e => setNewExNotes(e.target.value)} placeholder="Техника выполнения, особенности..." className="input-field mt-0.5 resize-none" rows={3} />
               </div>
             </div>
-            <div className="p-3 border-t border-gray-100">
+            <div className="shrink-0 p-3 border-t border-gray-100">
               <button onClick={saveNewExercise} disabled={!newExName.trim() || !newExCategory || addingEx} className="btn-primary w-full py-3">
                 {addingEx ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" /> : editingExercise ? 'Сохранить изменения' : 'Создать и добавить'}
               </button>

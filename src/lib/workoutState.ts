@@ -32,11 +32,11 @@ export function appendWorkoutSetState<
 }
 
 export function removeWorkoutSetState<
-  TSet extends WorkoutStateSet,
+  TSet extends WorkoutStateSet & { set_number: number },
   TExercise extends WorkoutStateExercise<TSet>,
 >(exercises: readonly TExercise[], exerciseId: string, setId: string): TExercise[] {
   return exercises.map(exercise => exercise.id === exerciseId
-    ? { ...exercise, sets: exercise.sets.filter(set => set.id !== setId) }
+    ? { ...exercise, sets: exercise.sets.filter(set => set.id !== setId).map((set, index) => ({ ...set, set_number: index + 1 })) }
     : exercise);
 }
 
