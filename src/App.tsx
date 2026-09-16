@@ -24,6 +24,7 @@ import BottomNav from './components/BottomNav';
 import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange, supabase } from './lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { feedbackQueryKey, loadCurrentUserRole, loadNewFeedbackCount } from './lib/feedbackService';
+import { clearParallelWorkoutGroups } from './lib/parallelWorkoutGroup';
 
 type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
 type RouteState = { screen: Screen; data: NavData };
@@ -172,7 +173,10 @@ export default function App() {
 
       const nextTrainerId = isAuthenticated ? trainerId : '';
       const trainerChanged = nextTrainerId !== activeTrainerId;
-      if (trainerChanged) queryClient.clear();
+      if (trainerChanged) {
+        queryClient.clear();
+        if (activeTrainerId) clearParallelWorkoutGroups(activeTrainerId);
+      }
 
       setActiveTrainerId(nextTrainerId);
       if (isAuthenticated && !trainerChanged) return;

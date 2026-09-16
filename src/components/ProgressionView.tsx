@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft, Link2, Unlink2 } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import {
@@ -56,6 +56,16 @@ import {
 import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
 import { dissolveExerciseGroup, dissolveSingletonGroups, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
+import {
+  addParallelWorkoutParticipant,
+  findParallelWorkoutGroup,
+  groupedWorkoutIds,
+  loadParallelWorkoutGroups,
+  removeParallelWorkoutParticipant,
+  saveParallelWorkoutGroups,
+  updateParallelWorkoutParticipant,
+  type ParallelWorkoutParticipant,
+} from '../lib/parallelWorkoutGroup';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -92,6 +102,16 @@ interface Exercise {
 interface PendingExerciseReplacement {
   workoutExerciseId: string;
   replacement: LibraryExercise;
+}
+
+interface ParallelWorkoutCandidate {
+  id: string;
+  client_id: string;
+  name: string;
+  status: string;
+  scheduled_date: string | null;
+  scheduled_time: string | null;
+  client: { first_name: string; last_name: string } | null;
 }
 
 const isUpperBodyDumbbellExercise = (equipment: string, muscleGroup: string) =>
@@ -205,6 +225,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
+  const [showGroupPicker, setShowGroupPicker] = useState(false);
+  const [parallelGroups, setParallelGroups] = useState(() => loadParallelWorkoutGroups(trainerId));
   useEffect(() => {
     if (showExercisePicker) return;
     setExerciseSearch('');
@@ -220,9 +242,64 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   } = useExercises();
   const workoutDetailQuery = useQuery(workoutDetailQueryOptions(trainerId, workoutId));
   const refetchWorkoutDetail = workoutDetailQuery.refetch;
+  const activeParallelGroup = useMemo(
+    () => findParallelWorkoutGroup(parallelGroups, workoutId),
+    [parallelGroups, workoutId],
+  );
   const standardExercises = useMemo(() => [...libraryExercises, ...hiddenExercises].filter(exercise => !exercise.is_custom), [libraryExercises, hiddenExercises]);
   const { menu: exerciseMenu, bindHoldActions: bindExerciseActions, closeMenu: closeExerciseMenu, chooseAction: chooseExerciseAction } = useHoldActionMenu();
+  const { menu: groupMenu, bindHoldActions: bindGroupActions, closeMenu: closeGroupMenu, chooseAction: chooseGroupAction } = useHoldActionMenu();
   const { client } = useClient(activeClientId);
+
+  const groupCandidateDate = scheduledDate ?? (() => {
+    const today = new Date();
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  })();
+  const { data: groupCandidateRows = [], isLoading: groupCandidatesLoading, error: groupCandidatesError } = useQuery({
+    queryKey: ['parallel-workout-candidates', trainerId, groupCandidateDate],
+    enabled: showGroupPicker && Boolean(trainerId),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('workouts')
+        .select('id, client_id, name, status, scheduled_date, scheduled_time, client:clients(first_name, last_name)')
+        .eq('trainer_id', trainerId)
+        .eq('scheduled_date', groupCandidateDate)
+        .in('status', ['draft', 'scheduled'])
+        .order('scheduled_time', { ascending: true });
+      if (error) throw error;
+      return (data as unknown as ParallelWorkoutCandidate[] | null) ?? [];
+    },
+  });
+  const activeGroupWorkoutIds = useMemo(
+    () => activeParallelGroup?.participants.map(participant => participant.workoutId).sort() ?? [],
+    [activeParallelGroup],
+  );
+  const { data: liveGroupRows } = useQuery({
+    queryKey: ['parallel-workout-members', trainerId, activeGroupWorkoutIds],
+    enabled: activeGroupWorkoutIds.length >= 2,
+    staleTime: 20_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('workouts')
+        .select('id, client_id, name, status, scheduled_date, scheduled_time, client:clients(first_name, last_name)')
+        .eq('trainer_id', trainerId)
+        .in('id', activeGroupWorkoutIds);
+      if (error) throw error;
+      return (data as unknown as ParallelWorkoutCandidate[] | null) ?? [];
+    },
+  });
+  const groupCandidates = useMemo(() => {
+    const occupiedWorkoutIds = groupedWorkoutIds(parallelGroups);
+    const participantClientIds = new Set(
+      (activeParallelGroup?.participants ?? [{ clientId: activeClientId }]).map(participant => participant.clientId),
+    );
+    return groupCandidateRows.filter(candidate =>
+      candidate.id !== workoutId
+      && !occupiedWorkoutIds.has(candidate.id)
+      && !participantClientIds.has(candidate.client_id)
+    );
+  }, [activeClientId, activeParallelGroup, groupCandidateRows, parallelGroups, workoutId]);
 
   const replacementWorkoutExercise = exercises.find(exercise => exercise.id === replacementExerciseId) ?? null;
   const replacementSource = replacementWorkoutExercise
@@ -258,6 +335,59 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
   }, [variationPickerKey]);
   const queryClient = useQueryClient();
+  const commitParallelGroups = (nextGroups: typeof parallelGroups) => {
+    saveParallelWorkoutGroups(trainerId, nextGroups);
+    setParallelGroups(nextGroups);
+  };
+  const currentParallelParticipant = useMemo<ParallelWorkoutParticipant>(() => ({
+    workoutId,
+    clientId: activeClientId,
+    clientName: [client?.first_name, client?.last_name].filter(Boolean).join(' ').trim() || 'Клиент',
+    workoutName: name || 'Тренировка',
+    scheduledDate,
+    scheduledTime,
+  }), [activeClientId, client?.first_name, client?.last_name, name, scheduledDate, scheduledTime, workoutId]);
+
+  useEffect(() => {
+    if (!activeParallelGroup || !client || !workoutDetailQuery.data) return;
+    const nextGroups = updateParallelWorkoutParticipant(parallelGroups, currentParallelParticipant);
+    if (JSON.stringify(nextGroups) === JSON.stringify(parallelGroups)) return;
+    commitParallelGroups(nextGroups);
+  // The current participant is synchronized only when its loaded identity or workout metadata changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeParallelGroup?.id, client, currentParallelParticipant, workoutDetailQuery.data]);
+
+  useEffect(() => {
+    if (!activeParallelGroup || !liveGroupRows) return;
+    const liveIds = new Set(liveGroupRows.filter(row => row.status !== 'completed').map(row => row.id));
+    let nextGroups = parallelGroups;
+    for (const participant of activeParallelGroup.participants) {
+      if (!liveIds.has(participant.workoutId)) {
+        nextGroups = removeParallelWorkoutParticipant(nextGroups, participant.workoutId);
+      }
+    }
+    for (const row of liveGroupRows.filter(candidate => candidate.status !== 'completed')) {
+      nextGroups = updateParallelWorkoutParticipant(nextGroups, {
+        workoutId: row.id,
+        clientId: row.client_id,
+        clientName: [row.client?.first_name, row.client?.last_name].filter(Boolean).join(' ').trim() || 'Клиент',
+        workoutName: row.name,
+        scheduledDate: row.scheduled_date,
+        scheduledTime: row.scheduled_time?.substring(0, 5) ?? null,
+      });
+    }
+    if (JSON.stringify(nextGroups) === JSON.stringify(parallelGroups)) return;
+    commitParallelGroups(nextGroups);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeParallelGroup?.id, liveGroupRows]);
+
+  useEffect(() => {
+    if (status !== 'completed' || !activeParallelGroup) return;
+    commitParallelGroups(removeParallelWorkoutParticipant(parallelGroups, workoutId));
+  // Completion through the normal flow removes the tab immediately; this also cleans a session restored after an external completion.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeParallelGroup?.id, status, workoutId]);
+
   const backScreen = returnTo ?? 'client';
   const goBack = async () => {
     if (hasPendingWorkoutSaves()) {
@@ -277,6 +407,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       alert('Есть несохранённые изменения. Тренировка останется открыта, пока сохранение не будет повторено.');
       return;
     }
+    await invalidateWorkoutDetail();
     onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
   };
   const invalidateWorkoutDetail = (id = workoutId) => queryClient.invalidateQueries({
@@ -1121,6 +1252,89 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     ]);
   };
 
+  const navigateToParallelParticipant = async (participant: ParallelWorkoutParticipant) => {
+    if (participant.workoutId === workoutId || saving) return;
+    setSaving(true);
+    try {
+      await drainWorkoutSaveQueues();
+      if (autosaveStatus === 'error') {
+        alert('Есть несохранённые изменения. Переключение отменено — проверьте подключение и повторите сохранение.');
+        return;
+      }
+      await invalidateWorkoutDetail();
+      setShowGroupPicker(false);
+      onNavigate('progression', {
+        workoutId: participant.workoutId,
+        clientId: participant.clientId,
+        ...(returnTo ? { returnTo } : {}),
+      });
+    } catch (error) {
+      console.error('Save before switching parallel workout error:', error);
+      setAutosaveStatus('error');
+      alert('Не удалось сохранить последние изменения. Переключение отменено.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addWorkoutToParallelGroup = (candidate: ParallelWorkoutCandidate) => {
+    const addedParticipant: ParallelWorkoutParticipant = {
+      workoutId: candidate.id,
+      clientId: candidate.client_id,
+      clientName: [candidate.client?.first_name, candidate.client?.last_name].filter(Boolean).join(' ').trim() || 'Клиент',
+      workoutName: candidate.name,
+      scheduledDate: candidate.scheduled_date,
+      scheduledTime: candidate.scheduled_time?.substring(0, 5) ?? null,
+    };
+    const nextGroups = addParallelWorkoutParticipant(
+      parallelGroups,
+      currentParallelParticipant,
+      addedParticipant,
+    );
+    commitParallelGroups(nextGroups);
+    setShowGroupPicker(false);
+  };
+
+  const closeParallelWorkoutTab = async (participant: ParallelWorkoutParticipant) => {
+    const sourceGroup = findParallelWorkoutGroup(parallelGroups, participant.workoutId);
+    if (!sourceGroup) return;
+    const participantIndex = sourceGroup.participants.findIndex(item => item.workoutId === participant.workoutId);
+    const remainingParticipants = sourceGroup.participants.filter(item => item.workoutId !== participant.workoutId);
+
+    if (participant.workoutId === workoutId) {
+      setSaving(true);
+      try {
+        await drainWorkoutSaveQueues();
+        if (autosaveStatus === 'error') {
+          alert('Есть несохранённые изменения. Вкладка останется открытой, пока сохранение не будет повторено.');
+          return;
+        }
+        await invalidateWorkoutDetail();
+      } catch (error) {
+        console.error('Save before closing parallel workout tab error:', error);
+        setAutosaveStatus('error');
+        alert('Не удалось сохранить последние изменения. Вкладка осталась открытой.');
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+
+    const nextGroups = removeParallelWorkoutParticipant(parallelGroups, participant.workoutId);
+    commitParallelGroups(nextGroups);
+
+    if (participant.workoutId === workoutId) {
+      const nextParticipant = remainingParticipants[Math.min(participantIndex, remainingParticipants.length - 1)];
+      if (nextParticipant) {
+        onNavigate('progression', {
+          workoutId: nextParticipant.workoutId,
+          clientId: nextParticipant.clientId,
+          ...(returnTo ? { returnTo } : {}),
+        });
+      }
+    }
+  };
+
   const persistLatestWorkoutState = async () => {
     while (true) {
       await drainWorkoutSaveQueues();
@@ -1146,13 +1360,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         await drainWorkoutSaveQueues();
         setStatus('completed');
         await invalidateCurrentWorkoutQueries();
-        await goBack();
       }
       setAutosaveStatus('saved');
+      return true;
     } catch (err) {
       console.error('Save error:', err);
       setAutosaveStatus('error');
       if (finish) alert('Не удалось завершить тренировку. Данные остались на экране — проверьте подключение и попробуйте ещё раз.');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -1175,7 +1390,26 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const finishWorkout = async () => {
     setShowFinishConfirm(false);
-    await saveAll(true);
+    const finished = await saveAll(true);
+    if (!finished) return;
+
+    if (activeParallelGroup) {
+      const currentIndex = activeParallelGroup.participants.findIndex(participant => participant.workoutId === workoutId);
+      const remainingParticipants = activeParallelGroup.participants.filter(participant => participant.workoutId !== workoutId);
+      const nextGroups = removeParallelWorkoutParticipant(parallelGroups, workoutId);
+      commitParallelGroups(nextGroups);
+      const nextParticipant = remainingParticipants[Math.min(currentIndex, remainingParticipants.length - 1)];
+      if (nextParticipant) {
+        onNavigate('progression', {
+          workoutId: nextParticipant.workoutId,
+          clientId: nextParticipant.clientId,
+          ...(returnTo ? { returnTo } : {}),
+        });
+        return;
+      }
+    }
+
+    onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
   };
 
   const openEditWorkout = () => {
@@ -1224,12 +1458,61 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             <p className="text-xs text-gray-400 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
             <p className={`text-[10px] font-medium ${headerStatusClass}`}>{headerStatusText}</p>
           </div>
+          {!loading && !loadError && status !== 'completed' && !activeParallelGroup && (
+            <button
+              type="button"
+              onClick={() => setShowGroupPicker(true)}
+              className="btn-ghost flex shrink-0 items-center gap-1 px-2 py-1.5 text-xs text-gray-500"
+              aria-label="Добавить тренировку в группу"
+            >
+              <Users className="h-4 w-4" aria-hidden="true" />
+              <span>Группа</span>
+            </button>
+          )}
           {!loadError && (
             <button onClick={openEditWorkout} className="btn-ghost p-2 shrink-0" title="Редактировать тренировку">
               <Pencil className="w-4 h-4 text-gray-400" />
             </button>
           )}
         </div>
+        {status !== 'completed' && activeParallelGroup && (
+          <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-t border-gray-100 px-3 py-2">
+            {activeParallelGroup.participants.map(participant => {
+              const active = participant.workoutId === workoutId;
+              return (
+                <button
+                  key={participant.workoutId}
+                  type="button"
+                  {...bindGroupActions({
+                    actions: [{
+                      id: `close-${participant.workoutId}`,
+                      label: 'Закрыть вкладку',
+                      icon: <X className="h-4 w-4" />,
+                      onSelect: () => { void closeParallelWorkoutTab(participant); },
+                    }],
+                    onClick: () => { void navigateToParallelParticipant(participant); },
+                  })}
+                  aria-pressed={active}
+                  className={`pressable max-w-36 shrink-0 truncate rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-primary-600 text-white shadow-sm'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {participant.clientName}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setShowGroupPicker(true)}
+              className="pressable flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200"
+              aria-label="Добавить ещё одну тренировку"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -1520,6 +1803,58 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
       {historyExercise && <ExerciseHistorySheet clientId={activeClientId} workoutId={workoutId} exerciseId={historyExercise.exerciseId} name={historyExercise.name} onClose={() => setHistoryExercise(null)} />}
       <HoldActionMenu menu={exerciseMenu} onClose={closeExerciseMenu} onChoose={chooseExerciseAction} />
+      <HoldActionMenu menu={groupMenu} onClose={closeGroupMenu} onChoose={chooseGroupAction} />
+      {showGroupPicker && (
+        <BottomSheet
+          title="Добавить в группу"
+          eyebrow={`Запланированные тренировки · ${groupCandidateDate}`}
+          onClose={() => setShowGroupPicker(false)}
+          tall
+        >
+          <p className="mb-3 text-xs leading-relaxed text-gray-500">
+            Выберите тренировку другого клиента. Тренировки останутся независимыми и будут сохраняться отдельно.
+          </p>
+          {groupCandidatesLoading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map(item => <div key={item} className="h-16 animate-pulse rounded-xl bg-gray-100" />)}
+            </div>
+          ) : groupCandidatesError ? (
+            <div className="rounded-xl bg-red-50 p-4 text-sm text-red-600">
+              Не удалось загрузить запланированные тренировки. Проверьте подключение и попробуйте снова.
+            </div>
+          ) : groupCandidates.length === 0 ? (
+            <div className="rounded-xl bg-gray-50 p-5 text-center">
+              <Users className="mx-auto h-7 w-7 text-gray-300" aria-hidden="true" />
+              <p className="mt-2 text-sm font-medium text-gray-700">Нет доступных тренировок</p>
+              <p className="mt-1 text-xs text-gray-400">На выбранную дату нет другой запланированной тренировки, которую можно добавить.</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {groupCandidates.map(candidate => {
+                const clientName = [candidate.client?.first_name, candidate.client?.last_name].filter(Boolean).join(' ').trim() || 'Клиент';
+                const time = candidate.scheduled_time?.substring(0, 5) ?? 'Без времени';
+                return (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    onClick={() => addWorkoutToParallelGroup(candidate)}
+                    className="pressable card flex w-full items-center gap-3 p-3.5 text-left hover:bg-gray-50"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                      <UserPlus className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-gray-900">{clientName}</span>
+                      <span className="block truncate text-xs text-gray-500">{candidate.name} · {time}</span>
+                    </span>
+                    <Plus className="h-4 w-4 shrink-0 text-primary-500" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </BottomSheet>
+      )}
       {showExercisePicker && (
         <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
           <div className="bg-white w-full max-h-full min-h-0 rounded-t-2xl overflow-hidden flex flex-col">
