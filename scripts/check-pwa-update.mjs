@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import { SaveSafetyRegistry, PwaTrackedSaveQueue } from '../src/lib/pwaSaveSafety.ts';
+import { canRestartWebApp, fetchWebRelease, parseWebRelease } from '../src/lib/webAppUpdate.ts';
+
+const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const deferred = () => {
+  let resolve, reject;
+  const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+  return { promise, resolve, reject };
+};
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const registry = new SaveSafetyRegistry();
+let session = 'A-epoch-1';
+const captureGuard = () => { const captured = session; return () => session === captured; };
+const sets = new PwaTrackedSaveQueue('A:workout:sets', registry, captureGuard);
+const notes = new PwaTrackedSaveQueue('A:workout:notes', registry, captureGuard);
+const structure = new PwaTrackedSaveQueue('A:workout:structure', registry);
+let route = { screen: 'dashboard', hasDraft: false };
+const allowed = () => canRestartWebApp(route.screen, route.hasDraft, 0, false, registry.getSnapshot());
+assert.equal(allowed(), true);
+
+// Execute the actual BottomNav callback; it removes progression from tabMemory.
+const app = await read('src/App.tsx');
+const helpers = app.slice(app.indexOf('type TabScreen'), app.indexOf('export default function App'));
+const callback = app.slice(app.indexOf('const handleBottomNavigate'), app.indexOf('const updateWorkoutDraft'));
+const state = {
+  screen: 'progression', navData: { clientId: 'test-client', returnTo: 'client' },
+  tabMemory: { clients: { screen: 'progression', data: { clientId: 'test-client' } },
+    dashboard: { screen: 'dashboard', data: {} }, settings: { screen: 'settings', data: {} },
+    'workout-builder': { screen: 'workout-builder', data: {} } },
+  workoutDrafts: {}, useCallback: fn => fn,
+};
+state.setScreen = next => { state.screen = next; };
+state.setNavData = next => { state.navData = next; };
+state.setTabMemory = fn => { state.tabMemory = fn(state.tabMemory); };
+state.setWorkoutDrafts = fn => { state.workoutDrafts = fn(state.workoutDrafts); };
+const delayed = deferred();
+const save = sets.enqueue('set-1:weight', () => delayed.promise);
+assert.equal(sets.size, 1, 'Existing queue starts synchronously');
+assert.equal(allowed(), false, 'Protection exists before first async boundary');
+await tick();
+runInNewContext(ts.transpileModule(`${helpers}\n${callback}\nhandleBottomNavigate('clients');`, {
+  compilerOptions: { target: ts.ScriptTarget.ES2020 },
+}).outputText, state);
+route = { screen: state.screen, hasDraft: Object.values(state.workoutDrafts).some(draft => draft.dirty || draft.entries.length)
+  || Object.values(state.tabMemory).some(tab => tab.screen === 'progression') };
+assert.equal(route.screen, 'clients');
+assert.equal(route.hasDraft, false);
+assert.equal(allowed(), false, 'BottomNav cannot hide a live save');
+let notifications = 0;
+const unsubscribe = registry.subscribe(() => { notifications++; });
+unsubscribe(); // Screen unmount/removed subscriber does not clear protection.
+delayed.resolve(); await save;
+assert.equal(notifications, 0);
+assert.equal(allowed(), true, 'Success releases protection after unmount');
+
+// Queued and running operations both block; same-key serialization unchanged.
+const first = deferred(), second = deferred();
+const order = [];
+const one = sets.enqueue('set-1:weight', async () => { order.push(1); await first.promise; });
+const two = sets.enqueue('set-1:weight', async () => { order.push(2); await second.promise; });
+await tick(); assert.deepEqual(order, [1]);
+assert.equal(registry.getSnapshot().pending, 2);
+first.resolve(); await one; await tick();
+assert.equal(allowed(), false); assert.deepEqual(order, [1, 2]);
+second.resolve(); await two; await sets.drain(); assert.equal(allowed(), true);
+
+// Error survives drain, navigation, new subscribers, unrelated success.
+let attempts = 0;
+await assert.rejects(notes.enqueue('exercise-1', async () => {
+  attempts++; if (attempts === 1) throw Error('offline');
+}));
+await notes.drain(); // Legacy drain cannot represent an already-settled error.
+route.screen = 'settings';
+assert.equal(registry.getSnapshot().failed, 1); assert.equal(allowed(), false);
+await sets.enqueue('set-2:reps', async () => {});
+assert.equal(allowed(), false);
+await registry.retryUnsaved();
+assert.equal(attempts, 2); assert.equal(allowed(), true);
+await registry.retryUnsaved(); assert.equal(attempts, 2, 'No duplicate writes after success');
+
+// Failed retries do not release the lock. Cross-session retries perform no write.
+let failedAttempts = 0;
+await assert.rejects(sets.enqueue('set-3:weight', async () => { failedAttempts++; throw Error('offline'); }));
+await registry.retryUnsaved(); assert.equal(failedAttempts, 2); assert.equal(allowed(), false);
+session = 'B-epoch-2';
+await registry.retryUnsaved(); assert.equal(failedAttempts, 2); assert.equal(allowed(), false);
+session = 'A-epoch-3';
+await registry.retryUnsaved(); assert.equal(failedAttempts, 2, 'Same ID after relogin is not the original session');
+assert.equal(registry.acknowledgeUnsaved(), true); assert.equal(allowed(), true);
+
+// Dirty note without blur survives unmount; explicit safe retry saves its value.
+session = 'A-epoch-3';
+let note = '';
+notes.markDirty('exercise-2', async () => { note = 'unsaved note'; });
+assert.equal(allowed(), false); assert.equal(registry.getSnapshot().dirty, 1);
+await registry.retryUnsaved(); assert.equal(note, 'unsaved note'); assert.equal(allowed(), true);
+const noteSave = deferred();
+const oldNote = notes.enqueue('exercise-2', () => noteSave.promise);
+notes.markDirty('exercise-2', async () => { note = 'newer note'; });
+noteSave.resolve(); await oldNote;
+assert.equal(allowed(), false, 'Old success cannot clear a newer unsaved value');
+await registry.retryUnsaved(); assert.equal(note, 'newer note'); assert.equal(allowed(), true);
+
+// Full successful save clears only the captured value errors/drafts, not new edits.
+notes.markDirty('exercise-3', async () => {});
+const resolveValues = notes.captureSavedValues();
+notes.markDirty('exercise-4', async () => {});
+resolveValues(); assert.equal(registry.getSnapshot().dirty, 1);
+await registry.retryUnsaved(); assert.equal(allowed(), true);
+
+notes.markDirty('exercise-5', async () => {});
+const remountedNotes = new PwaTrackedSaveQueue('A:workout:notes', registry, captureGuard);
+remountedNotes.captureSavedValues()();
+assert.equal(allowed(), false, 'New screen/server snapshot must not acknowledge an old unsaved draft');
+await registry.retryUnsaved(); assert.equal(allowed(), true);
+
+// Do not replay ambiguous structural mutations; another success (even after
+// creating a new screen queue) cannot hide the earlier failed action.
+let structuralCalls = 0;
+await assert.rejects(structure.enqueue('workout-structure', async () => { structuralCalls++; throw Error('offline'); }));
+await registry.retryUnsaved(); assert.equal(structuralCalls, 1); assert.equal(allowed(), false);
+await new PwaTrackedSaveQueue('A:workout:structure', registry).enqueue('workout-structure', async () => {});
+assert.equal(allowed(), false);
+const running = deferred();
+const pendingStructure = structure.enqueue('workout-structure', () => running.promise);
+assert.equal(registry.acknowledgeUnsaved(), false, 'Confirmation cannot release in-flight work');
+running.resolve(); await pendingStructure;
+assert.equal(allowed(), false); registry.acknowledgeUnsaved(); assert.equal(allowed(), true);
+
+// Run the actual Update click handler with a stale render followed by a new save.
+const notice = await read('src/components/AppUpdateNotice.tsx');
+const apply = notice.slice(notice.indexOf('const apply ='), notice.indexOf('const resolveUnsaved'));
+let reloads = 0, blocked = 0;
+const clickUpdate = () => runInNewContext(apply + '\napply();', {
+  canRestartWebApp, screen: 'clients', hasDraft: false, mutations: 0, formIsOpen: () => false,
+  pwaSaveSafety: registry, navigator: { onLine: true }, setBlocked: () => { blocked++; },
+  window: { location: { reload: () => { reloads++; } } },
+});
+const last = deferred(), lastSave = sets.enqueue('set-4:reps', () => last.promise);
+clickUpdate(); assert.equal(reloads, 0); assert.equal(blocked, 1);
+last.resolve(); await lastSave; clickUpdate(); assert.equal(reloads, 1);
+for (const screen of ['progression', 'workout-builder', 'client', 'trainer-profile']) {
+  assert.equal(canRestartWebApp(screen, false, 0, false, registry.getSnapshot()), false);
+}
+for (const [draft, mutations, form] of [[true, 0, false], [false, 1, false], [false, 0, true]]) {
+  assert.equal(canRestartWebApp('dashboard', draft, mutations, form, registry.getSnapshot()), false);
+}
+
+// Actual HTTP release handover and cache header contracts; no production calls.
+const version = JSON.parse(await read('dist/app-version.json'));
+assert.ok(parseWebRelease(version));
+for (const invalid of [null, {}, 'html', { app: 'other', buildId: version.buildId }]) assert.equal(parseWebRelease(invalid), null);
+const config = JSON.parse(await read('vercel.json'));
+assert.equal(config.rewrites, undefined, 'Do not bundle deferred public-site routing');
+const cacheFor = path => config.headers.filter(rule => new RegExp(`^${rule.source}$`).test(path))
+  .flatMap(rule => rule.headers).filter(header => header.key === 'Cache-Control').at(-1)?.value;
+for (const path of ['/', '/index.html', '/?password-recovery=1']) assert.equal(cacheFor(path), 'public, max-age=0, must-revalidate');
+assert.equal(cacheFor('/app-version.json'), 'no-store');
+for (const ext of ['js', 'css']) assert.equal(cacheFor(`/assets/index-hash.${ext}`), 'public, max-age=31536000, immutable');
+let served = version, requestHeaders;
+const server = createServer((req, res) => {
+  requestHeaders = req.headers;
+  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': cacheFor('/app-version.json') });
+  res.end(JSON.stringify(served));
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+try {
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const fetcher = (path, options) => {
+    assert.equal(options.cache, 'no-store'); assert.equal(options.credentials, 'omit');
+    return fetch(new URL(path, origin), options);
+  };
+  assert.deepEqual(await fetchWebRelease(fetcher, new AbortController().signal), version);
+  served = { app: 'coachflow', buildId: 'next-test-release' };
+  assert.deepEqual(await fetchWebRelease(fetcher, new AbortController().signal), served);
+  assert.equal(requestHeaders.authorization, undefined); assert.equal(requestHeaders.cookie, undefined);
+} finally { await new Promise(resolve => server.close(resolve)); }
+assert.equal(await fetchWebRelease(async () => new Response('<html>'), new AbortController().signal), null);
+assert.equal(await fetchWebRelease(async () => new Response('', { status: 404 }), new AbortController().signal), null);
+await assert.rejects(fetchWebRelease(async () => { throw Error('offline'); }, new AbortController().signal));
+const assets = await readdir(new URL('../dist/assets/', import.meta.url));
+const js = await read(`dist/assets/${assets.find(name => /^index-.*\.js$/.test(name))}`);
+assert.ok(js.includes(version.buildId));
+assert.ok(js.includes('https://hcmkxgdavtxeeekvucis.supabase.co'));
+assert.doesNotMatch(js, /timeweb-api|VITE_API_BASE_URL/);
+assert.doesNotMatch(notice + await read('src/lib/pwaSaveSafety.ts'), /localStorage|sessionStorage|indexedDB|caches\.delete/);
+for (const event of ['visibilitychange', 'pageshow', 'online', 'focus']) assert.ok(notice.includes(event));
+const progression = await read('src/components/ProgressionView.tsx');
+assert.equal((progression.match(/new PwaTrackedSaveQueue/g) ?? []).length, 3);
+assert.match(progression, /noteSaveQueueRef\.current\.markDirty/);
+assert.match(progression, /pwaSaveSafety\.track\(`\$\{saveScope\}:save-all/);
+assert.match(progression, /pwaSaveSafety\.track\(`\$\{saveScope\}:metadata/);
+console.log('PASS: PWA tab-switch/unmount, queued/in-flight writes, sticky errors, safe retry/session guard, dirty notes, structural resolution, fresh click guard, successful reload, HTTP version/cache handover.');
