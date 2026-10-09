@@ -135,15 +135,16 @@ assert.equal(allowed(), false); registry.acknowledgeUnsaved(); assert.equal(allo
 // Run the actual Update click handler with a stale render followed by a new save.
 const notice = await read('src/components/AppUpdateNotice.tsx');
 const apply = notice.slice(notice.indexOf('const apply ='), notice.indexOf('const resolveUnsaved'));
-let reloads = 0, blocked = 0;
+let reloads = 0, blocked = 0, online = true;
 const clickUpdate = () => runInNewContext(apply + '\napply();', {
   canRestartWebApp, screen: 'clients', hasDraft: false, mutations: 0, formIsOpen: () => false,
-  pwaSaveSafety: registry, navigator: { onLine: true }, setBlocked: () => { blocked++; },
+  pwaSaveSafety: registry, navigator: { onLine: online }, setBlocked: () => { blocked++; },
   window: { location: { reload: () => { reloads++; } } },
 });
 const last = deferred(), lastSave = sets.enqueue('set-4:reps', () => last.promise);
 clickUpdate(); assert.equal(reloads, 0); assert.equal(blocked, 1);
 last.resolve(); await lastSave; clickUpdate(); assert.equal(reloads, 1);
+online = false; clickUpdate(); assert.equal(reloads, 1, 'Offline update must not reload'); online = true;
 for (const screen of ['progression', 'workout-builder', 'client', 'trainer-profile']) {
   assert.equal(canRestartWebApp(screen, false, 0, false, registry.getSnapshot()), false);
 }
@@ -162,27 +163,52 @@ const cacheFor = path => config.headers.filter(rule => new RegExp(`^${rule.sourc
 for (const path of ['/', '/index.html', '/?password-recovery=1']) assert.equal(cacheFor(path), 'public, max-age=0, must-revalidate');
 assert.equal(cacheFor('/app-version.json'), 'no-store');
 for (const ext of ['js', 'css']) assert.equal(cacheFor(`/assets/index-hash.${ext}`), 'public, max-age=31536000, immutable');
-let served = version, requestHeaders;
+let served = version, requestHeaders, protectedEndpoint = false;
 const server = createServer((req, res) => {
   requestHeaders = req.headers;
+  if (protectedEndpoint && req.headers.cookie !== 'preview-test=authorized') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<html>Vercel Authentication</html>');
+    return;
+  }
   res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': cacheFor('/app-version.json') });
   res.end(JSON.stringify(served));
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 try {
   const origin = `http://127.0.0.1:${server.address().port}`;
+  let previewCookie = false;
   const fetcher = (path, options) => {
-    assert.equal(options.cache, 'no-store'); assert.equal(options.credentials, 'omit');
-    return fetch(new URL(path, origin), options);
+    assert.equal(path, '/app-version.json', 'Fixed relative endpoint, no remote URL or token');
+    assert.equal(new URL(path, origin).origin, origin);
+    assert.equal(options.cache, 'no-store'); assert.equal(options.credentials, 'same-origin');
+    assert.equal(options.headers, undefined, 'No manual cookies/auth/bypass headers in client code');
+    // Node fetch has no cookie jar: model an existing same-origin browser
+    // deployment cookie, not an application/backend credential.
+    return fetch(new URL(path, origin), { ...options,
+      ...(previewCookie ? { headers: { cookie: 'preview-test=authorized' } } : {}),
+    });
   };
   assert.deepEqual(await fetchWebRelease(fetcher, new AbortController().signal), version);
   served = { app: 'coachflow', buildId: 'next-test-release' };
   assert.deepEqual(await fetchWebRelease(fetcher, new AbortController().signal), served);
   assert.equal(requestHeaders.authorization, undefined); assert.equal(requestHeaders.cookie, undefined);
+  protectedEndpoint = true;
+  assert.equal(await fetchWebRelease(fetcher, new AbortController().signal), null, 'Expired/missing deployment auth must not create an update');
+  previewCookie = true;
+  assert.deepEqual(await fetchWebRelease(fetcher, new AbortController().signal), served, 'Protected Preview works with existing origin cookie');
+  assert.equal(requestHeaders.cookie, 'preview-test=authorized');
+  assert.equal(requestHeaders.authorization, undefined);
+  const controller = new AbortController(); controller.abort();
+  await assert.rejects(fetchWebRelease(fetcher, controller.signal), error => error.name === 'AbortError');
 } finally { await new Promise(resolve => server.close(resolve)); }
 assert.equal(await fetchWebRelease(async () => new Response('<html>'), new AbortController().signal), null);
 assert.equal(await fetchWebRelease(async () => new Response('', { status: 404 }), new AbortController().signal), null);
+assert.equal(await fetchWebRelease(async () => new Response('', { status: 401 }), new AbortController().signal), null);
+assert.equal(await fetchWebRelease(async () => Response.json({ app: 'other', buildId: 'test-release' }), new AbortController().signal), null);
+await assert.rejects(fetchWebRelease(async () => new Response('{', { headers: { 'Content-Type': 'application/json' } }), new AbortController().signal), SyntaxError);
 await assert.rejects(fetchWebRelease(async () => { throw Error('offline'); }, new AbortController().signal));
+assert.match(notice, /catch\s*\{[\s\S]*Offline\/old deployment/, 'Malformed/offline responses are caught without reloading');
 const assets = await readdir(new URL('../dist/assets/', import.meta.url));
 const js = await read(`dist/assets/${assets.find(name => /^index-.*\.js$/.test(name))}`);
 assert.ok(js.includes(version.buildId));

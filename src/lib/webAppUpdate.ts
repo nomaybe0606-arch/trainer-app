@@ -10,8 +10,10 @@ export function parseWebRelease(value: unknown): WebRelease | null {
 }
 
 export async function fetchWebRelease(fetcher: typeof fetch, signal: AbortSignal): Promise<WebRelease | null> {
+  // Fixed relative URL. Send deployment-auth cookies only to this app's origin,
+  // never to another origin (including a cross-origin authentication redirect).
   const response = await fetcher('/app-version.json', {
-    cache: 'no-store', credentials: 'omit', signal,
+    cache: 'no-store', credentials: 'same-origin', signal,
   });
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return null;
   return parseWebRelease(await response.json());
