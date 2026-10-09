@@ -152,6 +152,91 @@ for (const [draft, mutations, form] of [[true, 0, false], [false, 1, false], [fa
   assert.equal(canRestartWebApp('dashboard', draft, mutations, form, registry.getSnapshot()), false);
 }
 
+// Render the real component with a minimal hook/JSX harness. Exercise the actual
+// Later and compact Update handlers, polling, and lifecycle callbacks.
+const hookState = [], effects = [], listeners = new Map();
+let hookIndex = 0, mounted = false, poll, clock = 100_000, noticeReloads = 0;
+let nextRelease = { app: 'coachflow', buildId: 'notice-release-one' };
+const jsx = (type, props) => ({ type, props });
+const hooks = {
+  useState(initial) {
+    const index = hookIndex++;
+    if (!(index in hookState)) hookState[index] = initial;
+    return [hookState[index], value => { hookState[index] = value; }];
+  },
+  useEffect(effect) { if (!mounted) effects.push(effect); },
+  useSyncExternalStore: () => registry.getSnapshot(),
+};
+const modules = {
+  react: hooks, 'react/jsx-runtime': { jsx, jsxs: jsx },
+  '@tanstack/react-query': { useIsMutating: () => 0 },
+  '@capacitor/core': { Capacitor: { isNativePlatform: () => false } },
+  '../lib/webAppUpdate': { canRestartWebApp, fetchWebRelease },
+  '../lib/pwaSaveSafety': { pwaSaveSafety: registry },
+};
+const exports = {};
+runInNewContext(ts.transpileModule(notice.replace('import.meta.env.PROD', 'true'), {
+  compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+}).outputText, {
+  exports, require: name => modules[name], __COACHFLOW_BUILD_ID__: 'installed-release',
+  Date: { now: () => clock }, AbortController,
+  fetch: async () => Response.json(nextRelease), navigator: { onLine: true },
+  document: { visibilityState: 'visible', querySelectorAll: () => [],
+    addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener() {} },
+  window: { setTimeout, clearTimeout, setInterval: fn => { poll = fn; return 1; }, clearInterval() {},
+    addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener() {},
+    location: { reload: () => { noticeReloads++; } } },
+});
+const renderNotice = (screen = 'clients', hasDraft = false) => {
+  hookIndex = 0;
+  const tree = exports.default({ screen, hasDraft });
+  mounted = true;
+  return tree;
+};
+const buttons = tree => {
+  if (!tree || typeof tree !== 'object') return [];
+  return [ ...(tree.type === 'button' ? [tree] : []),
+    ...[tree.props?.children].flat(Infinity).flatMap(buttons) ];
+};
+const button = (tree, label) => buttons(tree).find(node => node.props.children === label);
+assert.equal(renderNotice(), null);
+const cleanups = effects.map(effect => effect());
+await tick();
+button(renderNotice(), 'Позже').props.onClick();
+let compact = renderNotice();
+assert.equal(compact.props['data-compact'], 'true');
+button(compact, 'Обновление доступно · Обновить').props.onClick();
+assert.equal(noticeReloads, 1, 'Later keeps a working update action');
+const compactPending = deferred();
+const compactSave = sets.enqueue('compact:weight', () => compactPending.promise);
+compact = renderNotice();
+assert.equal(button(compact, 'Обновление доступно · Обновить').props.disabled, true);
+button(compact, 'Обновление доступно · Обновить').props.onClick();
+assert.equal(noticeReloads, 1, 'Compact handler rechecks pending/in-flight saves');
+compactPending.resolve(); await compactSave;
+button(renderNotice(), 'Обновление доступно · Обновить').props.onClick();
+assert.equal(noticeReloads, 2, 'Successful save unlocks the same compact action');
+assert.equal(button(renderNotice('progression'), 'Обновление доступно · Обновить').props.disabled, true);
+assert.equal(button(renderNotice('clients', true), 'Обновление доступно · Обновить').props.disabled, true);
+let compactAttempts = 0;
+await assert.rejects(notes.enqueue('compact:note', async () => { if (++compactAttempts === 1) throw Error('offline'); }));
+assert.equal(renderNotice().props['data-compact'], undefined, 'Save errors remain prominent despite Later');
+button(renderNotice(), 'Обновить').props.onClick(); assert.equal(noticeReloads, 2);
+await registry.retryUnsaved();
+assert.equal(renderNotice().props['data-compact'], 'true');
+clock += 300_000; poll(); await tick();
+assert.equal(renderNotice().props['data-compact'], 'true', 'Same-build polling does not nag');
+listeners.get('focus')(); await tick();
+assert.equal(renderNotice().props['data-compact'], 'true', 'Resume preserves deferral for this build');
+nextRelease = { app: 'coachflow', buildId: 'notice-release-two' };
+clock += 300_000; poll(); await tick();
+assert.equal(renderNotice().props['data-compact'], undefined, 'A different build shows the full notice');
+assert.ok(button(renderNotice(), 'Позже'));
+for (const cleanup of cleanups) cleanup?.();
+const styles = await read('src/design-system.css');
+assert.match(styles, /\.cf-update-notice\[data-compact=true\] \{ position: relative;[\s\S]*?104px \+ env\(safe-area-inset-bottom/,
+  'Compact action stays in document flow with BottomNav/safe-area clearance');
+
 // Actual HTTP release handover and cache header contracts; no production calls.
 const version = JSON.parse(await read('dist/app-version.json'));
 assert.ok(parseWebRelease(version));
@@ -221,4 +306,4 @@ assert.equal((progression.match(/new PwaTrackedSaveQueue/g) ?? []).length, 3);
 assert.match(progression, /noteSaveQueueRef\.current\.markDirty/);
 assert.match(progression, /pwaSaveSafety\.track\(`\$\{saveScope\}:save-all/);
 assert.match(progression, /pwaSaveSafety\.track\(`\$\{saveScope\}:metadata/);
-console.log('PASS: PWA tab-switch/unmount, queued/in-flight writes, sticky errors, safe retry/session guard, dirty notes, structural resolution, fresh click guard, successful reload, HTTP version/cache handover.');
+console.log('PASS: PWA Later/compact update, same-build deferral/new-build notice, tab-switch/unmount, queued/in-flight writes, sticky errors, safe retry/session guard, dirty notes, structural resolution, fresh click guard, successful reload, HTTP version/cache handover.');
