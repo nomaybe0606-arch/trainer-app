@@ -25,6 +25,7 @@ import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange, supab
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { feedbackQueryKey, loadCurrentUserRole, loadNewFeedbackCount } from './lib/feedbackService';
 import { clearParallelWorkoutGroups } from './lib/parallelWorkoutGroup';
+import AppUpdateNotice from './components/AppUpdateNotice';
 
 type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
 type RouteState = { screen: Screen; data: NavData };
@@ -374,6 +375,8 @@ export default function App() {
   return (
     <div key={activeTrainerId || 'anonymous'} className="cf-app">
       {renderScreen()}
+      <AppUpdateNotice screen={screen} hasDraft={Object.values(workoutDrafts).some(draft => draft.dirty || draft.entries.length > 0)
+        || Object.values(tabMemory).some(route => route.screen === 'progression')} />
       {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
     </div>
   );

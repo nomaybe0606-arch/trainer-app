@@ -1,0 +1,27 @@
+// Web releases only. Native releases are installed as APKs, never downloaded OTA.
+export interface WebRelease { app: 'coachflow'; buildId: string }
+
+export function parseWebRelease(value: unknown): WebRelease | null {
+  if (!value || typeof value !== 'object') return null;
+  const release = value as Record<string, unknown>;
+  return release.app === 'coachflow' && typeof release.buildId === 'string'
+    && /^[a-zA-Z0-9-]{8,80}$/.test(release.buildId)
+    ? { app: 'coachflow', buildId: release.buildId } : null;
+}
+
+export async function fetchWebRelease(fetcher: typeof fetch, signal: AbortSignal): Promise<WebRelease | null> {
+  // Fixed relative URL. Send deployment-auth cookies only to this app's origin,
+  // never to another origin (including a cross-origin authentication redirect).
+  const response = await fetcher('/app-version.json', {
+    cache: 'no-store', credentials: 'same-origin', signal,
+  });
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return null;
+  return parseWebRelease(await response.json());
+}
+
+// Conservative allowlist: editing screens and active workouts cannot restart.
+export function canRestartWebApp(screen: string, hasDraft: boolean, mutationCount: number, formOpen: boolean,
+  saves: { pending: number; failed: number; dirty: number } = { pending: 0, failed: 0, dirty: 0 }) {
+  return !hasDraft && mutationCount === 0 && !formOpen && !saves.pending && !saves.failed && !saves.dirty
+    && ['dashboard', 'clients', 'settings', 'templates', 'landing', 'public', 'privacy', 'login'].includes(screen);
+}

@@ -1,6 +1,7 @@
 import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
+import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
+import { PwaTrackedSaveQueue, pwaSaveSafety } from '../lib/pwaSaveSafety';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
@@ -48,7 +49,6 @@ import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
 import {
   appendWorkoutSetState,
-  KeyedAsyncQueue,
   removeWorkoutSetState,
   updateWorkoutExerciseState,
   updateWorkoutSetState,
@@ -192,9 +192,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [selectedLogicalExerciseIds, setSelectedLogicalExerciseIds] = useState<Set<string>>(new Set());
   const exercisesRef = useRef<Exercise[]>([]);
   const exercisesRevisionRef = useRef(0);
-  const setSaveQueueRef = useRef(new KeyedAsyncQueue());
-  const noteSaveQueueRef = useRef(new KeyedAsyncQueue());
-  const structuralSaveQueueRef = useRef(new KeyedAsyncQueue());
+  const saveScope = `${trainerId}:${workoutId}`;
+  const captureRetryGuard = () => {
+    const identity = captureTrainerIdentity();
+    return () => isTrainerIdentityCurrent(identity);
+  };
+  const setSaveQueueRef = useRef(new PwaTrackedSaveQueue(`${saveScope}:sets`, pwaSaveSafety, captureRetryGuard));
+  const noteSaveQueueRef = useRef(new PwaTrackedSaveQueue(`${saveScope}:notes`, pwaSaveSafety, captureRetryGuard));
+  const structuralSaveQueueRef = useRef(new PwaTrackedSaveQueue(`${saveScope}:structure`));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -749,6 +754,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateExerciseNote = (exerciseId: string, notes: string) => {
+    noteSaveQueueRef.current.markDirty(exerciseId, () => persistExerciseNote(exerciseId, notes));
     updateExercisesState(current => updateWorkoutExerciseState(
       current,
       exerciseId,
@@ -756,12 +762,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     ));
   };
 
+  const persistExerciseNote = async (exerciseId: string, notes: string) => {
+    const { error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId);
+    if (error) throw error;
+  };
+
   const saveExerciseNote = (exerciseId: string, notes: string) => {
     setAutosaveStatus('saving');
-    return noteSaveQueueRef.current.enqueue(exerciseId, async () => {
-      const { error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId);
-      if (error) throw error;
-    }).then(() => {
+    return noteSaveQueueRef.current.enqueue(exerciseId, () => persistExerciseNote(exerciseId, notes)).then(() => {
       markSavedIfIdle();
       void invalidateWorkoutDetail();
     }).catch(error => {
@@ -1340,12 +1348,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       await drainWorkoutSaveQueues();
       const revision = exercisesRevisionRef.current;
       const latestExercises = exercisesRef.current;
+      const valuesSaved = [setSaveQueueRef.current.captureSavedValues(), noteSaveQueueRef.current.captureSavedValues()];
       await Promise.all(latestExercises.map(exercise =>
         supabase.from('workout_exercises').update({ notes: exercise.notes }).eq('id', exercise.id).then(({ error }) => {
           if (error) throw error;
         })
       ));
       await saveWorkoutSets(latestExercises.flatMap(exercise => exercise.sets));
+      valuesSaved.forEach(resolve => resolve());
       await drainWorkoutSaveQueues();
       if (revision === exercisesRevisionRef.current && !hasPendingWorkoutSaves()) return;
     }
@@ -1354,13 +1364,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const saveAll = async (finish = false) => {
     setSaving(true);
     try {
-      await persistLatestWorkoutState();
-      if (finish && status !== 'completed') {
-        await finishWorkoutService(workoutId);
-        await drainWorkoutSaveQueues();
-        setStatus('completed');
-        await invalidateCurrentWorkoutQueries();
-      }
+      await pwaSaveSafety.track(`${saveScope}:save-all`, async () => {
+        await persistLatestWorkoutState();
+        if (finish && status !== 'completed') {
+          await finishWorkoutService(workoutId);
+          await drainWorkoutSaveQueues();
+          setStatus('completed');
+          await invalidateCurrentWorkoutQueries();
+        }
+      });
       setAutosaveStatus('saved');
       return true;
     } catch (err) {
@@ -1425,7 +1437,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const nextName = editWorkoutName.trim() || 'Тренировка';
       const nextDate = editWorkoutDate.trim() || null;
       const nextTime = editWorkoutTime.trim() || null;
-      const resultingWorkoutId = await rescheduleWorkout(workoutId, nextDate ?? '', nextTime, { name: nextName });
+      const resultingWorkoutId = await pwaSaveSafety.track(`${saveScope}:metadata`, () =>
+        rescheduleWorkout(workoutId, nextDate ?? '', nextTime, { name: nextName }));
       setName(nextName);
       setScheduledDate(nextDate);
       setScheduledTime(nextTime);
