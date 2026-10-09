@@ -24,7 +24,10 @@ export default defineConfig(({ mode }) => {
   const buildId = randomUUID();
 
   return {
-    define: { __COACHFLOW_BUILD_ID__: JSON.stringify(buildId) },
+    define: {
+      __COACHFLOW_BUILD_ID__: JSON.stringify(buildId),
+      __COACHFLOW_PWA_PREVIEW__: JSON.stringify(process.env.VERCEL_ENV === 'preview'),
+    },
     plugins: [react(), {
       name: 'coachflow-web-release',
       generateBundle() {

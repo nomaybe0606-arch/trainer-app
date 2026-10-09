@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 declare const __COACHFLOW_BUILD_ID__: string;
+declare const __COACHFLOW_PWA_PREVIEW__: boolean;
 
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string;

@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { SaveSafetyRegistry, PwaTrackedSaveQueue } from '../src/lib/pwaSaveSafety.ts';
-import { canRestartWebApp, fetchWebRelease, parseWebRelease } from '../src/lib/webAppUpdate.ts';
+import { canRestartWebApp, fetchWebRelease, parseWebRelease, pwaDebugEnabled } from '../src/lib/webAppUpdate.ts';
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const deferred = () => {
@@ -161,8 +161,13 @@ const jsx = (type, props) => ({ type, props });
 const hooks = {
   useState(initial) {
     const index = hookIndex++;
-    if (!(index in hookState)) hookState[index] = initial;
-    return [hookState[index], value => { hookState[index] = value; }];
+    if (!(index in hookState)) hookState[index] = typeof initial === 'function' ? initial() : initial;
+    return [hookState[index], value => { hookState[index] = typeof value === 'function' ? value(hookState[index]) : value; }];
+  },
+  useRef(value) {
+    const index = hookIndex++;
+    if (!(index in hookState)) hookState[index] = { current: value };
+    return hookState[index];
   },
   useEffect(effect) { if (!mounted) effects.push(effect); },
   useSyncExternalStore: () => registry.getSnapshot(),
@@ -171,21 +176,22 @@ const modules = {
   react: hooks, 'react/jsx-runtime': { jsx, jsxs: jsx },
   '@tanstack/react-query': { useIsMutating: () => 0 },
   '@capacitor/core': { Capacitor: { isNativePlatform: () => false } },
-  '../lib/webAppUpdate': { canRestartWebApp, fetchWebRelease },
+  '../lib/webAppUpdate': { canRestartWebApp, fetchWebRelease, pwaDebugEnabled },
   '../lib/pwaSaveSafety': { pwaSaveSafety: registry },
+  './PwaUpdateDebug': { default: () => null },
 };
 const exports = {};
 runInNewContext(ts.transpileModule(notice.replace('import.meta.env.PROD', 'true'), {
   compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText, {
-  exports, require: name => modules[name], __COACHFLOW_BUILD_ID__: 'installed-release',
+  exports, require: name => modules[name], __COACHFLOW_BUILD_ID__: 'installed-release', __COACHFLOW_PWA_PREVIEW__: false,
   Date: { now: () => clock }, AbortController,
   fetch: async () => Response.json(nextRelease), navigator: { onLine: true },
   document: { visibilityState: 'visible', querySelectorAll: () => [],
     addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener() {} },
   window: { setTimeout, clearTimeout, setInterval: fn => { poll = fn; return 1; }, clearInterval() {},
     addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener() {},
-    location: { reload: () => { noticeReloads++; } } },
+    location: { search: '', reload: () => { noticeReloads++; } } },
 });
 const renderNotice = (screen = 'clients', hasDraft = false) => {
   hookIndex = 0;
@@ -293,7 +299,7 @@ assert.equal(await fetchWebRelease(async () => new Response('', { status: 401 })
 assert.equal(await fetchWebRelease(async () => Response.json({ app: 'other', buildId: 'test-release' }), new AbortController().signal), null);
 await assert.rejects(fetchWebRelease(async () => new Response('{', { headers: { 'Content-Type': 'application/json' } }), new AbortController().signal), SyntaxError);
 await assert.rejects(fetchWebRelease(async () => { throw Error('offline'); }, new AbortController().signal));
-assert.match(notice, /catch\s*\{[\s\S]*Offline\/old deployment/, 'Malformed/offline responses are caught without reloading');
+assert.match(notice, /catch\s*\(error\)\s*\{[\s\S]*Offline\/old deployment/, 'Malformed/offline responses are caught without reloading');
 const assets = await readdir(new URL('../dist/assets/', import.meta.url));
 const js = await read(`dist/assets/${assets.find(name => /^index-.*\.js$/.test(name))}`);
 assert.ok(js.includes(version.buildId));
