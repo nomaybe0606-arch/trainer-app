@@ -1,0 +1,28 @@
+{
+  "checks": [],
+  "productionRequests": 0,
+  "realSupabaseAuth": true,
+  "actualBuiltReactUi": true,
+  "headlessDesktopBrowser": true,
+  "installedMobilePwa": false,
+  "status": "FAIL",
+  "error": "Timeout: Built PWA and update notice",
+  "cleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "temporarySessionRemoved": true
+}

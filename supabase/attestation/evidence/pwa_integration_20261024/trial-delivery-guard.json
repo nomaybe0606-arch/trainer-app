@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Dirty note after screen unmount does not consume or display account notice",
+      "status": "PASS"
+    },
+    {
+      "label": "Active workout still defers Trial claim",
+      "status": "PASS"
+    },
+    {
+      "label": "New edit before the notice timer cancels its pending claim",
+      "status": "PASS"
+    },
+    {
+      "label": "Retained failed save defers Trial without marking stage as shown",
+      "status": "PASS"
+    },
+    {
+      "label": "Safe Trial claim displays once; its own protected POST does not cancel display",
+      "status": "PASS"
+    },
+    {
+      "label": "A new unsaved edit hides an already visible Trial notice",
+      "status": "PASS"
+    },
+    {
+      "label": "Held stage request genuinely begins before a new edit",
+      "status": "PASS"
+    },
+    {
+      "label": "Stage response arriving during editing stays hidden",
+      "status": "PASS"
+    },
+    {
+      "label": "Already claimed response is retained and displayed safely without losing its one-time event",
+      "status": "PASS"
+    }
+  ],
+  "realReact": true,
+  "serverClaimMocked": true,
+  "backendUnchanged": true
+}

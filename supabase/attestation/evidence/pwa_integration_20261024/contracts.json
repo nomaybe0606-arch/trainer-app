@@ -1,0 +1,24 @@
+{
+  "results": [
+    {
+      "label": "M32",
+      "status": "PASS"
+    },
+    {
+      "label": "M33-groups",
+      "status": "PASS"
+    },
+    {
+      "label": "release-guards",
+      "status": "PASS"
+    },
+    {
+      "label": "migration-bundle",
+      "status": "PASS"
+    },
+    {
+      "label": "android-pwa",
+      "status": "PASS"
+    }
+  ]
+}

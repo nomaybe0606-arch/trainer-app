@@ -1,0 +1,78 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Dirty note synchronously blocks both PWA and native shared activation lock",
+      "status": "PASS"
+    },
+    {
+      "label": "Saving remains allowed while dirty; operation completion cannot clear retained dirty state",
+      "status": "PASS"
+    },
+    {
+      "label": "Clean page permits the shared activation lock",
+      "status": "PASS"
+    },
+    {
+      "label": "No new protected save may begin after activation lock",
+      "status": "PASS"
+    },
+    {
+      "label": "Queued/in-flight save blocks shared activation outside mounted workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Reviewed/discard callbacks cannot clear a running write",
+      "status": "PASS"
+    },
+    {
+      "label": "Acknowledged queue completion releases only its own marker",
+      "status": "PASS"
+    },
+    {
+      "label": "Successful workout B cannot hide workout A failure",
+      "status": "PASS"
+    },
+    {
+      "label": "Unrelated successful field cannot acknowledge a failed weight",
+      "status": "PASS"
+    },
+    {
+      "label": "Remount/current server load alone cannot acknowledge an older screen marker",
+      "status": "PASS"
+    },
+    {
+      "label": "Late reviewed acknowledgement cannot clear a newer token",
+      "status": "PASS"
+    },
+    {
+      "label": "Capturing a full-save acknowledgement does not itself claim data persisted",
+      "status": "PASS"
+    },
+    {
+      "label": "Confirmed reviewed scope retires old A marker while retaining B dirty state",
+      "status": "PASS"
+    },
+    {
+      "label": "Reviewed acknowledgement requires an exact trainer/workout prefix",
+      "status": "PASS"
+    },
+    {
+      "label": "Reviewed full save waits for an old same-workout screen request",
+      "status": "PASS"
+    },
+    {
+      "label": "Scope drain does not wait on a different parallel workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Failed A mutation cannot retry using B identity",
+      "status": "PASS"
+    },
+    {
+      "label": "All test-owned markers and operations are safely settled",
+      "status": "PASS"
+    }
+  ],
+  "productionRequests": 0
+}

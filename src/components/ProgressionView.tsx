@@ -1,7 +1,8 @@
 import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
-import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
+import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
+import { PwaTrackedSaveQueue, pwaSaveSafety } from '../lib/pwaSaveSafety';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
@@ -52,7 +53,6 @@ import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
 import {
   appendWorkoutSetState,
-  KeyedAsyncQueue,
   removeWorkoutSetState,
   updateWorkoutExerciseState,
   updateWorkoutSetState,
@@ -213,9 +213,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [selectedLogicalExerciseIds, setSelectedLogicalExerciseIds] = useState<Set<string>>(new Set());
   const exercisesRef = useRef<Exercise[]>([]);
   const exercisesRevisionRef = useRef(0);
-  const setSaveQueueRef = useRef(new KeyedAsyncQueue());
-  const noteSaveQueueRef = useRef(new KeyedAsyncQueue());
-  const structuralSaveQueueRef = useRef(new KeyedAsyncQueue());
+  const saveScope = `${trainerId}:${workoutId}`;
+  const captureRetryGuard = () => {
+    const identity = captureTrainerIdentity();
+    return () => isTrainerIdentityCurrent(identity);
+  };
+  const setSaveQueueRef = useRef(new PwaTrackedSaveQueue(`${saveScope}:sets`, pwaSaveSafety, captureRetryGuard));
+  const noteSaveQueueRef = useRef(new PwaTrackedSaveQueue(`${saveScope}:notes`, pwaSaveSafety, captureRetryGuard));
+  const structuralSaveQueueRef = useRef(new PwaTrackedSaveQueue(`${saveScope}:structure`));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -504,6 +509,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     const scope = saveScopeRef.current;
     const confirmation = ++confirmationRef.current;
     const signature = workoutSnapshotSignature(currentSaveSnapshot());
+    const valueAcks = [setSaveQueueRef.current.captureSavedValues(), noteSaveQueueRef.current.captureSavedValues()];
     try {
       const confirmed = await loadWorkoutDetail(trainerId, workoutId);
       if (!saveMountedRef.current || scope !== saveScopeRef.current || confirmation !== confirmationRef.current || hasPendingWorkoutSaves()
@@ -512,6 +518,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         setAutosaveStatus('error');
         return false;
       }
+      valueAcks.forEach(ack => ack());
       // A successful read confirms every value, not merely the last operation.
       const snapshot = { ...currentSaveSnapshot(), dirty: false };
       setRecoveryStored(saveWorkoutRecovery(trainerId, workoutId, snapshot));
@@ -848,6 +855,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateExerciseNote = (exerciseId: string, notes: string) => {
+    noteSaveQueueRef.current.markDirty(exerciseId, () => persistExerciseNote(exerciseId, notes));
     setAutosaveStatus('saving');
     updateExercisesState(current => updateWorkoutExerciseState(
       current,
@@ -856,13 +864,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     ));
   };
 
+  const persistExerciseNote = async (exerciseId: string, notes: string) => {
+    const { data, error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId).select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Workout access expired');
+  };
+
   const saveExerciseNote = (exerciseId: string, notes: string) => {
     setAutosaveStatus('saving');
-    return noteSaveQueueRef.current.enqueue(exerciseId, async () => {
-      const { data, error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId).select('id').maybeSingle();
-      if (error) throw error;
-      if (!data) throw new Error('Workout access expired');
-    }).then(() => {
+    return noteSaveQueueRef.current.enqueue(exerciseId, () => persistExerciseNote(exerciseId, notes)).then(() => {
       markSavedIfIdle();
       void invalidateWorkoutDetail();
     }).catch(error => {
@@ -1443,6 +1453,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       await drainWorkoutSaveQueues();
       const revision = exercisesRevisionRef.current;
       const latestExercises = exercisesRef.current;
+      const valuesSaved = [setSaveQueueRef.current.captureSavedValues(), noteSaveQueueRef.current.captureSavedValues()];
       await Promise.all(latestExercises.map(exercise =>
         supabase.from('workout_exercises').update({ notes: exercise.notes }).eq('id', exercise.id).select('id').maybeSingle().then(({ data, error }) => {
           if (error) throw error;
@@ -1451,20 +1462,36 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       ));
       await saveWorkoutSets(latestExercises.flatMap(exercise => exercise.sets));
       await drainWorkoutSaveQueues();
-      if (revision === exercisesRevisionRef.current && !hasPendingWorkoutSaves()) return revision;
+      if (revision !== exercisesRevisionRef.current || hasPendingWorkoutSaves()) continue;
+      const snapshot = currentSaveSnapshot();
+      const signature = workoutSnapshotSignature(snapshot);
+      const confirmed = await loadWorkoutDetail(trainerId, workoutId);
+      if (revision !== exercisesRevisionRef.current || hasPendingWorkoutSaves()
+        || signature !== workoutSnapshotSignature(currentSaveSnapshot())) continue;
+      if (!confirmed || !workoutSnapshotMatchesServer(snapshot, confirmed)) throw new Error('Workout snapshot was not confirmed');
+      valuesSaved.forEach(resolve => resolve());
+      return revision;
     }
   };
 
   const saveAll = async (finish = false) => {
     setSaving(true);
     try {
-      const persistedRevision = await persistLatestWorkoutState();
-      if (finish && status !== 'completed') {
-        await finishWorkoutService(workoutId);
-        await drainWorkoutSaveQueues();
-        setStatus('completed');
-        await invalidateCurrentWorkoutQueries();
-      }
+      // A reviewed full save may retire an older screen's markers only
+      // after persistLatestWorkoutState confirms its exact snapshot with the server.
+      await pwaSaveSafety.drainScope(`${saveScope}:`);
+      const reviewedAck = pwaSaveSafety.captureReviewedSave(`${saveScope}:`);
+      const persistedRevision = await pwaSaveSafety.track(`${saveScope}:save-all`, async () => {
+        const revision = await persistLatestWorkoutState();
+        if (finish && status !== 'completed') {
+          await finishWorkoutService(workoutId);
+          await drainWorkoutSaveQueues();
+          setStatus('completed');
+          await invalidateCurrentWorkoutQueries();
+        }
+        reviewedAck();
+        return revision;
+      });
       recoveryRef.current = null;
       setAutosaveStatus('saved');
       return { persistedRevision };
@@ -1542,7 +1569,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const nextName = editWorkoutName.trim() || 'Тренировка';
       const nextDate = editWorkoutDate.trim() || null;
       const nextTime = editWorkoutTime.trim() || null;
-      const resultingWorkoutId = await rescheduleWorkout(workoutId, nextDate ?? '', nextTime, { name: nextName });
+      const resultingWorkoutId = await pwaSaveSafety.track(`${saveScope}:metadata`, () =>
+        rescheduleWorkout(workoutId, nextDate ?? '', nextTime, { name: nextName }));
       setName(nextName);
       setScheduledDate(nextDate);
       setScheduledTime(nextTime);

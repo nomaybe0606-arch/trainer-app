@@ -1,0 +1,55 @@
+{
+  "checks": [
+    {
+      "label": "Built PWA A restores real owned Test Auth session",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual PWA Later retains compact update action",
+      "status": "PASS"
+    },
+    {
+      "label": "Deliberately failed browser write leaves real Test PostgreSQL weight64 unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Tab switch/unmount retains exact unsaved weight88 and cannot reload PWA",
+      "status": "PASS"
+    },
+    {
+      "label": "Failure scenario exercised actual browser network rejection rather than a reset indicator",
+      "status": "PASS"
+    }
+  ],
+  "productionRequests": 0,
+  "realSupabaseAuth": true,
+  "actualBuiltReactUi": true,
+  "headlessDesktopBrowser": true,
+  "installedMobilePwa": false,
+  "failureScreen": {
+    "path": "/app",
+    "title": "CoachFlow — сервис для фитнес-тренеров",
+    "rootNodes": 1,
+    "text": "Настройки\n\nПрофиль тренера\n\nИмя, фото, контакты\n\nПодписка\n\nPro\n\nPro Trial · осталось 14 дн. · без карты\n\nTrial до 7 ноября в 22:28 МСК. Подключение Pro появится позже.\n\nОформление\nСтандартная · Светлая\nЯзык\nРусский\nИзменить пароль\n\nУведомления\n\nНапоминания и рассылка\n\nКонфиденциальность\n\nДанные и доступ\n\nПомощь\n\nВыйти\n\nCoachFlow v1.0\n\nОбновление доступно · Обновить\n\nСохраните изменения, закройте ф"
+  },
+  "status": "FAIL",
+  "error": "Error: Enabled button unavailable: Повторить сохранение\n    at <anonymous>:1:117\n    at <anonymous>:1:183",
+  "cleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "temporarySessionRemoved": true
+}

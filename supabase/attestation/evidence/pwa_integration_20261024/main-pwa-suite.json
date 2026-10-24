@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "actualClickHandlers": true,
+  "compactLaterAndNewBuild": true,
+  "queuedFailedDirtyWrites": true,
+  "identityScopedRetries": true,
+  "actualLocalHttpVersionProbe": true,
+  "sameOriginCookies": true,
+  "redirectsRejected": true,
+  "storageDestructiveWrites": false,
+  "build": {
+    "app": "coachflow",
+    "buildId": "b5135073-5eaf-40b2-be90-91b22a879ade"
+  },
+  "productionRequests": 0
+}

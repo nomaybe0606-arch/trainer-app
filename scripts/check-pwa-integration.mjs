@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';import {writeFileSync,mkdirSync} from 'node:fs';
+import {pwaSaveSafety,SaveSafetyRegistry,PwaTrackedSaveQueue} from '../src/lib/pwaSaveSafety.ts';
+import {acquireUpdateLock,releaseUpdateLock,beginProtectedOperation,getUpdateSafety} from '../src/lib/updateSafety.ts';
+const out='supabase/attestation/evidence/pwa_integration_20261024';mkdirSync(out,{recursive:true});const checks=[],check=(v,label)=>{assert(v,label);checks.push({label,status:'PASS'})};
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}},tick=()=>new Promise(r=>setImmediate(r));
+const ownerA=Symbol(),ownerB=Symbol();
+try{
+ pwaSaveSafety.markDirty('A:w1:notes:e',undefined,ownerA);check(getUpdateSafety().blocked&&!acquireUpdateLock(()=>true),'Dirty note synchronously blocks both PWA and native shared activation lock');
+ const done=beginProtectedOperation();done();check(getUpdateSafety().blocked,'Saving remains allowed while dirty; operation completion cannot clear retained dirty state');
+ pwaSaveSafety.acknowledgeUnsaved();check(acquireUpdateLock(()=>true),'Clean page permits the shared activation lock');assert.throws(()=>beginProtectedOperation());releaseUpdateLock();check(true,'No new protected save may begin after activation lock');
+ const q=new PwaTrackedSaveQueue('A:w1:sets'),pending=deferred(),running=q.enqueue('s:weight',()=>pending.promise);await tick();
+ check(getUpdateSafety().operations>0&&getUpdateSafety().blocked&&!acquireUpdateLock(()=>true),'Queued/in-flight save blocks shared activation outside mounted workout');
+ const ack=pwaSaveSafety.captureReviewedSave('A:w1:');ack();check(!pwaSaveSafety.acknowledgeUnsaved()&&pwaSaveSafety.getSnapshot().pending===1,'Reviewed/discard callbacks cannot clear a running write');pending.resolve();await running;check(!getUpdateSafety().blocked,'Acknowledged queue completion releases only its own marker');
+ const a=new PwaTrackedSaveQueue('A:w1:sets'),b=new PwaTrackedSaveQueue('A:w2:sets');await assert.rejects(a.enqueue('s:weight',async()=>{throw Error('failure')}));await b.enqueue('s:weight',async()=>{});check(getUpdateSafety().blocked&&pwaSaveSafety.getSnapshot().failed===1,'Successful workout B cannot hide workout A failure');
+ await a.enqueue('s:reps',async()=>{});check(pwaSaveSafety.getSnapshot().failed===1,'Unrelated successful field cannot acknowledge a failed weight');
+ new PwaTrackedSaveQueue('A:w1:sets').captureSavedValues()();check(pwaSaveSafety.getSnapshot().failed===1,'Remount/current server load alone cannot acknowledge an older screen marker');
+ const stale=pwaSaveSafety.captureReviewedSave('A:w1:');await assert.rejects(a.enqueue('s:weight',async()=>{throw Error('newer failure')}));stale();check(pwaSaveSafety.getSnapshot().failed===1,'Late reviewed acknowledgement cannot clear a newer token');
+ pwaSaveSafety.markDirty('A:w2:notes:e',undefined,ownerB);const reviewed=pwaSaveSafety.captureReviewedSave('A:w1:');check(pwaSaveSafety.getSnapshot().failed===1,'Capturing a full-save acknowledgement does not itself claim data persisted');reviewed();check(pwaSaveSafety.getSnapshot().failed===0&&pwaSaveSafety.getSnapshot().dirty===1&&getUpdateSafety().blocked,'Confirmed reviewed scope retires old A marker while retaining B dirty state');
+ assert.throws(()=>pwaSaveSafety.captureReviewedSave(''));assert.throws(()=>pwaSaveSafety.captureReviewedSave('A:'));check(true,'Reviewed acknowledgement requires an exact trainer/workout prefix');pwaSaveSafety.acknowledgeUnsaved();
+ const old=deferred(),other=deferred();const oldRun=a.enqueue('s:weight',()=>old.promise),otherRun=b.enqueue('s:weight',()=>other.promise);await tick();let drained=false;const drain=pwaSaveSafety.drainScope('A:w1:').then(()=>{drained=true});await tick();check(!drained,'Reviewed full save waits for an old same-workout screen request');old.resolve();await oldRun;await drain;check(drained&&pwaSaveSafety.getSnapshot().pending===1,'Scope drain does not wait on a different parallel workout');other.resolve();await otherRun;
+ const registry=new SaveSafetyRegistry();let identity='A';const guarded=new PwaTrackedSaveQueue('A:w3:notes',registry,()=>{const saved=identity;return()=>saved===identity});let writes=0;await assert.rejects(guarded.enqueue('e',async()=>{writes++;throw Error('offline')}));identity='B';await registry.retryUnsaved();check(writes===1&&registry.getSnapshot().failed===1,'Failed A mutation cannot retry using B identity');registry.acknowledgeUnsaved();
+ check(!getUpdateSafety().blocked&&!getUpdateSafety().locked&&getUpdateSafety().operations===0,'All test-owned markers and operations are safely settled');
+ writeFileSync(out+'/shared-save-state.json',JSON.stringify({status:'PASS',checks,productionRequests:0},null,2));console.log('Shared PWA/native save-state checks PASS: '+checks.length);
+}finally{releaseUpdateLock();pwaSaveSafety.acknowledgeUnsaved()}

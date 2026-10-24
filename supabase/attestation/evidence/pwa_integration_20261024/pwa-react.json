@@ -1,0 +1,63 @@
+{
+  "checks": [
+    {
+      "label": "Real PWA component discovers changed build",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct pending operation disables PWA restart outside React Query",
+      "status": "PASS"
+    },
+    {
+      "label": "Click cannot reload while direct request is pending",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual React Later retains compact update action",
+      "status": "PASS"
+    },
+    {
+      "label": "Shared dirty note blocks real PWA restart after workout unmount",
+      "status": "PASS"
+    },
+    {
+      "label": "Reviewed clean registry releases PWA action without clearing storage",
+      "status": "PASS"
+    },
+    {
+      "label": "Retained dirty workout recovery blocks restart after remount",
+      "status": "PASS"
+    },
+    {
+      "label": "Blocked update retains exact draft",
+      "status": "PASS"
+    },
+    {
+      "label": "Active parallel workout activity blocks restart on safe-looking screen",
+      "status": "PASS"
+    },
+    {
+      "label": "Retained builder draft blocks restart",
+      "status": "PASS"
+    },
+    {
+      "label": "Workout screen cannot reload",
+      "status": "PASS"
+    },
+    {
+      "label": "Form opened between render and click blocks reload without clearing values",
+      "status": "PASS"
+    },
+    {
+      "label": "Safe explicit reload holds synchronous lock until new context",
+      "status": "PASS"
+    },
+    {
+      "label": "No new save may race after restart lock",
+      "status": "PASS"
+    }
+  ],
+  "real_component": true,
+  "auth_network": false,
+  "reload_attempts": 1
+}

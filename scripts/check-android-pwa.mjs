@@ -17,7 +17,8 @@ const fetcher = async (url, options) => { request = { url, options }; return Res
 assert.deepEqual(await fetchWebRelease(fetcher, new AbortController().signal), release);
 assert.equal(request.url, '/app-version.json');
 assert.equal(request.options.cache, 'no-store');
-assert.equal(request.options.credentials, 'omit');
+assert.equal(request.options.credentials, 'same-origin');
+assert.equal(request.options.redirect, 'error');
 assert.equal(await fetchWebRelease(async () => new Response('<html>'), new AbortController().signal), null);
 assert.equal(await fetchWebRelease(async () => new Response('', { status: 404 }), new AbortController().signal), null);
 await assert.rejects(fetchWebRelease(async () => { throw new TypeError('offline'); }, new AbortController().signal));

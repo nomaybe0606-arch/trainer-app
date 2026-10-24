@@ -1,0 +1,59 @@
+{
+  "checks": [
+    {
+      "label": "Built PWA A restores real owned Test Auth session",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual PWA Later retains compact update action",
+      "status": "PASS"
+    },
+    {
+      "label": "Deliberately failed browser write leaves real Test PostgreSQL weight64 unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Tab switch/unmount retains exact unsaved weight88 and cannot reload PWA",
+      "status": "PASS"
+    },
+    {
+      "label": "Failure scenario exercised actual browser network rejection rather than a reset indicator",
+      "status": "PASS"
+    },
+    {
+      "label": "Successful retry still cannot reload before retained recovery is reconciled",
+      "status": "PASS"
+    }
+  ],
+  "productionRequests": 0,
+  "realSupabaseAuth": true,
+  "actualBuiltReactUi": true,
+  "headlessDesktopBrowser": true,
+  "installedMobilePwa": false,
+  "failureScreen": {
+    "path": "/app",
+    "title": "CoachFlow — сервис для фитнес-тренеров",
+    "rootNodes": 1,
+    "text": "Результаты\n\nPWA сохранение - 2026-10-24\n\nСохранено\n\nТренировка завершена\n\nВсе результаты сохранены\n\nЖим лёжа\n\nГрудь · 2x10\n\nДобавить упражнение\nОбновление доступно · Обновить\n\nСохраните изменения, закройте формы и проверьте подключение.\n\nСегодня\nКлиенты\nСоздать\nНастройки"
+  },
+  "status": "FAIL",
+  "error": "Timeout: PWA client list",
+  "cleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "temporarySessionRemoved": true
+}

@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { canRestartWebApp, fetchWebRelease } from '../lib/webAppUpdate';
 import { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, hasRetainedWorkoutRecovery } from '../lib/updateSafety';
 import { useTrialBusy } from '../lib/trialActivity';
+import { pwaSaveSafety } from '../lib/pwaSaveSafety';
 
 interface Props { screen: string; hasDraft?: boolean }
 
@@ -17,11 +18,12 @@ const formIsOpen = () => {
 
 export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
   const [release, setRelease] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [deferredBuildId, setDeferredBuildId] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const mutations = useIsMutating();
   const busy = useTrialBusy();
   useSyncExternalStore(subscribeUpdateSafety, getUpdateSafetyRevision);
+  const saves = useSyncExternalStore(pwaSaveSafety.subscribe, pwaSaveSafety.getSnapshot);
 
   useEffect(() => {
     if (Capacitor.isNativePlatform() || !import.meta.env.PROD) return;
@@ -45,7 +47,7 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
         inFlight = false;
       }
     };
-    const resume = () => { setDismissed(false); setBlocked(false); void check(); };
+    const resume = () => { setBlocked(false); void check(); };
     void check();
     const interval = window.setInterval(() => { void check(); }, 5 * 60_000);
     document.addEventListener('visibilitychange', resume);
@@ -64,10 +66,12 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
   }, []);
 
   useEffect(() => { setBlocked(false); }, [screen, hasDraft, mutations]);
-  if (!release || dismissed) return null;
-  const isSafe = () => !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen())
+  const unsaved = saves.failed > 0 || (saves.dirty > 0 && screen !== 'progression');
+  const collapsed = release !== null && deferredBuildId === release;
+  if (Capacitor.isNativePlatform() || (!release && !unsaved)) return null;
+  const isSafe = () => !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen(), pwaSaveSafety.getSnapshot())
     && navigator.onLine && !hasRetainedWorkoutRecovery(window.localStorage);
-  const safe = isSafe() && getUpdateSafety().operations === 0 && !getUpdateSafety().locked;
+  const safe = isSafe() && getUpdateSafety().operations === 0 && !getUpdateSafety().blocked && !getUpdateSafety().locked;
   const apply = () => {
     if (!acquireUpdateLock(isSafe)) {
       setBlocked(true);
@@ -77,12 +81,29 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
     try { window.location.reload(); }
     catch { releaseUpdateLock(); setBlocked(true); }
   };
+  const resolveUnsaved = () => {
+    if (window.confirm('Часть изменений не сохранена. Сначала проверьте тренировку и попробуйте сохранить снова. Продолжить без этих несохранённых изменений? Они могут быть потеряны при обновлении.')) {
+      pwaSaveSafety.acknowledgeUnsaved();
+    }
+  };
+  if (collapsed && !unsaved) return <aside className="cf-update-notice" data-compact="true" role="status" aria-live="polite">
+    <button className="btn-ghost text-xs" onClick={apply} disabled={!safe}
+      aria-describedby={!safe || blocked ? 'cf-update-blocked' : undefined}>Обновление доступно · Обновить</button>
+    {(!safe || blocked) && <p id="cf-update-blocked">Сохраните изменения, закройте формы и проверьте подключение.</p>}
+  </aside>;
   return <aside className="cf-update-notice" role="status" aria-live="polite">
-    <div><strong>Доступно обновление CoachFlow</strong>
-      <p>{safe && !blocked ? 'Применится после перезапуска интерфейса.' : 'Сохраните изменения, закройте формы и проверьте подключение.'}</p></div>
+    <div><strong>{unsaved ? 'Есть несохранённые изменения' : 'Доступно обновление CoachFlow'}</strong>
+      <p>{saves.pending ? 'Дождитесь завершения сохранения. Обновление пока недоступно.' : unsaved
+        ? 'Повторите сохранение. Структурные изменения нужно проверить в тренировке — автоматически они не повторяются.'
+        : safe && !blocked ? 'Применится после перезапуска интерфейса.' : 'Сохраните изменения, закройте формы и проверьте подключение.'}</p></div>
+    {unsaved && <div className="flex flex-wrap gap-2 mb-2">
+      {pwaSaveSafety.hasRetryableUnsaved() && <button className="btn-primary text-xs" disabled={saves.pending > 0} onClick={() => { void pwaSaveSafety.retryUnsaved(); }}>Повторить сохранение</button>}
+      <button className="btn-ghost text-xs" disabled={saves.pending > 0} onClick={resolveUnsaved}>Продолжить без изменений…</button>
+    </div>}
+    {release &&
     <div className="flex gap-2">
       <button className="btn-primary text-xs" onClick={apply} disabled={!safe}>Обновить</button>
-      <button className="btn-ghost text-xs" onClick={() => setDismissed(true)} disabled={getUpdateSafety().locked}>Позже</button>
-    </div>
+      <button className="btn-ghost text-xs" onClick={() => setDeferredBuildId(release)} disabled={getUpdateSafety().locked}>Позже</button>
+    </div>}
   </aside>;
 }

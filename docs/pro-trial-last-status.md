@@ -1,5 +1,14 @@
 # CoachFlow — актуальная остановка
 
+## 24 октября — PWA/main согласованы с autosave/Trial/OTA в integration-ветке
+
+По поручению владельца создан integration/pro-trial-pwa-20261024 от backup97741df и подготовлено объединение main5d68937. Пять пересечений разрешены с сохранением shared activation lock, persistent recovery и полного server readback, page-lifetime failed/dirty markers, guarded retries, compact Later и same-origin release probe. Полный save ждёт старые запросы только своей тренировки и подтверждает snapshot до finish/navigation. TrialNotice откладывает claim/show при retained save, не самоотменяя собственный protected POST.
+
+PASS: shared18, actual autosave22, privacy19, native controller31/React20, PWA React14, Trial delivery9, main PWA suite, real local M35→M37 API/UI36, actual two-build PWA+real Test Auth12, M32/M33,37 migration bundle,26 release guards, build/typecheck/lint. Synthetic Test cleanup вернул Auth1/profile1/client0/workout0/set0; owner account/Trial не менялись. Dedicated browser sessions/PG data/servers очищены. [Отчёт, гарантии и ограничения](pwa-autosave-integration-20261024.md).
+
+Main/production push/deploy не разрешены этим этапом. Exact integration/backup branches исключены из Vercel auto-deploy. Фактический commit/push verify записывается в output/pwa-integration-20261024/ и Git. Backup97741df и main5d68937 сохраняются. Старый local staging62e57e25/seq1 помечен superseded, не публиковать. Новый APK на Samsung/installed Safari PWA не проверялись. Адрес OTA и independent key backup остаются отложены; original APK upgrade/production HTTPS OTA/свежий retained DB backup — открыты, production NO-GO. Исторические SQL/RLS/entitlement/deletion/.env/native конфигурации не менялись.
+
+
 ## 24 октября — разрешён Git checkpoint без production rollout
 
 Владелец разрешил последовательно сохранить накопленные изменения и выполнить push отдельной ветки. Создан backup/pro-trial-ota-20261024, checkpoint c5b467e. Это не разрешение на main merge, production migration, Vercel deployment, публикацию APK или OTA. В vercel.json точная backup-ветка исключена из Git deployments. output целиком, credentials/private keys/backups/build artifacts исключены из Git. Gitleaks + дополнительные JWT/private-key проверки PASS; узкое SHA256 evidence-исключение проверено4 canary, исторические admin identity ссылки не менялись.

@@ -1,5 +1,7 @@
 # Локальное предложение: OTA внутри существующего trainer-app
 
+После PWA/autosave integration старый local staging62e57e25/seq1 устарел и помечен SUPERSEDED; не публиковать. Новые APK/web/OTA нужно собрать из проверенного integration commit после отложенных решений по origin/independent key backup. [Актуальная интеграция](../../docs/pwa-autosave-integration-20261024.md).
+
 24октября: отдельный production OTA RSA3072/public key и прежний Android signing key в защищённом PKCS12 подготовлены локально. Private keys/passwords только в игнорируемом ACL-protected output/release-preparation-20261024/private; локальное восстановление и контрольная подпись PASS9. Signed staging build62e57e25/seq1 подготовлен и проверен, не опубликован. Proposed config всё ещё блокирует APK: otaOriginApproved=false, independentKeyBackupVerified=false, signingStrategyApproved=false. Нужны выбор адреса владельцем и независимая копия с отдельным хранением recovery-фразы. [Актуальный отчёт](../../docs/m35-api-and-release-preparation-20261024.md). Утверждения о ненайденных ключах ниже — история22октября.
 
 Не опубликовано, не новый Vercel-проект. Предложенный постоянный origin: https://trainer-app-umber.vercel.app, путь /ota/channels/coachflow-production.json. APK не закреплялся за этим адресом: он предложен для согласования. Текущий корневой vercel.json не менялся.

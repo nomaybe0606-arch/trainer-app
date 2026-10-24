@@ -1,0 +1,68 @@
+{
+  "status": "PASS code integration; production remains NO-GO",
+  "at": "2026-10-24T20:05:24.358Z",
+  "checks": {
+    "sharedSaveState": 18,
+    "actualReactAutosave": 22,
+    "privacy": 19,
+    "nativeController": 31,
+    "nativeReact": 20,
+    "pwaReact": 14,
+    "realM35M37ApiUi": 36,
+    "builtPwaHandover": 12,
+    "mainPwaSuite": "PASS",
+    "M32": "PASS",
+    "M33": "PASS",
+    "typecheck": "PASS app/node",
+    "lint": "PASS",
+    "productionWebBuild": "PASS",
+    "releaseGuards": "PASS26",
+    "canonicalMigrations": "PASS37",
+    "trialDeliveryGuard": 9
+  },
+  "testAuthCleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "apiAuthCleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "productionRequests": 0,
+  "samsungModified": false,
+  "productionDatabaseModified": false,
+  "productionPublished": false,
+  "oldProductionStagingSuperseded": true,
+  "physicalAndroidAndSafariRerun": false,
+  "finalPwaBuilds": {
+    "A": "50152ce6-799e-466b-919b-34b3d8223f2a",
+    "B": "f81b9526-0cc1-4d77-ba02-481e68c08340"
+  },
+  "productionWebBuildId": "f62fccd0-29c9-438b-ac1d-f7187cad9060"
+}

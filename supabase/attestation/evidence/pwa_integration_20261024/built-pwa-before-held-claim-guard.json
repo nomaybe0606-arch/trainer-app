@@ -1,0 +1,78 @@
+{
+  "checks": [
+    {
+      "label": "Built PWA A restores real owned Test Auth session",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual PWA Later retains compact update action",
+      "status": "PASS"
+    },
+    {
+      "label": "Deliberately failed browser write leaves real Test PostgreSQL weight64 unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Tab switch/unmount retains exact unsaved weight88 and cannot reload PWA",
+      "status": "PASS"
+    },
+    {
+      "label": "Failure scenario exercised actual browser network rejection rather than a reset indicator",
+      "status": "PASS"
+    },
+    {
+      "label": "Successful retry still cannot reload before retained recovery is reconciled",
+      "status": "PASS"
+    },
+    {
+      "label": "Fresh server readback acknowledges recovery without losing restored value",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual explicit browser reload loads second built React release",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth identity and same-tab storage survive real release handover",
+      "status": "PASS"
+    },
+    {
+      "label": "Acknowledged recovery bytes survive actual PWA reload unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Completed history, set IDs and all other values survive retry and release handover exactly",
+      "status": "PASS"
+    },
+    {
+      "label": "Built PWA made zero production Supabase requests",
+      "status": "PASS"
+    }
+  ],
+  "productionRequests": 0,
+  "realSupabaseAuth": true,
+  "actualBuiltReactUi": true,
+  "headlessDesktopBrowser": true,
+  "installedMobilePwa": false,
+  "status": "PASS",
+  "buildA": "9675f4e9-cec9-47f5-a4a6-52dbbd8631e9",
+  "buildB": "7f332f28-946f-4af1-8a59-841fbdcaeb40",
+  "cleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "temporarySessionRemoved": true
+}

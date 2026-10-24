@@ -1,12 +1,18 @@
 // Shared synchronous guard for native bundle activation and real save operations.
 const listeners = new Set<() => void>();
+const blockers = new Set<symbol>();
 let operations = 0;
 let locked = false;
 let revision = 0;
 const emit = () => { revision++; listeners.forEach(fn => fn()); };
 export const subscribeUpdateSafety = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const getUpdateSafetyRevision = () => revision;
-export const getUpdateSafety = () => ({ operations, locked });
+export const getUpdateSafety = () => ({ operations, locked, blocked: blockers.size > 0 });
+export function setUpdateBlocker(key: symbol, blocked: boolean) {
+  const changed = blocked ? !blockers.has(key) : blockers.has(key);
+  if (blocked) blockers.add(key); else blockers.delete(key);
+  if (changed) emit();
+}
 export function beginProtectedOperation() {
   if (locked) throw new Error('Применяется обновление. Дождитесь перезапуска приложения.');
   operations++; emit();
@@ -14,7 +20,7 @@ export function beginProtectedOperation() {
   return () => { if (!finished) { finished = true; operations--; emit(); } };
 }
 export function acquireUpdateLock(isSafe: () => boolean) {
-  if (locked || operations > 0 || !isSafe()) return false;
+  if (locked || operations > 0 || blockers.size > 0 || !isSafe()) return false;
   locked = true; emit(); return true;
 }
 export function releaseUpdateLock() { if (locked) { locked = false; emit(); } }

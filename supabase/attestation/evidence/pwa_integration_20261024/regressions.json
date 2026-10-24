@@ -1,0 +1,36 @@
+{
+  "results": [
+    {
+      "label": "native-controller",
+      "status": "PASS"
+    },
+    {
+      "label": "native-react",
+      "status": "PASS"
+    },
+    {
+      "label": "pwa-react",
+      "status": "PASS"
+    },
+    {
+      "label": "workout-state",
+      "status": "PASS"
+    },
+    {
+      "label": "parallel-workouts",
+      "status": "PASS"
+    },
+    {
+      "label": "privacy",
+      "status": "PASS"
+    },
+    {
+      "label": "session-isolation",
+      "status": "PASS"
+    },
+    {
+      "label": "trial-model",
+      "status": "PASS"
+    }
+  ]
+}
