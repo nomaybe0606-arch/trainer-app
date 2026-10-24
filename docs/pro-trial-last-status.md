@@ -1,5 +1,14 @@
 # CoachFlow — актуальная остановка
 
+## 24 октября — разрешён Git checkpoint без production rollout
+
+Владелец разрешил последовательно сохранить накопленные изменения и выполнить push отдельной ветки. Создан backup/pro-trial-ota-20261024, checkpoint c5b467e. Это не разрешение на main merge, production migration, Vercel deployment, публикацию APK или OTA. В vercel.json точная backup-ветка исключена из Git deployments. output целиком, credentials/private keys/backups/build artifacts исключены из Git. Gitleaks + дополнительные JWT/private-key проверки PASS; узкое SHA256 evidence-исключение проверено4 canary, исторические admin identity ссылки не менялись.
+
+Свежий fetch подтвердил origin/main5d68937. Пробный merge показал5 пересечений App/PWA notice/autosave/version probing/Vercel config; он безопасно отменён, проверенное Samsung состояние восстановлено точно. Оба среза сохраняются отдельно. Согласование двух механизмов PWA/autosave — дополнительный release blocker перед любым объединением, нельзя выбирать ours/theirs без профильных регрессий. Typecheck/lint/Vite build/migration bundle/release guards PASS. Состояние remote push проверять по git status/log и output/git-checkpoint-20261024/; подробнее docs/git-checkpoint-20261024.md.
+
+Адрес OTA и независимый key backup владелец отложил, flags остаютсяfalse; original APK upgrade NOT RUN, production NO-GO. Production/Samsung/Vercel project settings не менялись. Предыдущий one-off запрос обычного выключения уже выдавался; автоматическое повторение выключения в новом Git-этапе не планируется.
+
+
 ## 24 октября — владелец отложил адрес и независимую копию; текущая работа сохранена
 
 Ответы владельца: «Резервную копию сделаю позже» и «Выбрать адрес позже». Никаких новых согласований origin/backup из этих ответов не следует. Config flags остаютсяfalse; новый original APK не собран/не установлен, release NO-GO. Подтверждение проверки APK сохраняется на будущий этап, без повторного запроса того же согласия.
