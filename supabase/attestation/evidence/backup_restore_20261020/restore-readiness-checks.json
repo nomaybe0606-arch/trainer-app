@@ -1,0 +1,68 @@
+{
+  "checkedAt": "2026-10-20T13:59:55.103Z",
+  "status": "PASS metadata compatibility only",
+  "sourceRef": "hcmkxgdavtxeeekvucis",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "checks": [
+    {
+      "label": "Inventory contains metadata only",
+      "status": "PASS"
+    },
+    {
+      "label": "Source and target are distinct exact approved refs",
+      "status": "PASS"
+    },
+    {
+      "label": "Both servers support the prepared PG17 clients",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth column shapes match exactly",
+      "status": "PASS"
+    },
+    {
+      "label": "Installed extension versions match exactly",
+      "status": "PASS"
+    },
+    {
+      "label": "Local canonical migration set contains exactly M1-M37",
+      "status": "PASS"
+    },
+    {
+      "label": "Production ledger is exactly canonical M1-M35",
+      "status": "PASS"
+    },
+    {
+      "label": "Source has no Storage objects requiring a separate file backup",
+      "status": "PASS"
+    },
+    {
+      "label": "Source has no Vault rows or pgsodium encryption labels",
+      "status": "PASS"
+    },
+    {
+      "label": "Target Auth has no enabled outgoing hooks",
+      "status": "PASS"
+    },
+    {
+      "label": "Inventoried source app/Auth triggers call only public app functions",
+      "status": "PASS"
+    }
+  ],
+  "observations": {
+    "targetLedgerAbsent": true,
+    "managedStorageTriggerDefinitionsDiffer": true
+  },
+  "fullBackupCreated": false,
+  "restoreExecuted": false,
+  "targetQuarantined": false,
+  "productionDataCopied": false,
+  "nextRequiredGates": [
+    "Explicit privileged login approval accepted by automatic safety review",
+    "Verified source access and consistent encrypted full backup",
+    "Target Auth/API/realtime isolation before copying real rows",
+    "Transactional restore and count/digest/schema/ACL/RLS/RPC comparison",
+    "M36/M37 rehearsal and synthetic regressions",
+    "Removal of real copies and clean test baseline"
+  ]
+}

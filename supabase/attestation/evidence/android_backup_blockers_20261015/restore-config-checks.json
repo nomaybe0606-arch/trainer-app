@@ -1,0 +1,64 @@
+{
+  "checks": [
+    {
+      "label": "Separate local restore target has explicit source and loopback destination",
+      "status": "PASS"
+    },
+    {
+      "label": "Unique local Supabase project cannot reuse app/Test stack project identity",
+      "status": "PASS"
+    },
+    {
+      "label": "Restore workspace is not linked to any hosted Supabase",
+      "status": "PASS"
+    },
+    {
+      "label": "Target PostgreSQL major matches inspected production 17",
+      "status": "PASS"
+    },
+    {
+      "label": "Automatic db.migrations disabled in prepared target",
+      "status": "PASS"
+    },
+    {
+      "label": "Automatic db.seed disabled in prepared target",
+      "status": "PASS"
+    },
+    {
+      "label": "Automatic realtime disabled in prepared target",
+      "status": "PASS"
+    },
+    {
+      "label": "Automatic studio disabled in prepared target",
+      "status": "PASS"
+    },
+    {
+      "label": "Automatic edge_runtime disabled in prepared target",
+      "status": "PASS"
+    },
+    {
+      "label": "Automatic analytics disabled in prepared target",
+      "status": "PASS"
+    },
+    {
+      "label": "Separate API/database ports reserved in config",
+      "status": "PASS"
+    },
+    {
+      "label": "New signups and production redirect destinations disabled",
+      "status": "PASS"
+    },
+    {
+      "label": "Network isolation and egress requirements recorded; runtime not verified",
+      "status": "PASS"
+    },
+    {
+      "label": "No production data export or restore implicitly authorized",
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS configuration only",
+  "stack_started": false,
+  "runtime_isolation_verified": false,
+  "production_restored": false
+}

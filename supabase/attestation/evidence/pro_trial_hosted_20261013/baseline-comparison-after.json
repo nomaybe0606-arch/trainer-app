@@ -1,0 +1,6 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "expected_migrations": 37,
+  "expected_last": "20261010130000_enforce_pro_trial_access.sql",
+  "differences": []
+}

@@ -1,0 +1,24 @@
+{
+  "source": "Direct owner report in this conversation",
+  "build": "31bf5f4d",
+  "device": "Samsung",
+  "checks": [
+    {
+      "label": "Group workouts and autosave",
+      "status": "PASS"
+    },
+    {
+      "label": "Grip and stance selection",
+      "status": "PASS"
+    },
+    {
+      "label": "Privacy origin/form return",
+      "status": "PASS"
+    },
+    {
+      "label": "Data retained after app restart",
+      "status": "PASS"
+    }
+  ],
+  "independently_rerun_on_phone_this_stage": false
+}

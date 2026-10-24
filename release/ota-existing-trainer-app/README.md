@@ -1,0 +1,15 @@
+# Локальное предложение: OTA внутри существующего trainer-app
+
+24октября: отдельный production OTA RSA3072/public key и прежний Android signing key в защищённом PKCS12 подготовлены локально. Private keys/passwords только в игнорируемом ACL-protected output/release-preparation-20261024/private; локальное восстановление и контрольная подпись PASS9. Signed staging build62e57e25/seq1 подготовлен и проверен, не опубликован. Proposed config всё ещё блокирует APK: otaOriginApproved=false, independentKeyBackupVerified=false, signingStrategyApproved=false. Нужны выбор адреса владельцем и независимая копия с отдельным хранением recovery-фразы. [Актуальный отчёт](../../docs/m35-api-and-release-preparation-20261024.md). Утверждения о ненайденных ключах ниже — история22октября.
+
+Не опубликовано, не новый Vercel-проект. Предложенный постоянный origin: https://trainer-app-umber.vercel.app, путь /ota/channels/coachflow-production.json. APK не закреплялся за этим адресом: он предложен для согласования. Текущий корневой vercel.json не менялся.
+
+vercel.proposed.json — полный локальный вариант маршрутизации SPA + выделенной /ota/ области. Существующие assets/app-version cache rules сохранены; filesystem обслуживает существующие файлы, неизвестные OTA пути завершаются404 до SPA fallback; разрешены только production manifest и cf ZIP. Эти правила ещё необходимо проверить на реальном согласованном Preview перед любым production deployment. Локальное чтение JSON не считается проверкой Vercel HTTP.
+
+Файлы OTA при будущем отдельном согласовании попадут только в public/ota/channels и public/ota/bundles из проверенного production packager. Никаких .env, keystore, TLS/OTA private keys или Test bundles там быть не должно. ZIP публикуется первым, сверяется скачиванием; signed manifest с более высоким sequence — последним. HTTPS и origin сохраняются стабильными, production/Test ключи и releases не смешиваются. Подписи и native/API bounds проверяются в приложении.
+
+coachflow-production.proposed.json намеренно блокирует сборку/публикацию: production OTA ключа/проверенной backup-custody ещё нет, signingStrategyApproved=false. Android сертификат существующего локального keystore совпал с installed legacy, но это не доказательство независимого backup. Ключи не генерировались и не менялись.
+
+22октября первоначальный прямой API запрос дал403/forbidden. Штатный CLI whoami успешно восстановил существующий доступ; повторный GET project дал200, exact trainer-app/project ID prj_BhQKEUaYGOYau3H3GHG4uXuD5lZE и production alias trainer-app-umber.vercel.app подтверждены. Токен/личные данные не выводились, браузер не открывался, защита не отключалась. Новый вход владельца сейчас не нужен. Доставка OTA на реальном Preview ещё не проверялась. Existing Preview имеет общие sensitive Supabase env с production — не считать его Test до проверки и отдельно согласованной branch-specific конфигурации. Новые проекты запрещены владельцем.
+
+Официальная модель routes/handle filesystem/continue: https://vercel.com/docs/project-configuration/vercel-json . Наличие этого шаблона не подтверждает готовность origin, тарифа или магазинного выпуска.

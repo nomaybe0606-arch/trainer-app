@@ -1,0 +1,100 @@
+{
+  "status": "PASS backup/restore and restored-contract regression rehearsal",
+  "releaseDecision": "NO-GO unrelated release blockers remain",
+  "checkedAt": "2026-10-20T14:54:57.620Z",
+  "sourceRef": "hcmkxgdavtxeeekvucis",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "consistentBackupVerified": true,
+  "restoreTables": 44,
+  "foreignKeysVerified": 52,
+  "originalAuthAndAppTablesPreservedAfterCutover": 43,
+  "providerException": "Only provider-owned supabase_admin future-object default ACLs differ; retained target-managed defaults. No current object ACL/RLS/function difference is allowed.",
+  "sourceM32FunctionsPreservedForRegressions": 6,
+  "integrationChecks": 427,
+  "breakdown": {
+    "publicSignup": 19,
+    "http": 239,
+    "pgtap": 155,
+    "react": 14
+  },
+  "legacy": {
+    "safety": "PASS",
+    "oldClientsSelectStarHTTP": 403,
+    "currentRosterHTTP": 200,
+    "currentEntitlementHTTP": 200,
+    "legacyCompatibility": "BLOCKED requires client upgrade; no facade/security relaxation added",
+    "actualInstalledAPKTested": false
+  },
+  "cleanup": {
+    "status": "PASS",
+    "counts": {
+      "auth.users": 0,
+      "auth.identities": 0,
+      "auth.sessions": 0,
+      "auth.refresh_tokens": 0,
+      "auth.one_time_tokens": 0,
+      "auth.flow_state": 0,
+      "auth.audit_log_entries": 0,
+      "auth.mfa_amr_claims": 0,
+      "auth.mfa_factors": 0,
+      "public.trainer_profiles": 0,
+      "public.clients": 0,
+      "public.workouts": 0,
+      "public.workout_exercises": 0,
+      "public.workout_exercise_sets": 0,
+      "public.workout_exercise_groups": 0,
+      "public.workout_exercise_group_slots": 0,
+      "public.client_measurements": 0,
+      "public.feedback": 0,
+      "public.user_roles": 0,
+      "public.trainer_entitlements": 0,
+      "public.trainer_client_access": 0,
+      "public.trainer_personalization": 0,
+      "public.trainer_trial_notices": 0,
+      "public.workout_start_receipts": 0,
+      "public.trainer_favorite_exercises": 0,
+      "public.trainer_hidden_exercises": 0,
+      "coachflow_private.account_deletion_requests": 0,
+      "public.exercise_library.owned": 0,
+      "public.workout_templates.owned": 0
+    },
+    "privateBackupAndKeyDeleted": true,
+    "canonicalPublicSeedOnly": true
+  },
+  "security": {
+    "entitlement_update": false,
+    "migrations": 37,
+    "quarantine_hook_retained": false,
+    "quarantine_schema_removed": true,
+    "raw_color_select": false,
+    "raw_delete": false,
+    "rls_enabled": true
+  },
+  "testAuth": {
+    "signupEnabled": true,
+    "confirmEmail": false
+  },
+  "source": {
+    "migrations": 35,
+    "trialNotApplied": true,
+    "temporaryPasswordExpired": true,
+    "activeBackupConnections": 0,
+    "sourceUserDataSchemaOrRLSModified": false,
+    "temporaryCliLoginWasExplicitlyAuthorized": true
+  },
+  "historicalMigrationsUnchanged": 35,
+  "m36M37CanonicalHashesUnchanged": true,
+  "pwaOrAndroidInstalledOrUpdated": false,
+  "vercelOtaOrProductionDeployment": false,
+  "commitOrPush": false,
+  "currentUsableProductionBackupRetained": false,
+  "requiresFreshProtectedBackupBeforeProductionCutover": true,
+  "localChecks": {
+    "build": "PASS isolated output only; existing >500kB chunk warning",
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "migrationBundle": "PASS 37 canonical migrations",
+    "historicalMigrations": "PASS 35 unchanged",
+    "operationScriptsSyntax": "PASS"
+  }
+}

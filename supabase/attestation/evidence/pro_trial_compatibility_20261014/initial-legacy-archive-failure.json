@@ -1,0 +1,187 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "checked_at": "2026-10-14T10:38:49.788Z",
+  "legacy_source_ref": "f60ca7ea4aa4daf5280bddec20e4a005008ecb1a",
+  "source_hashes": {
+    "service": "fca6eedb941c6430e14fa3826c097cd6ab916f1eb5f6f7381545542d59b8fb52",
+    "detail": "f24e10701c04bcf3d602488520c4f2495118d617ffbfe4f9430c440017eb784c",
+    "config": "f84c2c6e92d46698f3572573db0cc2a46198f751e05b41df397cc8a3f473b797"
+  },
+  "checks": [
+    {
+      "label": "Actual local APK contains legacy contract, not entitlement/start/save verification",
+      "status": "PASS"
+    },
+    {
+      "label": "New account really has server Pro Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Legacy code denies Pro for real Trial; current code consumes server entitlement",
+      "status": "PASS"
+    },
+    {
+      "label": "Exact old list request gets 403/42501 even for Trial Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Current roster returns all Trial clients and authorized colors",
+      "status": "PASS"
+    },
+    {
+      "label": "Old nested workout detail really loads grouped exercises/sets before expiry",
+      "status": "PASS"
+    },
+    {
+      "label": "Old workout screen reads create no server-confirmed start receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Old autosave updates real accessible workout data",
+      "status": "PASS"
+    },
+    {
+      "label": "Old FK embedding works when only permitted client columns requested",
+      "status": "PASS"
+    },
+    {
+      "label": "Current parallel start records two exact workout receipts",
+      "status": "PASS"
+    },
+    {
+      "label": "Old workout can be opened before expiry without calling begin",
+      "status": "PASS"
+    },
+    {
+      "label": "Current client applies server Free after actual expiry",
+      "status": "PASS"
+    },
+    {
+      "label": "Current contract retains five names, fixed first three and lock state",
+      "status": "PASS"
+    },
+    {
+      "label": "Current Free roster masks Pro colors and locked private fields",
+      "status": "PASS"
+    },
+    {
+      "label": "Old full-column list still fails for Free",
+      "status": "PASS"
+    },
+    {
+      "label": "Changing SELECT columns alone hides locked clients and cannot supply old lock UI",
+      "status": "PASS"
+    },
+    {
+      "label": "Current locked client detail stays protected",
+      "status": "PASS"
+    },
+    {
+      "label": "Old-opened workout has no receipt at expiry",
+      "status": "PASS"
+    },
+    {
+      "label": "Unconfirmed old workout cannot acquire grace by having read data earlier",
+      "status": "PASS"
+    },
+    {
+      "label": "Old minimal PATCH gets HTTP 204 for an RLS-filtered row",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual legacy save functions resolve without persisting blocked data: reproduced false save",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual current autosave rejects zero-row save instead of announcing success",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual current bulk set save rejects zero-row save",
+      "status": "PASS"
+    },
+    {
+      "label": "Current parallel participant remains readable under own grace 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Concrete grouped/parallel workout actually completed during grace 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Current parallel participant remains readable under own grace 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Concrete grouped/parallel workout actually completed during grace 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Old standard autosave still works for accessible Free client",
+      "status": "PASS"
+    },
+    {
+      "label": "Old accessible-client workout actually finishes",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot retrospectively declare old locked workout started after expiry",
+      "status": "PASS"
+    },
+    {
+      "label": "Old hard-delete profile action is incompatible with retained-data guarantee",
+      "status": "PASS"
+    }
+  ],
+  "observations": [
+    {
+      "scenario": "legacy_trial_roster",
+      "http": 403,
+      "code": "42501"
+    },
+    {
+      "scenario": "legacy_silent_save",
+      "http": 204,
+      "old_function_resolves": true,
+      "persisted": false,
+      "current_function_rejects": true
+    },
+    {
+      "scenario": "legacy_delete_client",
+      "http": 403
+    }
+  ],
+  "compatibility": "BLOCKED",
+  "cleanup": {
+    "status": "PASS",
+    "counts": {
+      "allocations": 0,
+      "auth_users": 0,
+      "clients": 0,
+      "entitlements": 0,
+      "groups": 0,
+      "identities": 0,
+      "notices": 0,
+      "personalization": 0,
+      "receipts": 0,
+      "refresh_tokens": 0,
+      "sessions": 0,
+      "sets": 0,
+      "slots": 0,
+      "workouts": 0
+    }
+  },
+  "local_apk": {
+    "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7",
+    "entry": "assets/public/assets/index-LkKKzVgt.js",
+    "has_begin": false,
+    "has_entitlement": false,
+    "has_roster_rpc": false,
+    "has_beta_uuid": true,
+    "has_select_star": true,
+    "has_missing_row_error": false
+  },
+  "safety_checks": "FAIL",
+  "error": "Old list archive action still works for owned accessible client",
+  "finished_at": "2026-10-14T10:39:44.829Z"
+}

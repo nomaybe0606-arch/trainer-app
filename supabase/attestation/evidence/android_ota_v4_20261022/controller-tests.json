@@ -1,0 +1,123 @@
+{
+  "checks": [
+    {
+      "label": "Valid RSA-signed metadata accepted",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata applicationId=com.coachflow.app",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata environment=production",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata supabaseRef=wrong-project",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata channel=production",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata runtime=other-native-runtime",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata apiContract=other-api",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata minVersionCode=3",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata maxVersionCode=1",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata sequence=0",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata bundleId=../../escape",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata checksum=invalid",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata signature=",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata url=http://127.0.0.1:48761/bundles/a.zip",
+      "status": "PASS"
+    },
+    {
+      "label": "Reject incompatible metadata url=https://other.example/a.zip",
+      "status": "PASS"
+    },
+    {
+      "label": "Metadata tampering rejected by signature",
+      "status": "PASS"
+    },
+    {
+      "label": "Pending save blocks activation",
+      "status": "PASS"
+    },
+    {
+      "label": "Idle state permits activation lock",
+      "status": "PASS"
+    },
+    {
+      "label": "Activation lock rejects new saves",
+      "status": "PASS"
+    },
+    {
+      "label": "Save remains pending after headers",
+      "status": "PASS"
+    },
+    {
+      "label": "Body consumption releases operation",
+      "status": "PASS"
+    },
+    {
+      "label": "Offline failure releases operation",
+      "status": "PASS"
+    },
+    {
+      "label": "204 response releases operation without body",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual save queue blocks OTA",
+      "status": "PASS"
+    },
+    {
+      "label": "Queue completion releases shared guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Retained dirty workout prevents restart",
+      "status": "PASS"
+    },
+    {
+      "label": "Busy state never schedules next native bundle",
+      "status": "PASS"
+    },
+    {
+      "label": "Reload failure restores previous native pointer and unlocks after cancellation",
+      "status": "PASS"
+    },
+    {
+      "label": "Applying a release does not silently download or clear user data",
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS",
+  "native_adapter_mocked": true,
+  "device_e2e": false
+}

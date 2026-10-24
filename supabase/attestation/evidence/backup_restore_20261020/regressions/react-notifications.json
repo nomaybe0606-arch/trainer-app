@@ -1,0 +1,85 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "tag": "doma3932771cd",
+  "checks": [
+    {
+      "label": "Active workout prevents both claim and rendering",
+      "status": "PASS"
+    },
+    {
+      "label": "Unsaved form prevents both claim and rendering",
+      "status": "PASS"
+    },
+    {
+      "label": "Three-day warning visibly rendered in actual React component",
+      "status": "PASS"
+    },
+    {
+      "label": "Three-day claim exactly once",
+      "status": "PASS"
+    },
+    {
+      "label": "Notification can be dismissed",
+      "status": "PASS"
+    },
+    {
+      "label": "One-day stage waits for safe state",
+      "status": "PASS"
+    },
+    {
+      "label": "One-day warning describes feature/client limits",
+      "status": "PASS"
+    },
+    {
+      "label": "One-day claim exactly once",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial ending does not interrupt active workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Ended notice rendered after safe state",
+      "status": "PASS"
+    },
+    {
+      "label": "Ended claim exactly once",
+      "status": "PASS"
+    },
+    {
+      "label": "Already claimed ended notice is not rendered again",
+      "status": "PASS"
+    },
+    {
+      "label": "Dirty draft stored",
+      "status": "PASS"
+    },
+    {
+      "label": "Notification transitions retain unsaved draft",
+      "status": "PASS"
+    }
+  ],
+  "claims": [
+    {
+      "name": "claim_trial_notice",
+      "stage": "three_days",
+      "status": 200
+    },
+    {
+      "name": "claim_trial_notice",
+      "stage": "one_day",
+      "status": 200
+    },
+    {
+      "name": "claim_trial_notice",
+      "stage": "ended",
+      "status": 200
+    },
+    {
+      "name": "claim_trial_notice",
+      "stage": null,
+      "status": 200
+    }
+  ],
+  "browser_visual_checked": false
+}

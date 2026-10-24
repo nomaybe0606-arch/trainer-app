@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "HTTPS works with explicitly trusted test certificate",
+      "status": "PASS"
+    },
+    {
+      "label": "Local test channel serves JSON to native WebView origin",
+      "status": "PASS"
+    },
+    {
+      "label": "Delivered metadata signature verifies",
+      "status": "PASS"
+    },
+    {
+      "label": "Delivered ZIP matches signed checksum",
+      "status": "PASS"
+    },
+    {
+      "label": "Delivered ZIP RSA signature matches native verification algorithm",
+      "status": "PASS"
+    },
+    {
+      "label": "Damaged ZIP cannot pass signature check",
+      "status": "PASS"
+    },
+    {
+      "label": "Signing keys are outside served routes",
+      "status": "PASS"
+    },
+    {
+      "label": "Channel cannot be modified over HTTP",
+      "status": "PASS"
+    },
+    {
+      "label": "Candidate React build differs from bundled APK baseline",
+      "status": "PASS"
+    }
+  ],
+  "native_download_tested": false,
+  "cloud_deployment": false
+}

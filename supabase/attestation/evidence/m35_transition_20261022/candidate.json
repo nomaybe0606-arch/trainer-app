@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-10-22T11:21:55.155Z",
+  "status": "PASS static candidate only",
+  "apk": "output/android-ota/CoachFlow-Test-transition-auth-20261022-v5.apk",
+  "sha256": "a3e5cf90cade6d544625f024aa6d0cdfb7a4806777b3c298d2bccf03a9cd2ed3",
+  "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+  "applicationId": "com.coachflow.app.test",
+  "versionCode": 5,
+  "installedVersions": {
+    "com.coachflow.app": 1,
+    "com.coachflow.app.test": 4
+  },
+  "installed": false,
+  "published": false,
+  "productionCandidate": false,
+  "build": true,
+  "typecheck": true,
+  "lint": true
+}

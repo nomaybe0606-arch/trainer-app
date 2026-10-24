@@ -1,0 +1,240 @@
+{
+  "checked_at": "2026-10-15T12:51:50.757Z",
+  "target": "hcmkxgdavtxeeekvucis",
+  "read_only": true,
+  "metadata": {
+    "additional_login_role_count": 1,
+    "database_bytes": "15535251",
+    "extensions": [
+      {
+        "name": "pg_stat_statements",
+        "schema": "extensions",
+        "version": "1.11"
+      },
+      {
+        "name": "pgcrypto",
+        "schema": "extensions",
+        "version": "1.3"
+      },
+      {
+        "name": "plpgsql",
+        "schema": "pg_catalog",
+        "version": "1.0"
+      },
+      {
+        "name": "supabase_vault",
+        "schema": "vault",
+        "version": "0.3.1"
+      },
+      {
+        "name": "uuid-ossp",
+        "schema": "extensions",
+        "version": "1.1"
+      }
+    ],
+    "ledger": [
+      "20260526000000",
+      "20260526143855",
+      "20260526145349",
+      "20260526200005",
+      "20260527214335",
+      "20260606124401",
+      "20260630120000",
+      "20260630123000",
+      "20260701090000",
+      "20260704120000",
+      "20260705130000",
+      "20260705143000",
+      "20260705160000",
+      "20260706120000",
+      "20260706121000",
+      "20260707190000",
+      "20260710160000",
+      "20260713120000",
+      "20260716120000",
+      "20260716130000",
+      "20260716131000",
+      "20260718120000",
+      "20260723120000",
+      "20260729120000",
+      "20260809120000",
+      "20260809150000",
+      "20260809170000",
+      "20260812120000",
+      "20260813120000",
+      "20260904120000",
+      "20260904130000",
+      "20260906120000",
+      "20260908120000",
+      "20260910120000",
+      "20260914120000"
+    ],
+    "managed_tables": [
+      {
+        "schema": "auth",
+        "table": "audit_log_entries"
+      },
+      {
+        "schema": "auth",
+        "table": "custom_oauth_providers"
+      },
+      {
+        "schema": "auth",
+        "table": "flow_state"
+      },
+      {
+        "schema": "auth",
+        "table": "identities"
+      },
+      {
+        "schema": "auth",
+        "table": "instances"
+      },
+      {
+        "schema": "auth",
+        "table": "mfa_amr_claims"
+      },
+      {
+        "schema": "auth",
+        "table": "mfa_challenges"
+      },
+      {
+        "schema": "auth",
+        "table": "mfa_factors"
+      },
+      {
+        "schema": "auth",
+        "table": "mfa_recovery_code_sets"
+      },
+      {
+        "schema": "auth",
+        "table": "mfa_recovery_codes"
+      },
+      {
+        "schema": "auth",
+        "table": "oauth_authorizations"
+      },
+      {
+        "schema": "auth",
+        "table": "oauth_client_states"
+      },
+      {
+        "schema": "auth",
+        "table": "oauth_clients"
+      },
+      {
+        "schema": "auth",
+        "table": "oauth_consents"
+      },
+      {
+        "schema": "auth",
+        "table": "one_time_tokens"
+      },
+      {
+        "schema": "auth",
+        "table": "refresh_tokens"
+      },
+      {
+        "schema": "auth",
+        "table": "saml_providers"
+      },
+      {
+        "schema": "auth",
+        "table": "saml_relay_states"
+      },
+      {
+        "schema": "auth",
+        "table": "schema_migrations"
+      },
+      {
+        "schema": "auth",
+        "table": "scim_tokens"
+      },
+      {
+        "schema": "auth",
+        "table": "scim_users"
+      },
+      {
+        "schema": "auth",
+        "table": "sessions"
+      },
+      {
+        "schema": "auth",
+        "table": "sso_domains"
+      },
+      {
+        "schema": "auth",
+        "table": "sso_providers"
+      },
+      {
+        "schema": "auth",
+        "table": "users"
+      },
+      {
+        "schema": "auth",
+        "table": "webauthn_challenges"
+      },
+      {
+        "schema": "auth",
+        "table": "webauthn_credentials"
+      },
+      {
+        "schema": "storage",
+        "table": "buckets"
+      },
+      {
+        "schema": "storage",
+        "table": "buckets_analytics"
+      },
+      {
+        "schema": "storage",
+        "table": "buckets_vectors"
+      },
+      {
+        "schema": "storage",
+        "table": "migrations"
+      },
+      {
+        "schema": "storage",
+        "table": "objects"
+      },
+      {
+        "schema": "storage",
+        "table": "s3_multipart_uploads"
+      },
+      {
+        "schema": "storage",
+        "table": "s3_multipart_uploads_parts"
+      },
+      {
+        "schema": "storage",
+        "table": "vector_indexes"
+      },
+      {
+        "schema": "vault",
+        "table": "secrets"
+      }
+    ],
+    "pg_version": "17.6",
+    "pgsodium_label_count": 0,
+    "readonly": "on"
+  },
+  "counts": {
+    "auth.users": 8,
+    "auth.identities": 8,
+    "auth.sessions": 18,
+    "auth.refresh_tokens": 62,
+    "auth.mfa_factors": 0,
+    "storage.buckets": 0,
+    "storage.objects": 0,
+    "vault.secrets": 0
+  },
+  "backups": {
+    "backups": null,
+    "physical_backup_data": {},
+    "pitr_enabled": false,
+    "region": "eu-central-1",
+    "walg_enabled": true
+  },
+  "no_user_rows_or_secret_values_exported": true
+}

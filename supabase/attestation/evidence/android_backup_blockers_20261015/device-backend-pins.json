@@ -1,0 +1,24 @@
+[
+  {
+    "applicationId": "com.coachflow.app",
+    "supabaseRefs": [
+      "hcmkxgdavtxeeekvucis"
+    ],
+    "nativeEnvironment": null,
+    "nativeChannel": null,
+    "nativeSupabaseRef": null,
+    "bundledServerUrlPresent": false,
+    "privateStorageRead": false
+  },
+  {
+    "applicationId": "com.coachflow.app.test",
+    "supabaseRefs": [
+      "njoazsdgeehxvaieyodw"
+    ],
+    "nativeEnvironment": "test",
+    "nativeChannel": "coachflow-test",
+    "nativeSupabaseRef": "njoazsdgeehxvaieyodw",
+    "bundledServerUrlPresent": false,
+    "privateStorageRead": false
+  }
+]

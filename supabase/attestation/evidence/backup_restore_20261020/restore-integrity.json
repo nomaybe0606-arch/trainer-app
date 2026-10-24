@@ -1,0 +1,735 @@
+{
+  "status": "PASS",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "at": "2026-10-20T14:37:03.152Z",
+  "tableChecks": [
+    {
+      "schema": "auth",
+      "table": "audit_log_entries",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "custom_oauth_providers",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "flow_state",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "identities",
+      "count": 8,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "instances",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_amr_claims",
+      "count": 18,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_challenges",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_factors",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_recovery_codes",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_client_states",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_clients",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_consents",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "one_time_tokens",
+      "count": 1,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "refresh_tokens",
+      "count": 73,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "saml_providers",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "saml_relay_states",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "schema_migrations",
+      "count": 82,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "scim_tokens",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "scim_users",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sessions",
+      "count": 18,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sso_domains",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sso_providers",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "users",
+      "count": 8,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "webauthn_challenges",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "webauthn_credentials",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "client_measurements",
+      "count": 7,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "clients",
+      "count": 27,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "exercise_library",
+      "count": 341,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "feedback",
+      "count": 6,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_favorite_exercises",
+      "count": 10,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_hidden_exercises",
+      "count": 5,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_profiles",
+      "count": 8,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "user_roles",
+      "count": 8,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_group_slots",
+      "count": 2,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_groups",
+      "count": 1,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_sets",
+      "count": 1998,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercises",
+      "count": 709,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercise_groups",
+      "count": 0,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercises",
+      "count": 179,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_templates",
+      "count": 40,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workouts",
+      "count": 158,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    },
+    {
+      "schema": "supabase_migrations",
+      "table": "schema_migrations",
+      "count": 35,
+      "rowsMatch": true,
+      "digestMatch": true,
+      "status": "PASS"
+    }
+  ],
+  "fkChecks": [
+    {
+      "schema": "auth",
+      "table": "identities",
+      "constraint": "identities_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_amr_claims",
+      "constraint": "mfa_amr_claims_session_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_challenges",
+      "constraint": "mfa_challenges_auth_factor_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_factors",
+      "constraint": "mfa_factors_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "constraint": "mfa_recovery_code_sets_mfa_factor_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "constraint": "mfa_recovery_code_sets_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_recovery_codes",
+      "constraint": "mfa_recovery_codes_mfa_recovery_code_set_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "constraint": "oauth_authorizations_client_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "constraint": "oauth_authorizations_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_consents",
+      "constraint": "oauth_consents_client_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_consents",
+      "constraint": "oauth_consents_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "one_time_tokens",
+      "constraint": "one_time_tokens_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "refresh_tokens",
+      "constraint": "refresh_tokens_session_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "saml_providers",
+      "constraint": "saml_providers_sso_provider_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "saml_relay_states",
+      "constraint": "saml_relay_states_flow_state_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "saml_relay_states",
+      "constraint": "saml_relay_states_sso_provider_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "scim_tokens",
+      "constraint": "scim_tokens_sso_provider_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "scim_users",
+      "constraint": "scim_users_sso_provider_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "scim_users",
+      "constraint": "scim_users_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sessions",
+      "constraint": "sessions_oauth_client_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sessions",
+      "constraint": "sessions_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sso_domains",
+      "constraint": "sso_domains_sso_provider_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "webauthn_challenges",
+      "constraint": "webauthn_challenges_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "webauthn_credentials",
+      "constraint": "webauthn_credentials_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "client_measurements",
+      "constraint": "client_measurements_client_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "clients",
+      "constraint": "clients_trainer_id_auth_users_fk",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "exercise_library",
+      "constraint": "exercise_library_similar_exercise_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "exercise_library",
+      "constraint": "exercise_library_trainer_id_auth_users_fk",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "feedback",
+      "constraint": "feedback_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_favorite_exercises",
+      "constraint": "trainer_favorite_exercises_exercise_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_favorite_exercises",
+      "constraint": "trainer_favorite_exercises_trainer_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_hidden_exercises",
+      "constraint": "trainer_hidden_exercises_exercise_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_hidden_exercises",
+      "constraint": "trainer_hidden_exercises_trainer_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_profiles",
+      "constraint": "trainer_profiles_id_auth_users_fk",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "user_roles",
+      "constraint": "user_roles_user_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_group_slots",
+      "constraint": "workout_exercise_group_slots_workout_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_group_slots",
+      "constraint": "workout_group_slot_group_fk",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_groups",
+      "constraint": "workout_exercise_groups_workout_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_sets",
+      "constraint": "workout_exercise_sets_workout_exercise_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercises",
+      "constraint": "workout_exercises_exercise_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercises",
+      "constraint": "workout_exercises_group_slot_fk",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercises",
+      "constraint": "workout_exercises_original_exercise_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercises",
+      "constraint": "workout_exercises_workout_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercise_groups",
+      "constraint": "workout_template_exercise_groups_template_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercises",
+      "constraint": "workout_template_exercise_group_fk",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercises",
+      "constraint": "workout_template_exercises_exercise_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercises",
+      "constraint": "workout_template_exercises_template_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_templates",
+      "constraint": "workout_templates_client_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_templates",
+      "constraint": "workout_templates_trainer_id_auth_users_fk",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workouts",
+      "constraint": "workouts_client_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workouts",
+      "constraint": "workouts_template_id_fkey",
+      "orphans": 0,
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workouts",
+      "constraint": "workouts_trainer_id_auth_users_fk",
+      "orphans": 0,
+      "status": "PASS"
+    }
+  ],
+  "ledgerMatch": true,
+  "authTriggersMatch": true,
+  "publicSchemaMatch": false,
+  "applicationDefinitionsCurrentACLsRLSRPCAndPostgresDefaultsMatch": true,
+  "providerException": "Only provider-owned supabase_admin future-object default ACLs differ; retained target-managed defaults. No current object ACL/RLS/function difference is allowed.",
+  "sourceSchemaSha256": "40a9eb18cda84ec8eb2ff76f2e014adfaf5699a6863f0711af8ae19d5f1be558",
+  "targetSchemaSha256": "bcaaa1b0d8e427bc4229e214ded7ced133ac1822ae5e6ded8b7a5eadd80ccd14",
+  "authHashesSessionsAndIdentitiesCovered": true,
+  "sourceKeysNotCopied": true,
+  "targetApiStillQuarantined": true
+}

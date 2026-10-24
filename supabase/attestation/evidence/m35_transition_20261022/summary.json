@@ -1,0 +1,101 @@
+{
+  "checkedAt": "2026-10-22T11:25:24.296Z",
+  "status": "PASS candidate preparation; release NO-GO",
+  "checks": {
+    "negotiation": {
+      "status": "PASS",
+      "count": 19
+    },
+    "adapters": {
+      "status": "PASS",
+      "count": 18
+    },
+    "hosted": {
+      "status": "PASS",
+      "count": 18
+    },
+    "ota": {
+      "status": "PASS",
+      "count": 29
+    },
+    "otaReact": {
+      "status": "PASS",
+      "count": 17
+    },
+    "autosave": {
+      "status": "PASS",
+      "count": null
+    },
+    "privacy": {
+      "status": "PASS",
+      "count": 19
+    }
+  },
+  "hostedCleanup": {
+    "status": "PASS",
+    "baseline_counts": {
+      "auth": 1,
+      "clients": 0,
+      "workouts": 0,
+      "sets": 0
+    },
+    "after_counts": {
+      "auth": 1,
+      "clients": 0,
+      "workouts": 0,
+      "sets": 0
+    }
+  },
+  "candidate": {
+    "checkedAt": "2026-10-22T11:21:55.155Z",
+    "status": "PASS static candidate only",
+    "apk": "output/android-ota/CoachFlow-Test-transition-auth-20261022-v5.apk",
+    "sha256": "a3e5cf90cade6d544625f024aa6d0cdfb7a4806777b3c298d2bccf03a9cd2ed3",
+    "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+    "applicationId": "com.coachflow.app.test",
+    "versionCode": 5,
+    "installedVersions": {
+      "com.coachflow.app": 1,
+      "com.coachflow.app.test": 4
+    },
+    "installed": false,
+    "published": false,
+    "productionCandidate": false,
+    "build": true,
+    "typecheck": true,
+    "lint": true
+  },
+  "vercel": {
+    "checkedAt": "2026-10-22T11:14:40.782Z",
+    "readOnly": true,
+    "http": 200,
+    "changed": false,
+    "project": "trainer-app",
+    "id": "prj_BhQKEUaYGOYau3H3GHG4uXuD5lZE",
+    "productionAliases": [
+      "trainer-app-umber.vercel.app",
+      "trainer-app-nomaybe0606-arch-team.vercel.app",
+      "trainer-app-git-main-nomaybe0606-arch-team.vercel.app"
+    ]
+  },
+  "signing": {
+    "checkedAt": "2026-10-22T10:57:39.833Z",
+    "readOnly": true,
+    "localKeyPresent": true,
+    "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+    "matchesInstalledLegacy": true,
+    "privateKeyExported": false,
+    "keyChanged": false,
+    "independentBackupVerified": false
+  },
+  "deviceInstalled": false,
+  "channelsChanged": false,
+  "productionModified": false,
+  "committedPushedDeployed": false,
+  "unverified": [
+    "Real legacy APK to original-package bridge install",
+    "M35 end-to-end UI/Auth over real Supabase/PostgREST (local SQL + mocked transport checks only)",
+    "Production origin delivery, signing key custody and independent backup",
+    "RuStore approval/publication"
+  ]
+}

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {openTestCdp} from './android-test-cdp.mjs';
+import {identityGate,sql,quote,assertOwn} from './pro-trial-hosted-tools.mjs';
+export const evidence='supabase/attestation/evidence/android_ota_20261014/device-tests.json';
+export function record(label,details={}){let report;try{report=JSON.parse(readFileSync(evidence,'utf8'));}catch{report={device:'Samsung SM-G781B',test_package:'com.coachflow.app.test',native_adapter_mocked:false,checks:[]};}report.checked_at=new Date().toISOString();report.checks.push({label,status:'PASS',...details});writeFileSync(evidence,JSON.stringify(report,null,2));console.log('PASS: '+label);}
+const u=JSON.parse(readFileSync('output/android-ota/native-fixture.json','utf8'));identityGate();assertOwn(u,u.tag);const c=await openTestCdp();
+try{
+ const rights=sql(`SELECT trial_started_at,trial_ends_at FROM public.trainer_entitlements WHERE trainer_id=${quote(u.id)}::uuid`)[0];assert.equal(Date.parse(rights.trial_ends_at)-Date.parse(rights.trial_started_at),14*86400000);record('Public signup in installed Test WebView created server fourteen-day Trial');
+ const info=await c.evaluate(`(async()=>({shell:await Capacitor.Plugins.CoachFlowShell.getRuntime(),current:await Capacitor.Plugins.LiveUpdate.getCurrentBundle(),downloaded:await Capacitor.Plugins.LiveUpdate.getDownloadedBundles(),applyDisabled:[...document.querySelectorAll('button')].find(x=>x.innerText==='Применить')?.disabled,session:!!JSON.parse(localStorage.getItem('coachflowTestAuthSession')||'null')?.user?.id}))()`);
+ assert.equal(info.shell.applicationId,'com.coachflow.app.test');assert.equal(info.shell.supabaseRef,'njoazsdgeehxvaieyodw');assert(info.session);record('Installed separate Test shell connected only to test backend, native session present');
+ assert(info.downloaded.bundleIds.includes('cf-b74c7d51-0f54-413e-9181-8ee59c3b0823'));record('Native Capawesome downloaded and verified signed candidate over USB reverse HTTPS');
+ assert.equal(info.current.bundleId,null);assert.equal(info.applyDisabled,true);record('Active grouped workout disables Apply and keeps built-in bundle');
+ const receipts=sql(`SELECT count(*)::int AS n FROM public.workout_start_receipts WHERE trainer_id=${quote(u.id)}::uuid AND workout_id=${quote(u.workout)}::uuid`)[0];assert.equal(receipts.n,1);record('Opening native workout obtains concrete server start receipt');
+ await c.evaluate(`(()=>{const input=document.querySelector('input[placeholder="Вес"]');if(!input)throw new Error('Weight input absent');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'54');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.blur();return true;})()`);
+ let saved=false;for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,500));const state=await c.evaluate(`({saved:document.body.innerText.includes('Сохранено'),applyDisabled:[...document.querySelectorAll('button')].find(x=>x.innerText==='Применить')?.disabled})`);if(state.saved){saved=true;assert(state.applyDisabled);break;}}
+ assert(saved);const sets=sql(`SELECT s.id,s.weight,s.reps FROM public.workout_exercise_sets s JOIN public.workout_exercises e ON e.id=s.workout_exercise_id WHERE e.workout_id=${quote(u.workout)}::uuid ORDER BY e.order_index,s.set_number`);assert.equal(Number(sets[0].weight),54);assert.equal(sets.length,4);record('Native grouped workout UI saves weight 54 to real test PostgreSQL; Apply remains blocked',{set_count:sets.length});
+ u.sets=sets;writeFileSync('output/android-ota/native-fixture.json',JSON.stringify(u,null,2));
+}finally{c.close();}

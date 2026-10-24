@@ -1,0 +1,10 @@
+{
+  "vercelAuthAndSystemCredentialsPreserved": true,
+  "realRowsAlreadyRemovedFromTest": true,
+  "at": "2026-10-20T14:48:43.2116168Z",
+  "status": "PASS temporary production copies and local backup credentials deleted",
+  "recursiveDeleteUsed": false,
+  "physicalMediaSecureErasureClaimed": false,
+  "protectedBackupAndKeyDeleted": true,
+  "filesDeleted": 14
+}

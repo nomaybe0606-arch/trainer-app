@@ -1,0 +1,981 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "tag": "6d2e67a970e9",
+  "checked_at": "2026-10-14T10:26:26.171Z",
+  "checks": [
+    {
+      "label": "Public Auth signup automatically grants 14 calendar days",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth registration Trial 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Server 14-day duration 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent device JWT 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Login does not reset trial 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration does not reset trial 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct entitlement tampering denied 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored olive 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored sand 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored dusty-rose 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial becomes Free 0",
+      "status": "PASS"
+    },
+    {
+      "label": "0..6 client limits 0",
+      "status": "PASS"
+    },
+    {
+      "label": "First three fixed in existing order 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Free client colors masked 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile redaction 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved theme retained, Standard effective 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorites hidden 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Free theme mutation rejected 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorite insert rejected 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro column cannot be read 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct API fourth client denied 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Fixed selection stable across devices 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro and saved theme restored 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro unlocks all nonarchived clients 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved favorite restored 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth registration Trial 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Server 14-day duration 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent device JWT 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Login does not reset trial 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration does not reset trial 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct entitlement tampering denied 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored olive 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored sand 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored dusty-rose 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial becomes Free 1",
+      "status": "PASS"
+    },
+    {
+      "label": "0..6 client limits 1",
+      "status": "PASS"
+    },
+    {
+      "label": "First three fixed in existing order 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Free client colors masked 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile redaction 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved theme retained, Standard effective 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorites hidden 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Free theme mutation rejected 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorite insert rejected 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro column cannot be read 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Free colors cannot be altered 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot change ordering through API 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct API fourth client denied 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Archive slot reused only by new client 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot rotate archived old client 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Fixed selection stable across devices 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro and saved theme restored 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro unlocks all nonarchived clients 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved favorite restored 1",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth registration Trial 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Server 14-day duration 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent device JWT 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Login does not reset trial 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration does not reset trial 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct entitlement tampering denied 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored olive 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored sand 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored dusty-rose 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial becomes Free 2",
+      "status": "PASS"
+    },
+    {
+      "label": "0..6 client limits 2",
+      "status": "PASS"
+    },
+    {
+      "label": "First three fixed in existing order 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Free client colors masked 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile redaction 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved theme retained, Standard effective 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorites hidden 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Free theme mutation rejected 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorite insert rejected 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro column cannot be read 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Free colors cannot be altered 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot change ordering through API 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Two real PostgREST sessions cannot both claim last Free slot",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct API fourth client denied 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Archive slot reused only by new client 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot rotate archived old client 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Fixed selection stable across devices 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro and saved theme restored 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro unlocks all nonarchived clients 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved favorite restored 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Stored color restored 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth registration Trial 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Server 14-day duration 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent device JWT 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Login does not reset trial 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration does not reset trial 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct entitlement tampering denied 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored olive 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored sand 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored dusty-rose 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial becomes Free 3",
+      "status": "PASS"
+    },
+    {
+      "label": "0..6 client limits 3",
+      "status": "PASS"
+    },
+    {
+      "label": "First three fixed in existing order 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Free client colors masked 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile redaction 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved theme retained, Standard effective 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorites hidden 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Free theme mutation rejected 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorite insert rejected 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro column cannot be read 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Free colors cannot be altered 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot change ordering through API 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct API fourth client denied 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Archive slot reused only by new client 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot rotate archived old client 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Fixed selection stable across devices 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro and saved theme restored 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro unlocks all nonarchived clients 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved favorite restored 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Stored color restored 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth registration Trial 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Server 14-day duration 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent device JWT 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Login does not reset trial 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration does not reset trial 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct entitlement tampering denied 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored olive 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored sand 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored dusty-rose 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial becomes Free 4",
+      "status": "PASS"
+    },
+    {
+      "label": "0..6 client limits 4",
+      "status": "PASS"
+    },
+    {
+      "label": "First three fixed in existing order 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Free client colors masked 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile redaction 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved theme retained, Standard effective 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorites hidden 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Free theme mutation rejected 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorite insert rejected 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro column cannot be read 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Free colors cannot be altered 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot change ordering through API 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked detail RPC hidden 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked raw profile hidden 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile write denied 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked measurements hidden even during grace 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct API fourth client denied 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Archive slot reused only by new client 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Fourth old client never auto-promoted 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot rotate archived old client 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Fixed selection stable across devices 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro and saved theme restored 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro unlocks all nonarchived clients 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved favorite restored 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Stored color restored 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth registration Trial 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Server 14-day duration 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent device JWT 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Login does not reset trial 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration does not reset trial 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct entitlement tampering denied 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored olive 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored sand 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored dusty-rose 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial becomes Free 5",
+      "status": "PASS"
+    },
+    {
+      "label": "0..6 client limits 5",
+      "status": "PASS"
+    },
+    {
+      "label": "First three fixed in existing order 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Free client colors masked 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile redaction 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved theme retained, Standard effective 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorites hidden 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Free theme mutation rejected 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorite insert rejected 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro column cannot be read 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Free colors cannot be altered 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot change ordering through API 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked detail RPC hidden 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked raw profile hidden 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile write denied 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked measurements hidden even during grace 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct API fourth client denied 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Archive slot reused only by new client 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Fourth old client never auto-promoted 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot rotate archived old client 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Fixed selection stable across devices 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro and saved theme restored 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro unlocks all nonarchived clients 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved favorite restored 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Stored color restored 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Auth registration Trial 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Server 14-day duration 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent device JWT 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Login does not reset trial 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration does not reset trial 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct entitlement tampering denied 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored olive 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored sand 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro theme stored dusty-rose 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent server receipts for parallel workouts",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot forge third workout start receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial becomes Free 6",
+      "status": "PASS"
+    },
+    {
+      "label": "0..6 client limits 6",
+      "status": "PASS"
+    },
+    {
+      "label": "First three fixed in existing order 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Free client colors masked 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile redaction 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved theme retained, Standard effective 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorites hidden 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Free theme mutation rejected 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Free favorite insert rejected 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro column cannot be read 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Free colors cannot be altered 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot change ordering through API 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked detail RPC hidden 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked raw profile hidden 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked profile write denied 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked measurements hidden even during grace 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Only actually started parallel workouts remain visible",
+      "status": "PASS"
+    },
+    {
+      "label": "New locked workout cannot start",
+      "status": "PASS"
+    },
+    {
+      "label": "Grace cannot create a workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Grace cannot reparent a workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Grace cannot change schedule",
+      "status": "PASS"
+    },
+    {
+      "label": "Group graph intact in grace",
+      "status": "PASS"
+    },
+    {
+      "label": "Partial replacement retains completed result",
+      "status": "PASS"
+    },
+    {
+      "label": "Grace workout completion persisted",
+      "status": "PASS"
+    },
+    {
+      "label": "Completed grace workout cannot be edited",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired three-hour window hides locked workouts",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired grace aggregate save denied",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct API fourth client denied 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Archive slot reused only by new client 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Fourth old client never auto-promoted 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot rotate archived old client 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Fixed selection stable across devices 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro and saved theme restored 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro unlocks all nonarchived clients 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved favorite restored 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Stored color restored 6",
+      "status": "PASS"
+    },
+    {
+      "label": "All history retained and restored",
+      "status": "PASS"
+    },
+    {
+      "label": "All measurements retained and restored",
+      "status": "PASS"
+    },
+    {
+      "label": "One notification claim across real devices three_days",
+      "status": "PASS"
+    },
+    {
+      "label": "Notice stage does not repeat three_days",
+      "status": "PASS"
+    },
+    {
+      "label": "One notification claim across real devices one_day",
+      "status": "PASS"
+    },
+    {
+      "label": "Notice stage does not repeat one_day",
+      "status": "PASS"
+    },
+    {
+      "label": "One notification claim across real devices ended",
+      "status": "PASS"
+    },
+    {
+      "label": "Notice stage does not repeat ended",
+      "status": "PASS"
+    },
+    {
+      "label": "Anonymous entitlement denied",
+      "status": "PASS"
+    },
+    {
+      "label": "Other trainer cannot read protected profile",
+      "status": "PASS"
+    },
+    {
+      "label": "Spoofing trainer_id denied",
+      "status": "PASS"
+    },
+    {
+      "label": "M37 base RPC cannot be called directly",
+      "status": "PASS"
+    }
+  ],
+  "blockers": [],
+  "signup": {
+    "http_status": 200,
+    "code": null
+  },
+  "fixture_ids": [
+    "ff12b95d-c1de-47f0-ac01-cce2a2cf0917",
+    "f2dd2c3b-7898-4fae-aa12-85c0de9da898",
+    "f8b0de1a-ae5f-4227-b61b-baad89b5a3fa",
+    "6f105298-bca1-4987-8415-92a687de79cd",
+    "da1d9f2d-e514-4bc4-93e9-b40ac10d9937",
+    "89a86d74-5680-4d30-8192-9c0e063ea116",
+    "0604b46c-5f2f-4cd0-977f-2095f3224684",
+    "f2cb9a3d-b34b-4931-915b-42f281f052e3",
+    "d422602d-f14f-45ec-b2eb-3f203304be21",
+    "0000ca2e-77f8-4fe8-82b3-9547512c10e0"
+  ],
+  "tokens_saved": false
+}

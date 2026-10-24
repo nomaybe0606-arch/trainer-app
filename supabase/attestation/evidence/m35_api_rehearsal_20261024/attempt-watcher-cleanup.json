@@ -1,0 +1,9 @@
+{
+  "status": "CLEANED",
+  "cause": "Vite watcher attempted to watch the dedicated Chrome cookie file inside output; ignored output in test server configuration",
+  "ownedOrphanAuthFixturesDeleted": 1,
+  "temporaryBrowserProfileRemoved": true,
+  "ownNativePostgreSQLStopped": true,
+  "applicationSourceChanged": false,
+  "productionModified": false
+}

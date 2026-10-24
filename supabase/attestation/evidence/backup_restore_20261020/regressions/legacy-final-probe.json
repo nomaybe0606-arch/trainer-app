@@ -1,0 +1,8 @@
+{
+  "safety": "PASS",
+  "oldClientsSelectStarHTTP": 403,
+  "currentRosterHTTP": 200,
+  "currentEntitlementHTTP": 200,
+  "legacyCompatibility": "BLOCKED requires client upgrade; no facade/security relaxation added",
+  "actualInstalledAPKTested": false
+}

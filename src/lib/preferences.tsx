@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PreferencesContext, type AppLanguage, type AppTheme } from './preferencesContext';
-import { getTrainerId, onTrainerAuthStateChange } from './supabase';
+import { getTrainerId, onTrainerAuthStateChange, supabase, captureTrainerIdentity, isTrainerIdentityCurrent } from './supabase';
+import { isVerifiedLegacyTrainer } from './serverCompatibility';
+import { loadEntitlement, useEntitlement } from './entitlements';
+import { setEntitlementSnapshot } from './entitlementState';
+import { useTrialActivity } from './trialActivity';
 import { accentThemeStorageKey, normalizeAccentTheme, readAccentTheme, type AccentTheme } from './themes';
 import { hasProAccess } from './subscriptionConfig';
 
@@ -602,6 +606,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const trainerId = getTrainerId();
     return trainerId && hasProAccess(trainerId) ? readAccentTheme(trainerId) : 'standard';
   });
+  const { entitlement } = useEntitlement(activeTrainerId);
+  const pro = hasProAccess(activeTrainerId);
+  const [savingAccent, setSavingAccent] = useState(false);
+  useTrialActivity(savingAccent);
   const [language, setLanguageState] = useState<AppLanguage>(() =>
     localStorage.getItem('coachflowLanguage') === 'en' ? 'en' : 'ru'
   );
@@ -617,8 +625,25 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }), []);
 
   useEffect(() => {
-    document.documentElement.dataset.cfTheme = hasProAccess(activeTrainerId) ? accentTheme : 'standard';
-  }, [accentTheme, activeTrainerId]);
+    document.documentElement.dataset.cfTheme = pro ? accentTheme : 'standard';
+  }, [accentTheme, activeTrainerId, entitlement, pro]);
+
+  useEffect(() => {
+    if (!entitlement) {
+      if (isVerifiedLegacyTrainer(activeTrainerId)) setAccentThemeState(hasProAccess(activeTrainerId) ? readAccentTheme(activeTrainerId) : 'standard');
+      return;
+    }
+    if (entitlement.trainer_id !== activeTrainerId) return;
+    setAccentThemeState(normalizeAccentTheme(entitlement.effective_accent_theme));
+    if (entitlement.preferred_accent_theme) {
+      localStorage.setItem(accentThemeStorageKey(activeTrainerId), entitlement.preferred_accent_theme);
+    } else if (hasProAccess(activeTrainerId) && localStorage.getItem(accentThemeStorageKey(activeTrainerId)) !== null) {
+      const identity = captureTrainerIdentity();
+      void supabase.rpc('set_my_accent_theme', { p_theme: readAccentTheme(activeTrainerId), p_only_if_unset: true }).then(({data,error}) => {
+        if (!error && data && isTrainerIdentityCurrent(identity)) setEntitlementSnapshot(data);
+      });
+    }
+  }, [entitlement, activeTrainerId]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -639,9 +664,29 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     if (!trainerId) return;
     const normalized = normalizeAccentTheme(nextTheme);
     if (normalized !== 'standard' && !hasProAccess(trainerId)) return;
-    localStorage.setItem(accentThemeStorageKey(trainerId), normalized);
-    setAccentThemeState(normalized);
-  }, []);
+    if (!hasProAccess(trainerId)) { setAccentThemeState('standard'); return; }
+    if (savingAccent) return;
+    const identity = captureTrainerIdentity();
+    setSavingAccent(true);
+    void loadEntitlement().then(async rights => {
+      if (!isTrainerIdentityCurrent(identity)) return;
+      if (!rights) {
+        if (!hasProAccess(trainerId)) throw new Error('Pro required');
+        localStorage.setItem(accentThemeStorageKey(trainerId), normalized);
+        setAccentThemeState(normalized);
+        return;
+      }
+      const {data,error} = await supabase.rpc('set_my_accent_theme', { p_theme: normalized });
+      if (!isTrainerIdentityCurrent(identity)) return;
+      if (error) {
+        window.dispatchEvent(new CustomEvent('coachflow:preference-error'));
+        return;
+      }
+      setEntitlementSnapshot(data);
+      localStorage.setItem(accentThemeStorageKey(trainerId), normalized);
+      setAccentThemeState(normalized);
+    }).catch(() => window.dispatchEvent(new CustomEvent('coachflow:preference-error'))).finally(() => setSavingAccent(false));
+  }, [savingAccent]);
   const setLanguage = useCallback((nextLanguage: AppLanguage) => setLanguageState(nextLanguage), []);
   const t = useCallback((text: string) => translateRaw(text, language), [language]);
 

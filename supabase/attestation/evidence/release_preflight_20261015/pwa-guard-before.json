@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "label": "Real PWA component discovers changed build",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct pending operation disables PWA restart outside React Query",
+      "status": "FAIL"
+    },
+    {
+      "label": "Click cannot reload while direct request is pending",
+      "status": "FAIL"
+    }
+  ],
+  "real_component": true,
+  "auth_network": false,
+  "reload_attempts": 1
+}

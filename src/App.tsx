@@ -1,9 +1,12 @@
+import { getUpdateSafety } from './lib/updateSafety';
+import NativeOtaNotice from './components/NativeOtaNotice';
 import { useState, useCallback, useEffect } from 'react';
 import type { NavData, Screen } from './lib/types';
 import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
 import ForgotPasswordScreen from './components/ForgotPasswordScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
+import PrivacyOverlay from './components/PrivacyOverlay';
 import PrivacyPolicyScreen from './components/PrivacyPolicyScreen';
 import Dashboard from './components/Dashboard';
 import ClientsScreen from './components/ClientsScreen';
@@ -21,17 +24,26 @@ import HelpScreen from './components/HelpScreen';
 import AdminDashboard from './components/AdminDashboard';
 import AdminModeSwitch from './components/AdminModeSwitch';
 import BottomNav from './components/BottomNav';
+import PublicSite from './components/PublicSite';
 import { getTrainerId, initializeTrainerSession, onTrainerAuthStateChange, supabase } from './lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { feedbackQueryKey, loadCurrentUserRole, loadNewFeedbackCount } from './lib/feedbackService';
+import { resolvePublicRoute, resolveStandalonePublicRoute } from './lib/publicRoutes';
 import { clearParallelWorkoutGroups } from './lib/parallelWorkoutGroup';
+import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
+import { useAndroidBack } from './lib/useAndroidBack';
+import AppUpdateNotice from './components/AppUpdateNotice';
+import TrialNotice from './components/TrialNotice';
+import { useEntitlement } from './lib/entitlements';
+import { workoutDetailQueryKey, type WorkoutDetail } from './lib/workoutDetail';
 
 type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
 type RouteState = { screen: Screen; data: NavData };
 type TabMemory = Record<TabScreen, RouteState>;
 
 const tabScreens: TabScreen[] = ['dashboard', 'clients', 'workout-builder', 'settings'];
-const authScreens: Screen[] = ['login', 'register', 'forgot-password', 'reset-password', 'privacy'];
+const authScreens: Screen[] = ['landing', 'login', 'register', 'forgot-password', 'reset-password', 'privacy'];
 
 const rootRouteForTab = (tab: TabScreen): RouteState => ({ screen: tab, data: {} });
 
@@ -128,14 +140,16 @@ const withNavigationContext = (next: Screen, data: NavData | undefined, current:
   return nextData;
 };
 
-export default function App() {
+function AuthenticatedApp() {
   const queryClient = useQueryClient();
   const [screen, setScreen] = useState<Screen>('login');
   const [navData, setNavData] = useState<NavData>({});
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [tabMemory, setTabMemory] = useState<TabMemory>(() => createInitialTabMemory());
   const [workoutDrafts, setWorkoutDrafts] = useState<Record<string, WorkoutBuilderDraft>>({});
   const [authReady, setAuthReady] = useState(false);
   const [activeTrainerId, setActiveTrainerId] = useState('');
+  useEntitlement(activeTrainerId);
   const [appMode, setAppMode] = useState<'user' | 'admin'>('user');
   const [userRouteBeforeAdmin, setUserRouteBeforeAdmin] = useState<RouteState | null>(null);
 
@@ -164,7 +178,8 @@ export default function App() {
       setActiveTrainerId(isAuthenticated ? getTrainerId() : '');
       const isRecovery = new URLSearchParams(window.location.search).get('password-recovery') === '1';
       const isPrivacy = new URLSearchParams(window.location.search).get('privacy') === '1';
-      setScreen(isRecovery ? 'reset-password' : isPrivacy ? 'privacy' : isAuthenticated ? 'dashboard' : 'login');
+      const isRootLanding = !Capacitor.isNativePlatform() && resolvePublicRoute(window.location.pathname) === '/';
+      setScreen(isRecovery ? 'reset-password' : isPrivacy ? 'privacy' : isAuthenticated ? 'dashboard' : isRootLanding ? 'landing' : 'login');
       setAuthReady(true);
     });
 
@@ -181,12 +196,14 @@ export default function App() {
       setActiveTrainerId(nextTrainerId);
       if (isAuthenticated && !trainerChanged) return;
 
+      setShowPrivacy(false);
       setNavData({});
       setTabMemory(createInitialTabMemory());
       setWorkoutDrafts({});
       setAppMode('user');
       setUserRouteBeforeAdmin(null);
-      setScreen(isAuthenticated ? 'dashboard' : 'login');
+      const isRootLanding = !Capacitor.isNativePlatform() && resolvePublicRoute(window.location.pathname) === '/';
+      setScreen(isAuthenticated ? 'dashboard' : isRootLanding ? 'landing' : 'login');
     });
 
     return () => {
@@ -225,11 +242,13 @@ export default function App() {
   }, [activeTrainerId, isAdmin, queryClient]);
 
   const navigate = useCallback((next: Screen, data?: Record<string, string>) => {
+    if (getUpdateSafety().locked) return;
+    if (next === 'privacy') { setShowPrivacy(true); return; }
+    setShowPrivacy(false);
     const nextData = withNavigationContext(next, data as NavData | undefined, screen, navData);
     setNavData(nextData);
     setScreen(next);
 
-    if (next === 'privacy') return;
 
     if (isAuthScreen(next)) {
       setTabMemory(createInitialTabMemory());
@@ -286,6 +305,11 @@ export default function App() {
   }, []);
 
   const currentRouteKey = routeKeyFor(screen, navData);
+  useAndroidBack(() => {
+    if (screen === 'dashboard' || screen === 'login') return NativeApp.minimizeApp();
+    const target = navData.returnTo ?? (isAuthScreen(screen) ? 'login' : 'dashboard');
+    navigate(target === screen ? 'dashboard' : target, target === 'client' ? { clientId: navData.clientId ?? '' } : undefined);
+  }, !showPrivacy && screen !== 'progression' && screen !== 'workout-builder');
   const handleWorkoutDraftChange = useCallback((draft: WorkoutBuilderDraft) => {
     updateWorkoutDraft(currentRouteKey, draft);
   }, [currentRouteKey, updateWorkoutDraft]);
@@ -301,6 +325,7 @@ export default function App() {
     ) : undefined;
 
     switch (screen) {
+      case 'landing': return <PublicSite route="/" />;
       case 'login': return <LoginScreen onNavigate={navigate} />;
       case 'register': return <RegisterScreen onNavigate={navigate} />;
       case 'forgot-password': return <ForgotPasswordScreen onNavigate={navigate} />;
@@ -371,10 +396,28 @@ export default function App() {
     );
   }
 
+  const hasDraft = Object.values(workoutDrafts).some(draft => draft.dirty || draft.entries.length > 0)
+    || Object.values(tabMemory).some(route => route.screen === 'progression');
+  const trialBlocked = Object.values(workoutDrafts).some(draft => draft.dirty || draft.entries.length > 0)
+    || Object.values(tabMemory).some(route => route.screen === 'progression'
+      && queryClient.getQueryData<WorkoutDetail>(workoutDetailQueryKey(activeTrainerId,route.data.workoutId ?? ''))?.status !== 'completed');
+  if (screen === 'landing') return <>{renderScreen()}<AppUpdateNotice screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} /></>;
+
   return (
     <div key={activeTrainerId || 'anonymous'} className="cf-app">
       {renderScreen()}
+      {showPrivacy && <PrivacyOverlay origin={screen} onClose={() => setShowPrivacy(false)} />}
+      <AppUpdateNotice screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} />
+      <TrialNotice trainerId={activeTrainerId} blocked={showPrivacy || trialBlocked || appMode === 'admin' || !['dashboard','clients','settings','subscription'].includes(screen)} />
       {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
     </div>
   );
+}
+
+export default function App() {
+  const publicRoute = resolveStandalonePublicRoute(window.location.pathname);
+  return <>
+    {publicRoute ? <PublicSite route={publicRoute} /> : <AuthenticatedApp />}
+    {publicRoute && <AppUpdateNotice screen="public" />}
+  </>;
 }

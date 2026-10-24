@@ -1,0 +1,53 @@
+{
+  "at": "2026-10-23T21:50:10.035Z",
+  "authorization": "User confirmed the next original APK verification stage. No install performed: a qualified candidate and preservation/network prerequisites are still pending. Do not request the same stage confirmation again.",
+  "device": {
+    "model": "SM-G781B"
+  },
+  "packages": [
+    {
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "signatureVerified": true,
+      "apkSha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7",
+      "debuggable": true,
+      "running": false
+    },
+    {
+      "applicationId": "com.coachflow.app.test",
+      "versionCode": 5,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "signatureVerified": true,
+      "apkSha256": "a3e5cf90cade6d544625f024aa6d0cdfb7a4806777b3c298d2bccf03a9cd2ed3",
+      "debuggable": true,
+      "running": true
+    }
+  ],
+  "installed": false,
+  "deleted": false,
+  "dataCleared": false,
+  "privateAppStorageRead": false,
+  "productionRequests": 0,
+  "installedOriginalContract": {
+    "supabaseHosts": [
+      "hcmkxgdavtxeeekvucis.supabase.co"
+    ],
+    "authStorageContract": {
+      "coachflowTrainerIds": true,
+      "coachflowAuthSession": true,
+      "coachflowTestAuthSession": false,
+      "coachflowTrainerSession": true
+    },
+    "modernTrialContract": false,
+    "otaContract": false
+  },
+  "productionCandidateApkReady": false,
+  "remainingBuildPrerequisites": [
+    "Approve the production HTTPS OTA address before pinning it in an APK",
+    "Verify an independent key backup and recovery-phrase custody",
+    "Approve Android certificate continuity and release key custody strategy",
+    "Supply signing credential through named process environment only"
+  ],
+  "status": "PASS read-only installed APK identity; HOLD installation prerequisites"
+}

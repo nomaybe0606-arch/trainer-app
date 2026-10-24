@@ -1,0 +1,46 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "tag": "f0aa466b97b4",
+  "checked_at": "2026-10-13T09:49:47.980Z",
+  "beta": {
+    "id": "2e4e401d-e804-438e-ad89-40d616e3dda4",
+    "entitlement": {
+      "plan": "pro",
+      "source": "beta",
+      "server_now": "2026-10-13T09:49:46.928497+00:00",
+      "trainer_id": "2e4e401d-e804-438e-ad89-40d616e3dda4",
+      "trial_ends_at": null,
+      "remaining_days": 0,
+      "trial_started_at": null,
+      "free_access_fixed_at": null,
+      "effective_accent_theme": "standard",
+      "preferred_accent_theme": null
+    }
+  },
+  "legacy": {
+    "id": "aa51bc29-18c9-46cc-a954-e43828af5d07",
+    "entitlement": {
+      "plan": "free",
+      "source": null,
+      "server_now": "2026-10-13T09:49:47.042223+00:00",
+      "trainer_id": "aa51bc29-18c9-46cc-a954-e43828af5d07",
+      "trial_ends_at": null,
+      "remaining_days": 0,
+      "trial_started_at": null,
+      "free_access_fixed_at": null,
+      "effective_accent_theme": "standard",
+      "preferred_accent_theme": null
+    },
+    "accessible_clients": 4
+  },
+  "old_build": {
+    "before_status": 200,
+    "before_count": 1,
+    "after_status": 403,
+    "after_code": "42501"
+  },
+  "fixtures": [
+    "2e4e401d-e804-438e-ad89-40d616e3dda4",
+    "aa51bc29-18c9-46cc-a954-e43828af5d07"
+  ]
+}

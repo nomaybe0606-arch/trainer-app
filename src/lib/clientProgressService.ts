@@ -214,13 +214,14 @@ async function updateClientMeasurementSummary(
   latest: ClientMeasurement | undefined,
 ) {
   assertTrainerIdentityCurrent(identity);
-  const { error } = await supabase.from('clients').update({
+  const { data: updatedClient, error } = await supabase.from('clients').update({
     weight: latest?.weight ?? null,
     measurement_notes: latest?.notes ?? '',
-  }).eq('id', clientId).eq('trainer_id', identity.trainerId);
+  }).eq('id', clientId).eq('trainer_id', identity.trainerId).select('id').maybeSingle();
 
   assertTrainerIdentityCurrent(identity);
   if (error) throw error;
+  if (!updatedClient) throw new Error('Client unavailable');
 }
 
 async function loadClientMeasurementsForIdentity(
@@ -390,14 +391,15 @@ export async function saveClientData(
   latestMeasurement?: ClientMeasurement | null,
 ) {
   const identity = captureTrainerIdentity();
-  const { error } = await supabase.from('clients').update({
+  const { data: updatedClient, error } = await supabase.from('clients').update({
     goal: data.goal.trim(),
     limitations: data.limitations.trim(),
-  }).eq('id', clientId).eq('trainer_id', identity.trainerId);
+  }).eq('id', clientId).eq('trainer_id', identity.trainerId).select('id').maybeSingle();
 
   assertTrainerIdentityCurrent(identity);
   if (error) throw error;
 
+  if (!updatedClient) throw new Error('Client unavailable');
   const previousWeight = latestMeasurement?.weight ?? null;
   if (data.weight !== previousWeight) {
     return saveClientMeasurementForIdentity(identity, clientId, {

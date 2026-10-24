@@ -1,0 +1,80 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Spoofed local user ID rejected by real adapter before column probe",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 adapter verifies Auth user and does not fabricate entitlement",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 ordinary account stays Free",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual M35 roster adapter reads clients",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 Free roster reads explicit ordinary columns without Pro labels",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual M35 detail adapter remains usable",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 archive uses existing confirmed ownership-scoped update",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 zero-row archive is a failure",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 grouped start supplies neither fabricated receipt nor Trial deadline",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 start checks existing workout ownership without missing RPC",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 denies foreign/unavailable workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Duplicate parallel workout IDs rejected",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified M35 beta retains existing preview Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Only verified M35 beta roster requests saved labels",
+      "status": "PASS"
+    },
+    {
+      "label": "Modern server rights replace beta preview instead of combining sources",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual adapters switch all four operations to M37 RPCs",
+      "status": "PASS"
+    },
+    {
+      "label": "M37 actual adapters do not issue any raw client/color reads",
+      "status": "PASS"
+    },
+    {
+      "label": "After M37 pin, missing RPC refuses legacy reads even if backend goes backwards",
+      "status": "PASS"
+    }
+  ],
+  "transportMocked": true,
+  "actualApplicationFunctions": true,
+  "deviceTest": false
+}

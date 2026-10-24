@@ -1,0 +1,59 @@
+{
+  "checked_at": "2026-10-20T13:27:16.671Z",
+  "readOnly": true,
+  "authenticated": true,
+  "scopes": [
+    {
+      "scopeKind": "personal",
+      "accessible": true,
+      "projectCount": 2,
+      "projects": [
+        {
+          "id": "prj_BhQKEUaYGOYau3H3GHG4uXuD5lZE",
+          "name": "trainer-app",
+          "aliases": [
+            "trainer-app-umber.vercel.app",
+            "trainer-app-nomaybe0606-arch-team.vercel.app",
+            "trainer-app-git-main-nomaybe0606-arch-team.vercel.app"
+          ]
+        },
+        {
+          "id": "prj_XCi9cHuD2v3UGWW1LtW9TdTz2n7L",
+          "name": "schneider-redesign",
+          "aliases": [
+            "schneider-redesign.vercel.app",
+            "schneider-redesign-nomaybe0606-arch-team.vercel.app"
+          ]
+        }
+      ],
+      "moreProjects": false
+    },
+    {
+      "scopeKind": "team",
+      "accessible": true,
+      "projectCount": 2,
+      "projects": [
+        {
+          "id": "prj_BhQKEUaYGOYau3H3GHG4uXuD5lZE",
+          "name": "trainer-app",
+          "aliases": [
+            "trainer-app-umber.vercel.app",
+            "trainer-app-nomaybe0606-arch-team.vercel.app",
+            "trainer-app-git-main-nomaybe0606-arch-team.vercel.app"
+          ]
+        },
+        {
+          "id": "prj_XCi9cHuD2v3UGWW1LtW9TdTz2n7L",
+          "name": "schneider-redesign",
+          "aliases": [
+            "schneider-redesign.vercel.app",
+            "schneider-redesign-nomaybe0606-arch-team.vercel.app"
+          ]
+        }
+      ],
+      "moreProjects": false
+    }
+  ],
+  "projectsModified": false,
+  "deploymentsPerformed": false
+}

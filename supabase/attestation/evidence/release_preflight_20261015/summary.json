@@ -1,0 +1,116 @@
+{
+  "checked_at": "2026-10-15T12:35:07.968Z",
+  "release_decision": "NO-GO",
+  "items": [
+    {
+      "n": 1,
+      "status": "FAIL",
+      "reason": "Isolated old com.coachflow.app upgrade not run: firmware virtualization disabled, hypervisor unavailable, software AVD exited before ADB"
+    },
+    {
+      "n": 2,
+      "status": "FAIL",
+      "reason": "Current source/Test APK/web build ready; production APK blocked by hostname/keys/signing"
+    },
+    {
+      "n": 3,
+      "status": "FAIL",
+      "reason": "Local production config, verifier guards, packager and HTTPS template prepared; no real hostname, durable key or hosting acceptance"
+    },
+    {
+      "n": 4,
+      "status": "PASS",
+      "scope": "Actual Chromium web build handover + real isolated Test Auth/history/recovery; installed iPhone PWA not tested"
+    },
+    {
+      "n": 5,
+      "status": "PASS",
+      "scope": "Read-only production exact M1-M35 ledger/catalog/RLS/RPC ACL; beta matches; M36/M37 isolated DB regressions only"
+    },
+    {
+      "n": 6,
+      "status": "FAIL",
+      "reason": "No backup artifacts returned by provider; PITR disabled; restore usability not demonstrated"
+    },
+    {
+      "n": 7,
+      "status": "PASS",
+      "scope": "Conditional ordered runbook with stop/rollback criteria; no cutover executed"
+    },
+    {
+      "n": 8,
+      "status": "FAIL",
+      "reason": "No release keystore/custody decision; OTA moderation not approved; privacy document still closed-test wording"
+    },
+    {
+      "n": 9,
+      "status": "PASS",
+      "scope": "25 local suites, actual Test Gradle/vite builds, production web build, 11 PWA guards, 10 browser checks, 18 production isolation guard assertions"
+    }
+  ],
+  "human_samsung_acceptance": "PASS 4 scenarios on 31bf5f4d per owner",
+  "test_channel_unchanged": {
+    "sequence": 9,
+    "bundleId": "cf-31bf5f4d-9085-4434-8949-a0effd841d74"
+  },
+  "production_migrations_applied": false,
+  "production_write_sql": false,
+  "production_ota_changed": false,
+  "vercel_changed": false,
+  "phone_modified": false,
+  "commit_push_deployment": false,
+  "artifacts": {
+    "test_apk": {
+      "path": "output/android-ota/CoachFlow-Test-release-preflight-20261015-v4.apk",
+      "sha256": "f758100b85b0a99fbaac0ea2323ab6bc68016bb9e25a780e8f4879bbe11580f7",
+      "applicationId": "com.coachflow.app.test",
+      "versionCode": 4,
+      "installed": false
+    },
+    "production_web": {
+      "path": "output/release-preflight-20261015/production/web",
+      "version": {
+        "app": "coachflow",
+        "buildId": "cd8ca011-76b5-40c1-abc3-15f2fa906ba0"
+      },
+      "files": [
+        {
+          "name": "index-fHzXBNp4.js",
+          "sha256": "32fd2b0bf2c2e1c1207b44d62e49c599972eadd40e044315e7ecaa7dff4cb047"
+        },
+        {
+          "name": "mountApp-B4CNCVRA.css",
+          "sha256": "2630f0ad15a8f50a829880ba1a64086f8d0aca83d6e34b1caa0f7d30a1f4c1de"
+        },
+        {
+          "name": "mountApp-Do0FromN.js",
+          "sha256": "0882b9790a4777c36f952ff1af76fc47f80c3d25f2e747fb4865783716bdee4a"
+        },
+        {
+          "name": "web-BDIYiYNL.js",
+          "sha256": "fc82cb8621b15a2d5cb11250e779d0129ef9e6bf1635f9ed8cd5951726c5aa89"
+        },
+        {
+          "name": "web-DXFQIXFi.js",
+          "sha256": "31768e5667fdae707d7b3becb2e4a206cc2dd33c8fda1d0ed17bf856e5b095e4"
+        }
+      ]
+    },
+    "production_apk": null,
+    "production_signed_ota": null
+  },
+  "pending_wrapper": {
+    "path": "supabase/cutover/20261015120000_pro_trial_pending_apply.sql",
+    "isolated_test": "PASS",
+    "production_applied": false
+  },
+  "final_verified_at": "2026-10-15T12:42:42.104Z",
+  "safety": {
+    "historical_migrations_unchanged": 35,
+    "m36_m37_unchanged": true,
+    "working_apk_unchanged": true,
+    "test_baseline_apk_unchanged": true,
+    "accepted_ota_zip_unchanged": true,
+    "temporary_dump_connection_file_deleted": true
+  }
+}

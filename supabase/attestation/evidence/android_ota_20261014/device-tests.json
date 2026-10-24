@@ -1,0 +1,158 @@
+{
+  "device": "Samsung SM-G781B",
+  "test_package": "com.coachflow.app.test",
+  "native_adapter_mocked": false,
+  "checks": [
+    {
+      "label": "Public signup in installed Test WebView created server fourteen-day Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Installed separate Test shell connected only to test backend, native session present",
+      "status": "PASS"
+    },
+    {
+      "label": "Native Capawesome downloaded and verified signed candidate over USB reverse HTTPS",
+      "status": "PASS"
+    },
+    {
+      "label": "Active grouped workout disables Apply and keeps built-in bundle",
+      "status": "PASS"
+    },
+    {
+      "label": "Opening native workout obtains concrete server start receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Native grouped workout UI saves weight 54 to real test PostgreSQL; Apply remains blocked",
+      "status": "PASS",
+      "set_count": 4
+    },
+    {
+      "label": "In-place Test APK v2 to v3 preserves Auth session, client history and recoverable workout; acknowledged finish now clears dirty flag",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual unsaved client form blocks Apply and retains entered text, no bundle switch",
+      "status": "PASS"
+    },
+    {
+      "label": "Settings show Trial14; after acknowledged save and closing edit form Apply becomes available",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual native OTA candidate mounted, readiness acknowledged, Test session/local recovery preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "Server grouped workout and exact weight 54 preserved through native OTA",
+      "status": "PASS"
+    },
+    {
+      "label": "Native grouped workout for fourth client starts before actual test expiry and receives exact three-hour server receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual server time crosses Trial expiry; first three fixed, fourth/fifth locked",
+      "status": "PASS"
+    },
+    {
+      "label": "End-of-Trial notice stays deferred during active native workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Native UI saves weight 63 and completes exact locked-client grouped workout after actual Trial expiry within receipt window",
+      "status": "PASS"
+    },
+    {
+      "label": "Native Free transition shows one ended notice, Standard theme, and preserved Pro-theme preference",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent simultaneous password session sees same expired Trial/Free, no extension",
+      "status": "PASS"
+    },
+    {
+      "label": "Native ended notice is claimed once; independent simultaneous session cannot claim again",
+      "status": "PASS"
+    },
+    {
+      "label": "Native Free roster keeps five visible clients with exact fourth/fifth disabled and two lock icons",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct native-account API still denies raw Pro color column after expiry",
+      "status": "PASS"
+    },
+    {
+      "label": "All five client rows retained after expiry; masked colors remain stored",
+      "status": "PASS"
+    },
+    {
+      "label": "Account-ended notice does not repeat after real Test WebView reload; completed grace draft is acknowledged clean",
+      "status": "PASS"
+    },
+    {
+      "label": "Native Pro restoration automatically restores saved Olive theme",
+      "status": "PASS"
+    },
+    {
+      "label": "Native Pro restoration unlocks all five existing clients without recreation",
+      "status": "PASS"
+    },
+    {
+      "label": "Real Supabase client-save response held pending; after navigating to idle Settings Apply stays disabled and native bundle unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Completing actual held save releases update guard; safe Settings can Apply again",
+      "status": "PASS"
+    },
+    {
+      "label": "Healthy native candidate remains ready beyond watchdog timeout before signed fault test",
+      "status": "PASS"
+    },
+    {
+      "label": "Signed broken JS actually activates, misses readiness, then native watchdog returns built-in v3 within bounded timeout",
+      "status": "PASS"
+    },
+    {
+      "label": "Native rollback blocklists failed bundle, preserves Test Auth and mounts interactive compatible fallback",
+      "status": "PASS"
+    },
+    {
+      "label": "Completed post-Trial grouped history and weight 63 remain intact after actual native rollback",
+      "status": "PASS"
+    },
+    {
+      "label": "Simulated expired three-hour receipt denies actual native save, preserves weight 88 in UI/local dirty recovery, server retains acknowledged 77",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired-window retained draft prevents OTA even after leaving workout for Settings",
+      "status": "PASS"
+    },
+    {
+      "label": "After Pro restoration native UI reloads retained 88, saves/completes workout, no draft values lost",
+      "status": "PASS"
+    },
+    {
+      "label": "Higher signed sequence 8 safely reapplies cached healthy OTA after native fallback; broken bundle stays blocklisted",
+      "status": "PASS"
+    },
+    {
+      "label": "Real Android plugin rejects deliberately invalid RSA ZIP signature before installing bundle; current and next unchanged",
+      "status": "PASS",
+      "native_error": "Signature verification failed."
+    },
+    {
+      "label": "Synthetic native Test account logs out normally without clearing working app storage",
+      "status": "PASS"
+    },
+    {
+      "label": "Exact owned native test account and dependent clients/workouts/history deleted; no unknown accounts targeted",
+      "status": "PASS"
+    }
+  ],
+  "checked_at": "2026-10-14T19:43:35.667Z"
+}

@@ -1,0 +1,266 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "tag": "uie9981a8632",
+  "user_id": "7d70981f-7e59-43fe-86dd-07c9691d1097",
+  "events": [
+    {
+      "type": "notice_claim",
+      "stage": "three_days",
+      "status": 200,
+      "time": "2026-10-13T10:09:02.382Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:09:32.710Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:10:02.950Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:10:33.001Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:11:03.412Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:11:33.472Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:12:03.728Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:12:33.975Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:13:04.127Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:13:34.435Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:14:04.742Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:14:34.884Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:15:05.106Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:15:35.277Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:16:05.500Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:16:35.728Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:17:05.930Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:17:36.234Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:18:06.494Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:18:36.588Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:19:06.690Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:19:36.916Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:20:07.212Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:20:37.348Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:21:07.556Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:21:37.671Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:22:07.901Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:22:38.025Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:23:08.225Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:23:38.362Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:24:08.684Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:24:38.690Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:25:08.968Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:25:39.165Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:26:09.401Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:26:39.398Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:27:09.646Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:27:39.793Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:28:09.938Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:28:40.297Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:29:10.453Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:29:40.588Z"
+    },
+    {
+      "type": "notice_claim",
+      "stage": null,
+      "status": 200,
+      "time": "2026-10-13T10:30:10.894Z"
+    }
+  ],
+  "finished_at": "2026-10-13T10:30:17.664Z"
+}

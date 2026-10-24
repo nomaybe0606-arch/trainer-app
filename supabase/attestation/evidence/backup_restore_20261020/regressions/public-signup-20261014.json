@@ -1,0 +1,130 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "started_at": "2026-10-20T14:46:12.760Z",
+  "checks": [
+    {
+      "label": "Confirm email disabled in isolated test project",
+      "status": "PASS"
+    },
+    {
+      "label": "Public registration enabled",
+      "status": "PASS"
+    },
+    {
+      "label": "Public signup returns a new Auth account",
+      "status": "PASS"
+    },
+    {
+      "label": "Signup returns real session without admin confirmation",
+      "status": "PASS"
+    },
+    {
+      "label": "Signup JWT verified by real Supabase Auth",
+      "status": "PASS"
+    },
+    {
+      "label": "Public signup automatically grants Pro Trial to exact new trainer",
+      "status": "PASS"
+    },
+    {
+      "label": "New trial reports 14 remaining calendar days",
+      "status": "PASS"
+    },
+    {
+      "label": "PostgreSQL stores exactly 14 calendar days in Europe/Moscow",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial starts at server registration time with no synthetic Pro grant",
+      "status": "PASS"
+    },
+    {
+      "label": "PostgREST entitlement dates match authoritative PostgreSQL dates",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent second password session receives distinct JWT",
+      "status": "PASS"
+    },
+    {
+      "label": "Second session sees same trial without extension",
+      "status": "PASS"
+    },
+    {
+      "label": "Refresh does not reissue trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile restoration cannot reset trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Duplicate registration of confirmed account rejected",
+      "status": "PASS"
+    },
+    {
+      "label": "Duplicate signup leaves one account and unchanged trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct user API cannot extend trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Server dates remain unchanged after forbidden API write",
+      "status": "PASS"
+    },
+    {
+      "label": "Concurrent sessions agree on identical server entitlement",
+      "status": "PASS"
+    }
+  ],
+  "signup": {
+    "http_status": 200,
+    "code": null
+  },
+  "cleanup": {
+    "status": "PASS",
+    "after_counts": {
+      "allocations": 0,
+      "auth_users": 0,
+      "clients": 0,
+      "entitlements": 0,
+      "favorites": 0,
+      "measurements": 0,
+      "notices": 0,
+      "personalization": 0,
+      "profiles": 0,
+      "receipts": 0,
+      "workouts": 0
+    }
+  },
+  "status": "PASS",
+  "before_counts": {
+    "allocations": 0,
+    "auth_users": 0,
+    "clients": 0,
+    "entitlements": 0,
+    "favorites": 0,
+    "measurements": 0,
+    "notices": 0,
+    "personalization": 0,
+    "profiles": 0,
+    "receipts": 0,
+    "workouts": 0
+  },
+  "auth_settings": {
+    "mailer_autoconfirm": true,
+    "disable_signup": false
+  },
+  "trial": {
+    "started_at": "2026-10-20T14:46:17.879871+00:00",
+    "ends_at": "2026-11-03T14:46:17.879871+00:00",
+    "remaining_days": 14
+  },
+  "duplicate_signup": {
+    "http_status": 422,
+    "code": "user_already_exists"
+  },
+  "finished_at": "2026-10-20T14:46:44.882Z"
+}

@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "label": "Native PostgreSQL M1–M35 plus six source-backed M32 functions match saved attestation",
+      "status": "PASS"
+    }
+  ],
+  "startedAt": "2026-10-23T21:27:04.579Z",
+  "productionRequests": 0,
+  "actualPostgREST": true,
+  "actualSupabaseAuth": true,
+  "hostedM35Supabase": false,
+  "identityRelay": "Real Test Auth verifies exact synthetic user; ephemeral local JWT authorizes local PostgREST. No cloud signing secret copied.",
+  "nativeAndroid": false,
+  "status": "FAIL",
+  "error": "Timeout: PostgREST startup",
+  "hostedCleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "temporaryBrowserSessionRemoved": false,
+  "sourceM32ContractVerified": true,
+  "postgrestVersion": "14.18",
+  "localPostgreSQL": "18.4",
+  "finishedAt": "2026-10-23T21:27:42.624Z",
+  "requests": []
+}

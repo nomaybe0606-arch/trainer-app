@@ -1,0 +1,138 @@
+{
+  "headless": true,
+  "checks": [
+    {
+      "label": "Before: absolute old menu is clipped/non-hittable in unchanged translated swipe card",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width ordinary 320x568 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 320 grip_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width group 320x568 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 320 grip_width true",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width ordinary 320x568 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 320 stance_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width group 320x568 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 320 stance_width true",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width ordinary 360x800 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 360 grip_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width group 360x800 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 360 grip_width true",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width ordinary 360x800 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 360 stance_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width group 360x800 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 360 stance_width true",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width ordinary 390x844 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 390 grip_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width group 390x844 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 390 grip_width true",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width ordinary 390x844 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 390 stance_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width group 390x844 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 390 stance_width true",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width ordinary 568x320 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 568 grip_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "grip_width group 568x320 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 568 grip_width true",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width ordinary 568x320 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 568 stance_width false",
+      "status": "PASS"
+    },
+    {
+      "label": "stance_width group 568x320 portal/bounds/opaque/hit/touch44",
+      "status": "PASS"
+    },
+    {
+      "label": "Selection is delivered once and menu closes 568 stance_width true",
+      "status": "PASS"
+    }
+  ],
+  "iphone_engine": "Chromium viewport simulation, not Safari hardware"
+}

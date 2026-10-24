@@ -1,17 +1,25 @@
 import { User, Bell, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle, KeyRound, Palette, Check } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import BottomSheet from './BottomSheet';
 import type { Screen } from '../lib/types';
 import { clearTrainerSession, getTrainerId } from '../lib/supabase';
 import { usePreferences } from '../lib/preferencesContext';
 import { getCurrentSubscriptionPlan, hasProPersonalization } from '../lib/subscriptionConfig';
 import { ACCENT_THEMES } from '../lib/themes';
+import { useEntitlement } from '../lib/entitlements';
+import { useTrialActivity } from '../lib/trialActivity';
 import ChangePasswordSheet from './ChangePasswordSheet';
 import ProFeatureNotice from './ProFeatureNotice';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function SettingsScreen({ onNavigate }: Props) {
+  const [themeError, setThemeError] = useState(false);
+  useEffect(() => {
+    const failed = () => setThemeError(true);
+    window.addEventListener('coachflow:preference-error', failed);
+    return () => window.removeEventListener('coachflow:preference-error', failed);
+  }, []);
   const [preference, setPreference] = useState<'appearance' | 'language' | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -19,6 +27,8 @@ export default function SettingsScreen({ onNavigate }: Props) {
   const [showProNotice, setShowProNotice] = useState(false);
   const { theme, accentTheme, language, setTheme, setAccentTheme, setLanguage } = usePreferences();
   const currentPlan = getCurrentSubscriptionPlan(getTrainerId());
+  const { entitlement, remainingDays, error: entitlementError } = useEntitlement();
+  useTrialActivity(showPassword);
   return (
     <div className="pb-20 min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
@@ -28,6 +38,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
       </div>
 
       <div className="px-4 pt-4 space-y-4">
+        {themeError && <p role="alert" className="text-xs text-red-600">Не удалось сохранить тему. Проверьте подключение и повторите.</p>}
         {passwordNotice && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{passwordNotice}</p>}
         {/* Trainer Profile */}
         <button
@@ -57,11 +68,13 @@ export default function SettingsScreen({ onNavigate }: Props) {
               <p className="text-sm font-semibold text-gray-900">Подписка</p>
               <span className="text-[10px] text-amber-700 font-medium px-1.5 py-0.5 bg-amber-100 rounded">{currentPlan === 'pro' ? 'Pro' : 'Free'}</span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">{currentPlan === 'pro' ? 'Текущий тариф Pro' : 'До 3 клиентов бесплатно · Pro для персонализации'}</p>
+            <p className="text-xs text-gray-500 mt-0.5">{entitlementError ? 'Не удалось проверить серверный статус' : entitlement?.source === 'trial' ? `Pro Trial · осталось ${remainingDays} дн. · без карты` : currentPlan === 'pro' ? 'Текущий тариф Pro' : 'До 3 клиентов бесплатно · Pro для персонализации'}</p>
           </div>
           <ChevronRight className="w-4 h-4 text-amber-400 shrink-0" />
         </button>
 
+        {entitlement?.trial_ends_at && <p className="px-1 text-[11px] text-gray-400">Trial до {new Date(entitlement.trial_ends_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} МСК. Подключение Pro появится позже.</p>}
+        {currentPlan === 'free' && entitlement?.preferred_accent_theme && entitlement.preferred_accent_theme !== 'standard' && <p className="px-1 text-[11px] text-gray-400">Ваша Pro-тема сохранена и вернётся при восстановлении Pro.</p>}
         <div className="card divide-y divide-gray-50 px-4">
           <button type="button" className="cf-settings-row" onClick={() => setPreference('appearance')}>
             <span className="flex items-center gap-2 text-sm text-gray-900"><Palette className="h-4 w-4 text-gray-400" />Оформление</span>

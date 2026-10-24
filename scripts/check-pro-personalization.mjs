@@ -1,3 +1,4 @@
+import { setEntitlementSnapshot } from '../src/lib/entitlementState.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createPasswordChangeController, validatePasswordChange, passwordChangeMessage } from '../src/lib/passwordChange.ts';
@@ -47,6 +48,11 @@ assert.equal(readAccentTheme('trainer-b'), 'standard');
 const mainUserId = '2e4e401d-e804-438e-ad89-40d616e3dda4';
 const testUserId = 'd897d6cf-daa6-4046-9a69-4058d91e1189';
 storedThemes.set('subscriptionPlan', 'pro'); // Legacy global preview flag must grant nobody access.
+assert.equal(hasProAccess(mainUserId), false, 'UUID alone never grants Pro');
+setEntitlementSnapshot({
+ trainer_id: mainUserId, plan:'pro',source:'beta',trial_started_at:null,trial_ends_at:null,
+ server_now:new Date().toISOString(),remaining_days:0,preferred_accent_theme:null,effective_accent_theme:'standard',free_access_fixed_at:null,
+});
 assert.equal(hasProAccess(mainUserId), true);
 assert.equal(hasProAccess(testUserId), false);
 assert.equal(hasProAccess('00000000-0000-4000-8000-000000000000'), false);
@@ -54,17 +60,18 @@ assert.equal(hasProAccess(null), false);
 assert.deepEqual([mainUserId, null, testUserId, mainUserId].map(getCurrentSubscriptionPlan),
   ['pro', 'free', 'free', 'pro'], 'logout/login recomputes Pro without carrying A into B');
 assert.equal(FREE_ACTIVE_CLIENT_LIMIT, 3);
-assert.deepEqual(SUBSCRIPTION_PLANS.free.features, ['До 3 клиентов', 'Полный функционал', 'История тренировок', 'Проведение тренировок']);
+assert.deepEqual(SUBSCRIPTION_PLANS.free.features, ['До 3 клиентов', 'Стандартные функции', 'История тренировок', 'Проведение тренировок']);
 assert.deepEqual(SUBSCRIPTION_PLANS.pro.features, ['∞ клиентов', 'Эксклюзивные темы', 'Цветовые метки клиентов', 'Любимые упражнения ⭐']);
 const preferences = readFileSync('src/lib/preferences.tsx', 'utf8');
 assert.match(preferences, /readAccentTheme\(trainerId\)/);
 assert.match(preferences, /localStorage\.setItem\(accentThemeStorageKey\(trainerId\), normalized\)/);
 assert.match(preferences, /onTrainerAuthStateChange/);
 assert.match(preferences, /setActiveTrainerId\(trainerId\)/);
-assert.match(preferences, /hasProAccess\(activeTrainerId\) \? accentTheme : 'standard'/);
+assert.match(preferences, /const pro = hasProAccess\(activeTrainerId\)/);
+assert.match(preferences, /pro \? accentTheme : 'standard'/);
 assert.match(preferences, /normalized !== 'standard' && !hasProAccess\(trainerId\)/);
 const clientScreen = readFileSync('src/components/ClientsScreen.tsx', 'utf8');
-assert.match(clientScreen, /getCurrentSubscriptionPlan\(getTrainerId\(\)\) === 'free' && clients\.length >= FREE_ACTIVE_CLIENT_LIMIT/);
+assert.match(clientScreen, /getCurrentSubscriptionPlan\(getTrainerId\(\)\) === 'free' && availableCount >= FREE_ACTIVE_CLIENT_LIMIT/);
 const dashboard = readFileSync('src/components/Dashboard.tsx', 'utf8');
 assert.match(dashboard, /const isPro = hasProAccess\(trainerId\)/);
 assert.doesNotMatch(dashboard, /localStorage\.getItem\('subscriptionPlan'\)/);
@@ -139,7 +146,8 @@ assert.equal(toggleFavoriteId(new Set(['exact']), 'exact').size, 0);
 const migration = readFileSync('supabase/migrations/20260914120000_add_pro_personalization.sql', 'utf8');
 const dbTest = readFileSync('supabase/tests/database/pro_personalization.test.sql', 'utf8');
 const migrationFiles = readdirSync('supabase/migrations').filter(file => file.endsWith('.sql')).sort();
-assert.equal(migrationFiles.at(-1), '20260914120000_add_pro_personalization.sql');
+assert.ok(migrationFiles.includes('20260914120000_add_pro_personalization.sql'));
+assert.equal(migrationFiles.at(-1), '20261010130000_enforce_pro_trial_access.sql');
 assert.equal(migrationFiles.filter(file => file.startsWith('20260914120000_')).length, 1);
 assert.match(migration, /ADD COLUMN IF NOT EXISTS color_label text;/);
 assert.doesNotMatch(migration, /UPDATE public\.clients|ALTER COLUMN color_label SET NOT NULL|DEFAULT ['"](?:violet|blue|cyan)/);

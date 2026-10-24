@@ -22,3 +22,43 @@ dist-ssr
 *.sw?
 .env
 supabase/.temp/
+
+# Disposable Pro Trial test runtime and PostgreSQL clusters
+output/pro-trial-runtime/
+output/pro-trial-pg-*/
+
+# Isolated Android runtime, certificates and private TEST signing keys
+output/android-ota/
+
+output/samsung-fixes-20261015/
+output/release-preflight-20261015/
+output/android-backup-blockers-20261015/
+
+# Confidential temporary backup/restore workspace; DPAPI/ACL required in addition
+output/backup-restore-20261016/
+
+# Isolated release tooling and confidential temporary runtime
+output/release-operations-20261020/
+
+output/m35-api-rehearsal-20261024/
+
+output/release-preparation-20261024/
+
+# Local build output, diagnostics, backups and signing material
+/output/
+.env.*
+!.env.example
+!.env.timeweb.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.dpapi
+*.cfbackup
+*.dump
+*-private*.pem
+private*.pem
+**/RECOVERY-PHRASE.txt
+
+# Generated per-profile native pin; explicit builders recreate it
+/android/app/src/main/assets/coachflow-native.json

@@ -1,0 +1,43 @@
+{
+  "checked_at": "2026-10-15T12:31:57.540Z",
+  "origin": "https://trainer-app-umber.vercel.app",
+  "read_only": true,
+  "html": {
+    "status": 200,
+    "cache": "public, max-age=0, must-revalidate",
+    "sha256": "59f5ca5c7338043f9c60ab0ee508435c4c50b38d40eeda299d30c33e5773c5dc"
+  },
+  "/app-version.json": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "cache": "no-store"
+  },
+  "/manifest.webmanifest": {
+    "status": 404,
+    "content_type": "text/plain; charset=utf-8",
+    "cache": "public, max-age=0, must-revalidate"
+  },
+  "/sw.js": {
+    "status": 404,
+    "content_type": "text/plain; charset=utf-8",
+    "cache": "public, max-age=0, must-revalidate"
+  },
+  "assets": [
+    {
+      "path": "/assets/index-1JGx3Dj3.js",
+      "status": 200,
+      "sha256": "dd90b3c7fdc66378d7673d444ddbfb94b3dace843c32a6cfe5d5c41659eab6a6"
+    },
+    {
+      "path": "/assets/Node.js",
+      "status": 404,
+      "sha256": "b2e43575889d31a0849d22b0e3dc232e6a5d476763b81d8d1c574da1f19a94a7"
+    }
+  ],
+  "static_features": {
+    "entitlement_contract": false,
+    "begin_receipts": false,
+    "explicit_web_update": true,
+    "service_worker_registration": false
+  }
+}

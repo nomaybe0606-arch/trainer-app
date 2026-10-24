@@ -1,4 +1,7 @@
+import { protectedFetch } from './updateSafety';
 import { createClient, type Session } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
+import { passwordRecoveryRedirect } from './authRedirect';
 import { clearTrainerClientBrowserData } from './clientBrowserStorage';
 import {
   createStableAuthStorageController,
@@ -15,7 +18,7 @@ const LEGACY_SESSION_KEY = 'coachflowTrainerSession';
 const LEGACY_TRAINER_MAP_KEY = 'coachflowTrainerIds';
 const LEGACY_PROFILE_KEY = 'trainerProfile';
 const REMEMBER_SESSION_KEY = 'coachflowRememberTrainerSession';
-const AUTH_STORAGE_KEY = 'coachflowAuthSession';
+const AUTH_STORAGE_KEY = import.meta.env.VITE_COACHFLOW_PROFILE === 'test' ? 'coachflowTestAuthSession' : 'coachflowAuthSession';
 const AUTH_STORAGE_MODE_KEY = 'coachflowAuthStorageMode';
 
 interface TrainerSession {
@@ -116,7 +119,13 @@ const applyAuthSession = (session: Session | null) => {
   trainerIdentityState.transition(nextTrainerId ?? '');
 };
 
+const guardedFetch = protectedFetch(fetch);
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    if (url.origin !== new URL(supabaseUrl).origin) throw new Error('Unexpected Supabase origin');
+    return guardedFetch(input, {...init, redirect: 'error'});
+  } },
   auth: {
     storage: authStorageController.storage,
     storageKey: AUTH_STORAGE_KEY,
@@ -172,10 +181,7 @@ export async function signInTrainer(email: string, password: string, rememberMe:
 }
 
 export async function sendPasswordResetEmail(email: string) {
-  const redirectUrl = new URL(window.location.href);
-  redirectUrl.search = '';
-  redirectUrl.hash = '';
-  redirectUrl.searchParams.set('password-recovery', '1');
+  const redirectUrl = new URL(passwordRecoveryRedirect(window.location.href, Capacitor.isNativePlatform(), import.meta.env.VITE_WEB_APP_URL));
 
   const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
     redirectTo: redirectUrl.toString(),

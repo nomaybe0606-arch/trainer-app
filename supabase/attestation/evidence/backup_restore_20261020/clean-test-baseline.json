@@ -1,0 +1,23 @@
+{
+  "status": "PASS real copies removed; canonical clean Test M1-M37 rebuilt",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "at": "2026-10-20T14:39:38.827Z",
+  "counts": {
+    "auth_users": 0,
+    "identities": 0,
+    "sessions": 0,
+    "refresh_tokens": 0,
+    "profiles": 0,
+    "clients": 0,
+    "workouts": 0,
+    "feedback": 0,
+    "owned_exercises": 0,
+    "owned_templates": 0,
+    "migrations": 37
+  },
+  "sourceRecordsRetained": false,
+  "onlyCanonicalSeedDataRetained": true,
+  "authStillDisabled": true,
+  "apiStillQuarantined": true,
+  "sourceUnchanged": true
+}

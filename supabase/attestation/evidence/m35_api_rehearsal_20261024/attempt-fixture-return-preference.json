@@ -1,0 +1,776 @@
+{
+  "checks": [
+    {
+      "label": "Native PostgreSQL M1–M35 plus six source-backed M32 functions match saved attestation",
+      "status": "PASS"
+    },
+    {
+      "label": "Real PostgREST starts with non-superuser authenticator and enforced authenticated RLS",
+      "status": "PASS"
+    },
+    {
+      "label": "Synthetic local beta keeps existing M35 unlimited clients and stored color labels",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual React app restores real synthetic Supabase Auth session on M35",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual app negotiates M35 via real PGRST202 plus authenticated LIMIT0 grant proof",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual frontend creates M35 clients and two parallel grouped plans via real HTTP atomic RPC; no invented receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Parallel grouped M35 saves acknowledged with real PostgREST readback",
+      "status": "PASS"
+    },
+    {
+      "label": "Two grouped plans preserve exactly eight unique sets",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual M35 React grouped exercise input saves weight67; independent SQL and UI acknowledgement agree",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual M35 UI finishes participant A without fake success",
+      "status": "PASS"
+    },
+    {
+      "label": "Finishing participant A preserves participant B values and four exact set identities",
+      "status": "PASS"
+    },
+    {
+      "label": "Same live frontend switches to real M37 Free entitlement, pins contract, issues no retroactive Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Legacy raw clients.select(*) remains genuinely forbidden after M37; no weakened color_label ACL",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual new frontend keeps three accessible clients through M37 roster RPC",
+      "status": "PASS"
+    },
+    {
+      "label": "M36/M37 preserve all pre-existing grouped sets and saved values exactly",
+      "status": "PASS"
+    },
+    {
+      "label": "Same frontend creates, starts, saves and finishes through actual M37 RPC/RLS after live transition",
+      "status": "PASS"
+    },
+    {
+      "label": "M36 preserves synthetic legacy beta as permanent server Pro without a Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "M37 beta reads all five clients and Pro labels only through authorized roster RPC",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw SELECT* remains denied even for beta; privileged columns stay behind server RPC",
+      "status": "PASS"
+    },
+    {
+      "label": "Post-M36 Auth-row trigger grants exactly fourteen server days in native PostgreSQL",
+      "status": "PASS"
+    }
+  ],
+  "startedAt": "2026-10-23T21:34:50.417Z",
+  "productionRequests": 0,
+  "actualPostgREST": true,
+  "actualSupabaseAuth": true,
+  "hostedM35Supabase": false,
+  "identityRelay": "Real Test Auth verifies exact synthetic user; ephemeral local JWT authorizes local PostgREST. No cloud signing secret copied.",
+  "nativeAndroid": false,
+  "status": "FAIL",
+  "error": "Cannot read properties of null (reading '0')",
+  "hostedCleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "temporaryBrowserSessionRemoved": true,
+  "postgrestExit": null,
+  "sourceM32ContractVerified": true,
+  "postgrestVersion": "14.18",
+  "localPostgreSQL": "18.4",
+  "finishedAt": "2026-10-23T21:35:17.052Z",
+  "requests": [
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "scheduled_date"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/user_roles",
+      "method": "GET",
+      "status": 200,
+      "select": "role"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,scheduled_date,scheduled_time,status,name,client_id,client:clients(first_name,last_name),workout_exercises(id)"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,trainer_id,first_name,last_name,phone,email,photo_url,goal,notes,limitations,weight,measurement_notes,is_active,created_at"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "POST",
+      "status": 201,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "POST",
+      "status": 201,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "POST",
+      "status": 201,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,trainer_id,first_name,last_name,phone,email,photo_url,goal,notes,limitations,weight,measurement_notes,is_active,created_at"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/save_workout_plan_atomic",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/save_workout_plan_atomic",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/user_roles",
+      "method": "GET",
+      "status": 200,
+      "select": "role"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "scheduled_date"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,scheduled_date,scheduled_time,status,name,client_id,client:clients(first_name,last_name),workout_exercises(id)"
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,trainer_id,first_name,last_name,phone,email,photo_url,goal,notes,limitations,weight,measurement_notes,is_active,created_at"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/client_measurements",
+      "method": "GET",
+      "status": 200,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_templates",
+      "method": "GET",
+      "status": 200,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_templates",
+      "method": "GET",
+      "status": 200,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,trainer_id,first_name,last_name,phone,email,photo_url,goal,notes,limitations,weight,measurement_notes,is_active,created_at"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/exercise_library",
+      "method": "GET",
+      "status": 206,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_hidden_exercises",
+      "method": "GET",
+      "status": 200,
+      "select": "exercise_id"
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/exercise_library",
+      "method": "GET",
+      "status": 206,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/exercise_library",
+      "method": "GET",
+      "status": 206,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,name,scheduled_date,completed_at,workout_exercises!inner(id,order_index,notes,workout_exercise_sets(workout_exercise_id,set_number,weight,reps,variation_value,completed))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,name,scheduled_date,completed_at,workout_exercises!inner(id,order_index,notes,workout_exercise_sets(workout_exercise_id,set_number,weight,reps,variation_value,completed))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercises",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercises",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id,status"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "*"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id,status"
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/get_my_client",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 403,
+      "select": "*"
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/get_my_client",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/list_my_clients",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/save_workout_plan_atomic",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/rpc/begin_workouts",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/workout_exercise_sets",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id"
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/workouts",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id,status"
+    },
+    {
+      "phase": "M37",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,client_id,trainer_id,template_id,name,status,scheduled_date,scheduled_time,updated_at,workout_exercises(id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds,notes,group_slot_id,continuation_index,round_offset,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),exercise:exercise_library!workout_exercises_exercise_id_fkey(*),workout_exercise_sets(*))"
+    }
+  ]
+}

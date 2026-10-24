@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-10-15T13:09:53.281Z",
+  "scope": "Android read-only inspection and backup/restore preparation only",
+  "android": {
+    "inventory": "PASS",
+    "legacy_working_id": "com.coachflow.app",
+    "legacy_version": 1,
+    "legacy_backend": "production",
+    "test_id": "com.coachflow.app.test",
+    "test_version": 3,
+    "test_backend": "isolated Test",
+    "matching_apk_signer": true,
+    "in_place_upgrade": "NOT RUN awaiting separate exact installation confirmation",
+    "work_profile_is_not_independent_apk_version": true,
+    "private_auth_or_workout_content_read": false,
+    "install_or_remove_performed": false,
+    "device": {
+      "model": "SM-G781B",
+      "android": "13"
+    }
+  },
+  "backup": {
+    "inventory": "PASS read-only",
+    "production_postgres": "17.6",
+    "managed_backups_returned": 0,
+    "pitr_enabled": false,
+    "production_dump_created": false,
+    "restore_performed": false,
+    "restore_verified": false,
+    "target_config": "PREPARED local PG17 Supabase; no hosted project linked",
+    "target_runtime": "BLOCKED Docker/Podman unavailable; BIOS changes deferred by owner",
+    "existing_test_database_overwritten": false,
+    "personal_rows_or_secret_values_in_report": false
+  },
+  "phone_changes": false,
+  "production_changes": false,
+  "migrations_commit_push_deployment": false
+}

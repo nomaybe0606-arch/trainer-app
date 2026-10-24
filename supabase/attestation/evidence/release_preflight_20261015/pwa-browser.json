@@ -1,0 +1,65 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "checks": [
+    {
+      "label": "Real Test Auth and acknowledged completed workout fixture prepared",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual built PWA restores real Test Auth session",
+      "status": "PASS"
+    },
+    {
+      "label": "Initial local recovery and tab state intact",
+      "status": "PASS"
+    },
+    {
+      "label": "Full built PWA blocks reload and retains dirty workout snapshot",
+      "status": "PASS"
+    },
+    {
+      "label": "Recovery snapshot has fresh real server confirmation before clearing fixture dirty marker",
+      "status": "PASS"
+    },
+    {
+      "label": "Real explicit PWA reload loaded next HTML/hashed JavaScript build",
+      "status": "PASS"
+    },
+    {
+      "label": "Real Test Auth identity survives release handover without signing in again",
+      "status": "PASS"
+    },
+    {
+      "label": "Exact local recovery and sessionStorage values survive real browser reload",
+      "status": "PASS"
+    },
+    {
+      "label": "History, completed status, approach IDs and weight64 remain exact in Test PostgreSQL",
+      "status": "PASS"
+    },
+    {
+      "label": "No production Supabase request made by isolated PWA fixture",
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS",
+  "buildA": "ab03a800-8e34-490a-af3d-9ca59d5d6a34",
+  "buildB": "ca61e590-5366-428e-ba2e-8df1254a5cef",
+  "headless_browser": "Chromium desktop PWA update path; not installed iOS PWA",
+  "auth_network_mocked": false,
+  "cleanup": {
+    "baseline": {
+      "auth": 2,
+      "clients": 5,
+      "sets": 18,
+      "workouts": 6
+    },
+    "after": {
+      "auth": 2,
+      "clients": 5,
+      "sets": 18,
+      "workouts": 6
+    },
+    "unchanged": true
+  }
+}

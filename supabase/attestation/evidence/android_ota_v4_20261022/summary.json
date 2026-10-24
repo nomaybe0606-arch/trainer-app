@@ -1,0 +1,83 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-10-22T10:51:47.002Z",
+  "device": "Samsung SM-G781B Android13",
+  "applicationId": "com.coachflow.app.test",
+  "nativeVersion": 4,
+  "bundleId": "cf-167ebc9e-5ebd-4cab-8592-74cd87b47c0c",
+  "channel": "coachflow-test",
+  "sequence": 12,
+  "deviceAssertionsRecorded": 61,
+  "uniqueDeviceCheckLabels": 52,
+  "controllerChecks": 29,
+  "reactChecks": 17,
+  "finalChecks": [
+    {
+      "label": "All 22 Test public/private table fingerprints return to initial state after fixture cleanup",
+      "status": "PASS"
+    },
+    {
+      "label": "Original new Test account remains authenticated",
+      "status": "PASS"
+    },
+    {
+      "label": "All original eight local recovery records remain byte identical",
+      "status": "PASS"
+    },
+    {
+      "label": "Original preferences remain identical",
+      "status": "PASS"
+    },
+    {
+      "label": "Final current and next native bundle match verified healthy signed OTA",
+      "status": "PASS"
+    },
+    {
+      "label": "Final Test is idle clean and interactive with no observed API failures",
+      "status": "PASS"
+    },
+    {
+      "label": "Working CoachFlow package v1 code/certificate unchanged; private storage not accessed",
+      "status": "PASS"
+    },
+    {
+      "label": "Test APK native version/signature bytes unchanged by OTA",
+      "status": "PASS"
+    },
+    {
+      "label": "29 OTA controller/security regressions PASS",
+      "status": "PASS"
+    },
+    {
+      "label": "17 React OTA protection regressions PASS",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual Test-only force-stop/relaunch preserves OTA session and recovery",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual healthy OTA WebView save and independent readback PASS",
+      "status": "PASS"
+    }
+  ],
+  "build": "PASS Vite Test-only",
+  "typecheck": "PASS app+node",
+  "lint": "PASS",
+  "rollback": {
+    "observedBrokenBundle": true,
+    "fallback": "embedded v4 ab03a800",
+    "blocklisted": true,
+    "elapsedMs": 30558
+  },
+  "productionModified": false,
+  "workingPackageModified": false,
+  "commitPushDeploy": false,
+  "limitations": [
+    "No original working-package v1 upgrade rehearsal",
+    "Local HTTPS Test-only origin; production OTA hosting/key/signing unresolved",
+    "Network assertions cover observed CDP windows, not continuous traffic capture",
+    "Two initial harness issues fixed (render wait and selector escaping); no application-source fix required",
+    "Fresh 427 backend suite not rerun in this OTA-only step"
+  ]
+}

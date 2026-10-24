@@ -1,3 +1,5 @@
+import { serverHasPro } from './entitlementState.ts';
+
 export type SubscriptionPlanId = 'free' | 'pro' | 'ai';
 export type BillingPeriod = 'monthly' | 'yearly';
 
@@ -16,7 +18,7 @@ export const SUBSCRIPTION_PLANS = {
     name: 'Бесплатно',
     features: [
       `До ${FREE_ACTIVE_CLIENT_LIMIT} клиентов`,
-      'Полный функционал',
+      'Стандартные функции',
       'История тренировок',
       'Проведение тренировок',
     ],
@@ -62,20 +64,8 @@ export const getProPrice = (period: BillingPeriod) => {
   };
 };
 
-// TEMPORARY BETA PRO ALLOWLIST
-// Remove when server-side billing entitlement is enabled.
-const betaProUserIds = new Set(['2e4e401d-e804-438e-ad89-40d616e3dda4']);
-
-// Billing is not connected. Frontend access is a preview gate, not a security boundary.
-const hasRealProEntitlement = (userId: string): boolean => {
-  void userId;
-  return false;
-};
-
-export const hasProAccess = (userId: string | null | undefined): boolean =>
-  Boolean(userId && (hasRealProEntitlement(userId) || betaProUserIds.has(userId)));
-
+// Access comes only from the authenticated server snapshot.
+export const hasProAccess = serverHasPro;
 export const getCurrentSubscriptionPlan = (userId: string | null | undefined): 'free' | 'pro' =>
   hasProAccess(userId) ? 'pro' : 'free';
-
 export const hasProPersonalization = hasProAccess;

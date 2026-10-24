@@ -1,0 +1,27 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { LiveUpdate } from '@capawesome/capacitor-live-update';
+export interface NativeRuntime {
+  applicationId: string; environment: 'test'|'production'; supabaseRef: string;
+  runtime: string; channel: string; versionCode: number; publicKey: string; manifestUrl: string;
+}
+const Shell = registerPlugin<{getRuntime():Promise<NativeRuntime>}>('CoachFlowShell');
+let runtime: NativeRuntime | null = null;
+export const getNativeRuntime = () => runtime;
+export async function prepareNativeRuntime() {
+  if (!Capacitor.isNativePlatform()) return;
+  const value=await Shell.getRuntime();
+  const expected=import.meta.env.VITE_COACHFLOW_PROFILE === 'test' ? 'test' : 'production';
+  const expectedId=expected==='test'?'com.coachflow.app.test':'com.coachflow.app';
+  const ref=new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0];
+  if(value.applicationId!==expectedId || value.environment!==expected || value.supabaseRef!==ref
+    || value.runtime!=='coachflow-cap8-ota1' || !value.publicKey.includes('BEGIN PUBLIC KEY')) {
+    throw new Error('Сборка несовместима с Android-оболочкой или окружением данных.');
+  }
+  const config=await LiveUpdate.getConfig();
+  if(config.autoUpdateStrategy!=='none') throw new Error('Автоматическое применение OTA должно быть отключено.');
+  runtime=value;
+}
+let readyPromise: Promise<unknown> | null = null;
+export async function markNativeReady() {
+  if (runtime) return readyPromise ??= LiveUpdate.ready();
+}

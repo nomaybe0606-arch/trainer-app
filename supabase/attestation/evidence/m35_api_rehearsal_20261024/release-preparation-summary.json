@@ -1,0 +1,45 @@
+{
+  "status": "PASS local preparation; production NO-GO",
+  "m35ApiUiChecks": 36,
+  "productionGuardChecks": 26,
+  "keyRecoveryChecks": 9,
+  "build": {
+    "app": "coachflow",
+    "buildId": "62e57e25-41d9-4b0d-8175-4fc8aa9c1200"
+  },
+  "independentKeyBackupVerified": false,
+  "otaOriginApproved": false,
+  "originalPackageUpgrade": "NOT RUN: qualified candidate/remaining prerequisites pending",
+  "productionHttpsOta": "NOT RUN",
+  "productionModified": false,
+  "samsungModified": false,
+  "hostedCleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "commit": false,
+  "push": false,
+  "deployment": false,
+  "originalApkVerificationConfirmedByOwner": true,
+  "originalPackageReadonlyIdentity": "PASS fresh Samsung v1/certificate/hash/backend",
+  "ownerDecisions": {
+    "at": "2026-10-24T02:10:27.717Z",
+    "independentKeyBackup": "deferred by owner",
+    "productionOtaAddress": "deferred by owner"
+  },
+  "currentLocalPhase": "saved and stopped; release preparation awaits deferred decisions",
+  "shutdown": "ordinary shutdown requested after cleanup by owner; no force"
+}

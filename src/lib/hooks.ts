@@ -1,6 +1,7 @@
+import { listAccessibleClients, getAccessibleClient } from './clientAccess';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase, getTrainerId, getTrainerProfile } from './supabase';
-import type { Client, Exercise, WorkoutExercise, WorkoutSet, WorkoutTemplate, ProgressionSuggestion } from './types';
+import type { Exercise, WorkoutExercise, WorkoutSet, WorkoutTemplate, ProgressionSuggestion } from './types';
 import { isInverseWeightEquipment } from './progression';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { repairMojibakeRecord } from './textEncoding';
@@ -39,25 +40,20 @@ export function useTrainerProfile() {
   return { profile: data, loading: isLoading, error };
 }
 
-export function useClients() {
+export function useClients(includeLocked = false) {
   const trainerId = getTrainerId();
-  const { data = [], isLoading, refetch } = useQuery({
+  const { data = [], isLoading, refetch, error } = useQuery({
     queryKey: activeClientsQueryKey(trainerId),
     staleTime: 2.5 * 60_000,
+    refetchInterval: 30_000,
     queryFn: async () => {
-      const { data } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('trainer_id', trainerId)
-        .eq('is_active', true)
-        .order('created_at');
-
-      return data ?? [];
+      return listAccessibleClients();
     },
   });
 
   return {
-    clients: data,
+    clients: includeLocked ? data : data.filter(client => !client.access_locked),
+    error,
     loading: isLoading,
     reload: refetch,
   };
@@ -71,13 +67,7 @@ export function useClient(clientId: string | null) {
     staleTime: 3 * 60_000,
     retry: false,
     queryFn: async () => {
-      const { data } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('id', clientId!)
-        .eq('trainer_id', trainerId)
-        .maybeSingle();
-      return data as Client | null;
+      return getAccessibleClient(clientId!);
     },
   });
 
@@ -219,6 +209,7 @@ export function useExercises() {
 
 export function useFavoriteExercises() {
   const trainerId = getTrainerId();
+  const pro = hasProPersonalization(trainerId);
   const queryClient = useQueryClient();
   const pendingIds = useRef(new Set<string>());
   const query = useQuery({
@@ -233,9 +224,9 @@ export function useFavoriteExercises() {
       return (data ?? []).map(row => row.exercise_id);
     },
   });
-  const favoriteIds = useMemo(() => new Set(query.data ?? []), [query.data]);
+  const favoriteIds = useMemo(() => new Set(pro ? query.data ?? [] : []), [query.data, pro]);
   const toggleFavorite = useCallback(async (exerciseId: string) => {
-    if (!trainerId || pendingIds.current.has(exerciseId)) return;
+    if (!trainerId || !hasProPersonalization(trainerId) || pendingIds.current.has(exerciseId)) return;
     pendingIds.current.add(exerciseId);
     try {
       const isFavorite = (queryClient.getQueryData<string[]>(favoriteExerciseIdsQueryKey(trainerId)) ?? []).includes(exerciseId);

@@ -1,3 +1,4 @@
+import { loadEntitlement } from './entitlementAccess';
 import { supabase, ensureTrainerProfile, getTrainerId } from './supabase';
 import type { Exercise, ExerciseVariationValue } from './types';
 
@@ -42,6 +43,26 @@ export interface WorkoutSetRecord extends WorkoutSetInput {
 
 export type WorkoutSetMutableField = 'weight' | 'reps' | 'rpe' | 'variation_value' | 'completed';
 
+export interface WorkoutStartResult {
+  server_now: string | null;
+  trial_ends_at: string | null;
+  completion_deadlines: Record<string, string | null>;
+}
+export async function beginWorkouts(workoutIds: string[]): Promise<WorkoutStartResult> {
+  if (import.meta.env?.VITE_ENABLE_M35_BRIDGE === 'true' && !(await loadEntitlement())) {
+    const trainerId = getTrainerId();
+    const unique = [...new Set(workoutIds)];
+    if (!unique.length || unique.length !== workoutIds.length) throw new Error('Invalid workout roster');
+    const { data, error } = await supabase.from('workouts').select('id').eq('trainer_id', trainerId).in('id', unique);
+    if (error) throw error;
+    if (trainerId !== getTrainerId()) throw new Error('Trainer session changed');
+    if (data?.length !== unique.length) throw new Error('Workout unavailable');
+    return { server_now: null, trial_ends_at: null, completion_deadlines: {} };
+  }
+  const { data, error } = await supabase.rpc('begin_workouts', { p_workout_ids: workoutIds });
+  if (error) throw error;
+  return data as WorkoutStartResult;
+}
 const fallbackWorkoutName = 'Новая тренировка';
 
 export async function saveWorkoutPlan(input: WorkoutPlanInput) {
@@ -82,14 +103,15 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput) {
 
 export async function saveWorkoutSets(sets: WorkoutSetInput[]) {
   for (const set of sets) {
-    const { error } = await supabase.from('workout_exercise_sets').update({
+    const { data, error } = await supabase.from('workout_exercise_sets').update({
       weight: set.weight,
       reps: set.reps,
       rpe: set.rpe,
       variation_value: set.variation_value,
       completed: set.completed,
-    }).eq('id', set.id);
+    }).eq('id', set.id).select('id').maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error('Workout access expired or unavailable');
   }
 }
 
@@ -100,11 +122,12 @@ export async function updateWorkoutSetValue(
 ) {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('workout_exercise_sets')
       .update({ [field]: value })
-      .eq('id', setId);
-    if (!error) return;
+      .eq('id', setId).select('id').maybeSingle();
+    if (!error && data) return;
+    if (!error) throw new Error('Workout access expired or unavailable');
 
     lastError = error;
     if (attempt < 2) {
@@ -134,48 +157,53 @@ export async function addWorkoutSet(workoutExerciseId: string, setNumber: number
 }
 
 export async function updateWorkoutExerciseSetCount(workoutExerciseId: string, setCount: number) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('workout_exercises')
     .update({ prescribed_sets: setCount })
-    .eq('id', workoutExerciseId);
+    .eq('id', workoutExerciseId).select('id').maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error('Workout access unavailable');
 }
 
 export async function deleteWorkoutSet(setId: string, workoutExerciseId: string, remainingSetIds: string[]) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('workout_exercise_sets')
     .delete()
-    .eq('id', setId);
+    .eq('id', setId).select('id').maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error('Workout access unavailable');
 
   // Renumber the surviving rows by their immutable IDs. Never assign deleted
   // set values to a new position or rely on a positional match after removal.
   for (const [index, id] of remainingSetIds.entries()) {
-    const { error: renumberError } = await supabase
+    const { data: renumbered, error: renumberError } = await supabase
       .from('workout_exercise_sets')
       .update({ set_number: index + 1 })
       .eq('id', id)
-      .eq('workout_exercise_id', workoutExerciseId);
+      .eq('workout_exercise_id', workoutExerciseId).select('id').maybeSingle();
     if (renumberError) throw renumberError;
+    if (!renumbered) throw new Error('Workout access unavailable');
   }
   await updateWorkoutExerciseSetCount(workoutExerciseId, remainingSetIds.length);
 }
 
 export async function reorderWorkoutExercises(workoutExerciseIds: string[]) {
   for (const [index, id] of workoutExerciseIds.entries()) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('workout_exercises')
       .update({ order_index: -(index + 1) })
-      .eq('id', id);
+      .eq('id', id).select('id').maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error('Workout access unavailable');
   }
 
   for (const [index, id] of workoutExerciseIds.entries()) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('workout_exercises')
       .update({ order_index: index })
-      .eq('id', id);
+      .eq('id', id).select('id').maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error('Workout access unavailable');
   }
 }
 
@@ -191,15 +219,16 @@ export async function replaceWorkoutExercise(
     .maybeSingle();
   if (loadError) throw loadError;
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('workout_exercises')
     .update({
       exercise_id: replacementExerciseId,
       is_substitution: true,
       original_exercise_id: current?.original_exercise_id ?? currentExerciseId,
     })
-    .eq('id', workoutExerciseId);
+    .eq('id', workoutExerciseId).select('id').maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error('Workout access unavailable');
 }
 
 export async function replaceRemainingWorkoutExerciseSets(
@@ -288,11 +317,12 @@ export async function deleteWorkoutExercise(workoutExerciseId: string, remaining
     .eq('workout_exercise_id', workoutExerciseId);
   if (setsError) throw setsError;
 
-  const { error: exerciseError } = await supabase
+  const { data: deletedExercise, error: exerciseError } = await supabase
     .from('workout_exercises')
     .delete()
-    .eq('id', workoutExerciseId);
+    .eq('id', workoutExerciseId).select('id').maybeSingle();
   if (exerciseError) throw exerciseError;
+  if (!deletedExercise) throw new Error('Workout access unavailable');
 
   await reorderWorkoutExercises(remainingWorkoutExerciseIds);
 }
@@ -355,8 +385,9 @@ export async function scheduleEmptyWorkout(clientId: string, scheduledDate: stri
 }
 
 export async function unscheduleWorkout(workoutId: string) {
-  const { error } = await supabase.from('workouts').update({ scheduled_date: null, scheduled_time: null }).eq('id', workoutId);
+  const { data, error } = await supabase.from('workouts').update({ scheduled_date: null, scheduled_time: null }).eq('id', workoutId).select('id').maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error('Workout access unavailable');
 }
 
 export async function deleteWorkoutCompletely(workoutId: string) {

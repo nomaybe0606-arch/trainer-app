@@ -1,0 +1,28 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "checked_at": "2026-10-14T10:29:41.706Z",
+  "public_signup": {
+    "status": "PASS",
+    "checks": 19
+  },
+  "http": {
+    "status": "PASS",
+    "checks": 239
+  },
+  "hosted_sql": {
+    "status": "PASS",
+    "checks": 155
+  },
+  "react_notifications": {
+    "status": "PASS",
+    "checks": 14
+  },
+  "cleanup": "PASS",
+  "total_checks": 427,
+  "remaining_blockers": [
+    "Old builds clients.select(*) HTTP 403 after M37",
+    "Full browser E2E with dirty workout reload and two physical devices",
+    "Email confirmation delivery/link flow not covered with autoconfirm enabled"
+  ],
+  "production_changed": false
+}

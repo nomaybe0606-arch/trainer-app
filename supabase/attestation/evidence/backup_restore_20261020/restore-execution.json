@@ -1,0 +1,22 @@
+{
+  "status": "PASS isolated transaction restored; integrity verification pending",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "sourceRef": "hcmkxgdavtxeeekvucis",
+  "backupSha256": "f28843e51b2644dcd3af67fa70994bdeefbd3cb29b16fc9650dd735193efdcae",
+  "restoredNamespaces": [
+    "public",
+    "supabase_migrations"
+  ],
+  "restoredAuthDataTables": 26,
+  "authMigrationHistoryPreservedAndMatched": true,
+  "sourceCustomAuthTriggersRestored": 2,
+  "managedStorageRealtimeSchemasPreserved": true,
+  "publicSchemaOwnerMatched": true,
+  "managedAdminDefaultACLsRetainedFromTarget": true,
+  "postgresDefaultACLsResetBeforeRestoringObjects": true,
+  "sourceSigningKeysCopied": false,
+  "apiQuarantineRetained": true,
+  "restoredInSingleTransaction": true,
+  "productionModified": false,
+  "at": "2026-10-20T14:34:07.722Z"
+}

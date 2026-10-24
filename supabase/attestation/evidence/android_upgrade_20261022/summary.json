@@ -1,0 +1,126 @@
+{
+  "status": "PASS isolated CoachFlow Test v3 to v4 in-place native upgrade",
+  "at": "2026-10-22T10:23:06.536Z",
+  "device": {
+    "model": "SM-G781B",
+    "android": "13"
+  },
+  "applicationId": "com.coachflow.app.test",
+  "from": 3,
+  "to": 4,
+  "checks": [
+    {
+      "label": "Native Test versionCode increases 3 to 4",
+      "status": "PASS"
+    },
+    {
+      "label": "Installed signer unchanged and cryptographically verified",
+      "status": "PASS"
+    },
+    {
+      "label": "Installed v4 code equals reviewed candidate bytes",
+      "status": "PASS"
+    },
+    {
+      "label": "In-place Test update used without uninstall or data clear",
+      "status": "PASS"
+    },
+    {
+      "label": "All observed native runtimes pinned to Test",
+      "status": "PASS"
+    },
+    {
+      "label": "New account stays authenticated through native update/restart/cleanup",
+      "status": "PASS"
+    },
+    {
+      "label": "Nine saved local records survive update and restart",
+      "status": "PASS"
+    },
+    {
+      "label": "All nine local records remain byte-identical",
+      "status": "PASS"
+    },
+    {
+      "label": "Original eight saved records remain byte-identical after own cleanup",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing preference values preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "All 22 Test tables stable immediately before install",
+      "status": "PASS"
+    },
+    {
+      "label": "All 22 Test tables byte-equivalent after install",
+      "status": "PASS"
+    },
+    {
+      "label": "All 22 Test tables byte-equivalent after restart",
+      "status": "PASS"
+    },
+    {
+      "label": "All Test tables restored to initial data after own fixture cleanup",
+      "status": "PASS"
+    },
+    {
+      "label": "Preservation exercise included a client, completed history, a plan and six sets",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual v4 Android WebView save/readback confirmed and fixture values restored",
+      "status": "PASS"
+    },
+    {
+      "label": "Only own tagged fixture removed after successful checks",
+      "status": "PASS"
+    },
+    {
+      "label": "Native v4 launches its embedded React build consistently",
+      "status": "PASS"
+    },
+    {
+      "label": "v4 remains healthy beyond readiness watchdog and after a real restart",
+      "status": "PASS"
+    },
+    {
+      "label": "Observed states are idle, clean and have no pending saves",
+      "status": "PASS"
+    },
+    {
+      "label": "No production requests or Test API failures in observation windows",
+      "status": "PASS"
+    },
+    {
+      "label": "Working com.coachflow.app v1 package bytes/signature unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Working application private storage not inspected or changed",
+      "status": "PASS"
+    }
+  ],
+  "checksPassed": 23,
+  "activeEmbeddedBuild": "ab03a800-8e34-490a-af3d-9ca59d5d6a34",
+  "newUserAccountPreserved": true,
+  "credentialsRequestedOrSaved": false,
+  "originalSavedLocalRecords": 8,
+  "ownFixtureCleaned": true,
+  "productionDatabaseOrVercelOrOTAChanged": false,
+  "testOtaChannelChanged": false,
+  "workingPackageChanged": false,
+  "appSourceOrHistoricalMigrationsChanged": false,
+  "commitPushDeployment": false,
+  "limitations": [
+    "Only Test v3 to v4 was installed; original com.coachflow.app v1 upgrade is not qualified by this result.",
+    "Fresh signed OTA download/apply/rollback on native v4 was not run; existing Test channel sequence9 remains scoped to native v3.",
+    "No install was performed with active training or dirty forms; those states must remain blocked."
+  ],
+  "nextRequired": [
+    "Isolated original-app upgrade rehearsal with matching signing identity and controlled server contract",
+    "Production HTTPS OTA origin, signing-key custody, compatible manifests and native-v4 OTA cycle",
+    "Fresh protected backup and separately authorized coordinated M36/M37/client cutover"
+  ]
+}

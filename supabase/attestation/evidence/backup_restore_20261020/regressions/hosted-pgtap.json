@@ -1,0 +1,36 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "results": [
+    {
+      "file": "transactional_workout_mutations.test.sql",
+      "expected": 29,
+      "captured": 29,
+      "failed": [],
+      "status": "PASS"
+    },
+    {
+      "file": "exercise_groups.test.sql",
+      "expected": 20,
+      "captured": 20,
+      "failed": [],
+      "status": "PASS"
+    },
+    {
+      "file": "rpc_idor_matrix.test.sql",
+      "expected": 31,
+      "captured": 31,
+      "failed": [],
+      "status": "PASS"
+    },
+    {
+      "file": "rls_global_content.test.sql",
+      "expected": 75,
+      "captured": 75,
+      "failed": [],
+      "status": "PASS"
+    }
+  ],
+  "rollback_only": true,
+  "anonymous_negative_assertions_accept_acl_42501_without_granting_privileges": true,
+  "checked_at": "2026-10-20T14:52:00.754Z"
+}

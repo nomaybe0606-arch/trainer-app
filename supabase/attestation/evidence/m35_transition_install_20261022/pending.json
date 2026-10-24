@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-10-22T11:31:03.350Z",
+  "status": "AWAITING_SAMSUNG_UNLOCK",
+  "testV4ToV5Authorized": true,
+  "installed": false,
+  "uninstalled": false,
+  "clearedData": false,
+  "workingAppModified": false,
+  "productionModified": false,
+  "fixtureDataCreated": false,
+  "verified": {
+    "installedTestVersion": 4,
+    "candidateVersion": 5,
+    "certificateMatches": true,
+    "workingAppVersion": 1,
+    "screenWakeAttempted": true,
+    "keyguardShowing": true
+  },
+  "nextAction": "Owner unlocks Samsung and leaves CoachFlow Test open with no unsaved work; then recapture baseline and run authorized guarded install"
+}

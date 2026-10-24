@@ -1,0 +1,12 @@
+{
+  "readOnlyMetadataQuery": true,
+  "status": "PASS",
+  "loginExpiry": [
+    {
+      "rolname": "cli_login_supabase_read_only_user",
+      "rolvaliduntil": "2026-10-20 13:02:54.429894+00",
+      "password_expired": true
+    }
+  ],
+  "source": "hcmkxgdavtxeeekvucis"
+}

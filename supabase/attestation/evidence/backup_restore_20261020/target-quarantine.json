@@ -1,0 +1,9 @@
+{
+  "status": "PASS Test API quarantine",
+  "ref": "njoazsdgeehxvaieyodw",
+  "authDisabled": true,
+  "postgrestGuardConfirmedHTTP": 401,
+  "realDataCopied": false,
+  "realtimePublicTableCount": 0,
+  "productionChanged": false
+}

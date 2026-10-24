@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "checked_at": "2026-10-14T19:43:35.667Z",
+  "target": "njoazsdgeehxvaieyodw",
+  "fixture_tag": "android-af9d71ed15f5",
+  "fixture_id": "7012b795-f51c-4bd5-aad8-311ad70b20ad",
+  "logout_complete": true,
+  "auth_deleted": true,
+  "dependent_data_deleted": true,
+  "working_app_touched": false
+}

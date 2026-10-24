@@ -1,0 +1,57 @@
+{
+  "checked_at": "2026-10-16T10:11:27.531Z",
+  "scope": "identity and local access/tool preflight only",
+  "authorization": {
+    "discardExistingTestData": true,
+    "productionReadOnlyBackup": true,
+    "restoreToTest": true,
+    "testM36M37Rehearsal": true
+  },
+  "source": {
+    "ref": "hcmkxgdavtxeeekvucis",
+    "status": "ACTIVE_HEALTHY",
+    "queries_or_dump_run": false,
+    "roles_created_or_changed": false,
+    "password_reset": false,
+    "data_modified": false
+  },
+  "target": {
+    "ref": "njoazsdgeehxvaieyodw",
+    "expectedNameMatches": true,
+    "status": "ACTIVE_HEALTHY",
+    "cleared": false,
+    "data_modified": false
+  },
+  "checks": [
+    {
+      "label": "Exact source and target project refs/statuses",
+      "status": "PASS"
+    },
+    {
+      "label": "Synthetic Windows CurrentUser DPAPI encryption/decryption and restricted directory/file ACL",
+      "status": "PASS"
+    },
+    {
+      "label": "Native PG backup tools / Docker available in checked locations",
+      "status": "BLOCKED"
+    },
+    {
+      "label": "Existing source database credential provided",
+      "status": "BLOCKED"
+    }
+  ],
+  "blockers": [
+    "No known existing database password supplied for strict no-role-change production connection",
+    "No pg_dump/pg_restore/psql or Docker/Podman found in checked locations"
+  ],
+  "production_backup_created": false,
+  "personal_rows_exported": false,
+  "secrets_or_personal_values_logged": false,
+  "restored": false,
+  "restore_integrity": "NOT RUN",
+  "m36m37_rehearsal": "NOT RUN",
+  "trial_regressions": "NOT RUN",
+  "temporary_synthetic_probe_removed": true,
+  "temporary_production_copies_exist": false,
+  "commit_push_deployment": false
+}

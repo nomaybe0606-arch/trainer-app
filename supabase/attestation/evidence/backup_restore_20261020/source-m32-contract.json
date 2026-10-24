@@ -1,0 +1,46 @@
+{
+  "status": "PASS actual source M32 contract preserved under M37 guards",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "at": "2026-10-20T14:44:37.632Z",
+  "functions": [
+    {
+      "name": "replace_remaining_workout_sets_atomic_m32_base",
+      "definitionMatchesActualSource": true,
+      "sha256": "9ed29d37b9ca2c61a3e1d14edf575ff61fe101a68b2caa3795abc0703d82bd91",
+      "directAPIExecuteRevoked": true
+    },
+    {
+      "name": "replace_remaining_workout_sets_atomic_m37_base",
+      "definitionMatchesActualSource": true,
+      "sha256": "1416ad6964af04f86818a914624a6244559ea5e5c4fec69cf70da7b77590f701",
+      "directAPIExecuteRevoked": true
+    },
+    {
+      "name": "reschedule_workout_atomic_m32_base",
+      "definitionMatchesActualSource": true,
+      "sha256": "1638935bfbbe74e6623ad9f0441ebe57ef79f87e2a912dd84d102be894e31cf6",
+      "directAPIExecuteRevoked": true
+    },
+    {
+      "name": "reschedule_workout_atomic_m37_base",
+      "definitionMatchesActualSource": true,
+      "sha256": "72abfc70ca6281ba1c5993a6c0753440ba936b6db9b114a06c1b989f8c792a68",
+      "directAPIExecuteRevoked": true
+    },
+    {
+      "name": "save_workout_plan_atomic_m32_base",
+      "definitionMatchesActualSource": true,
+      "sha256": "cee8fde2c16d628c5e0af7157f314015f73ae9026a1efb8ffa75dba333817402",
+      "directAPIExecuteRevoked": true
+    },
+    {
+      "name": "save_workout_plan_atomic_m37_base",
+      "definitionMatchesActualSource": true,
+      "sha256": "4a9ece03650b412169878c3aa02fb9b47fb673ddafdc9594c18200ca4c29c8bb",
+      "directAPIExecuteRevoked": true
+    }
+  ],
+  "realSourceRowsReintroduced": false,
+  "sourceModified": false,
+  "explanation": "Production has three existing M32 wrappers and their *_m32_base implementations. Clean Test keeps those exact implementations under the M37 *_m37_base boundary so HTTP regressions exercise the actual production contract, not merely a canonical rebuild."
+}

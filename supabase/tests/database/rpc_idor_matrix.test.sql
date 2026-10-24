@@ -194,7 +194,7 @@ SELECT is((SELECT count(*) FROM pg_catalog.pg_proc AS procedure_row
   WHERE namespace_row.nspname='public'
     AND procedure_row.prorettype <> 'trigger'::regtype
     AND pg_catalog.has_function_privilege('authenticated',procedure_row.oid,'EXECUTE')),
-  5::bigint,'Exactly five non-trigger public functions are callable by authenticated');
+  12::bigint,'Exactly twelve reviewed non-trigger public functions are callable after M36/M37');
 
 SELECT * FROM finish();
 ROLLBACK;

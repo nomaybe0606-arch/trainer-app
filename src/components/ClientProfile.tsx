@@ -297,14 +297,15 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       const nextEmail = editEmail.trim();
       const nextPhone = editPhone.trim();
       saveTrainerClientExtra(getTrainerId(), clientId, { email: nextEmail, phone: nextPhone });
-      const { error } = await supabase.from('clients').update({
+      const { data: updatedClient, error } = await supabase.from('clients').update({
         first_name: editFirstName.trim(),
         last_name: editLastName.trim(),
         phone: nextPhone || null,
         email: nextEmail || null,
         ...(hasProPersonalization(getTrainerId()) ? { color_label: editColor } : {}),
-      }).eq('id', clientId).eq('trainer_id', getTrainerId());
+      }).eq('id', clientId).eq('trainer_id', getTrainerId()).select('id').maybeSingle();
       if (error) throw error;
+      if (!updatedClient) throw new Error('Client unavailable');
       setShowEditProfile(false);
       await refreshClientCaches();
     } catch (err) {
@@ -503,7 +504,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100 px-4 py-4">
         <button onClick={goBack} className="btn-ghost gap-1.5 text-sm px-2"><ArrowLeft className="w-4 h-4" />Назад</button>
       </div>
-      <div className="px-4 pt-12 text-center"><p className="text-gray-400 text-sm">Клиент не найден</p></div>
+      <div className="px-4 pt-12 text-center"><p className="text-gray-400 text-sm">Клиент недоступен. Проверьте подключение и текущий тариф; данные сохранены.</p></div>
     </div>
   );
 
@@ -517,7 +518,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         <div className="px-4 py-4 flex items-center gap-3">
           <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="flex flex-1 items-center gap-2 text-lg font-bold text-gray-900">
-            {clientColorValue(client.color_label) && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: clientColorValue(client.color_label)! }} aria-label="Цветовая метка клиента" />}
+            {hasProPersonalization(getTrainerId()) && clientColorValue(client.color_label) && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: clientColorValue(client.color_label)! }} aria-label="Цветовая метка клиента" />}
             <span data-no-translate>{client.first_name} {client.last_name}</span>
           </h1>
           <button onClick={openEditProfile} className="btn-ghost px-2 py-1.5"><Pencil className="w-4 h-4 text-gray-400" /></button>

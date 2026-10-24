@@ -1,0 +1,45 @@
+{
+  "results": [
+    {
+      "label": "Actual set handler acknowledges A=42",
+      "status": "PASS"
+    },
+    {
+      "label": "Episode 1: switch groups/reopen acknowledged workout without false error",
+      "status": "FAIL"
+    },
+    {
+      "label": "Finishing participant A automatically opens B",
+      "status": "PASS"
+    },
+    {
+      "label": "Episode 2: remaining participant B shows confirmed save after auto-switch",
+      "status": "FAIL"
+    },
+    {
+      "label": "Real rejected write remains dirty and server value unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Unrelated successful add-set must not erase rejected weight error",
+      "status": "FAIL"
+    },
+    {
+      "label": "Only one set added despite failed value retry",
+      "status": "PASS"
+    }
+  ],
+  "alerts": [],
+  "writes": [
+    {
+      "id": "set-a",
+      "field": "weight",
+      "value": 42
+    },
+    {
+      "id": "set-b",
+      "field": "weight",
+      "value": 55
+    }
+  ]
+}

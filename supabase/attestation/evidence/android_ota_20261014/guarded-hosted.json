@@ -1,0 +1,68 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "checked_at": "2026-10-14T19:10:45.207Z",
+  "checks": [
+    {
+      "label": "Real public signup through guarded SDK returns authenticated test session",
+      "status": "PASS"
+    },
+    {
+      "label": "Guarded SDK receives real automatic 14-day Pro Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial dates are fourteen server days",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual current workout service persists a grouped workout set through guarded SDK",
+      "status": "PASS"
+    },
+    {
+      "label": "All real registration/RPC/save response bodies release the update guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Idle real SDK can acquire activation lock",
+      "status": "PASS"
+    },
+    {
+      "label": "Native update lock blocks actual SDK write before any HTTP request",
+      "status": "PASS"
+    },
+    {
+      "label": "Blocked write did not mutate user data",
+      "status": "PASS"
+    },
+    {
+      "label": "Grouped workout actually finishes after guard release",
+      "status": "PASS"
+    },
+    {
+      "label": "Guarded current contract switches to Free with fixed three accessible and two locked",
+      "status": "PASS"
+    },
+    {
+      "label": "Free masks all Pro colors through actual SDK",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro restoration retains all clients/colors",
+      "status": "PASS"
+    },
+    {
+      "label": "Grouped history remains intact across entitlement transitions",
+      "status": "PASS"
+    },
+    {
+      "label": "No leaked guarded operations after Auth/PostgREST/RPC lifecycle",
+      "status": "PASS"
+    }
+  ],
+  "android_device_e2e": false,
+  "public_signup": "PASS",
+  "status": "PASS",
+  "cleanup": {
+    "status": "PASS"
+  }
+}

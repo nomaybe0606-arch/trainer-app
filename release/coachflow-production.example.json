@@ -1,0 +1,20 @@
+{
+  "applicationId": "com.coachflow.app",
+  "supabaseRef": "hcmkxgdavtxeeekvucis",
+  "environment": "production",
+  "channel": "coachflow-production",
+  "runtime": "coachflow-cap8-ota1",
+  "apiContract": "trial-v1",
+  "versionCode": 4,
+  "otaManifestUrl": null,
+  "otaPublicKeyPath": null,
+  "androidKeystorePath": null,
+  "androidKeyAlias": null,
+  "androidStorePasswordEnv": "COACHFLOW_RELEASE_STORE_PASSWORD",
+  "androidKeyPasswordEnv": "COACHFLOW_RELEASE_KEY_PASSWORD",
+  "legacyCertificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+  "signingStrategyApproved": false,
+  "enableM35Bridge": true,
+  "otaOriginApproved": false,
+  "independentKeyBackupVerified": false
+}

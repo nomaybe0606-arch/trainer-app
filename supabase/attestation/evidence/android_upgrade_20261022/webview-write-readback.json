@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "testRef": "njoazsdgeehxvaieyodw",
+  "realAndroidWebViewFetch": true,
+  "writeReadback": true,
+  "originalFixtureValuesRestored": true,
+  "productionRequests": 0
+}

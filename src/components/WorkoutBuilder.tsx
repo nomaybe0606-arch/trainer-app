@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useAndroidBack } from '../lib/useAndroidBack';
 import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
@@ -646,6 +647,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     onNavigate(backScreen, backScreen === 'client' && activeClientId ? { clientId: activeClientId } : undefined);
   };
 
+  useAndroidBack(handleBack);
   const deleteTemplate = async (id: string) => {
     await deleteWorkoutTemplate(id);
     setDeleteTemplateId(null);

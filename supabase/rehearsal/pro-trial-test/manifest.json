@@ -1,0 +1,26 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "production_allowed": false,
+  "prepared_at": "2026-10-13T09:43:36.168Z",
+  "baseline": "M1-M34 structurally verified; M35 missing; ledger absent; no user data",
+  "remote_apply_performed": true,
+  "migrations": [
+    {
+      "file": "20260914120000_add_pro_personalization.sql",
+      "sha256": "f1dec58d19433fea78b990fbda8463a62c7fb9f6d08e87b666ae0ae3e869ceef"
+    },
+    {
+      "file": "20261010120000_pro_trial_entitlements.sql",
+      "sha256": "537d578fdf5c70abd0490b6b10722514504318338aca61d2df4754865111cd05"
+    },
+    {
+      "file": "20261010130000_enforce_pro_trial_access.sql",
+      "sha256": "19684f6b02fd5c8e632e5c68c294cd01cff5e521f9b7eaff7f71ca988500f2bc",
+      "initial_applied_sha256": "9187969233a63053cc750da6595c2a12b9db18ee1719c24c8413bd7825b2dfd6"
+    }
+  ],
+  "m35_applied_at": "2026-10-13T09:46:41.884Z",
+  "m36_m37_applied_at": "2026-10-13T09:49:47.981Z",
+  "returning_rls_fix_applied_at": "2026-10-13T10:01:45.893Z",
+  "returning_rls_patch_sha256": "7cc2a7c28a1c9a185b8b26425aac5ef0830b43db19469e65d0f61d1a888f0fec"
+}

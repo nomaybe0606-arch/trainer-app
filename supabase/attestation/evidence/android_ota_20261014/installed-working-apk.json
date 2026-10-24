@@ -1,0 +1,11 @@
+{
+  "read_only_inspection": true,
+  "package": "com.coachflow.app",
+  "versionCode": 1,
+  "versionName": "1.0",
+  "signer_sha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+  "signer_matches_current_debug": true,
+  "apk_sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7",
+  "data_directory_distinct_from_test": true,
+  "in_place_working_upgrade_not_run": true
+}

@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "build": {
+    "app": "coachflow",
+    "buildId": "62e57e25-41d9-4b0d-8175-4fc8aa9c1200"
+  },
+  "bridgeConfigured": true,
+  "bridgeCodePresent": true,
+  "testRefAbsent": true,
+  "privateKeyAbsent": true,
+  "apkBuilt": false,
+  "published": false
+}

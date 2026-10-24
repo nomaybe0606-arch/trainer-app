@@ -1,0 +1,88 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
+      "continue": true
+    },
+    {
+      "src": "/assets/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "continue": true
+    },
+    {
+      "src": "/app-version.json",
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "continue": true
+    },
+    {
+      "src": "/ota(?:/.*)?",
+      "headers": {
+        "Access-Control-Allow-Origin": "https://localhost",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "continue": true
+    },
+    {
+      "src": "/ota(?:/.*)?",
+      "methods": [
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "TRACE",
+        "CONNECT"
+      ],
+      "status": 405,
+      "headers": {
+        "Allow": "GET, HEAD, OPTIONS"
+      }
+    },
+    {
+      "src": "/ota(?:/.*)?",
+      "methods": [
+        "OPTIONS"
+      ],
+      "status": 204
+    },
+    {
+      "src": "/ota/channels/coachflow-production\\.json",
+      "headers": {
+        "Cache-Control": "no-store, max-age=0",
+        "Content-Type": "application/json"
+      },
+      "continue": true
+    },
+    {
+      "src": "/ota/bundles/cf-[a-zA-Z0-9-]{8,90}\\.zip",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Content-Type": "application/zip"
+      },
+      "continue": true
+    },
+    {
+      "src": "/ota/(?!(?:channels/coachflow-production\\.json|bundles/cf-[a-zA-Z0-9-]{8,90}\\.zip)$).*",
+      "status": 404
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/ota(?:/.*)?",
+      "status": 404
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ]
+}

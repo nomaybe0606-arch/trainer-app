@@ -1,0 +1,21 @@
+-- Production preflight only. No RPC is invoked; all inspection is catalog/aggregate SELECT.
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '20s';
+SELECT jsonb_build_object(
+ 'checked_at',clock_timestamp(),'transaction_read_only',current_setting('transaction_read_only'),'database_version',version(),
+ 'ledger',(SELECT jsonb_agg(to_jsonb(m)-'statements' ORDER BY m.version) FROM supabase_migrations.schema_migrations m),
+ 'tables',(SELECT jsonb_agg(jsonb_build_object('name',c.relname,'rls',c.relrowsecurity,'force_rls',c.relforcerowsecurity,'owner',pg_get_userbyid(c.relowner),'acl',c.relacl) ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p')),
+ 'columns',(SELECT jsonb_agg(jsonb_build_object('table',c.relname,'name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'not_null',a.attnotnull,'default',pg_get_expr(d.adbin,d.adrelid)) ORDER BY c.relname,a.attnum) FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum WHERE n.nspname='public' AND c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped),
+ 'policies',(SELECT jsonb_agg(jsonb_build_object('table',tablename,'name',policyname,'permissive',permissive,'roles',roles,'command',cmd,'using',qual,'check',with_check) ORDER BY tablename,policyname) FROM pg_policies WHERE schemaname='public'),
+ 'functions',(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'definition',pg_get_functiondef(p.oid),'security_definer',p.prosecdef,'config',p.proconfig,'owner',pg_get_userbyid(p.proowner),'auth_exec',has_function_privilege('authenticated',p.oid,'EXECUTE'),'anon_exec',has_function_privilege('anon',p.oid,'EXECUTE')) ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind='f'),
+ 'triggers',(SELECT jsonb_agg(jsonb_build_object('schema',n.nspname,'table',c.relname,'name',t.tgname,'definition',pg_get_triggerdef(t.oid)) ORDER BY n.nspname,c.relname,t.tgname) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE NOT t.tgisinternal AND (n.nspname='public' OR (n.nspname='auth' AND c.relname='users'))),
+ 'grants',(SELECT jsonb_agg(to_jsonb(g) ORDER BY table_name,grantee,privilege_type) FROM information_schema.role_table_grants g WHERE table_schema='public' AND grantee IN ('anon','authenticated','service_role')),
+ 'column_grants',(SELECT jsonb_agg(to_jsonb(g) ORDER BY table_name,column_name,grantee,privilege_type) FROM information_schema.column_privileges g WHERE table_schema='public' AND grantee IN ('anon','authenticated')),
+ 'constraints',(SELECT jsonb_agg(jsonb_build_object('table',c.relname,'name',con.conname,'definition',pg_get_constraintdef(con.oid)) ORDER BY c.relname,con.conname) FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND con.contype<>'n'),
+ 'indexes',(SELECT jsonb_agg(jsonb_build_object('table',tablename,'name',indexname,'definition',indexdef) ORDER BY tablename,indexname) FROM pg_indexes WHERE schemaname='public'),
+ 'counts',jsonb_build_object('auth',(SELECT count(*) FROM auth.users),'clients',(SELECT count(*) FROM public.clients),'workouts',(SELECT count(*) FROM public.workouts),'sets',(SELECT count(*) FROM public.workout_exercise_sets),'accounts_over_three',(SELECT count(*) FROM (SELECT trainer_id FROM public.clients WHERE is_active GROUP BY trainer_id HAVING count(*)>3) x)),
+ 'beta',jsonb_build_object('expected_uuid_exists',EXISTS(SELECT 1 FROM auth.users WHERE id='2e4e401d-e804-438e-ad89-40d616e3dda4'),'owner_email_matches',EXISTS(SELECT 1 FROM auth.users WHERE id='2e4e401d-e804-438e-ad89-40d616e3dda4' AND lower(email)='vlad06062001@mail.ru')),
+ 'new_objects',jsonb_build_object('entitlements',to_regclass('public.trainer_entitlements'),'private_schema',to_regnamespace('coachflow_private'),'entitlement_rpc',to_regprocedure('public.get_my_entitlement()')),
+ 'storage',jsonb_build_object('buckets',(SELECT count(*) FROM storage.buckets),'objects',(SELECT count(*) FROM storage.objects))
+) AS audit;
+ROLLBACK;

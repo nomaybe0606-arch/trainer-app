@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {TARGET,identityGate,reviewedHashes,sql} from './pro-trial-hosted-tools.mjs';
+// Read-only final attestation: never deletes data or applies SQL migrations.
+identityGate();reviewedHashes();
+const dir='supabase/attestation/evidence/android_ota_20261014';
+const read=name=>JSON.parse(readFileSync(`${dir}/${name}.json`,'utf8').replace(/^\uFEFF/,''));
+const suites=['controller-tests','react-guard-tests','guarded-hosted','https-channel-tests'];
+const reports=suites.map(read);
+for(const r of reports){assert.equal(r.status,'PASS');assert(r.checks.every(c=>c.status==='PASS'));}
+const countsBySuite=Object.fromEntries(suites.map((s,i)=>[s,reports[i].checks.length]));
+assert.equal(Object.values(countsBySuite).reduce((a,b)=>a+b,0),69);
+const tables=['auth.users','auth.identities','auth.sessions','auth.refresh_tokens','public.trainer_profiles','public.clients','public.workouts','public.workout_exercise_sets','public.workout_exercise_groups','public.workout_exercise_group_slots','public.client_measurements','public.user_roles','public.feedback','public.trainer_entitlements','public.trainer_client_access','public.trainer_personalization','public.trainer_trial_notices','public.workout_start_receipts','public.trainer_favorite_exercises','public.trainer_hidden_exercises','coachflow_private.account_deletion_requests'];
+const queries=tables.map(t=>`SELECT '${t}' AS name,count(*)::int AS n FROM ${t}`);
+queries.push("SELECT 'public.exercise_library.owned',count(*)::int FROM public.exercise_library WHERE trainer_id IS NOT NULL","SELECT 'public.workout_templates.owned',count(*)::int FROM public.workout_templates WHERE trainer_id IS NOT NULL OR NOT is_global","SELECT 'public.workout_exercises.owned',count(*)::int FROM public.workout_exercises WHERE workout_id IS NOT NULL","SELECT 'public.workout_template_exercises.owned',count(*)::int FROM public.workout_template_exercises WHERE template_id IN (SELECT id FROM public.workout_templates WHERE trainer_id IS NOT NULL OR NOT is_global)","SELECT 'public.workout_template_exercise_groups.owned',count(*)::int FROM public.workout_template_exercise_groups WHERE template_id IN (SELECT id FROM public.workout_templates WHERE trainer_id IS NOT NULL OR NOT is_global)");
+const counts=Object.fromEntries(sql(queries.join(' UNION ALL ')).map(r=>[r.name,r.n]));
+assert(Object.values(counts).every(n=>n===0),'Test database is no longer empty; inspect, never delete unknown accounts');
+const files=execFileSync('git',['ls-tree','-r','--name-only','HEAD','supabase/migrations'],{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean);
+assert.equal(files.length,35);
+for(const file of files)assert.equal(readFileSync(file,'utf8').replaceAll('\r\n','\n'),execFileSync('git',['show','HEAD:'+file],{encoding:'utf8'}).replaceAll('\r\n','\n'),file);
+const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+assert.equal(hash('android/app/build/outputs/apk/debug/app-debug.apk'),'5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7');
+const apk=read('apk-inspection');
+assert.equal(hash('output/android-ota/CoachFlow-Test-baseline-v3.apk'),apk.apk_sha256);
+const envelope=JSON.parse(readFileSync('output/android-ota/channel/channels/coachflow-test.json','utf8'));
+const release=JSON.parse(Buffer.from(envelope.payload,'base64').toString('utf8'));
+assert.equal(release.sequence,8);assert.equal(release.environment,'test');assert.equal(release.supabaseRef,TARGET);
+const device=read('device-tests'),nativeCleanup=read('native-cleanup'),installedWorking=read('installed-working-apk');
+assert(device.checks.length>=35&&device.checks.every(c=>c.status==='PASS'));assert.equal(nativeCleanup.status,'PASS');
+const summary={checked_at:new Date().toISOString(),target:TARGET,status:'PASS scoped Android Trial/OTA/rollback; production rollout NOT APPROVED',numbered_local_http_checks:69,numbered_device_checks:device.checks.length,counts_by_suite:countsBySuite,apk,cleanup:{status:'PASS',counts,native_fixture:nativeCleanup},historical_migrations_unchanged:35,m36_m37_hashes_unchanged:true,old_apk_unchanged:true,public_signup:reports[2].public_signup,android_device_e2e:'PASS: separate physical Samsung SM-G781B Test app; real native install/Auth/OTA/save/expiry/grace/pending/rollback/signature rejection',installed_working_apk:installedWorking,limitations:['Actual working com.coachflow.app was read-only inspected, never replaced; full old-production APK upgrade with real storage NOT RUN','Only one physical device; independent concurrent SDK session tested','Three-hour expiration time-warped only for tagged fixture; no three-hour wall-clock wait','3-day/1-day notices, broad M32/M33/RLS matrix remain prior-stage evidence, not fully rerun as native UI','Production OTA HTTPS channel/key ownership and production release pipeline not finalized'],native_adapter_mocked_in_controller_and_react:true,device_native_adapter_mocked:false,active_test_channel_sequence:release.sequence,production_apk_built:false,production_touched:false,migrations_applied_this_stage:false,commit_push_deployment:false};
+writeFileSync(`${dir}/summary.json`,JSON.stringify(summary,null,2));
+console.log(JSON.stringify(summary,null,2));

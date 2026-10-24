@@ -1,0 +1,53 @@
+{
+  "checked_at": "2026-10-15T11:58:51.589Z",
+  "device": "Samsung SM-G781B",
+  "checks": [
+    {
+      "label": "Actual Samsung target is isolated Test native v3 / Test Supabase",
+      "status": "PASS"
+    },
+    {
+      "label": "Before activation user is authenticated and Test has no dirty recovery / active workout / form",
+      "status": "PASS"
+    },
+    {
+      "label": "Signed release discovered by existing installed Test UI",
+      "status": "PASS"
+    },
+    {
+      "label": "Native signed ZIP downloaded and Apply becomes available in safe state",
+      "status": "PASS"
+    },
+    {
+      "label": "New Samsung WebView actually runs reviewed bundle 31bf5f4d after safe native activation",
+      "status": "PASS"
+    },
+    {
+      "label": "Authenticated account identity survives native OTA without sign-out",
+      "status": "PASS"
+    },
+    {
+      "label": "Exact pre-existing local workout recovery values survive OTA",
+      "status": "PASS"
+    },
+    {
+      "label": "New React mount remains healthy after initial startup",
+      "status": "PASS"
+    }
+  ],
+  "native_adapter_mocked": false,
+  "test_package_only": true,
+  "working_package_modified": false,
+  "before": {
+    "bundle": "cf-d5cd3ed7-3b6a-4b07-be1c-0bf9ede67437",
+    "authenticated": true,
+    "recoveryCount": 6,
+    "dirty": false
+  },
+  "after": {
+    "bundle": "cf-31bf5f4d-9085-4434-8949-a0effd841d74",
+    "authenticated": true,
+    "recoveryCount": 6,
+    "dirty": false
+  }
+}

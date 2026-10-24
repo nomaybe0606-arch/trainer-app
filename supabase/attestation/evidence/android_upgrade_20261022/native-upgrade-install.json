@@ -1,0 +1,13 @@
+{
+  "installed_at": "2026-10-22T10:13:28.968Z",
+  "applicationId": "com.coachflow.app.test",
+  "from": 3,
+  "to": 4,
+  "candidateSha256": "f758100b85b0a99fbaac0ea2323ab6bc68016bb9e25a780e8f4879bbe11580f7",
+  "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+  "user_authorized": true,
+  "installMethod": "adb install -r",
+  "uninstall": false,
+  "clearData": false,
+  "workingPackageModified": false
+}

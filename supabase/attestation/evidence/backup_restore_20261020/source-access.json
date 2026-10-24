@@ -1,0 +1,35 @@
+{
+  "checked_at": "2026-10-20T12:58:56.742Z",
+  "ref": "hcmkxgdavtxeeekvucis",
+  "readOnlyRequested": true,
+  "credentialsEncrypted": true,
+  "tlsCertificateVerified": true,
+  "permissions": {
+    "current_user": "cli_login_supabase_read_only_user",
+    "transaction_read_only": "on",
+    "version": "17.6",
+    "public_usage": true,
+    "auth_usage": false,
+    "ledger_usage": false,
+    "roles": [
+      {
+        "role": "supabase_read_only_user",
+        "bypassrls": true,
+        "superuser": false,
+        "can_set_role": true
+      },
+      {
+        "role": "cli_login_supabase_read_only_user",
+        "bypassrls": false,
+        "superuser": false,
+        "can_set_role": true
+      },
+      {
+        "role": "postgres",
+        "bypassrls": true,
+        "superuser": false,
+        "can_set_role": false
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MoveHorizontal, Footprints, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useAndroidBack } from '../lib/useAndroidBack';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
 import {
   clientWorkoutsQueryKey,
@@ -7,11 +8,13 @@ import {
   dashboardMonthWorkoutsQueryKey,
   scheduleSlotsQueryKey,
   useClient,
+  useClients,
   useExercises,
 } from '../lib/hooks';
 import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type ExerciseVariationValue, type Screen } from '../lib/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  beginWorkouts,
   addWorkoutSet,
   addWorkoutExerciseToPlan,
   deleteWorkoutSet,
@@ -25,6 +28,7 @@ import {
   updateWorkoutSetValue,
   type WorkoutSetMutableField,
 } from '../lib/workoutService';
+import ExerciseVariationPicker from './ExerciseVariationPicker';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
@@ -53,7 +57,7 @@ import {
   updateWorkoutExerciseState,
   updateWorkoutSetState,
 } from '../lib/workoutState';
-import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
+import { loadWorkoutDetail, workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
 import { dissolveExerciseGroup, dissolveSingletonGroups, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import {
@@ -66,6 +70,11 @@ import {
   updateParallelWorkoutParticipant,
   type ParallelWorkoutParticipant,
 } from '../lib/parallelWorkoutGroup';
+
+import { useTrialActivity } from '../lib/trialActivity';
+import { loadWorkoutRecovery, saveWorkoutRecovery } from '../lib/workoutRecovery';
+import { workoutSnapshotMatchesServer, workoutSnapshotSignature } from '../lib/workoutSaveConfirmation';
+import { WORKOUT_ACCESS_MESSAGE } from '../lib/trialModel';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -116,9 +125,6 @@ interface ParallelWorkoutCandidate {
 
 const isUpperBodyDumbbellExercise = (equipment: string, muscleGroup: string) =>
   equipment === 'Гантели' && !['Ноги', 'Ягодичные', 'Приводящие', 'Икры', 'Бицепс бедра', 'Квадрицепс'].includes(muscleGroup);
-
-const variationShortLabel = (value: ExerciseVariationValue | null) =>
-  value === 'narrow' ? 'узк.' : value === 'medium' ? 'ср.' : value === 'wide' ? 'шир.' : '';
 
 const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] }> = {
   '11111111-1111-1111-1111-111111111101': {
@@ -183,6 +189,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const trainerId = getTrainerId();
   const visualViewportStyle = useVisualViewportStyle();
   const [activeClientId, setActiveClientId] = useState(clientId);
+  const [accessMessage, setAccessMessage] = useState<string | null>(null);
+  const [recoveryStored, setRecoveryStored] = useState(true);
+  const recoveryRef = useRef(loadWorkoutRecovery<Exercise>(trainerId, workoutId));
+  const recoveryScopeRef = useRef('');
+  const { clients: roster } = useClients(true);
+  const startReceivedAtRef = useRef(performance.now());
+  const startQuery = useQuery({
+    queryKey: ['workout-start',trainerId,workoutId],
+    queryFn: () => beginWorkouts([workoutId]),
+    enabled: Boolean(trainerId && workoutId), staleTime: Infinity, retry: false, refetchOnMount: 'always',
+  });
+  useEffect(() => {
+    recoveryRef.current = loadWorkoutRecovery<Exercise>(trainerId,workoutId);
+    setAccessMessage(null);
+  }, [trainerId,workoutId]);
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
   const [scheduledDate, setScheduledDate] = useState<string | null>(null);
@@ -199,6 +220,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const saveScopeRef = useRef(0);
+  const saveMountedRef = useRef(true);
+  const saveMetadataRef = useRef({ clientId: activeClientId, name, status, scheduledDate, scheduledTime });
+  saveMetadataRef.current = { clientId: activeClientId, name, status, scheduledDate, scheduledTime };
+  const confirmationRef = useRef(0);
+  useEffect(() => { saveMountedRef.current = true; saveScopeRef.current += 1; return () => { saveMountedRef.current = false; saveScopeRef.current += 1; }; }, [trainerId, workoutId]);
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
   const [showEditWorkout, setShowEditWorkout] = useState(false);
   const [editWorkoutName, setEditWorkoutName] = useState('');
@@ -206,7 +233,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [editWorkoutTime, setEditWorkoutTime] = useState('');
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
   const [historyExercise, setHistoryExercise] = useState<{ exerciseId: string; name: string } | null>(null);
-  const [variationPickerKey, setVariationPickerKey] = useState<string | null>(null);
   const [commentExerciseId, setCommentExerciseId] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [replacementExerciseId, setReplacementExerciseId] = useState<string | null>(null);
@@ -240,7 +266,31 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     reload: reloadExercises,
     showExercise,
   } = useExercises();
-  const workoutDetailQuery = useQuery(workoutDetailQueryOptions(trainerId, workoutId));
+  useEffect(() => { startReceivedAtRef.current = performance.now(); }, [startQuery.data]);
+  const workoutDetailQuery = useQuery({
+    ...workoutDetailQueryOptions(trainerId,workoutId),
+    enabled: startQuery.isSuccess, refetchOnWindowFocus: false,
+    refetchOnMount: recoveryRef.current ? 'always' : true,
+  });
+  useTrialActivity(status !== 'completed' || saving || autosaveStatus !== 'saved');
+  useEffect(() => {
+    if (loading || recoveryScopeRef.current !== workoutId) return;
+    const recovery = {
+      clientId: activeClientId, name, status, scheduledDate, scheduledTime,
+      exercises, dirty: autosaveStatus !== 'saved',
+    };
+    recoveryRef.current = recovery.dirty ? recovery : null;
+    setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,recovery));
+  }, [trainerId,workoutId,activeClientId,name,status,scheduledDate,scheduledTime,exercises,autosaveStatus,saving,loading]);
+  useEffect(() => {
+    const locked = roster.find(c => c.id === activeClientId)?.access_locked;
+    const deadline = startQuery.data?.completion_deadlines?.[workoutId];
+    if (!locked) { setAccessMessage(null); return; }
+    if (!deadline || !startQuery.data?.server_now) return;
+    const ms = Date.parse(deadline) - Date.parse(startQuery.data.server_now) - (performance.now() - startReceivedAtRef.current);
+    const timer = window.setTimeout(() => setAccessMessage(WORKOUT_ACCESS_MESSAGE), Math.max(0,ms));
+    return () => window.clearTimeout(timer);
+  }, [roster,activeClientId,workoutId,startQuery.data]);
   const refetchWorkoutDetail = workoutDetailQuery.refetch;
   const activeParallelGroup = useMemo(
     () => findParallelWorkoutGroup(parallelGroups, workoutId),
@@ -323,17 +373,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return libraryExercises.filter(exercise => !usedIds.has(exercise.id));
   }, [exercises, libraryExercises, replacementExerciseId]);
 
-  useEffect(() => {
-    if (!variationPickerKey) return;
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Element && !target.closest('[data-variation-picker]')) {
-        setVariationPickerKey(null);
-      }
-    };
-    document.addEventListener('pointerdown', closeOnOutsidePress);
-    return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
-  }, [variationPickerKey]);
   const queryClient = useQueryClient();
   const commitParallelGroups = (nextGroups: typeof parallelGroups) => {
     saveParallelWorkoutGroups(trainerId, nextGroups);
@@ -370,7 +409,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       nextGroups = updateParallelWorkoutParticipant(nextGroups, {
         workoutId: row.id,
         clientId: row.client_id,
-        clientName: [row.client?.first_name, row.client?.last_name].filter(Boolean).join(' ').trim() || 'Клиент',
+        clientName: [row.client?.first_name, row.client?.last_name].filter(Boolean).join(' ').trim() || activeParallelGroup.participants.find(p => p.workoutId === row.id)?.clientName || 'Клиент',
         workoutName: row.name,
         scheduledDate: row.scheduled_date,
         scheduledTime: row.scheduled_time?.substring(0, 5) ?? null,
@@ -403,13 +442,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       }
       setSaving(false);
     }
-    if (autosaveStatus === 'error') {
+    if (!(await markSavedIfIdle())) {
       alert('Есть несохранённые изменения. Тренировка останется открыта, пока сохранение не будет повторено.');
       return;
     }
     await invalidateWorkoutDetail();
     onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
   };
+  useAndroidBack(goBack);
   const invalidateWorkoutDetail = (id = workoutId) => queryClient.invalidateQueries({
     queryKey: workoutDetailQueryKey(trainerId, id),
     exact: true,
@@ -458,8 +498,33 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     noteSaveQueueRef.current.size > 0 ||
     structuralSaveQueueRef.current.size > 0;
 
-  const markSavedIfIdle = () => {
-    if (!hasPendingWorkoutSaves()) setAutosaveStatus('saved');
+  const currentSaveSnapshot = () => ({ ...saveMetadataRef.current, exercises: exercisesRef.current });
+  const markSavedIfIdle = async () => {
+    if (!saveMountedRef.current || hasPendingWorkoutSaves()) return false;
+    const scope = saveScopeRef.current;
+    const confirmation = ++confirmationRef.current;
+    const signature = workoutSnapshotSignature(currentSaveSnapshot());
+    try {
+      const confirmed = await loadWorkoutDetail(trainerId, workoutId);
+      if (!saveMountedRef.current || scope !== saveScopeRef.current || confirmation !== confirmationRef.current || hasPendingWorkoutSaves()
+        || signature !== workoutSnapshotSignature(currentSaveSnapshot())) return false;
+      if (!confirmed || !workoutSnapshotMatchesServer(currentSaveSnapshot(), confirmed)) {
+        setAutosaveStatus('error');
+        return false;
+      }
+      // A successful read confirms every value, not merely the last operation.
+      const snapshot = { ...currentSaveSnapshot(), dirty: false };
+      setRecoveryStored(saveWorkoutRecovery(trainerId, workoutId, snapshot));
+      recoveryRef.current = null;
+      setAutosaveStatus('saved');
+      return true;
+    } catch (error) {
+      if (saveMountedRef.current && scope === saveScopeRef.current && confirmation === confirmationRef.current) {
+        console.error('Confirm workout save error:', error);
+        setAutosaveStatus('error');
+      }
+      return false;
+    }
   };
 
   const muscleGroups = useMemo(() => orderExerciseCategories(
@@ -510,7 +575,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     async function load() {
       setLoading(true);
       setLoadError(null);
-      setAutosaveStatus('saved');
+      setAutosaveStatus(recoveryRef.current ? 'saving' : 'saved');
       if (!workoutId) {
         if (!cancelled) {
           setName('');
@@ -523,11 +588,23 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         }
         return;
       }
+      if (startQuery.error) {
+        const recovery = recoveryRef.current;
+        if (recovery) {
+          setName(recovery.name); setStatus(recovery.status); setActiveClientId(recovery.clientId);
+          setScheduledDate(recovery.scheduledDate); setScheduledTime(recovery.scheduledTime);
+          replaceExercisesState(recovery.exercises); recoveryScopeRef.current = workoutId;
+          setAutosaveStatus('error'); setAccessMessage(WORKOUT_ACCESS_MESSAGE); setLoading(false);
+        } else { setLoadError('Тренировка недоступна: проверьте подключение и серверные права.'); setLoading(false); }
+        return;
+      }
+      if (recoveryRef.current && workoutDetailQuery.isFetching && !startQuery.error) return;
       if (!workoutDetailQuery.isSuccess) {
         if (workoutDetailQuery.error && !cancelled) {
           console.error('Load workout progression error:', workoutDetailQuery.error);
-          replaceExercisesState([]);
-          setLoadError(workoutLoadFailureMessage(navigator.onLine));
+          if (recoveryScopeRef.current === workoutId && exercisesRef.current.length > 0) {
+            setAccessMessage(WORKOUT_ACCESS_MESSAGE); setAutosaveStatus('error');
+          } else { setLoadError(workoutLoadFailureMessage(navigator.onLine)); }
           setLoading(false);
         }
         return;
@@ -537,6 +614,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       try {
       const w = workoutDetailQuery.data;
       if (!w) {
+        const recovery = recoveryRef.current;
+        if (recovery) {
+          setName(recovery.name); setStatus(recovery.status); setActiveClientId(recovery.clientId);
+          setScheduledDate(recovery.scheduledDate); setScheduledTime(recovery.scheduledTime);
+          replaceExercisesState(recovery.exercises); recoveryScopeRef.current = workoutId;
+          setAccessMessage(WORKOUT_ACCESS_MESSAGE); setAutosaveStatus('error'); setLoading(false); return;
+        }
+        if (recoveryScopeRef.current === workoutId && exercisesRef.current.length > 0) {
+          setAccessMessage(WORKOUT_ACCESS_MESSAGE); setAutosaveStatus('error'); setLoading(false); return;
+        }
         if (!cancelled) {
           setName('');
           setStatus('');
@@ -595,7 +682,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             completed: s.completed,
           })),
         }));
-      if (!cancelled) replaceExercisesState(results);
+      if (!cancelled) {
+        const recovery = recoveryRef.current;
+        recoveryScopeRef.current = workoutId;
+        if (recovery) {
+          setName(recovery.name); setStatus(recovery.status); setScheduledDate(recovery.scheduledDate); setScheduledTime(recovery.scheduledTime);
+          if (workoutSnapshotMatchesServer(recovery, w)) {
+            recoveryRef.current = null; replaceExercisesState(results); setAutosaveStatus('saved');
+            setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{ ...recovery, exercises: results, dirty: false }));
+          } else { replaceExercisesState(recovery.exercises); setAutosaveStatus('error'); }
+        }
+        else replaceExercisesState(results);
+      }
 
       void loadLatestExercisePerformances({
           clientId: workoutClientId,
@@ -631,8 +729,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       } catch (err) {
         console.error('Load workout progression error:', err);
         if (!cancelled) {
-          replaceExercisesState([]);
-          setLoadError(workoutLoadFailureMessage(navigator.onLine));
+          if (recoveryScopeRef.current === workoutId && exercisesRef.current.length > 0) {
+            setAccessMessage(WORKOUT_ACCESS_MESSAGE); setAutosaveStatus('error');
+          } else setLoadError(workoutLoadFailureMessage(navigator.onLine));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -641,7 +740,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     load();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workoutId, clientId, exerciseLibraryLoading, workoutDetailQuery.data, workoutDetailQuery.error, workoutDetailQuery.isSuccess]);
+  }, [workoutId, clientId, exerciseLibraryLoading, workoutDetailQuery.data, workoutDetailQuery.error, startQuery.error, workoutDetailQuery.isSuccess, workoutDetailQuery.isFetching]);
 
   useEffect(() => {
     if (!loadError || !workoutDetailQuery.error) return;
@@ -749,6 +848,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateExerciseNote = (exerciseId: string, notes: string) => {
+    setAutosaveStatus('saving');
     updateExercisesState(current => updateWorkoutExerciseState(
       current,
       exerciseId,
@@ -759,8 +859,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const saveExerciseNote = (exerciseId: string, notes: string) => {
     setAutosaveStatus('saving');
     return noteSaveQueueRef.current.enqueue(exerciseId, async () => {
-      const { error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId);
+      const { data, error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId).select('id').maybeSingle();
       if (error) throw error;
+      if (!data) throw new Error('Workout access expired');
     }).then(() => {
       markSavedIfIdle();
       void invalidateWorkoutDetail();
@@ -1162,7 +1263,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         await setSaveQueueRef.current.drain();
         await noteSaveQueueRef.current.drain();
-        if (exercisesRef.current.length > 0) return;
+        if (recoveryScopeRef.current === workoutId && exercisesRef.current.length > 0) return;
         const runtimeGroupIds = new Map<string, string>();
         const runtimeSlotIds = new Map<string, string>();
         workout.exercises.forEach(item => {
@@ -1257,7 +1358,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setSaving(true);
     try {
       await drainWorkoutSaveQueues();
-      if (autosaveStatus === 'error') {
+      if (!(await markSavedIfIdle())) {
         alert('Есть несохранённые изменения. Переключение отменено — проверьте подключение и повторите сохранение.');
         return;
       }
@@ -1277,7 +1378,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
-  const addWorkoutToParallelGroup = (candidate: ParallelWorkoutCandidate) => {
+  const addWorkoutToParallelGroup = async (candidate: ParallelWorkoutCandidate) => {
+    try { await beginWorkouts([workoutId,candidate.id]); }
+    catch { setAccessMessage('Не удалось начать параллельную тренировку: клиент недоступен или нет подключения.'); return; }
     const addedParticipant: ParallelWorkoutParticipant = {
       workoutId: candidate.id,
       clientId: candidate.client_id,
@@ -1305,7 +1408,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setSaving(true);
       try {
         await drainWorkoutSaveQueues();
-        if (autosaveStatus === 'error') {
+        if (!(await markSavedIfIdle())) {
           alert('Есть несохранённые изменения. Вкладка останется открытой, пока сохранение не будет повторено.');
           return;
         }
@@ -1341,28 +1444,30 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const revision = exercisesRevisionRef.current;
       const latestExercises = exercisesRef.current;
       await Promise.all(latestExercises.map(exercise =>
-        supabase.from('workout_exercises').update({ notes: exercise.notes }).eq('id', exercise.id).then(({ error }) => {
+        supabase.from('workout_exercises').update({ notes: exercise.notes }).eq('id', exercise.id).select('id').maybeSingle().then(({ data, error }) => {
           if (error) throw error;
+          if (!data) throw new Error('Workout access expired');
         })
       ));
       await saveWorkoutSets(latestExercises.flatMap(exercise => exercise.sets));
       await drainWorkoutSaveQueues();
-      if (revision === exercisesRevisionRef.current && !hasPendingWorkoutSaves()) return;
+      if (revision === exercisesRevisionRef.current && !hasPendingWorkoutSaves()) return revision;
     }
   };
 
   const saveAll = async (finish = false) => {
     setSaving(true);
     try {
-      await persistLatestWorkoutState();
+      const persistedRevision = await persistLatestWorkoutState();
       if (finish && status !== 'completed') {
         await finishWorkoutService(workoutId);
         await drainWorkoutSaveQueues();
         setStatus('completed');
         await invalidateCurrentWorkoutQueries();
       }
+      recoveryRef.current = null;
       setAutosaveStatus('saved');
-      return true;
+      return { persistedRevision };
     } catch (err) {
       console.error('Save error:', err);
       setAutosaveStatus('error');
@@ -1392,6 +1497,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setShowFinishConfirm(false);
     const finished = await saveAll(true);
     if (!finished) return;
+
+    // Navigation may unmount this view before the saving=false effect runs.
+    // Persist the acknowledged revision synchronously; a later edit stays dirty.
+    const recovery = {
+      clientId: activeClientId, name, status: 'completed', scheduledDate, scheduledTime,
+      exercises: exercisesRef.current,
+      dirty: finished.persistedRevision !== exercisesRevisionRef.current || hasPendingWorkoutSaves(),
+    };
+    recoveryRef.current = recovery.dirty ? recovery : null;
+    const stored = saveWorkoutRecovery(trainerId, workoutId, recovery);
+    setRecoveryStored(stored);
+    if (!stored) return;
 
     if (activeParallelGroup) {
       const currentIndex = activeParallelGroup.participants.findIndex(participant => participant.workoutId === workoutId);
@@ -1430,7 +1547,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       setScheduledDate(nextDate);
       setScheduledTime(nextTime);
       setShowEditWorkout(false);
-      setAutosaveStatus('saved');
+      saveMetadataRef.current = { ...saveMetadataRef.current, name: nextName, scheduledDate: nextDate, scheduledTime: nextTime };
+      if (resultingWorkoutId === workoutId) await markSavedIfIdle();
       await invalidateCurrentWorkoutQueries({
         workoutIds: [workoutId, resultingWorkoutId],
         dates: [scheduledDate, nextDate],
@@ -1515,6 +1633,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         )}
       </div>
 
+      {accessMessage && <p role="status" className="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">{recoveryStored ? accessMessage : 'Локальное хранилище недоступно. Не закрывайте экран: изменения остаются здесь, но не сохранены на устройстве.'} <button type="button" className="underline" onClick={() => onNavigate('subscription')}>О Pro</button> · <button type="button" className="underline" onClick={() => { void startQuery.refetch().then(result => { if (!result.error) void refetchWorkoutDetail(); }); }}>Проверить доступ</button></p>}
+
       {loading ? (
         <div className="px-4 pt-6 space-y-3">{[1,2,3].map(i => <div key={i} className="card p-4 animate-pulse h-24" />)}</div>
       ) : loadError ? (
@@ -1523,7 +1643,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           <p className="text-sm font-medium text-gray-700">Тренировка не открылась</p>
           <p className="text-xs text-gray-400 mt-1">{loadError}</p>
           <div className="mt-4 flex justify-center gap-2">
-            <button type="button" onClick={() => { setLoading(true); setLoadError(null); void refetchWorkoutDetail(); }} className="btn-primary text-sm">Повторить</button>
+            <button type="button" onClick={() => { setLoading(true); setLoadError(null); void startQuery.refetch().then(result => { if (!result.error) void refetchWorkoutDetail(); }); }} className="btn-primary text-sm">Повторить</button>
             <button type="button" onClick={goBack} className="btn-secondary text-sm">Назад</button>
           </div>
         </div>
@@ -1691,48 +1811,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           />
                           {pct !== null && <span className={`hidden sm:inline text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                           {ex.variationType !== 'none' && (
-                            <div className="relative shrink-0" data-variation-picker>
-                              <button
-                                type="button"
-                                onClick={() => setVariationPickerKey(current => current === `${ex.id}:${set.id}` ? null : `${ex.id}:${set.id}`)}
-                                className={`pressable-icon inline-flex h-9 min-w-10 items-center justify-center gap-1 rounded-lg border bg-white px-2 transition-colors ${
-                                  set.variation_value ? 'border-primary-300 text-primary-600' : 'border-gray-200 text-gray-400'
-                                }`}
-                                aria-label={ex.variationType === 'grip_width' ? 'Выбрать ширину хвата' : 'Выбрать постановку ног'}
-                                aria-expanded={variationPickerKey === `${ex.id}:${set.id}`}
-                                title={ex.variationType === 'grip_width' ? 'Хват' : 'Постановка ног'}
-                              >
-                                {ex.variationType === 'grip_width'
-                                  ? <MoveHorizontal className="h-4 w-4" aria-hidden="true" />
-                                  : <Footprints className="h-4 w-4" aria-hidden="true" />}
-                                {set.variation_value && <span className="text-[10px] font-medium text-gray-400">{variationShortLabel(set.variation_value)}</span>}
-                              </button>
-                              {variationPickerKey === `${ex.id}:${set.id}` && (
-                                <div className="absolute right-0 top-[calc(100%+0.35rem)] z-50 w-40 overflow-hidden rounded-xl border border-gray-100 bg-white p-1 shadow-xl">
-                                  {([
-                                    { value: null, label: 'Не выбрано' },
-                                    { value: 'narrow', label: ex.variationType === 'grip_width' ? 'Узкий' : 'Узкая' },
-                                    { value: 'medium', label: ex.variationType === 'grip_width' ? 'Средний' : 'Средняя' },
-                                    { value: 'wide', label: ex.variationType === 'grip_width' ? 'Широкий' : 'Широкая' },
-                                  ] as { value: ExerciseVariationValue | null; label: string }[]).map(option => (
-                                    <button
-                                      key={option.value ?? 'none'}
-                                      type="button"
-                                      onClick={() => {
-                                        void updateSet(ex.id, set.id, 'variation_value', option.value);
-                                        setVariationPickerKey(null);
-                                      }}
-                                      className={`pressable flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs ${
-                                        set.variation_value === option.value ? 'bg-primary-50 font-medium text-primary-700' : 'text-gray-700 hover:bg-gray-50'
-                                      }`}
-                                    >
-                                      {option.label}
-                                      {set.variation_value === option.value && <Check className="h-3.5 w-3.5 text-primary-600" />}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
+                            <ExerciseVariationPicker type={ex.variationType} value={set.variation_value}
+                              onChange={value => { void updateSet(ex.id, set.id, 'variation_value', value); }} />
                           )}
                         </div>
                         <button
@@ -2035,6 +2115,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         const remainingCount = current?.sets.filter(set => !set.completed).length ?? 0;
         return (
           <div className="fixed inset-0 z-[80] bg-black/40 flex items-center justify-center p-4">
+
             <div className="bg-white rounded-xl p-5 max-w-sm w-full">
               <h3 className="text-base font-bold text-gray-900">Есть выполненные подходы</h3>
               <p className="text-sm text-gray-500 mt-2">

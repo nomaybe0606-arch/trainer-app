@@ -1,5 +1,6 @@
+import { archiveAccessibleClient } from '../lib/clientAccess';
 import { useState } from 'react';
-import { Plus, Search, X, ChevronRight, UserPlus, Weight, Trash2 } from 'lucide-react';
+import { Plus, Search, X, ChevronRight, UserPlus, Weight, Trash2, LockKeyhole } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { clientDetailQueryKey, useClients } from '../lib/hooks';
 import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
@@ -9,12 +10,13 @@ import SwipeActionSurface from './SwipeActionSurface';
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import { clientColorValue } from '../lib/personalization';
+import { useTrialActivity } from '../lib/trialActivity';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function ClientsScreen({ onNavigate }: Props) {
   const queryClient = useQueryClient();
-  const { clients, loading, reload } = useClients();
+  const { clients, loading, reload, error: clientError } = useClients(true);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [newFirst, setNewFirst] = useState('');
@@ -25,10 +27,13 @@ export default function ClientsScreen({ onNavigate }: Props) {
   const [adding, setAdding] = useState(false);
   const [deleteClientId, setDeleteClientId] = useState<string | null>(null);
   const [showClientLimit, setShowClientLimit] = useState(false);
+  useTrialActivity(showAdd || adding);
+  const availableCount = clients.filter(client => !client.access_locked).length;
+  const pro = getCurrentSubscriptionPlan(getTrainerId()) === 'pro';
   const { menu: clientMenu, bindHoldActions: bindClientActions, closeMenu: closeClientMenu, chooseAction: chooseClientAction } = useHoldActionMenu();
 
   const openAddClient = () => {
-    const freeLimitReached = getCurrentSubscriptionPlan(getTrainerId()) === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT;
+    const freeLimitReached = getCurrentSubscriptionPlan(getTrainerId()) === 'free' && availableCount >= FREE_ACTIVE_CLIENT_LIMIT;
     if (freeLimitReached) {
       setShowClientLimit(true);
       return;
@@ -42,7 +47,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
 
   const addClient = async () => {
     if (!newFirst.trim()) return;
-    if (getCurrentSubscriptionPlan(getTrainerId()) === 'free' && clients.length >= FREE_ACTIVE_CLIENT_LIMIT) {
+    if (getCurrentSubscriptionPlan(getTrainerId()) === 'free' && availableCount >= FREE_ACTIVE_CLIENT_LIMIT) {
       setShowAdd(false);
       setShowClientLimit(true);
       return;
@@ -74,7 +79,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
   };
 
   const deleteClient = async (id: string) => {
-    await supabase.from('clients').update({ is_active: false }).eq('id', id).eq('trainer_id', getTrainerId());
+    try { await archiveAccessibleClient(id); } catch { setShowClientLimit(true); return; }
     await reload();
     await queryClient.invalidateQueries({
       queryKey: clientDetailQueryKey(getTrainerId(), id),
@@ -100,7 +105,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
       </div>
 
       <div className="px-4 pt-4 space-y-2">
-        {loading ? (
+        {clientError ? <p role="alert" className="card p-3 text-xs text-gray-500">Не удалось проверить доступ к клиентам. Проверьте подключение. Данные сохранены.</p> : loading ? (
           <div className="space-y-2">{[1,2,3,4].map(i => <div key={i} className="card p-3.5 animate-pulse h-16" />)}</div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12">
@@ -110,30 +115,32 @@ export default function ClientsScreen({ onNavigate }: Props) {
           </div>
         ) : (
           filtered.map(c => (
-            <SwipeActionSurface key={c.id} onDelete={() => setDeleteClientId(c.id)}
+            <SwipeActionSurface key={c.id} disabled={c.access_locked} onDelete={c.access_locked ? undefined : () => setDeleteClientId(c.id)}
               holdProps={bindClientActions({
-                actions: [{ id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => setDeleteClientId(c.id) }],
+                actions: c.access_locked ? [] : [{ id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => setDeleteClientId(c.id) }],
               })}>
             <button
                 type="button"
                 data-hold-source
+                disabled={c.access_locked}
+                aria-label={c.access_locked ? `${c.first_name} ${c.last_name}: недоступен в Free` : undefined}
                 onClick={() => onNavigate('client', { clientId: c.id })}
                 className="card pressable-none flex w-full items-center gap-2 bg-white p-3.5 text-left transition-colors hover:border-gray-200"
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full ${clientColorValue(c.color_label) ? '' : 'bg-gradient-to-br from-primary-400 to-primary-600'} flex items-center justify-center text-white text-sm font-semibold shrink-0`}
-                    style={clientColorValue(c.color_label) ? { backgroundColor: clientColorValue(c.color_label)! } : undefined}>
+                  <div className={`w-10 h-10 rounded-full ${pro && clientColorValue(c.color_label) ? '' : 'bg-gradient-to-br from-primary-400 to-primary-600'} flex items-center justify-center text-white text-sm font-semibold shrink-0`}
+                    style={pro && clientColorValue(c.color_label) ? { backgroundColor: clientColorValue(c.color_label)! } : undefined}>
                     {c.first_name[0]}{c.last_name[0]}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p data-no-translate className="text-sm font-semibold text-gray-900 truncate">{c.first_name} {c.last_name}</p>
                     <div className="flex min-w-0 items-center gap-1.5 text-xs text-gray-400">
-                      <span data-no-translate={Boolean(c.goal) || undefined} className="truncate">{c.goal || 'Цель не указана'}</span>
+                      <span data-no-translate={Boolean(c.goal) || undefined} className="truncate">{c.access_locked ? 'Данные сохранены · доступно в Pro' : c.goal || 'Цель не указана'}</span>
                       {c.weight != null && <><span>&middot;</span><span className="flex items-center gap-0.5"><Weight className="w-3 h-3" />{c.weight}кг</span></>}
                       {c.limitations && <><span>&middot;</span><span data-no-translate className="truncate text-amber-600">{c.limitations}</span></>}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                  {c.access_locked ? <LockKeyhole className="w-4 h-4 text-gray-400 shrink-0" /> : <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />}
                 </div>
               </button>
             </SwipeActionSurface>

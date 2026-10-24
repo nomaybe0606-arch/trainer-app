@@ -1,0 +1,12 @@
+{
+  "status": "PASS local signed staging",
+  "bundleId": "cf-62e57e25-41d9-4b0d-8175-4fc8aa9c1200",
+  "sequence": 1,
+  "checksum": "45c4cb3a02b94fc3717f65d02882bfb39271199070224869a1916c34fae66403",
+  "manifestSignature": true,
+  "zipSignature": true,
+  "httpsDeliveryVerified": false,
+  "productionChannelModified": false,
+  "apkCompatibilityDeviceTested": false,
+  "published": false
+}

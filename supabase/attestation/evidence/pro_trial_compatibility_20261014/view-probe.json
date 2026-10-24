@@ -1,0 +1,127 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "checked_at": "2026-10-14T10:43:25.704Z",
+  "temporary_only": true,
+  "transaction": "ROLLBACK",
+  "checks": [
+    {
+      "label": "security_invoker masked view preserves original color column denial, does not fix 403",
+      "status": "PASS"
+    },
+    {
+      "label": "Owner-backed explicitly scoped temporary view can read authorized Pro colors",
+      "status": "PASS"
+    },
+    {
+      "label": "CASE-masked view color is not writable by old Pro profile PATCH without extra trigger/API work",
+      "status": "PASS"
+    },
+    {
+      "label": "Simple permitted profile field can update through temporary owner view",
+      "status": "PASS"
+    },
+    {
+      "label": "Filtered Free view returns only accessible three, cannot provide old UI with five clients and locks",
+      "status": "PASS"
+    },
+    {
+      "label": "Probe DDL, writes, expiry and allocations all rolled back; no public compatibility object added",
+      "status": "PASS"
+    }
+  ],
+  "results": {
+    "invoker_select": {
+      "code": "42501",
+      "ok": false
+    },
+    "owner_pro_read": {
+      "data": [
+        {
+          "color_label": "olive",
+          "first_name": "Temporary view fixture 0",
+          "id": "a1d370ce-11a3-4a28-81fb-85da63f02f03",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        },
+        {
+          "color_label": "olive",
+          "first_name": "Temporary view fixture 1",
+          "id": "aedac897-9b81-4d5c-bd06-42f42443b428",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        },
+        {
+          "color_label": "olive",
+          "first_name": "Temporary view fixture 2",
+          "id": "b81c7bc6-c9cb-48e0-b152-3c33ff463184",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        },
+        {
+          "color_label": "olive",
+          "first_name": "Temporary view fixture 3",
+          "id": "eae1dcc6-ac56-484e-ab60-784c02a85d4e",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        },
+        {
+          "color_label": "olive",
+          "first_name": "Temporary view fixture 4",
+          "id": "b0ddbcc5-73e6-450c-9154-83bf220799e7",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        }
+      ],
+      "ok": true
+    },
+    "owner_color_write": {
+      "code": "0A000",
+      "ok": false
+    },
+    "owner_standard_write": {
+      "data": {
+        "color_label": "olive",
+        "first_name": "Only inside rollback",
+        "id": "a1d370ce-11a3-4a28-81fb-85da63f02f03",
+        "last_name": "Fixture",
+        "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+      },
+      "ok": true
+    },
+    "owner_free_read": {
+      "data": [
+        {
+          "color_label": null,
+          "first_name": "Only inside rollback",
+          "id": "a1d370ce-11a3-4a28-81fb-85da63f02f03",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        },
+        {
+          "color_label": null,
+          "first_name": "Temporary view fixture 1",
+          "id": "aedac897-9b81-4d5c-bd06-42f42443b428",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        },
+        {
+          "color_label": null,
+          "first_name": "Temporary view fixture 2",
+          "id": "b81c7bc6-c9cb-48e0-b152-3c33ff463184",
+          "last_name": "Fixture",
+          "trainer_id": "83495ff1-e329-4efa-92c0-5f4a4ae23bfd"
+        }
+      ],
+      "ok": true
+    }
+  },
+  "status": "PASS",
+  "cleanup": {
+    "status": "PASS",
+    "counts": {
+      "auth_users": 0,
+      "clients": 0,
+      "entitlements": 0
+    }
+  }
+}

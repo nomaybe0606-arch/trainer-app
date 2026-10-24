@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+# Device evidence records irreversible SHA-256 digests, never API credentials.
+# Only these two JSON fields, full 64-character lowercase hex values, this path
+# and this single default rule may match the exception simultaneously.
+[[allowlists]]
+description = "SHA-256 identity/storage-key digests in sanitized device evidence"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)supabase/attestation/evidence/.*\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"(?:authIdentityHash|keyHash)"\s*:\s*"[a-f0-9]{64}"\s*,?\s*$''']

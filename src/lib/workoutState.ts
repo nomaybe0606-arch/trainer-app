@@ -1,3 +1,4 @@
+import { beginProtectedOperation } from './updateSafety.ts';
 export interface WorkoutStateSet {
   id: string;
 }
@@ -68,9 +69,10 @@ export class KeyedAsyncQueue {
   }
 
   enqueue(key: string, operation: () => Promise<void>): Promise<void> {
+    const finishProtectedOperation = beginProtectedOperation();
     const previous = this.pending.get(key) ?? Promise.resolve();
     const execution = previous.catch(() => undefined).then(operation);
-    const tracked = execution.then(
+    const tracked = execution.finally(finishProtectedOperation).then(
       () => {
         if (this.pending.get(key) === tracked) this.pending.delete(key);
       },

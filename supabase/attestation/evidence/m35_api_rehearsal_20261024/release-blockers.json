@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-23T21:44:02.412Z",
+  "readyForApk": false,
+  "blockers": [
+    "Approve the production HTTPS OTA address before pinning it in an APK",
+    "Verify an independent key backup and recovery-phrase custody",
+    "Approve Android certificate continuity and release key custody strategy",
+    "Supply signing credential through named process environment only"
+  ],
+  "preparedKeyPair": true,
+  "independentBackupVerified": false,
+  "otaOriginApproved": false,
+  "productionModified": false
+}

@@ -1,0 +1,72 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "checked_at": "2026-10-14T10:37:53.838Z",
+  "legacy_source_ref": "f60ca7ea4aa4daf5280bddec20e4a005008ecb1a",
+  "source_hashes": {
+    "service": "fca6eedb941c6430e14fa3826c097cd6ab916f1eb5f6f7381545542d59b8fb52",
+    "detail": "f24e10701c04bcf3d602488520c4f2495118d617ffbfe4f9430c440017eb784c",
+    "config": "f84c2c6e92d46698f3572573db0cc2a46198f751e05b41df397cc8a3f473b797"
+  },
+  "checks": [
+    {
+      "label": "Actual local APK contains legacy contract, not entitlement/start/save verification",
+      "status": "PASS"
+    },
+    {
+      "label": "New account really has server Pro Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Legacy code denies Pro for real Trial; current code consumes server entitlement",
+      "status": "PASS"
+    },
+    {
+      "label": "Exact old list request gets 403/42501 even for Trial Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Current roster returns all Trial clients and authorized colors",
+      "status": "PASS"
+    }
+  ],
+  "observations": [
+    {
+      "scenario": "legacy_trial_roster",
+      "http": 403,
+      "code": "42501"
+    }
+  ],
+  "compatibility": "BLOCKED",
+  "cleanup": {
+    "status": "PASS",
+    "counts": {
+      "allocations": 0,
+      "auth_users": 0,
+      "clients": 0,
+      "entitlements": 0,
+      "groups": 0,
+      "identities": 0,
+      "notices": 0,
+      "personalization": 0,
+      "receipts": 0,
+      "refresh_tokens": 0,
+      "sessions": 0,
+      "sets": 0,
+      "slots": 0,
+      "workouts": 0
+    }
+  },
+  "local_apk": {
+    "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7",
+    "entry": "assets/public/assets/index-LkKKzVgt.js",
+    "has_begin": false,
+    "has_entitlement": false,
+    "has_roster_rpc": false,
+    "has_beta_uuid": true,
+    "has_select_star": true,
+    "has_missing_row_error": false
+  },
+  "safety_checks": "FAIL",
+  "error": "save_workout_plan_atomic: HTTP 409 23505 duplicate key value violates unique constraint \"workout_exercise_groups_pkey\"",
+  "finished_at": "2026-10-14T10:38:08.570Z"
+}

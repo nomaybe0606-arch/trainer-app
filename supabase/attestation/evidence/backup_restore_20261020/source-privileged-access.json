@@ -1,0 +1,28 @@
+{
+  "status": "PASS source privileged connection used read-only",
+  "ref": "hcmkxgdavtxeeekvucis",
+  "tlsVerified": true,
+  "identity": {
+    "current_user": "postgres",
+    "default_readonly": "on",
+    "version": "17.6",
+    "auth_usage": true,
+    "ledger_usage": true
+  },
+  "counts": {
+    "auth_users": 8,
+    "migrations": 35,
+    "schemas": [
+      "auth",
+      "extensions",
+      "graphql",
+      "graphql_public",
+      "public",
+      "realtime",
+      "storage",
+      "supabase_migrations",
+      "vault"
+    ]
+  },
+  "sourceDmlOrDdlExecuted": false
+}

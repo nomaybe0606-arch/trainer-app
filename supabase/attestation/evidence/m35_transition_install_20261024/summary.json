@@ -1,0 +1,99 @@
+{
+  "checkedAt": "2026-10-23T21:15:16.847Z",
+  "status": "PASS Test4 to5 install/data/UI/restart; production remains NO-GO",
+  "device": "Samsung SM-G781B Android13",
+  "checks": [
+    {
+      "label": "Authorized Test-only install-r4 to5 without removal or clear",
+      "status": "PASS"
+    },
+    {
+      "label": "Eight install preservation assertions PASS",
+      "status": "PASS"
+    },
+    {
+      "label": "Same owner Test account remains authenticated across upgrade and cleanup",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual Test-only restart/readiness deadline PASS",
+      "status": "PASS"
+    },
+    {
+      "label": "Nine post-finish recovery records exact through actual restart",
+      "status": "PASS"
+    },
+    {
+      "label": "Eight actual v5 UI/group save/finish assertions PASS",
+      "status": "PASS"
+    },
+    {
+      "label": "All22 Test table fingerprints return to initial state after cleanup",
+      "status": "PASS"
+    },
+    {
+      "label": "All original eight local recovery records remain byte identical",
+      "status": "PASS"
+    },
+    {
+      "label": "Original preference hashes remain unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Final native5 runs reviewed embedded84c4a797/Test backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Final Test is clean idle interactive",
+      "status": "PASS"
+    },
+    {
+      "label": "Observed Test UI/final traffic has no API failures, production requests or raw Pro color reads",
+      "status": "PASS"
+    },
+    {
+      "label": "Working CoachFlow v1 APK/certificate unchanged; private storage not read",
+      "status": "PASS"
+    },
+    {
+      "label": "Installed Test APK bytes/signature match reviewed candidate",
+      "status": "PASS"
+    },
+    {
+      "label": "Only own confirmed synthetic records cleaned after verified UI finish",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing native4 Test OTA manifest remains unchanged; no native5 release advertised",
+      "status": "PASS"
+    }
+  ],
+  "installationPreservationAssertions": 8,
+  "actualUiAssertions": 8,
+  "finalAssertions": 16,
+  "artifact": "a3e5cf90cade6d544625f024aa6d0cdfb7a4806777b3c298d2bccf03a9cd2ed3",
+  "build": "84c4a797-bdfe-46d9-80e9-45f5f5142124",
+  "ownerAccountPreserved": true,
+  "originalRecoveryRecords": 8,
+  "serverTablesRestored": 22,
+  "ownFixture": {
+    "clients": 1,
+    "workouts": 2,
+    "sets": 7,
+    "exerciseGroupSize": 2,
+    "localRecovery": 1,
+    "cleaned": true
+  },
+  "productionModified": false,
+  "workingPackageModified": false,
+  "testOtaChannelModified": false,
+  "commitPushDeployment": false,
+  "limitations": [
+    "Original com.coachflow.app v1 upgrade not performed",
+    "M35 real Supabase/PostgREST/UI device rehearsal not performed; phone backend is Test M37",
+    "No fresh OTA download/apply/rollback for native5; native4 full cycle passed22 October",
+    "DOM events used in real native WebView; no new manual touch/layout audit",
+    "Network assertions cover observed CDP windows, not continuous full traffic capture",
+    "App source/build unchanged today; reviewed22 October candidate installed"
+  ]
+}

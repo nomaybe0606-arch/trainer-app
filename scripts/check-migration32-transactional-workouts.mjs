@@ -56,6 +56,9 @@ assert.equal((remove.match(/\.from\('workouts'\)/g) ?? []).length, 1);
 
 const builder = await source('src/components/WorkoutBuilder.tsx');
 assert.match(builder, /expectedUpdatedAt: workoutUpdatedAtRef\.current/);
-assert.match(builder, /template_id, updated_at/);
+const detailLoader = await source('src/lib/workoutDetail.ts');
+assert.match(detailLoader, /trainer_id, template_id/);
+assert.match(detailLoader, /scheduled_date, scheduled_time, updated_at/);
+assert.match(builder, /workoutDetailQueryOptions/);
 
 console.log('Migration 32 scope/integration checks passed; M29-M31 hashes remain frozen.');

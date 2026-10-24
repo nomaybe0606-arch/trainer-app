@@ -1,0 +1,252 @@
+{
+  "checks": [
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTPS signed metadata verified with explicit trusted Test CA",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTPS ZIP SHA256 and RSA verified",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTPS keys hidden and channel read only over HTTP",
+      "status": "PASS"
+    },
+    {
+      "label": "Real native signed download completes without activation",
+      "status": "PASS"
+    },
+    {
+      "label": "Real native invalid RSA rejection keeps current and next pointers unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual unsaved client form disables Apply",
+      "status": "PASS"
+    },
+    {
+      "label": "Blocked Apply preserves entered form and native bundle",
+      "status": "PASS"
+    },
+    {
+      "label": "Retained dirty workout blocks Apply on idle Settings",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Apply becomes available only after form closed and synthetic dirty recovery restored",
+      "status": "PASS"
+    },
+    {
+      "label": "Before activation same authenticated Test identity",
+      "status": "PASS"
+    },
+    {
+      "label": "Before activation exact saved recovery preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "Before activation preferences preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "No production Supabase requests in observed phase --post-guards",
+      "status": "PASS"
+    },
+    {
+      "label": "No Test API HTTP errors in observed phase --post-guards",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual active workout disables OTA Apply",
+      "status": "PASS"
+    },
+    {
+      "label": "Active Test workout has verified server start receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Blocked Apply leaves active workout and native version intact",
+      "status": "PASS"
+    },
+    {
+      "label": "Unedited workout returned with clean recovery",
+      "status": "PASS"
+    },
+    {
+      "label": "After active workout guard same authenticated Test identity",
+      "status": "PASS"
+    },
+    {
+      "label": "After active workout guard exact saved recovery preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "After active workout guard preferences preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual successful save response held pending blocks Apply even after leaving form",
+      "status": "PASS"
+    },
+    {
+      "label": "Acknowledged save releases OTA protection",
+      "status": "PASS"
+    },
+    {
+      "label": "After pending save guard same authenticated Test identity",
+      "status": "PASS"
+    },
+    {
+      "label": "After pending save guard exact saved recovery preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "After pending save guard preferences preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "No production Supabase requests in observed phase --pending",
+      "status": "PASS"
+    },
+    {
+      "label": "No Test API HTTP errors in observed phase --pending",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual native v4 applies and mounts new signed React bundle",
+      "status": "PASS"
+    },
+    {
+      "label": "Healthy OTA survives native readiness watchdog deadline",
+      "status": "PASS"
+    },
+    {
+      "label": "After healthy OTA same authenticated Test identity",
+      "status": "PASS"
+    },
+    {
+      "label": "After healthy OTA exact saved recovery preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "After healthy OTA preferences preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "No production Supabase requests in observed phase --healthy",
+      "status": "PASS"
+    },
+    {
+      "label": "No Test API HTTP errors in observed phase --healthy",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Broken signed test bundle downloaded while healthy version remains active",
+      "status": "PASS"
+    },
+    {
+      "label": "Intentionally broken signed JS actually activated before failure",
+      "status": "PASS"
+    },
+    {
+      "label": "Native watchdog recovered interactive embedded v4 and blocklisted broken bundle",
+      "status": "PASS",
+      "elapsedMs": 30558
+    },
+    {
+      "label": "After native rollback same authenticated Test identity",
+      "status": "PASS"
+    },
+    {
+      "label": "After native rollback exact saved recovery preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "After native rollback preferences preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "Failed blocklisted bundle is not offered again",
+      "status": "PASS"
+    },
+    {
+      "label": "No production Supabase requests in observed phase --fault",
+      "status": "PASS"
+    },
+    {
+      "label": "No Test API HTTP errors in observed phase --fault",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified native4 Test runtime and backend",
+      "status": "PASS"
+    },
+    {
+      "label": "Higher signed sequence restores known healthy OTA after fallback",
+      "status": "PASS"
+    },
+    {
+      "label": "Final healthy OTA remains ready beyond watchdog",
+      "status": "PASS"
+    },
+    {
+      "label": "After return to healthy same authenticated Test identity",
+      "status": "PASS"
+    },
+    {
+      "label": "After return to healthy exact saved recovery preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "After return to healthy preferences preserved",
+      "status": "PASS"
+    },
+    {
+      "label": "No production Supabase requests in observed phase --return",
+      "status": "PASS"
+    },
+    {
+      "label": "No Test API HTTP errors in observed phase --return",
+      "status": "PASS"
+    }
+  ],
+  "nativeAdapterMocked": false,
+  "testPackageOnly": true,
+  "checkedAt": "2026-10-22T10:49:29.161Z"
+}

@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "label": "Unselected production URL/key prevent production channel preparation",
+      "status": "PASS"
+    },
+    {
+      "label": "Production packaging refuses missing prerequisites",
+      "status": "PASS"
+    },
+    {
+      "label": "Blocked production preparation never changes Test channel",
+      "status": "PASS"
+    },
+    {
+      "label": "Production config rejects IPv6 loopback",
+      "status": "PASS"
+    },
+    {
+      "label": "Production config rejects Reserved hostname",
+      "status": "PASS"
+    },
+    {
+      "label": "Production config rejects Reused Test signing key",
+      "status": "PASS"
+    },
+    {
+      "label": "Preparation artifacts stay in an explicit dated local output",
+      "status": "PASS"
+    },
+    {
+      "label": "Preparation output cannot target source tree",
+      "status": "PASS"
+    },
+    {
+      "label": "Proposed production candidate explicitly opts into tested M35 transition",
+      "status": "PASS"
+    },
+    {
+      "label": "APK cannot pin a production address before owner selection",
+      "status": "PASS"
+    },
+    {
+      "label": "Local recovery proof alone cannot release an APK without independent key backup",
+      "status": "PASS"
+    },
+    {
+      "label": "Real production APK builder refuses unapproved origin and unverified independent key backup",
+      "status": "PASS"
+    },
+    {
+      "label": "Blocked production APK build does not overwrite installed Test native asset configuration",
+      "status": "PASS"
+    },
+    {
+      "label": "String environment-like bridge settings cannot silently select compatibility mode",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual runtime verifier accepts correctly signed production-scoped metadata (ephemeral fixture key only)",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched applicationId com.coachflow.app.test",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched environment test",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched channel coachflow-test",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched supabaseRef njoazsdgeehxvaieyodw",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched runtime other-native",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched apiContract other-api",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched minVersionCode 5",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched maxVersionCode 3",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched url http://ota.acceptance.invalid/bundles/one.zip",
+      "status": "PASS"
+    },
+    {
+      "label": "Production rejects mismatched url https://elsewhere.invalid/bundles/one.zip",
+      "status": "PASS"
+    },
+    {
+      "label": "Invalid metadata signature cannot reach native download",
+      "status": "PASS"
+    }
+  ],
+  "production_host_contacted": false,
+  "native_download_mocked": true,
+  "validator_created_persistent_keys": false,
+  "release_keys_prepared_in_separate_step": true
+}

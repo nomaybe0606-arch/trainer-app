@@ -1,0 +1,236 @@
+{
+  "checks": [
+    {
+      "label": "Native PostgreSQL M1–M35 plus six source-backed M32 functions match saved attestation",
+      "status": "PASS"
+    },
+    {
+      "label": "Real PostgREST starts with non-superuser authenticator and enforced authenticated RLS",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual React app restores real synthetic Supabase Auth session on M35",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual app negotiates M35 via real PGRST202 plus authenticated LIMIT0 grant proof",
+      "status": "PASS"
+    }
+  ],
+  "startedAt": "2026-10-23T21:30:17.286Z",
+  "productionRequests": 0,
+  "actualPostgREST": true,
+  "actualSupabaseAuth": true,
+  "hostedM35Supabase": false,
+  "identityRelay": "Real Test Auth verifies exact synthetic user; ephemeral local JWT authorizes local PostgREST. No cloud signing secret copied.",
+  "nativeAndroid": false,
+  "status": "FAIL",
+  "error": "Object",
+  "hostedCleanup": {
+    "status": "PASS",
+    "baseline": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    },
+    "after": {
+      "auth": 1,
+      "trainer_profiles": 1,
+      "clients": 0,
+      "workouts": 0,
+      "workout_exercise_sets": 0
+    }
+  },
+  "temporaryBrowserSessionRemoved": true,
+  "postgrestExit": null,
+  "sourceM32ContractVerified": true,
+  "postgrestVersion": "14.18",
+  "localPostgreSQL": "18.4",
+  "finishedAt": "2026-10-23T21:30:44.743Z",
+  "requests": [
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "scheduled_date"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/user_roles",
+      "method": "GET",
+      "status": 200,
+      "select": "role"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/workouts",
+      "method": "GET",
+      "status": 200,
+      "select": "id,scheduled_date,scheduled_time,status,name,client_id,client:clients(first_name,last_name),workout_exercises(id)"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,trainer_id,first_name,last_name,phone,email,photo_url,goal,notes,limitations,weight,measurement_notes,is_active,created_at"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "POST",
+      "status": 201,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "POST",
+      "status": 201,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "POST",
+      "status": 201,
+      "select": "id"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/get_my_entitlement",
+      "method": "POST",
+      "status": 404,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/auth/v1/user",
+      "method": "GET",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,color_label"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/clients",
+      "method": "GET",
+      "status": 200,
+      "select": "id,trainer_id,first_name,last_name,phone,email,photo_url,goal,notes,limitations,weight,measurement_notes,is_active,created_at"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "PATCH",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/save_workout_plan_atomic",
+      "method": "POST",
+      "status": 200,
+      "select": null
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/trainer_profiles",
+      "method": "GET",
+      "status": 200,
+      "select": "id,email,first_name,last_name,full_name,avatar_url,phone,city,bio"
+    },
+    {
+      "phase": "M35",
+      "path": "/rest/v1/rpc/save_workout_plan_atomic",
+      "method": "POST",
+      "status": 409,
+      "select": null
+    }
+  ]
+}

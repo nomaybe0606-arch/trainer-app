@@ -258,8 +258,17 @@ const templateExercisePolicyNames = [
 ];
 
 assertPolicyNames('exercise_library', exercisePolicyNames);
-assertPolicyNames('workout_templates', templatePolicyNames);
-assertPolicyNames('workout_template_exercises', templateExercisePolicyNames);
+assertPolicyNames('workout_templates', [...templatePolicyNames, 'Entitlement templates']);
+assertPolicyNames('workout_template_exercises', [...templateExercisePolicyNames, 'Entitlement template exercises']);
+for (const [table,name,predicate] of [
+ ['workout_templates','Entitlement templates','client_idisnullorcoachflow_private.can_client(client_id)'],
+ ['workout_template_exercises','Entitlement template exercises','coachflow_private.can_template(template_id)'],
+]) {
+ const statement=getPolicy(table,name);
+ assert.match(statement,/as restrictive for all to authenticated/);
+ assert.equal(compact(extractClause(statement,'USING')),predicate);
+ assert.equal(compact(extractClause(statement,'WITH CHECK')),predicate);
+}
 
 const exerciseRead = getPolicy('exercise_library', exercisePolicyNames[0]);
 assert.match(exerciseRead, /for select to authenticated/);

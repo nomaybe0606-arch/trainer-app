@@ -1,0 +1,30 @@
+{
+  "checked_at": "2026-10-15T12:56:20.471Z",
+  "device": {
+    "model": "SM-G781B",
+    "android": "13"
+  },
+  "inspection": "read-only package/APK metadata; no app launch, auth storage access or installation",
+  "packages": [
+    {
+      "applicationId": "com.coachflow.app",
+      "installed_in_main_user": true,
+      "versionCode": 1,
+      "versionName": "1.0",
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "apkSha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7",
+      "signaturesVerified": true,
+      "privateStorageRead": false
+    },
+    {
+      "applicationId": "com.coachflow.app.test",
+      "installed_in_main_user": true,
+      "versionCode": 3,
+      "versionName": "1.1-trial-ota",
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "apkSha256": "f6242cafcedd7277a33cd2ad4fb98080e79ea081ee85b12e24cf5eacdd2cdaa5",
+      "signaturesVerified": true,
+      "privateStorageRead": false
+    }
+  ]
+}

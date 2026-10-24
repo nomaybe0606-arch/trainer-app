@@ -1,0 +1,10 @@
+{
+  "status": "PASS original Test API configuration restored after real-copy purge",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "at": "2026-10-20T14:45:27.661Z",
+  "privateRows": 0,
+  "postgrestSmokeHTTP": 200,
+  "originalRealtimeMembershipsRestored": 0,
+  "restoreGuardRemoved": true,
+  "productionChanged": false
+}

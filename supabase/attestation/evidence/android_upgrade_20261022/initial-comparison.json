@@ -1,0 +1,12 @@
+{
+  "authIdentityPreserved": true,
+  "recoveryPreserved": true,
+  "preferencesPreserved": true,
+  "serverChanges": [],
+  "nativeVersionBefore": 3,
+  "nativeVersionAfter": 4,
+  "afterBundle": null,
+  "embeddedBuild": "CoachFlow Test · ab03a800",
+  "observedProductionRequests": 0,
+  "postUpdateNetworkErrors": []
+}

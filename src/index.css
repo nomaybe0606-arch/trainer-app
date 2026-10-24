@@ -220,12 +220,12 @@
   }
 
   .fixed.inset-0.bg-black\/40.items-end > .bg-white {
-    max-height: calc(100% - env(safe-area-inset-top) - 12px);
+    max-height: calc(100% - var(--cf-safe-top) - 12px);
     overflow: hidden;
   }
 
   .fixed.inset-0.bg-black\/40.items-center > .bg-white {
-    max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    max-height: calc(100% - var(--cf-safe-top) - var(--cf-safe-bottom) - 24px);
     overflow-y: auto;
   }
 

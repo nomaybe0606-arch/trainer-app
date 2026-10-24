@@ -1,0 +1,240 @@
+{
+  "checked_at": "2026-10-22T10:12:18.611Z",
+  "label": "before",
+  "state": {
+    "runtime": {
+      "applicationId": "com.coachflow.app.test",
+      "environment": "test",
+      "supabaseRef": "njoazsdgeehxvaieyodw",
+      "versionCode": 3
+    },
+    "bundle": "cf-31bf5f4d-9085-4434-8949-a0effd841d74",
+    "nextBundle": "cf-31bf5f4d-9085-4434-8949-a0effd841d74",
+    "badge": "CoachFlow Test · 31bf5f4d",
+    "authenticated": true,
+    "authIdentityHash": "8e09e1317b211832b66b20965c63c9456a20fc63a3dac612dfab428f17257fdb",
+    "dashboardVisible": false,
+    "recoveryHash": "f30026aa38f26d9ad85f6a6bc8e3a6c52b81783cfb3431420dacd5d1715eb386",
+    "recoveryCount": 9,
+    "dirtyRecovery": false,
+    "activeWorkout": false,
+    "visibleForms": 0,
+    "savingVisible": false,
+    "unsavedVisible": false,
+    "inert": false,
+    "entries": [
+      {
+        "keyHash": "c8b9b730290bc02f4396422c6fbc8f95d9fc86aa7c3b0d7675418a0b0be426a1",
+        "valueHash": "fa6598317163f260c9f3bb0959f80974868eb5ff3f6bf80a092f54e042071aa2",
+        "category": "preferences"
+      },
+      {
+        "keyHash": "95b17b74d3bdd7c747052f28a20e96a36ddde9250e70dafddc7e21d13c09382f",
+        "valueHash": "6314e146d8454935a118da7e72c6e96f52e1e7b2c6d971e91728bae0e982a624",
+        "category": "preferences"
+      },
+      {
+        "keyHash": "ebb7165008a5aaba109af6320b7146064e85c3428a734471d3c73b40ba93eb58",
+        "valueHash": "ed5ad332c106043712705210b4f3d1179e49c5cf426520c74cb8ec48b22b1961",
+        "category": "preferences"
+      },
+      {
+        "keyHash": "4513ca3c6bfcc7c7f6666f7cfce619e31a4342b30a787d9ffaf312e3a6787c2d",
+        "valueHash": "e7e9d970e6fd338ea5fdd492e003cff4961b17055262322fa7b364400b004384",
+        "category": "ota"
+      },
+      {
+        "keyHash": "db8f32e6e6afd420dfa3b610335d4d407eb90bd57126d463b80a0d1c34eb28a1",
+        "valueHash": "87ccf53c62861604f867f448e570adb31e4b44e82968ecf9a4df865b408b5e55",
+        "category": "ota"
+      },
+      {
+        "keyHash": "5b7017ba72c26c3e32b87ab3f952a8042ef7e57f1786b28d02e0d91ff3c43cb4",
+        "valueHash": "fb6ea066b0a4da8d6485071b6f4db26a4fff94bd63029f87cd606849aa404284",
+        "category": "ota"
+      },
+      {
+        "keyHash": "8e8ca966153842ee1144b97a050c9c0f8664f687904d9147c5b3736c0ccf56af",
+        "valueHash": "fc19b868454518795f71c7a64add5764cb0ebbd5ebc1928c4f118b9d4cba2189",
+        "category": "ota"
+      },
+      {
+        "keyHash": "d07d2cf49d18a5041b75ef9d15e873a155eeb9c2c86abb1a6a9d80a2aec7b17e",
+        "valueHash": "0a27eab6c3f10e14a40eff0729f0d0e951d720e39d5d58440143df4fe96b4c70",
+        "category": "ota"
+      },
+      {
+        "keyHash": "522e9555c09a1659fc91ae520f77a09cc784d73e06e8424477e6f8b41cbcf525",
+        "valueHash": "e6bb5689beec52c4672bd4df92c3613d128d30cdc2b704f76953fe43d89c4ae8",
+        "category": "preferences"
+      },
+      {
+        "keyHash": "3fbc249dc7b438171e89514d03f2d69ff34b5e1010e8c47cc8e53ebd7ec7b480",
+        "valueHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+        "category": "other"
+      },
+      {
+        "keyHash": "894764406f77c6bccbb30965d1ab396d57ed88c36c74a85dc1a2d41688938258",
+        "valueHash": "979faa5f6e5939f56ec2c3eee8bd7e80d45e85c5460a09490ab97085c193a088",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "33bc8bf565d3a771f7ed4cdeb96ce9c446da7f3f3bfe3129808ab683a4511a3c",
+        "valueHash": "56af75a06980dca5ca4a3e3844ef0b3277bed51ad1e2b21ef7dde208ef1ae772",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "df2d670abf4450c350adf64af5cf33a1bb4e4068dd0d5abb06715a04fc27705c",
+        "valueHash": "78ada388fdf53a4c45bea2d7cfacff65c906901b3f1587c1f44578532e4505c7",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "bd41bc06321025d075a1ec40da05953c5414fb6a9c6ef20e7778afd51c989d7f",
+        "valueHash": "3522bc50281d84a7474afc35eabb3dd8a5e7d8805b1e6a3eff82354977dd10f7",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "bc2f4a9333be2a9cdb7ce68e25d8bcedb6509bb76f362d83d13f7dbdf0a977b9",
+        "valueHash": "cb588c231327c44ba5aea0c95e44a7bd9a747dbc0553c19bd25c26b8e2b880ed",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "f8b93f757d2a210c11c35891a774a3a73d2685570e4d7f1294357359e5c541e4",
+        "valueHash": "034c7a90045b9e196325e610a766d7ddbbdd308553d21bdc996b18ea1babbca9",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "22b8d8dec2b2b168c88ad8cbf5aa41dc8ddc7061c5920cadbc7dbed3c2284147",
+        "valueHash": "088c11a6d7d8c601d309c3e2b3a51d85d871d9fbd64b0b20f44c93b47f71124a",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "bf69f5d954a9056cc2fb09643db044b27dd1fb991089cb604410e8fa27859eaa",
+        "valueHash": "7ab84be711f086a15bf6ac9b21e428d25272ae9c2842466e55277bff21b0a9ab",
+        "category": "recovery"
+      },
+      {
+        "keyHash": "aa9e6674ec163e20623b7e43cc29790bbb54156c55543b8b1a6c6b2236acaa4d",
+        "valueHash": "9be80bf605f19f0039f3825b04d2b7c3d48c9b5627a520c671f2d717bf9f7025",
+        "category": "recovery"
+      }
+    ]
+  },
+  "observedNetwork": {
+    "inFlight": 0,
+    "productionRequests": 0,
+    "failures": []
+  },
+  "server": [
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "coachflow_private.account_deletion_requests"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.client_measurements"
+    },
+    {
+      "row_digest": "773854a9634ffa04c675ff6875d5953a",
+      "rows": 1,
+      "table_name": "public.clients"
+    },
+    {
+      "row_digest": "bb0e8a597e9f72e33001d67fd0d8f0b8",
+      "rows": 294,
+      "table_name": "public.exercise_library"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.feedback"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.trainer_client_access"
+    },
+    {
+      "row_digest": "aaf2ee09bed41ae9e4d8d0b7affc39e0",
+      "rows": 1,
+      "table_name": "public.trainer_entitlements"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.trainer_favorite_exercises"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.trainer_hidden_exercises"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.trainer_personalization"
+    },
+    {
+      "row_digest": "4cdd38c1968fb603ba57c85c57729d1a",
+      "rows": 1,
+      "table_name": "public.trainer_profiles"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.trainer_trial_notices"
+    },
+    {
+      "row_digest": "572467a08ae020c43f931c9008ec6b76",
+      "rows": 1,
+      "table_name": "public.user_roles"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.workout_exercise_group_slots"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.workout_exercise_groups"
+    },
+    {
+      "row_digest": "4961fdcb13d68c80477645f3bc3627d8",
+      "rows": 6,
+      "table_name": "public.workout_exercise_sets"
+    },
+    {
+      "row_digest": "a64aefa38d7cec735e4a8466a65066c7",
+      "rows": 2,
+      "table_name": "public.workout_exercises"
+    },
+    {
+      "row_digest": "a11ba1057c8f4295d7ce30b5655b9733",
+      "rows": 1,
+      "table_name": "public.workout_start_receipts"
+    },
+    {
+      "row_digest": "d41d8cd98f00b204e9800998ecf8427e",
+      "rows": 0,
+      "table_name": "public.workout_template_exercise_groups"
+    },
+    {
+      "row_digest": "9616ab0a2307a50605a3a56c531860de",
+      "rows": 24,
+      "table_name": "public.workout_template_exercises"
+    },
+    {
+      "row_digest": "179e875c1b3fa77ac77658a6f70a9cc2",
+      "rows": 7,
+      "table_name": "public.workout_templates"
+    },
+    {
+      "row_digest": "6abf27bd2395e93a99bcc8ba1fa54389",
+      "rows": 2,
+      "table_name": "public.workouts"
+    }
+  ]
+}

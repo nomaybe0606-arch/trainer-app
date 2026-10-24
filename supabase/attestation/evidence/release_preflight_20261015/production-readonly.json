@@ -1,0 +1,50 @@
+{
+  "checked_at": "2026-10-15T12:17:38.086Z",
+  "target": "hcmkxgdavtxeeekvucis",
+  "transaction_read_only": "on",
+  "ledger_exact_M1_M35": true,
+  "pending": [
+    "20261010120000_pro_trial_entitlements.sql",
+    "20261010130000_enforce_pro_trial_access.sql"
+  ],
+  "catalog_differences": [],
+  "rls_all_public_tables": true,
+  "beta": {
+    "expected_uuid_exists": true,
+    "owner_email_matches": true
+  },
+  "counts": {
+    "accounts_over_three": 1,
+    "auth": 8,
+    "clients": 27,
+    "sets": 1932,
+    "workouts": 152
+  },
+  "storage": {
+    "buckets": 0,
+    "objects": 0
+  },
+  "new_objects": {
+    "entitlement_rpc": null,
+    "entitlements": null,
+    "private_schema": null
+  },
+  "backups": {
+    "backups": null,
+    "physical_backup_data": {},
+    "pitr_enabled": false,
+    "region": "eu-central-1",
+    "walg_enabled": true
+  },
+  "non_beta_over_limit": 0,
+  "anon_read_only_rls": {
+    "clients_visible": 0,
+    "readonly": "on",
+    "workouts_visible": 0
+  },
+  "outsider_read_only_rls": {
+    "clients_visible": 0,
+    "readonly": "on",
+    "workouts_visible": 0
+  }
+}

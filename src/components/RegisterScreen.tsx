@@ -207,19 +207,14 @@ export default function RegisterScreen({ onNavigate }: Props) {
             />
             <span>
               Я ознакомился и принимаю{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  const url = new URL(window.location.href);
-                  url.search = '';
-                  url.hash = '';
-                  url.searchParams.set('privacy', '1');
-                  window.open(url.toString(), '_blank', 'noopener,noreferrer');
-                }}
+              <a
+                href="/privacy"
+                onClick={event => { event.preventDefault(); onNavigate('privacy'); }}
+                rel="noopener noreferrer"
                 className="font-medium text-primary-600 hover:text-primary-700"
               >
                 Политику конфиденциальности
-              </button>
+              </a>
             </span>
           </label>
 

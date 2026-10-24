@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, LockKeyhole, Sparkles, Users, Zap } from 'lucide-react';
 import type { Screen } from '../lib/types';
 import { getTrainerId } from '../lib/supabase';
+import { useEntitlement } from '../lib/entitlements';
 import {
   getCurrentSubscriptionPlan,
   SUBSCRIPTION_PLANS,
@@ -11,6 +12,7 @@ interface Props { returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<
 export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
   const backScreen = returnTo ?? 'settings';
   const currentPlan = getCurrentSubscriptionPlan(getTrainerId());
+  const { entitlement, remainingDays } = useEntitlement();
 
   return (
     <div className="pb-24 min-h-screen bg-gray-50">
@@ -27,6 +29,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
       </div>
 
       <div className="px-4 pt-5 space-y-4">
+        {entitlement?.source === 'trial' && <p role="status" className="card p-3 text-sm text-gray-600">Pro Trial · осталось {remainingDays} дн. · без банковской карты</p>}
         <PlanCard
           icon={<Users className="h-5 w-5" />}
           name={SUBSCRIPTION_PLANS.free.name}
@@ -40,6 +43,8 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
           icon={<Zap className="h-5 w-5" />}
           name={SUBSCRIPTION_PLANS.pro.name}
           price={currentPlan === 'pro' ? 'Ваш тариф' : 'Подключение позже'}
+          actionLabel={currentPlan === 'free' ? 'Подключение Pro появится позже' : undefined}
+          disabled={currentPlan === 'free'}
           features={[...SUBSCRIPTION_PLANS.pro.features]}
           current={currentPlan === 'pro'}
         />
@@ -57,7 +62,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
 
         <div className="rounded-xl border border-gray-100 bg-white p-4 text-center">
           <LockKeyhole className="mx-auto h-4 w-4 text-gray-300" />
-          <p className="mt-2 text-xs text-gray-400">Оплата пока не подключена. Free сохраняет все рабочие возможности CoachFlow.</p>
+          <p className="mt-2 text-xs text-gray-400">Оплата пока не подключена. В Free доступны стандартные функции и до 3 клиентов.</p>
         </div>
       </div>
     </div>

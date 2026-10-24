@@ -25,6 +25,7 @@ import TimeWheelField from './TimeWheelField';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import { workoutDetailQueryKey } from '../lib/workoutDetail';
 import { clientColorValue } from '../lib/personalization';
+import { useTrialActivity } from '../lib/trialActivity';
 
 interface TodayWorkout {
   id: string;
@@ -139,6 +140,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const [editingTimeValue, setEditingTimeValue] = useState('');
   const [recentlySavedTimeId, setRecentlySavedTimeId] = useState<string | null>(null);
   const [changingClientWorkoutId, setChangingClientWorkoutId] = useState<string | null>(null);
+  useTrialActivity(showScheduleModal || Boolean(editingTimeId) || Boolean(changingClientWorkoutId));
   const isPro = hasProAccess(trainerId);
   const [dashboardGreeting, setDashboardGreeting] = useState(buildDashboardGreeting);
   const trainerName = trainerProfile?.first_name.trim() ?? '';
@@ -151,7 +153,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     retry: false,
     queryFn: async () => {
       const { data, error } = await supabase.from('workouts')
-        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name, color_label), workout_exercises(id)')
+        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name), workout_exercises(id)')
         .eq('trainer_id', trainerId)
         .eq('scheduled_date', selectedDate)
         .in('status', ['draft', 'scheduled', 'completed'])
@@ -571,7 +573,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                       aria-label={`Открыть клиента: ${clientName}`}
                       title={clientName}
                     >
-                      {clientColorValue(w.client?.color_label) && <span className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full align-middle" style={{ backgroundColor: clientColorValue(w.client?.color_label)! }} aria-label="Цветовая метка клиента" />}
+                      {isPro && clientColorValue(clients.find(c => c.id === w.client_id)?.color_label) && <span className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full align-middle" style={{ backgroundColor: clientColorValue(clients.find(c => c.id === w.client_id)?.color_label)! }} aria-label="Цветовая метка клиента" />}
                       <span data-no-translate className="inline-block max-w-[calc(100%-1rem)] truncate align-middle text-sm font-semibold text-gray-900">{clientName}</span>
                     </button>
 

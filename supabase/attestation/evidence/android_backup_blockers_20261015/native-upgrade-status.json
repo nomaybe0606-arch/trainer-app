@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-10-15T13:21:42.664Z",
+  "status": "BLOCKED awaiting Test foreground for baseline",
+  "install_authorized": true,
+  "authorized_package": "com.coachflow.app.test",
+  "installed_version_before": 3,
+  "candidate_version": 4,
+  "candidate_signature_matches": true,
+  "candidate_version_increases": true,
+  "install_performed": false,
+  "uninstall_performed": false,
+  "clear_data_performed": false,
+  "working_package_modified": false,
+  "production_modified": false,
+  "production_export_authorized": false,
+  "restore_target_choice": "new separate empty Supabase project; ref not supplied",
+  "restore_plan": "docs/supabase-restore-new-project-20261015.md",
+  "blocking_condition": "Test background WebView Runtime.evaluate timed out; requested owner keep Test open and saved"
+}

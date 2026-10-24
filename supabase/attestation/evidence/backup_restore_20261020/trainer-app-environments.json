@@ -1,0 +1,170 @@
+{
+  "checked_at": "2026-10-20T13:39:49.109Z",
+  "readOnly": true,
+  "project": {
+    "id": "prj_BhQKEUaYGOYau3H3GHG4uXuD5lZE",
+    "name": "trainer-app",
+    "rootDirectory": null,
+    "productionBranch": "main",
+    "customEnvironments": [],
+    "targets": {
+      "production": {
+        "id": "dpl_AYnYaAuyGCi1hhnLXbMwUXZEzrqz",
+        "name": "trainer-app",
+        "url": "trainer-adcntwi4j-nomaybe0606-arch-team.vercel.app",
+        "target": "production",
+        "state": "READY",
+        "createdAt": 1791579675495,
+        "gitBranch": "main",
+        "environmentId": null,
+        "environmentSlug": null,
+        "aliases": [
+          "trainer-app-umber.vercel.app",
+          "trainer-app-nomaybe0606-arch-team.vercel.app",
+          "trainer-app-git-main-nomaybe0606-arch-team.vercel.app"
+        ]
+      },
+      "preview": {
+        "id": "dpl_5jxp8a9U4Ab2C3PAswjKXZR1XUpa",
+        "name": "trainer-app",
+        "url": "trainer-1bgms6vpq-nomaybe0606-arch-team.vercel.app",
+        "target": null,
+        "state": "READY",
+        "createdAt": 1791578248485,
+        "gitBranch": "release/pwa-save-safety",
+        "environmentId": null,
+        "environmentSlug": null,
+        "aliases": [
+          "trainer-app-git-release-pwa-save-safety-nomaybe0606-arch-team.vercel.app"
+        ]
+      }
+    },
+    "envMetadata": [
+      {
+        "key": "VITE_SUPABASE_URL",
+        "target": [
+          "production",
+          "preview"
+        ],
+        "gitBranch": null,
+        "customEnvironmentIds": []
+      },
+      {
+        "key": "VITE_SUPABASE_ANON_KEY",
+        "target": [
+          "preview",
+          "production"
+        ],
+        "gitBranch": null,
+        "customEnvironmentIds": []
+      }
+    ]
+  },
+  "deployments": [
+    {
+      "id": "dpl_AYnYaAuyGCi1hhnLXbMwUXZEzrqz",
+      "name": "trainer-app",
+      "url": "trainer-adcntwi4j-nomaybe0606-arch-team.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "createdAt": 1791579675495,
+      "gitBranch": "main",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_5jxp8a9U4Ab2C3PAswjKXZR1XUpa",
+      "name": "trainer-app",
+      "url": "trainer-1bgms6vpq-nomaybe0606-arch-team.vercel.app",
+      "target": null,
+      "state": "READY",
+      "createdAt": 1791578248485,
+      "gitBranch": "release/pwa-save-safety",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_89aM1D9vh7Px2yHrE51MJYg8k9Mb",
+      "name": "trainer-app",
+      "url": "trainer-p3xuvebjn-nomaybe0606-arch-team.vercel.app",
+      "target": null,
+      "state": "READY",
+      "createdAt": 1791577274676,
+      "gitBranch": "release/pwa-save-safety",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_9R9XxpdJBmeb2KA9nuFPVyav8UFP",
+      "name": "trainer-app",
+      "url": "trainer-oltybqpo8-nomaybe0606-arch-team.vercel.app",
+      "target": null,
+      "state": "READY",
+      "createdAt": 1791577018935,
+      "gitBranch": "release/pwa-save-safety",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_2AaPi5cXQQZ1RdEwxN8kiHkqYiZi",
+      "name": "trainer-app",
+      "url": "trainer-1vv2y2fp9-nomaybe0606-arch-team.vercel.app",
+      "target": null,
+      "state": "READY",
+      "createdAt": 1791575437921,
+      "gitBranch": "release/pwa-save-safety",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_2wBvmiSUgFb6esXrbN22p27rgzEM",
+      "name": "trainer-app",
+      "url": "trainer-dx7ljb4m8-nomaybe0606-arch-team.vercel.app",
+      "target": null,
+      "state": "READY",
+      "createdAt": 1791574427081,
+      "gitBranch": "release/pwa-save-safety",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_CVyP9k1auJFBkCMHb1u3tyGZYhqH",
+      "name": "trainer-app",
+      "url": "trainer-o3yx7xwb9-nomaybe0606-arch-team.vercel.app",
+      "target": null,
+      "state": "READY",
+      "createdAt": 1791573011317,
+      "gitBranch": "release/pwa-save-safety",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_2DRha4Pyxf6mbmN16dewoVqFPWky",
+      "name": "trainer-app",
+      "url": "trainer-jga25vlkr-nomaybe0606-arch-team.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "createdAt": 1789601190402,
+      "gitBranch": "main",
+      "environmentId": null,
+      "environmentSlug": null
+    },
+    {
+      "id": "dpl_Ee22JqvSDgagQKrhFnUV8qRT7qFK",
+      "name": "trainer-app",
+      "url": "trainer-ns0qwhbog-nomaybe0606-arch-team.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "createdAt": 1789494880500,
+      "gitBranch": "main",
+      "environmentId": null,
+      "environmentSlug": null
+    }
+  ],
+  "pagination": {
+    "count": 9,
+    "next": null,
+    "prev": 1791579675495
+  },
+  "changed": false
+}

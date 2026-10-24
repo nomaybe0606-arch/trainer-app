@@ -1,0 +1,109 @@
+{
+  "checked_at": "2026-10-15T11:57:46.174Z",
+  "test_target": "njoazsdgeehxvaieyodw",
+  "counts": {
+    "autosave-after": {
+      "pass": 17,
+      "fail": 0
+    },
+    "privacy-after": {
+      "pass": 19,
+      "fail": 0
+    },
+    "layout-tests": {
+      "pass": 33,
+      "fail": 0
+    },
+    "hosted-tests": {
+      "pass": 12,
+      "fail": 0
+    },
+    "https-channel-tests": {
+      "pass": 9,
+      "fail": 0
+    },
+    "device-ota": {
+      "pass": 8,
+      "fail": 0
+    },
+    "device-smoke": {
+      "pass": 4,
+      "fail": 0
+    }
+  },
+  "total_targeted_pass": 102,
+  "historical_migrations_unchanged": 35,
+  "reviewed_trial_migrations_unchanged": [
+    "20260914120000_add_pro_personalization.sql",
+    "20261010120000_pro_trial_entitlements.sql",
+    "20261010130000_enforce_pro_trial_access.sql"
+  ],
+  "migration_apply": false,
+  "production_modified": false,
+  "commit_push_deployment": false,
+  "source_files": [
+    "src/App.tsx",
+    "src/components/ProgressionView.tsx",
+    "src/components/ExerciseVariationPicker.tsx",
+    "src/components/PrivacyOverlay.tsx",
+    "src/components/RegisterScreen.tsx",
+    "src/components/LoginScreen.tsx",
+    "src/lib/workoutSaveConfirmation.ts",
+    "src/lib/useAndroidBack.ts",
+    "src/design-system.css"
+  ],
+  "ota": {
+    "format": 1,
+    "applicationId": "com.coachflow.app.test",
+    "environment": "test",
+    "channel": "coachflow-test",
+    "supabaseRef": "njoazsdgeehxvaieyodw",
+    "runtime": "coachflow-cap8-ota1",
+    "apiContract": "trial-v1",
+    "minVersionCode": 3,
+    "maxVersionCode": 3,
+    "bundleId": "cf-31bf5f4d-9085-4434-8949-a0effd841d74",
+    "sequence": 9,
+    "url": "https://127.0.0.1:48761/bundles/cf-31bf5f4d-9085-4434-8949-a0effd841d74.zip",
+    "checksum": "0b24025c0bde6cba60d9cae52de5ebcef6b5ca7120d44dbc0cf81665620bc44c",
+    "zip_sha256": "0b24025c0bde6cba60d9cae52de5ebcef6b5ca7120d44dbc0cf81665620bc44c",
+    "hosting": "existing loopback Test HTTPS only",
+    "apk_rebuilt": false,
+    "test_apk_sha256": "f6242cafcedd7277a33cd2ad4fb98080e79ea081ee85b12e24cf5eacdd2cdaa5",
+    "working_apk_sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7",
+    "native_applied": true,
+    "applied_bundle": "cf-31bf5f4d-9085-4434-8949-a0effd841d74"
+  },
+  "limits": [
+    "React component API responses controlled in JSDOM; hosted SDK suite uses real isolated Test Auth/PostgREST/RPC/RLS",
+    "Small iPhone dimensions checked in Chromium; physical iPhone/Safari not checked",
+    "Password reset invocation/route tested with mocked Auth; no actual reset email sent",
+    "Historical Samsung episodes not replayed from original network trace; confirmed failure mechanisms reproduced",
+    "Native user workout edits and new native registration not repeated on owner Test account; existing session/data retained",
+    "Intentional broken native bundle/rollback was not repeated in this stage; previous device evidence remains dated 2026-10-14"
+  ],
+  "native_device": "Samsung SM-G781B",
+  "native_ota_applied": true,
+  "native_build": "31bf5f4d",
+  "broader_validation_pass": [
+    "typecheck",
+    "targeted source ESLint",
+    "workout-state",
+    "parallel-workouts",
+    "session-isolation",
+    "exercise-groups",
+    "migration32",
+    "production-usage-fixes",
+    "gestures",
+    "native-ota controller/React",
+    "android-pwa",
+    "Test Vite build"
+  ],
+  "final_verified_at": "2026-10-15T12:03:51.339Z",
+  "final_test_counts": {
+    "auth": 1,
+    "clients": 5,
+    "sets": 9,
+    "workouts": 4
+  }
+}

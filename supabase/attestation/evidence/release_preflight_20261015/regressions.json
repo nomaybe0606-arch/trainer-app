@@ -1,0 +1,130 @@
+{
+  "checked_at": "2026-10-15T12:24:59.177Z",
+  "results": [
+    {
+      "label": "typecheck-node",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "lint",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "migration-bundles",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "rehearsal-bundles",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "migration-catalog",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "RLS-static",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "baseline-static",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "session-isolation",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "pro-personalization",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "typecheck",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "M32",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "exercise-groups",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "parallel-workouts",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "workout-state",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "gestures",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "usage-fixes",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "OTA-controller",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "PWA-static-HTTP",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "OTA-React",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "PWA-React",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "Samsung-privacy",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "Samsung-autosave",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "Samsung-picker",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "Trial-UI-model",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "label": "Trial-native-PostgreSQL",
+      "status": "PASS",
+      "exit": 0
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "at": "2026-10-23T21:43:02.643Z",
+  "typecheck": "tsconfig.app + tsconfig.node noEmit PASS",
+  "lint": "eslint . PASS",
+  "viteBuild": "PASS",
+  "bridgeEnabled": true,
+  "warning": "Existing main chunk ~805kB; build succeeds",
+  "testScriptsSyntax": "PASS",
+  "historicalMigrationChanges": false,
+  "commit": false,
+  "push": false,
+  "deployment": false
+}

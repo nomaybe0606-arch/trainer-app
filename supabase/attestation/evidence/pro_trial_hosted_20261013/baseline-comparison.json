@@ -1,0 +1,6 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "expected_migrations": 34,
+  "expected_last": "20260910120000_revoke_anon_account_admin_rpc_execute.sql",
+  "differences": []
+}

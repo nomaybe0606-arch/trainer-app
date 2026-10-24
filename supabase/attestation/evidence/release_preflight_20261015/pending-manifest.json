@@ -1,0 +1,15 @@
+{
+  "path": "supabase/cutover/20261015120000_pro_trial_pending_apply.sql",
+  "sha256": "3a2360d34fcb7b32139454ba1feb1a0b9af77bab477b5af2b5a12f7934fd2927",
+  "migrations": [
+    {
+      "file": "20261010120000_pro_trial_entitlements.sql",
+      "sha256": "537d578fdf5c70abd0490b6b10722514504318338aca61d2df4754865111cd05"
+    },
+    {
+      "file": "20261010130000_enforce_pro_trial_access.sql",
+      "sha256": "19684f6b02fd5c8e632e5c68c294cd01cff5e521f9b7eaff7f71ca988500f2bc"
+    }
+  ],
+  "applied_to_production": false
+}

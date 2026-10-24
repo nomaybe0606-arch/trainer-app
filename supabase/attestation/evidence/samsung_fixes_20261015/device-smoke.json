@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-10-15T12:00:23.531Z",
+  "checks": [
+    {
+      "label": "Native new bundle remains active after actual 30s watchdog deadline; configured next bundle retained",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual Samsung Settings policy opens as separate overlay with origin retained",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual Android system Back closes policy and restores Settings, without sign-out",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual Samsung in-app policy Back also returns to origin",
+      "status": "PASS"
+    }
+  ],
+  "native_back_mocked": false,
+  "auth_form_test": "not repeated on owner account to avoid sign-out",
+  "server_writes": false
+}

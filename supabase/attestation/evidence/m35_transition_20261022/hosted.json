@@ -1,0 +1,94 @@
+{
+  "target": "njoazsdgeehxvaieyodw",
+  "checks": [
+    {
+      "label": "Real Auth fixture has server Trial14",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual bridge uses M37 roster RPC and authenticated ownership",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual bridge reads own client through M37 contract",
+      "status": "PASS"
+    },
+    {
+      "label": "Successful real entitlement pins M37 backend locally",
+      "status": "PASS"
+    },
+    {
+      "label": "Real PostgREST rejects LIMIT0 raw color_label after M37",
+      "status": "PASS"
+    },
+    {
+      "label": "Simulated stale RPC cache plus actual M37 PostgREST grant cannot trigger legacy fallback",
+      "status": "PASS"
+    },
+    {
+      "label": "Four real workouts / two parallel-pair scenarios and exercise supersets obtain server receipts",
+      "status": "PASS"
+    },
+    {
+      "label": "Fresh PostgREST read acknowledges old busy-only recovery; no backend save failure",
+      "status": "PASS"
+    },
+    {
+      "label": "Finishing A leaves B exact values/IDs intact; old recovery flag is not proof of failure",
+      "status": "PASS"
+    },
+    {
+      "label": "Unrelated real add-set cannot acknowledge a different unsaved weight",
+      "status": "PASS"
+    },
+    {
+      "label": "Retry updates real existing rows and full snapshot matches",
+      "status": "PASS"
+    },
+    {
+      "label": "Repeated save does not duplicate approach IDs or lose other group sets",
+      "status": "PASS"
+    },
+    {
+      "label": "RPC rejects unknown workout identity",
+      "status": "PASS"
+    },
+    {
+      "label": "Real Trial expiry still switches rights to Free",
+      "status": "PASS"
+    },
+    {
+      "label": "RLS/window rejection is a real failure; no false zero-row success or data change",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw Pro color access remains denied",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual server confirms restored Pro before history readback",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro restoration retains grouped data; schema/grants unchanged",
+      "status": "PASS"
+    }
+  ],
+  "react_component_network_mocked_in_other_suite": true,
+  "status": "PASS",
+  "cleanup": {
+    "status": "PASS",
+    "baseline_counts": {
+      "auth": 1,
+      "clients": 0,
+      "workouts": 0,
+      "sets": 0
+    },
+    "after_counts": {
+      "auth": 1,
+      "clients": 0,
+      "workouts": 0,
+      "sets": 0
+    }
+  }
+}

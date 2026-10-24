@@ -1,0 +1,20 @@
+{
+  "status": "PASS M36/M37 restored-data rehearsal",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "at": "2026-10-20T14:37:35.092Z",
+  "rights": {
+    "entitlements": 8,
+    "legacy": 8,
+    "retroactive_trials": 0,
+    "permanent_beta": 1
+  },
+  "acl": {
+    "raw_color_select": false,
+    "entitlement_update": false,
+    "rls_enabled": true,
+    "migrations": 37
+  },
+  "sourceMigrationsApplied": false,
+  "canonicalFilesUnchanged": true,
+  "clientHistoryIntegrityRequiresPostMigrationCheck": true
+}

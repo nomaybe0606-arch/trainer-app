@@ -1,0 +1,18 @@
+{
+  "checked_at": "2026-10-14T19:11:51.459Z",
+  "physical_usb_device": "Samsung S20 FE",
+  "windows_usb_present": true,
+  "adb_devices": [],
+  "windows_problem_code": 28,
+  "problem_device": "SAMSUNG_Android",
+  "apk_installed": false,
+  "working_app_touched": false,
+  "required_actions": [
+    "Install official Samsung USB driver on Windows",
+    "Enable USB debugging on phone",
+    "Authorize this computer on phone"
+  ],
+  "public_signup": "PASS; 14 guarded hosted checks passed; fixtures cleaned",
+  "resolved": true,
+  "resolution": "Samsung driver and USB debugging enabled by owner; ADB device available, native 37 checks completed. Original fields retained as historical diagnostics."
+}

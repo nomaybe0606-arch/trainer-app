@@ -1,0 +1,18 @@
+{
+  "status": "PASS encrypted consistent logical backup created; restore NOT RUN",
+  "sourceRef": "hcmkxgdavtxeeekvucis",
+  "createdAt": "2026-10-20T14:19:19.103Z",
+  "snapshotAt": "2026-10-20T14:18:41.502Z",
+  "readOnlyTransactionVerified": true,
+  "tlsVerified": true,
+  "archiveBytes": 721036,
+  "archiveSha256": "f28843e51b2644dcd3af67fa70994bdeefbd3cb29b16fc9650dd735193efdcae",
+  "encryptedSha256": "ed9037c98f13faaf00cd97d84d1902e7b5c6214ffb67f74c12c58cf0b2491c29",
+  "tableCount": 63,
+  "authUsers": 8,
+  "migrations": 35,
+  "archiveTocRequiredEntriesVerified": true,
+  "encryptionRoundtripVerified": true,
+  "plaintextWrittenToDisk": false,
+  "sourceSigningKeysOrRolePasswordsCopied": false
+}

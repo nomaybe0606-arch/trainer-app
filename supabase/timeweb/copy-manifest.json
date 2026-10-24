@@ -1,0 +1,54 @@
+{
+  "mode": "copy-not-move",
+  "preserveUuid": true,
+  "copySupabaseSessions": false,
+  "sequencePolicy": "inventory-and-setval-only-if-a-future-schema-adds-sequences",
+  "stages": [
+    {
+      "name": "identity",
+      "tables": ["app_identity.users"]
+    },
+    {
+      "name": "trainer-roots",
+      "tables": ["public.trainer_profiles", "public.user_roles"]
+    },
+    {
+      "name": "exercise-catalog",
+      "tables": ["public.exercise_library"]
+    },
+    {
+      "name": "clients",
+      "tables": ["public.clients", "public.client_measurements"]
+    },
+    {
+      "name": "templates",
+      "tables": [
+        "public.workout_templates",
+        "public.workout_template_exercise_groups",
+        "public.workout_template_exercises"
+      ]
+    },
+    {
+      "name": "workouts",
+      "tables": [
+        "public.workouts",
+        "public.workout_exercise_groups",
+        "public.workout_exercise_group_slots",
+        "public.workout_exercises",
+        "public.workout_exercise_sets"
+      ]
+    },
+    {
+      "name": "trainer-preferences",
+      "tables": [
+        "public.trainer_hidden_exercises",
+        "public.trainer_favorite_exercises"
+      ]
+    },
+    {
+      "name": "feedback",
+      "tables": ["public.feedback"]
+    }
+  ]
+}
+

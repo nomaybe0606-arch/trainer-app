@@ -1,0 +1,227 @@
+{
+  "status": "PASS",
+  "targetRef": "njoazsdgeehxvaieyodw",
+  "at": "2026-10-20T14:38:17.308Z",
+  "originalAuthAndAppTables": [
+    {
+      "schema": "auth",
+      "table": "audit_log_entries",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "custom_oauth_providers",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "flow_state",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "identities",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "instances",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_amr_claims",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_challenges",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_factors",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_recovery_code_sets",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "mfa_recovery_codes",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_authorizations",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_client_states",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_clients",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "oauth_consents",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "one_time_tokens",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "refresh_tokens",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "saml_providers",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "saml_relay_states",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "schema_migrations",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "scim_tokens",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "scim_users",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sessions",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sso_domains",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "sso_providers",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "users",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "webauthn_challenges",
+      "status": "PASS"
+    },
+    {
+      "schema": "auth",
+      "table": "webauthn_credentials",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "client_measurements",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "clients",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "exercise_library",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "feedback",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_favorite_exercises",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_hidden_exercises",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "trainer_profiles",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "user_roles",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_group_slots",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_groups",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercise_sets",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_exercises",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercise_groups",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_template_exercises",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workout_templates",
+      "status": "PASS"
+    },
+    {
+      "schema": "public",
+      "table": "workouts",
+      "status": "PASS"
+    }
+  ],
+  "originalDataUnchanged": true,
+  "betaRPCProWithoutTrial": true,
+  "betaAllActiveClientsAccessible": true,
+  "realAccountLoginPerformed": false,
+  "sourceTouched": false
+}

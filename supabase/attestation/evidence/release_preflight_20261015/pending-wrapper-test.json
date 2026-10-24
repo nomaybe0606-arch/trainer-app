@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "isolated_in_memory": true,
+  "production_applied": false,
+  "checks": [
+    "Exact pending-only M36+M37 and ledger commit together",
+    "Existing beta receives beta without retroactive trial",
+    "Replaying wrapper is rejected before changing schema"
+  ]
+}

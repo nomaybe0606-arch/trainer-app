@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-10-20T13:47:14.262Z",
+  "readOnly": true,
+  "changed": false,
+  "project": "trainer-app",
+  "integrations": {
+    "status": 200,
+    "configurations": []
+  },
+  "backendUrlChecks": [
+    {
+      "target": [
+        "production",
+        "preview"
+      ],
+      "gitBranch": null,
+      "type": "sensitive",
+      "http": 200,
+      "valueAvailable": false,
+      "knownSupabaseRef": null
+    }
+  ]
+}
