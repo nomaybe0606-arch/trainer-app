@@ -1,0 +1,81 @@
+{
+  "at": "2026-10-24T20:23:21.006Z",
+  "status": "PASS available local preparation; production remains NO-GO",
+  "sourceCommit": "d7bf67ae62e8b4974327a5e0beb1607eb3f13b15",
+  "checks": {
+    "apkAndTestOta": 19,
+    "keyRestore": 9,
+    "productionStaging": 6,
+    "productionGuards": 26,
+    "nativeController": 31,
+    "nativeReact": 20,
+    "typecheck": "PASS app/node",
+    "lint": "PASS",
+    "testApkBuild": "PASS",
+    "testAndProductionWebBuilds": "PASS"
+  },
+  "limits": {
+    "phoneUsed": false,
+    "deviceUpgradeTest": "NOT RUN",
+    "nativePluginInControllerReactTests": "MOCKED",
+    "actualProductionHttps": "NOT RUN",
+    "independentKeyBackup": "BLOCKED: owner storage path and separate phrase custody not supplied",
+    "productionOrigin": "BLOCKED: owner selection pending",
+    "productionApk": "BLOCKED: origin/key backup/signing approvals remain false",
+    "freshRetainedProductionDatabaseBackup": "NOT CREATED",
+    "rustoreAcceptance": "NOT RUN"
+  },
+  "artifacts": {
+    "apk": {
+      "path": "C:\\Dev\\project\\output\\android-ota\\CoachFlow-Test-integration-20261024-v6.apk",
+      "sha256": "b985d3f7441025269f3c22b5a1c0ff598fb8386ed324b29aeed06d87af64d997",
+      "applicationId": "com.coachflow.app.test",
+      "versionCode": 6,
+      "testLabel": true,
+      "debuggable": true,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "buildId": "2fffe7b5-5fac-46ee-967d-efe2c2c5f91a",
+      "assetCount": 13
+    },
+    "testOta": {
+      "stage": "C:\\Dev\\project\\output\\phone-free-preparation-20261024/test-ota-staging",
+      "bundleId": "cf-e788a3f9-e6bb-4351-a0a8-d253ae1e9706",
+      "sequence": 13,
+      "nativeVersion": 6,
+      "activeChannelChanged": false,
+      "zipSha256": "68252f16dec2cc9cc0bb02b0318563a377696099a9b834d361fcb263c1ea8838"
+    },
+    "productionStaging": {
+      "at": "2026-10-24T20:20:42.171Z",
+      "status": "PASS local signatures and actual verifier; NOT READY TO PUBLISH",
+      "buildId": "744a24ff-1547-4df2-9477-b2e51f36b844",
+      "bundleId": "cf-744a24ff-1547-4df2-9477-b2e51f36b844",
+      "sequence": 1,
+      "zipSha256": "83eb9205ee8f18c7aaf549192426896f021050108ea1a746e7c4f7f9086439b9",
+      "proposedManifestUrl": "https://trainer-app-umber.vercel.app/ota/channels/coachflow-production.json",
+      "otaOriginApproved": false,
+      "independentKeyBackupVerified": false,
+      "signingStrategyApproved": false,
+      "checks": [
+        "ZIP SHA256",
+        "actual durable production key pair",
+        "ZIP signature",
+        "metadata signature",
+        "actual runtime verifier",
+        "cross-environment rejection"
+      ],
+      "productionHostContacted": false,
+      "activeChannelChanged": false,
+      "apkBuilt": false,
+      "published": false
+    }
+  },
+  "signingKeysAndEncryptedBackupUnchanged": true,
+  "historicalMigrationsUnchanged": true,
+  "applicationSourceUnchangedSinceIntegration": true,
+  "productionDatabaseModified": false,
+  "productionHostModified": false,
+  "activeTestChannelModified": false,
+  "installed": false,
+  "deployed": false
+}

@@ -1,5 +1,7 @@
 # CoachFlow — production cutover Android / PWA / M36–M37
 
+> Актуализация24октября: opt-in M35→M37 bridge уже реализован и проверен в изолированном API/UI36 прогоне; main/PWA интегрированы, Testv6 собран локально без установки. Актуальные артефакты/действия: [подготовка без телефона](phone-free-release-preparation-20261024.md). Формулировки ниже про отсутствие bridge, непроверенный Testv5 и полный запрет использования Samsung исторические. До M37 нужно предварительно обновить старые APK проверенной bridge-сборкой, завершить M35-started тренировки и обеспечить согласованную остановку API-записей. После M37 frontend остаётся совместимым с M37, downgrade на старый SELECT* запрещён. Independent key backup/OTA origin/production original upgrade не закрыты; NO-GO.
+
 > Актуализация22октября: backup/restore20октября PASS (временная копия удалена, перед окном нужна свежая retained copy). Testv4 OTA+rollback22октября PASS. Подготовлен opt-in M35 bridge/Testv5 кандидат, НЕ установлен; original v1 upgrade по-прежнему NOT RUN. Signing continuity подтверждена сертификатом, independent key custody/production OTA доставка не закрыты. [Актуальный переходный план](m35-compatible-transition-20261022.md). Ниже сохранён исходный строгий порядок; его старые формулировки про непроверенный backup/Test OTA исторические.
 
 

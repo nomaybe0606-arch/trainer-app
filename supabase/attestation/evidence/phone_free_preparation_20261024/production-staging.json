@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-24T20:20:42.171Z",
+  "status": "PASS local signatures and actual verifier; NOT READY TO PUBLISH",
+  "buildId": "744a24ff-1547-4df2-9477-b2e51f36b844",
+  "bundleId": "cf-744a24ff-1547-4df2-9477-b2e51f36b844",
+  "sequence": 1,
+  "zipSha256": "83eb9205ee8f18c7aaf549192426896f021050108ea1a746e7c4f7f9086439b9",
+  "proposedManifestUrl": "https://trainer-app-umber.vercel.app/ota/channels/coachflow-production.json",
+  "otaOriginApproved": false,
+  "independentKeyBackupVerified": false,
+  "signingStrategyApproved": false,
+  "checks": [
+    "ZIP SHA256",
+    "actual durable production key pair",
+    "ZIP signature",
+    "metadata signature",
+    "actual runtime verifier",
+    "cross-environment rejection"
+  ],
+  "productionHostContacted": false,
+  "activeChannelChanged": false,
+  "apkBuilt": false,
+  "published": false
+}

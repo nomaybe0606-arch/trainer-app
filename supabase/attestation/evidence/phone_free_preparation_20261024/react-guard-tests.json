@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Startup keeps editing inert before native readiness",
+      "status": "PASS"
+    },
+    {
+      "label": "Successful native readiness enables editing",
+      "status": "PASS"
+    },
+    {
+      "label": "Readiness failure holds UI inert until safe native recovery",
+      "status": "PASS"
+    },
+    {
+      "label": "Readiness failure does not initiate JavaScript-controlled bundle switching",
+      "status": "PASS"
+    },
+    {
+      "label": "Test environment visibly identified",
+      "status": "PASS"
+    },
+    {
+      "label": "Verified signed update offered in real React component",
+      "status": "PASS"
+    },
+    {
+      "label": "Download completed without native activation",
+      "status": "PASS"
+    },
+    {
+      "label": "Active workout disables Apply, does not schedule bundle",
+      "status": "PASS"
+    },
+    {
+      "label": "Retained builder draft disables Apply",
+      "status": "PASS"
+    },
+    {
+      "label": "Workout screen blocks restart",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual pending-save registry disables Apply",
+      "status": "PASS"
+    },
+    {
+      "label": "Visible editing form disables Apply",
+      "status": "PASS"
+    },
+    {
+      "label": "Rechecking same release retains downloaded state",
+      "status": "PASS"
+    },
+    {
+      "label": "Saved dirty recovery blocks native reload",
+      "status": "PASS"
+    },
+    {
+      "label": "Update checks preserve unsaved data",
+      "status": "PASS"
+    },
+    {
+      "label": "Shared dirty-note state disables actual native Apply after workout screen unmount",
+      "status": "PASS"
+    },
+    {
+      "label": "Reviewed clean registry releases native Apply without touching retained storage",
+      "status": "PASS"
+    },
+    {
+      "label": "Shared failed save blocks native Apply even with no pending HTTP operation",
+      "status": "PASS"
+    },
+    {
+      "label": "Safe explicit Apply schedules then reloads under held update lock",
+      "status": "PASS"
+    },
+    {
+      "label": "Switch overlay prevents further editing until new context",
+      "status": "PASS"
+    }
+  ],
+  "plugin_adapter_mocked": true,
+  "device_e2e": false
+}

@@ -1,0 +1,110 @@
+{
+  "at": "2026-10-24T20:20:05.067Z",
+  "status": "PASS local artifact checks; device validation NOT RUN",
+  "sourceCommit": "d7bf67ae62e8b4974327a5e0beb1607eb3f13b15",
+  "checks": [
+    {
+      "label": "APK is isolated CoachFlow Test, never working com.coachflow.app",
+      "status": "PASS"
+    },
+    {
+      "label": "APK versionCode increases from 5 to 6",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual v5 and v6 APK signatures verify and certificates match",
+      "status": "PASS"
+    },
+    {
+      "label": "Packaged native pins select only Test Supabase/channel",
+      "status": "PASS"
+    },
+    {
+      "label": "APK pins existing isolated HTTPS Test origin and Test key",
+      "status": "PASS"
+    },
+    {
+      "label": "APK keeps native origin while Android package isolates storage/session",
+      "status": "PASS"
+    },
+    {
+      "label": "APK disables automatic activation and retains failed-bundle blocking/readiness timeout",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual APK contains registered Capawesome native plugin",
+      "status": "PASS"
+    },
+    {
+      "label": "Every built React asset matches packaged APK bytes",
+      "status": "PASS"
+    },
+    {
+      "label": "Packaged Test assets contain no production ref/private signing key/secret key",
+      "status": "PASS"
+    },
+    {
+      "label": "Prepared OTA React build differs from embedded v6 baseline",
+      "status": "PASS"
+    },
+    {
+      "label": "Staged Test ZIP and manifest signatures verify using actual Test key",
+      "status": "PASS"
+    },
+    {
+      "label": "OTA ZIP contains expected React build at archive root",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual app verifier accepts prepared native6 Test envelope",
+      "status": "PASS"
+    },
+    {
+      "label": "Native5 cannot receive native6-only OTA",
+      "status": "PASS"
+    },
+    {
+      "label": "Test envelope cannot cross into production shell",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual app rejects altered metadata",
+      "status": "PASS"
+    },
+    {
+      "label": "Damaged OTA ZIP fails both signature and checksum",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing active Test channel remains byte-for-byte unchanged",
+      "status": "PASS"
+    }
+  ],
+  "apk": {
+    "path": "C:\\Dev\\project\\output\\android-ota\\CoachFlow-Test-integration-20261024-v6.apk",
+    "sha256": "b985d3f7441025269f3c22b5a1c0ff598fb8386ed324b29aeed06d87af64d997",
+    "applicationId": "com.coachflow.app.test",
+    "versionCode": 6,
+    "testLabel": true,
+    "debuggable": true,
+    "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+    "buildId": "2fffe7b5-5fac-46ee-967d-efe2c2c5f91a",
+    "assetCount": 13
+  },
+  "testOta": {
+    "stage": "C:\\Dev\\project\\output\\phone-free-preparation-20261024/test-ota-staging",
+    "bundleId": "cf-e788a3f9-e6bb-4351-a0a8-d253ae1e9706",
+    "sequence": 13,
+    "nativeVersion": 6,
+    "activeChannelChanged": false,
+    "zipSha256": "68252f16dec2cc9cc0bb02b0318563a377696099a9b834d361fcb263c1ea8838"
+  },
+  "localKeys": {
+    "checks": 9,
+    "independentBackup": false
+  },
+  "productionChanged": false,
+  "phoneUsed": false,
+  "installed": false,
+  "published": false
+}

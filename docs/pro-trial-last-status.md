@@ -1,5 +1,11 @@
 # CoachFlow — актуальная остановка
 
+## 24 октября — подготовка без телефона
+
+Локально собран Testv6/build2fffe7b5 из integration d7bf67a; same cert, versionCode5→6, Test-only APK assets13 подтверждены. Подписанный Test OTA native6/seq13 только в отдельном staging, активный channel12/native4 не менялся. Актуальный production web744a24ff + signed ZIP/envelope только локально, NOT READY TO PUBLISH. APK/install/phone0. Artifact19, production signing6, local key restore9, release guards26, native31/20, typecheck/lint/build PASS. Durable signing key/backup hashes прежние. Инструменты повторного ACL verify и скрытого build исправлены. [Отчёт и действия без телефона](phone-free-release-preparation-20261024.md).
+
+Вопросы владельцу: выбор OTA URL и путь независимой копии + separate phrase custody. Ответов пока нет; origin/backup/signing flagsfalse, production APK не собран, каналы/production неизменны. Original APK upgrade/физический Testv6 OTA/production HTTPS/свежий retained DB backup остаются NOT RUN; NO-GO.
+
 ## 24 октября — PWA/main согласованы с autosave/Trial/OTA в integration-ветке
 
 По поручению владельца создан integration/pro-trial-pwa-20261024 от backup97741df и подготовлено объединение main5d68937. Пять пересечений разрешены с сохранением shared activation lock, persistent recovery и полного server readback, page-lifetime failed/dirty markers, guarded retries, compact Later и same-origin release probe. Полный save ждёт старые запросы только своей тренировки и подтверждает snapshot до finish/navigation. TrialNotice откладывает claim/show при retained save, не самоотменяя собственный protected POST.
