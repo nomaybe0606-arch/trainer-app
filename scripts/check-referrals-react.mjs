@@ -18,7 +18,7 @@ try{
  platform='android';let navigated=0;function MenuBackHarness(){m.useAndroidBack(()=>{navigated++;});return React.createElement(m.Picker,{type:'grip_width',value:null,onChange:()=>{}});}
  await act(async()=>root.render(React.createElement(MenuBackHarness)));await settle();await act(async()=>document.querySelector('[data-variation-trigger]').click());await settle();
  const menu=document.querySelector('[data-variation-menu]');menu.getClientRects=()=>[{width:160,height:188}];await act(async()=>{for(const fn of [...listeners])fn({canGoBack:true});});await settle();check(!document.querySelector('[data-variation-menu]')&&navigated===0,'Android Back closes portalled variation menu without leaving workout');await act(async()=>{for(const fn of [...listeners])fn({canGoBack:true});});await settle();check(navigated===1,'Next Android Back reaches normal navigation after menu closes');
- 
+
  for(const mode of ['web','android']){
   platform=mode;localStorage.clear();window.history.replaceState({},'','/r/abcdef123456');await mount();
   check(!!document.querySelector('input[aria-label="Код приглашения"]'),'Referral URL opens registration after Auth initialization ('+mode+')');
