@@ -11,15 +11,14 @@ export interface ClientExerciseHistoryItem {
 export interface HistoryWorkoutRow {
   id: string; name: string; scheduled_date: string | null; completed_at: string | null;
   workout_exercises: Array<{
-    id: string; order_index: number; notes: string | null;
+    id: string; exercise_id?: string; order_index: number; notes: string | null;
     workout_exercise_sets: HistoricalSetRow[];
   }>;
 }
 
 const historyItem = (workout: HistoryWorkoutRow): ClientExerciseHistoryItem | null => {
   const rows = [...workout.workout_exercises].sort((left, right) => left.order_index - right.order_index);
-  const performedSets = selectPerformedHistorySets(rows.flatMap(row => row.workout_exercise_sets)
-    .sort((left, right) => left.set_number - right.set_number));
+  const performedSets = selectPerformedHistorySets(rows.flatMap(row => [...row.workout_exercise_sets].sort((left, right) => left.set_number - right.set_number)));
   if (performedSets.length === 0) return null;
   const weights = performedSets.map(set => Number(set.weight) || 0).filter(weight => weight > 0);
   const reps = performedSets.map(set => Number(set.reps) || 0).filter(value => value > 0);

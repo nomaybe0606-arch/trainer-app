@@ -207,44 +207,32 @@ export async function reorderWorkoutExercises(workoutExerciseIds: string[]) {
   }
 }
 
-export async function replaceWorkoutExercise(
-  workoutExerciseId: string,
-  replacementExerciseId: string,
-  currentExerciseId: string,
-) {
-  const { data: current, error: loadError } = await supabase
-    .from('workout_exercises')
-    .select('original_exercise_id')
-    .eq('id', workoutExerciseId)
-    .maybeSingle();
-  if (loadError) throw loadError;
+interface ReplacementSnapshot { exerciseId: string; setIds: string[]; completedSetIds: string[] }
 
-  const { data, error } = await supabase
-    .from('workout_exercises')
-    .update({
-      exercise_id: replacementExerciseId,
-      is_substitution: true,
-      original_exercise_id: current?.original_exercise_id ?? currentExerciseId,
-    })
-    .eq('id', workoutExerciseId).select('id').maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error('Workout access unavailable');
-}
-
-export async function replaceRemainingWorkoutExerciseSets(
-  workoutExerciseId: string,
-  replacementExerciseId: string,
-  orderedWorkoutExerciseIds: string[],
-) {
-  const { data, error } = await supabase.rpc('replace_remaining_workout_sets_atomic', {
+async function replaceExerciseAtomic(workoutExerciseId: string, replacementExerciseId: string,
+  snapshot: ReplacementSnapshot, remainingOnly: boolean, orderedIds: string[] = []) {
+  const { data, error } = await supabase.rpc('replace_workout_exercise_atomic', {
     p_workout_exercise_id: workoutExerciseId,
     p_replacement_exercise_id: replacementExerciseId,
-    p_ordered_workout_exercise_ids: orderedWorkoutExerciseIds,
+    p_expected_exercise_id: snapshot.exerciseId,
+    p_remaining_only: remainingOnly,
+    p_ordered_workout_exercise_ids: orderedIds,
+    p_expected_set_ids: snapshot.setIds,
+    p_expected_completed_set_ids: snapshot.completedSetIds,
   });
-
   if (error) throw error;
   if (typeof data !== 'string') throw new Error('Workout exercise was not replaced');
   return data;
+}
+
+export function replaceWorkoutExercise(workoutExerciseId: string, replacementExerciseId: string,
+  snapshot: ReplacementSnapshot) {
+  return replaceExerciseAtomic(workoutExerciseId, replacementExerciseId, snapshot, false);
+}
+
+export function replaceRemainingWorkoutExerciseSets(workoutExerciseId: string, replacementExerciseId: string,
+  orderedIds: string[], snapshot: ReplacementSnapshot) {
+  return replaceExerciseAtomic(workoutExerciseId, replacementExerciseId, snapshot, true, orderedIds);
 }
 
 export async function addWorkoutExerciseToPlan(

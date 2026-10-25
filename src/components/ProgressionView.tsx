@@ -30,6 +30,7 @@ import {
   type WorkoutSetMutableField,
 } from '../lib/workoutService';
 import ExerciseVariationPicker from './ExerciseVariationPicker';
+import ExerciseVariationHistory from './ExerciseVariationHistory';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
@@ -46,6 +47,7 @@ import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
 import { workoutLoadFailureMessage } from '../lib/workoutLoadRecovery';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
+import { hasPendingReplacement, setReplacementPending } from '../lib/replacementRecovery';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
 import { loadLatestExercisePerformance, loadLatestExercisePerformances } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
@@ -100,7 +102,8 @@ interface Exercise {
   variationType: ExerciseVariationType;
   notes: string;
   sets: ExerciseSet[];
-  historyState: 'found' | 'empty' | 'error';
+  historyState: 'loading' | 'found' | 'empty' | 'error';
+  historyVariations?: ExerciseVariationValue[];
   groupId?: string | null;
   groupSlotId?: string | null;
   groupOrder?: number | null;
@@ -194,6 +197,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [recoveryStored, setRecoveryStored] = useState(true);
   const recoveryRef = useRef(loadWorkoutRecovery<Exercise>(trainerId, workoutId));
   const recoveryScopeRef = useRef('');
+  const hydratedScopeRef = useRef('');
   const { clients: roster } = useClients(true);
   const startReceivedAtRef = useRef(performance.now());
   const startQuery = useQuery({
@@ -238,12 +242,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [editWorkoutDate, setEditWorkoutDate] = useState('');
   const [editWorkoutTime, setEditWorkoutTime] = useState('');
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
-  const [historyExercise, setHistoryExercise] = useState<{ exerciseId: string; name: string } | null>(null);
+  const [historyExercise, setHistoryExercise] = useState<{ exerciseId: string; name: string; variationType: ExerciseVariationType } | null>(null);
   const [commentExerciseId, setCommentExerciseId] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [replacementExerciseId, setReplacementExerciseId] = useState<string | null>(null);
   const [pendingReplacement, setPendingReplacement] = useState<PendingExerciseReplacement | null>(null);
-  const [replacingExercise, setReplacingExercise] = useState(false);
+  const [replacingExercise, setReplacingExercise] = useState(() => hasPendingReplacement(trainerId, workoutId));
+  const replacementLockRef = useRef(hasPendingReplacement(trainerId, workoutId));
+  const [replacementUncertain, setReplacementUncertain] = useState(() => hasPendingReplacement(trainerId, workoutId));
   const [showCreateExercise, setShowCreateExercise] = useState(false);
   const createExerciseScroll = useKeyboardAwareSheetScroll(showCreateExercise);
   const [creatingExercise, setCreatingExercise] = useState(false);
@@ -582,6 +588,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     let cancelled = false;
 
     async function load() {
+      // The mounted editor owns its values. Refreshes warm the query cache;
+      // they must not rehydrate over newer edits or unmount the focused input.
+      if (hydratedScopeRef.current === saveScope) return;
       setLoading(true);
       setLoadError(null);
       setAutosaveStatus(recoveryRef.current ? 'saving' : 'saved');
@@ -602,12 +611,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         if (recovery) {
           setName(recovery.name); setStatus(recovery.status); setActiveClientId(recovery.clientId);
           setScheduledDate(recovery.scheduledDate); setScheduledTime(recovery.scheduledTime);
-          replaceExercisesState(recovery.exercises); recoveryScopeRef.current = workoutId;
+          replaceExercisesState(recovery.exercises); recoveryScopeRef.current = workoutId; hydratedScopeRef.current = saveScope;
           setAutosaveStatus('error'); setAccessMessage(WORKOUT_ACCESS_MESSAGE); setLoading(false);
         } else { setLoadError('Тренировка недоступна: проверьте подключение и серверные права.'); setLoading(false); }
         return;
       }
-      if (recoveryRef.current && workoutDetailQuery.isFetching && !startQuery.error) return;
+      if (workoutDetailQuery.isFetching && !startQuery.error) return;
       if (!workoutDetailQuery.isSuccess) {
         if (workoutDetailQuery.error && !cancelled) {
           console.error('Load workout progression error:', workoutDetailQuery.error);
@@ -627,7 +636,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         if (recovery) {
           setName(recovery.name); setStatus(recovery.status); setActiveClientId(recovery.clientId);
           setScheduledDate(recovery.scheduledDate); setScheduledTime(recovery.scheduledTime);
-          replaceExercisesState(recovery.exercises); recoveryScopeRef.current = workoutId;
+          replaceExercisesState(recovery.exercises); recoveryScopeRef.current = workoutId; hydratedScopeRef.current = saveScope;
           setAccessMessage(WORKOUT_ACCESS_MESSAGE); setAutosaveStatus('error'); setLoading(false); return;
         }
         if (recoveryScopeRef.current === workoutId && exercisesRef.current.length > 0) {
@@ -674,7 +683,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             ? 'none'
             : ex.exercise?.variation_type ?? 'none',
           notes: ex.notes ?? '',
-          historyState: 'empty',
+          historyState: 'loading',
+          historyVariations: [],
           groupId: ex.group_slot?.group_id ?? null,
           groupSlotId: ex.group_slot_id ?? null,
           groupOrder: ex.group_slot?.position ?? null,
@@ -694,47 +704,26 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       if (!cancelled) {
         const recovery = recoveryRef.current;
         recoveryScopeRef.current = workoutId;
+        hydratedScopeRef.current = saveScope;
         if (recovery) {
           setName(recovery.name); setStatus(recovery.status); setScheduledDate(recovery.scheduledDate); setScheduledTime(recovery.scheduledTime);
           if (workoutSnapshotMatchesServer(recovery, w)) {
             recoveryRef.current = null; replaceExercisesState(results); setAutosaveStatus('saved');
             setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{ ...recovery, exercises: results, dirty: false }));
-          } else { replaceExercisesState(recovery.exercises); setAutosaveStatus('error'); }
+          } else {
+            replaceExercisesState(recovery.exercises); setAutosaveStatus('error');
+            const persistedIdentity = new Map(w.workout_exercises.flatMap(row => row.workout_exercise_sets.map(set => [set.id, row.exercise_id] as const)));
+            if (recovery.exercises.some(exercise => exercise.sets.some(set => persistedIdentity.has(set.id) && persistedIdentity.get(set.id) !== exercise.exerciseId))) {
+              replacementLockRef.current = true; setReplacingExercise(true); setReplacementUncertain(true);
+              setReplacementPending(trainerId, workoutId, true);
+            }
+          }
         }
         else replaceExercisesState(results);
+        if (replacementLockRef.current) void reconcileReplacementSnapshot();
       }
 
-      void loadLatestExercisePerformances({
-          clientId: workoutClientId,
-          targets: workoutExercises.map(exercise => ({
-            id: exercise.exercise_id,
-            name: exercise.exercise?.name ?? '',
-            isCustom: exercise.exercise?.is_custom,
-          })),
-          excludeWorkoutId: workoutId,
-        }).then(historyByExercise => {
-          if (cancelled) return;
-          updateExercisesState(current => current.map(exercise => {
-            const lastPerformance = historyByExercise[exercise.exerciseId];
-            return {
-              ...exercise,
-              historyState: lastPerformance ? 'found' as const : 'empty' as const,
-              sets: exercise.sets.map(set => ({
-                ...set,
-                baseWeight: lastPerformance?.lastWeight || undefined,
-                baseReps: lastPerformance?.lastReps || undefined,
-              })),
-            };
-          }));
-        }).catch(historyError => {
-          console.error('Load active workout exercise history error:', historyError);
-          if (!cancelled) {
-            updateExercisesState(current => current.map(exercise => ({
-              ...exercise,
-              historyState: 'error' as const,
-            })));
-          }
-        });
+
       } catch (err) {
         console.error('Load workout progression error:', err);
         if (!cancelled) {
@@ -750,6 +739,33 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workoutId, clientId, exerciseLibraryLoading, workoutDetailQuery.data, workoutDetailQuery.error, startQuery.error, workoutDetailQuery.isSuccess, workoutDetailQuery.isFetching]);
+
+  // A detail refetch cannot cancel history or overwrite an editor identity.
+  const historyTargetsKey = exercises.map(exercise => `${exercise.id}:${exercise.exerciseId}`).sort().join(',');
+  useEffect(() => {
+    if (!activeClientId || !historyTargetsKey || hydratedScopeRef.current !== saveScope) return;
+    let cancelled = false;
+    const targets = [...new Set(exercisesRef.current.map(exercise => exercise.exerciseId))].map(id => ({ id, name: '' }));
+    void loadLatestExercisePerformances({ clientId: activeClientId, targets, excludeWorkoutId: workoutId })
+      .then(historyByExercise => {
+        if (cancelled) return;
+        updateExercisesState(current => current.map(exercise => {
+          if (!Object.prototype.hasOwnProperty.call(historyByExercise, exercise.exerciseId)) return exercise;
+          const item = historyByExercise[exercise.exerciseId];
+          return { ...exercise, historyState: item ? 'found' as const : 'empty' as const, historyVariations: item?.variations ?? [],
+            sets: exercise.sets.map(set => ({ ...set, baseWeight: item?.lastWeight || undefined, baseReps: item?.lastReps || undefined })) };
+        }));
+      }).catch(error => {
+        if (cancelled) return;
+        console.error('Load active workout exercise history error:', error);
+        const ids = new Set(targets.map(target => target.id));
+        updateExercisesState(current => current.map(exercise => ids.has(exercise.exerciseId)
+          ? { ...exercise, historyState: 'error' as const } : exercise));
+      });
+    return () => { cancelled = true; };
+  // Canonical identities determine the request, never mutable set values.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trainerId, workoutId, activeClientId, historyTargetsKey, saveScope]);
 
   useEffect(() => {
     if (!loadError || !workoutDetailQuery.error) return;
@@ -833,6 +849,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateSet = (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
+    if (replacementLockRef.current) return Promise.resolve();
     updateExercisesState(current => updateWorkoutSetState(
       current,
       exerciseId,
@@ -858,6 +875,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateExerciseNote = (exerciseId: string, notes: string) => {
+    if (replacementLockRef.current) return;
     noteSaveQueueRef.current.markDirty(exerciseId, () => persistExerciseNote(exerciseId, notes));
     setAutosaveStatus('saving');
     updateExercisesState(current => updateWorkoutExerciseState(
@@ -890,6 +908,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const removeSetFromExercise = async (exerciseId: string, setId: string) => {
+    if (replacementLockRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
@@ -908,6 +927,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const addSetToExercise = async (exerciseId: string) => {
+    if (replacementLockRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
@@ -936,6 +956,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const moveExercise = (exerciseId: string, dir: 'up' | 'down') => {
+    if (replacementLockRef.current) return;
     updateExercisesState(currentExercises => {
       const currentIndex = currentExercises.findIndex(exercise => exercise.id === exerciseId);
       if (currentIndex < 0) return currentExercises;
@@ -983,6 +1004,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const persistExerciseGroups = async (buildNext: (current: Exercise[]) => Exercise[]) => {
+    if (replacementLockRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
@@ -1049,6 +1071,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const removeExercise = async (exerciseId: string) => {
+    if (replacementLockRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
@@ -1092,21 +1115,85 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
+  const reconcileReplacementSnapshot = async () => {
+    const scope = saveScopeRef.current;
+    const acknowledge = pwaSaveSafety.captureReviewedSave(`${saveScope}:`);
+    try {
+      const detail = await loadWorkoutDetail(trainerId, workoutId);
+      if (!saveMountedRef.current || scope !== saveScopeRef.current || !detail || detail.client_id !== activeClientId) return false;
+      const previous = exercisesRef.current;
+      const bySet = new Map(previous.flatMap(exercise => exercise.sets.map(set => [set.id, { exercise, set }] as const)));
+      const persistedIds = new Set(detail.workout_exercises.flatMap(exercise => exercise.workout_exercise_sets.map(set => set.id)));
+      // Do not discard any retained draft if unrelated structure changed remotely.
+      if ([...bySet.keys()].some(id => !persistedIds.has(id)) || detail.workout_exercises.some(exercise => !exercise.exercise)) return false;
+      const next: Exercise[] = detail.workout_exercises.map(row => {
+        const metadata = row.exercise!;
+        const original = previous.find(exercise => exercise.id === row.id) ?? bySet.get(row.workout_exercise_sets[0]?.id)?.exercise;
+        const variationType = normalizedVariationType(metadata);
+        const sameIdentity = original?.exerciseId === row.exercise_id;
+        return { id: row.id, exerciseId: row.exercise_id, exerciseName: metadata.name, muscleGroup: metadata.muscle_group,
+          equipment: metadata.equipment, variationType, notes: original?.notes ?? row.notes ?? '',
+          historyState: sameIdentity ? original.historyState : 'loading', historyVariations: sameIdentity ? original.historyVariations : [],
+          groupId: row.group_slot?.group_id ?? null, groupSlotId: row.group_slot_id,
+          groupOrder: row.group_slot?.position ?? null, continuationIndex: row.continuation_index,
+          roundOffset: row.round_offset, restSeconds: row.rest_seconds,
+          sets: row.workout_exercise_sets.map(saved => {
+            const local = bySet.get(saved.id);
+            return { ...saved, ...local?.set, id: saved.id, set_number: saved.set_number,
+              weight: local?.set.weight ?? Number(saved.weight), rpe: local ? local.set.rpe : (saved.rpe == null ? null : Number(saved.rpe)),
+              variation_value: (local?.exercise.variationType === variationType ? local.set.variation_value : saved.variation_value) as ExerciseVariationValue | null,
+              baseWeight: sameIdentity ? local?.set.baseWeight : undefined, baseReps: sameIdentity ? local?.set.baseReps : undefined };
+          }) };
+      });
+      replaceExercisesState(next);
+      const matches = workoutSnapshotMatchesServer(currentSaveSnapshot(), detail);
+      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), dirty: !matches });
+      setRecoveryStored(retained);
+      if (matches) {
+        acknowledge();
+        recoveryRef.current = null;
+        setAutosaveStatus('saved');
+      } else setAutosaveStatus('error');
+      if (retained) setReplacementPending(trainerId, workoutId, false);
+      replacementLockRef.current = false;
+      setReplacementUncertain(false);
+      setReplacingExercise(false);
+      return true;
+    } catch { return false; }
+  };
+
+  const prepareExerciseReplacement = async () => {
+    // Retire old-screen failed value retries only after the retained values have
+    // been saved and read back under the current exercise identity.
+    await pwaSaveSafety.drainScope(`${saveScope}:`);
+    const acknowledge = pwaSaveSafety.captureReviewedSave(`${saveScope}:`);
+    await pwaSaveSafety.track(`${saveScope}:replacement-values`, () => persistLatestWorkoutState());
+    acknowledge();
+  };
+
   const replaceAllExerciseSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
     if (!exercisesRef.current.some(exercise => exercise.id === workoutExerciseId)) return;
+    if (replacementLockRef.current) return;
+    replacementLockRef.current = true;
     setReplacingExercise(true);
     setAutosaveStatus('saving');
+    let attempted = false;
     try {
+      await prepareExerciseReplacement();
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         await setSaveQueueRef.current.drain();
+        await noteSaveQueueRef.current.drain();
         const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
         if (!current) return;
         const latestPerformance = await loadReplacementLatestPerformance(replacement);
-        await replaceWorkoutExercise(workoutExerciseId, replacement.id, current.exerciseId);
+        if (!setReplacementPending(trainerId, workoutId, true)) throw new Error('Cannot retain replacement recovery marker');
+        attempted = true;
+        await replaceWorkoutExercise(workoutExerciseId, replacement.id, {
+          exerciseId: current.exerciseId, setIds: current.sets.map(set => set.id),
+          completedSetIds: current.sets.filter(set => set.completed).map(set => set.id),
+        });
         const variationType = normalizedVariationType(replacement);
-        if (variationType !== current.variationType) {
-          await Promise.all(current.sets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
-        }
+
         updateExercisesState(list => updateWorkoutExerciseState(list, workoutExerciseId, exercise => ({
           ...exercise,
           exerciseId: replacement.id,
@@ -1115,6 +1202,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           equipment: replacement.equipment,
           variationType,
           historyState: latestPerformance.state,
+          historyVariations: latestPerformance.item?.variations ?? [],
           sets: exercise.sets.map(set => ({
             ...set,
             variation_value: variationType === exercise.variationType ? set.variation_value : null,
@@ -1123,14 +1211,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           })),
         })));
       });
+      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), dirty: true });
+      setRecoveryStored(retained);
+      if (retained) setReplacementPending(trainerId, workoutId, false);
+      replacementLockRef.current = false;
       markSavedIfIdle();
       await invalidateCurrentWorkoutQueries();
     } catch (error) {
       console.error('Replace workout exercise error:', error);
       setAutosaveStatus('error');
+      const reconciled = attempted ? await reconcileReplacementSnapshot() : true;
+      replacementLockRef.current = !reconciled;
+      setReplacementUncertain(!reconciled);
       alert('Не удалось заменить упражнение. Попробуйте ещё раз.');
     } finally {
-      setReplacingExercise(false);
+      setReplacingExercise(replacementLockRef.current);
       setPendingReplacement(null);
     }
   };
@@ -1139,14 +1234,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
     if (!current) return;
     const { remaining: remainingSets } = partitionCompletedExerciseSets(current.sets);
-    if (remainingSets.length === 0) return;
-
+    if (remainingSets.length === 0 || replacementLockRef.current) return;
+    replacementLockRef.current = true;
     setReplacingExercise(true);
     setAutosaveStatus('saving');
+    let attempted = false;
     try {
+      await prepareExerciseReplacement();
       let replacementId = '';
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         await setSaveQueueRef.current.drain();
+        await noteSaveQueueRef.current.drain();
         const latestCurrent = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
         if (!latestCurrent) return;
         const { completed: latestCompletedSets, remaining: latestRemainingSets } = partitionCompletedExerciseSets(latestCurrent.sets);
@@ -1154,15 +1252,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         const completedIds = new Set(latestCompletedSets.map(set => set.id));
         const remainingIds = new Set(latestRemainingSets.map(set => set.id));
         const latestPerformance = await loadReplacementLatestPerformance(replacement);
+        if (!setReplacementPending(trainerId, workoutId, true)) throw new Error('Cannot retain replacement recovery marker');
+        attempted = true;
         replacementId = await replaceRemainingWorkoutExerciseSets(
           workoutExerciseId,
           replacement.id,
           exercisesRef.current.map(exercise => exercise.id),
+          { exerciseId: latestCurrent.exerciseId, setIds: latestCurrent.sets.map(set => set.id),
+            completedSetIds: latestCompletedSets.map(set => set.id) },
         );
         const variationType = normalizedVariationType(replacement);
-        if (variationType !== latestCurrent.variationType) {
-          await Promise.all(latestRemainingSets.map(set => updateWorkoutSetValue(set.id, 'variation_value', null)));
-        }
+
         updateExercisesState(list => {
           const next = [...list];
           const sourceIndex = next.findIndex(exercise => exercise.id === workoutExerciseId);
@@ -1190,6 +1290,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             variationType,
             notes: source.notes,
              historyState: latestPerformance.state,
+          historyVariations: latestPerformance.item?.variations ?? [],
              groupId: source.groupId,
              groupSlotId: source.groupSlotId,
              groupOrder: source.groupOrder,
@@ -1201,14 +1302,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         });
       });
       if (replacementId) setExpandedExercise(replacementId);
+      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), dirty: true });
+      setRecoveryStored(retained);
+      if (retained) setReplacementPending(trainerId, workoutId, false);
+      replacementLockRef.current = false;
       markSavedIfIdle();
       await invalidateCurrentWorkoutQueries();
     } catch (error) {
       console.error('Replace remaining workout exercise sets error:', error);
       setAutosaveStatus('error');
+      const reconciled = attempted ? await reconcileReplacementSnapshot() : true;
+      replacementLockRef.current = !reconciled;
+      setReplacementUncertain(!reconciled);
       alert('Не удалось заменить оставшиеся подходы. Выполненные подходы не удалены.');
     } finally {
-      setReplacingExercise(false);
+      setReplacingExercise(replacementLockRef.current);
       setPendingReplacement(null);
     }
   };
@@ -1225,6 +1333,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const addExerciseToWorkout = async (exercise: LibraryExercise) => {
+    if (replacementLockRef.current) return;
     setAutosaveStatus('saving');
     try {
       let addedExerciseId = '';
@@ -1244,6 +1353,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             : exercise.variation_type ?? 'none',
           notes: '',
           historyState: latestPerformance.state,
+          historyVariations: latestPerformance.item?.variations ?? [],
           sets: workoutExercise.sets.map(set => ({
             id: set.id,
             set_number: set.set_number,
@@ -1479,6 +1589,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const saveAll = async (finish = false) => {
+    if (replacementLockRef.current) return;
     setSaving(true);
     try {
       // A reviewed full save may retire an older screen's markers only
@@ -1666,8 +1777,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         )}
       </div>
 
-      {accessMessage && <p role="status" className="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">{recoveryStored ? accessMessage : 'Локальное хранилище недоступно. Не закрывайте экран: изменения остаются здесь, но не сохранены на устройстве.'} <button type="button" className="underline" onClick={() => onNavigate('subscription')}>О Pro</button> · <button type="button" className="underline" onClick={() => { void startQuery.refetch().then(result => { if (!result.error) void refetchWorkoutDetail(); }); }}>Проверить доступ</button></p>}
+      {accessMessage && <p role="status" className="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">{recoveryStored ? accessMessage : 'Локальное хранилище недоступно. Не закрывайте экран: изменения остаются здесь, но не сохранены на устройстве.'} <button type="button" className="underline" onClick={() => onNavigate('subscription')}>О Pro</button> · <button type="button" className="underline" onClick={() => { void startQuery.refetch().then(result => { if (!result.error) void refetchWorkoutDetail().then(() => replacementLockRef.current ? reconcileReplacementSnapshot() : markSavedIfIdle()); }); }}>Проверить доступ</button></p>}
 
+      {replacementUncertain && <p role="alert" className="mx-4 mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+        Не удалось подтвердить замену. Ввод приостановлен, чтобы сохранить принадлежность подходов.
+        <button type="button" className="ml-2 underline" onClick={() => { void reconcileReplacementSnapshot(); }}>Проверить замену</button>
+      </p>}
       {loading ? (
         <div className="px-4 pt-6 space-y-3">{[1,2,3].map(i => <div key={i} className="card p-4 animate-pulse h-24" />)}</div>
       ) : loadError ? (
@@ -1771,9 +1886,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
                     <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
                     {isExpanded && (ex.historyState === 'found' ? (
+                      <>
                       <p className="mt-2 text-xs text-gray-400">
                         Последний раз: {(baseW ?? 0) > 0 ? `${baseW} кг × ${baseR ?? 0}` : `${baseR ?? 0} повт.`}
                       </p>
+                      <ExerciseVariationHistory type={ex.variationType} values={ex.historyVariations} />
+                      </>
+                    ) : ex.historyState === 'loading' ? (
+                      <p className="mt-2 text-xs text-gray-300">Проверяем историю…</p>
                     ) : ex.historyState === 'empty' ? (
                       <p className="mt-2 text-xs text-gray-300">Ранее не выполнялось</p>
                     ) : (
@@ -1796,7 +1916,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementExerciseId(ex.id)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => void removeExercise(ex.id)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
                   </div>
-                  <button type="button" className="btn-ghost text-xs text-primary-600" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName })}>История упражнения</button>
+                  <button type="button" className="btn-ghost text-xs text-primary-600" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName, variationType: ex.variationType })}>История упражнения</button>
                   {ex.sets.length === 0 && (
                     <div className="rounded-lg bg-gray-50 p-3 text-center">
                       <p className="text-xs text-gray-400">Подходы не заданы. Добавьте первый подход перед выполнением.</p>
@@ -1810,6 +1930,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       <div key={set.id} className="cf-set-row" data-completed={set.completed}>
                         <button
                           type="button"
+                          disabled={replacingExercise}
                           onClick={() => toggleComplete(ex.id, set.id, !set.completed)}
                           className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1"
                           aria-label={`${set.completed ? 'Снять выполнение' : 'Отметить выполненным'}, подход ${set.set_number}`}
@@ -1823,6 +1944,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         </button>
                         <div className="flex-1 flex items-center gap-1.5 min-w-0">
                           <ZeroClearingNumberInput
+                            disabled={replacingExercise}
                             value={set.weight}
                             onValueChange={value => updateSet(ex.id, set.id, 'weight', parseFloat(value) || 0)}
                             className="input-field w-14 text-center text-xs py-1"
@@ -1835,6 +1957,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           />
                           <span className="shrink-0 self-center text-xs text-gray-400"><span className="hidden sm:inline">кг </span>x</span>
                           <ZeroClearingNumberInput
+                            disabled={replacingExercise}
                             value={set.reps}
                             onValueChange={value => updateSet(ex.id, set.id, 'reps', parseInt(value) || 0)}
                             className="input-field w-12 text-center text-xs py-1"
@@ -1844,7 +1967,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           />
                           {pct !== null && <span className={`hidden sm:inline text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                           {ex.variationType !== 'none' && (
-                            <ExerciseVariationPicker type={ex.variationType} value={set.variation_value}
+                            <ExerciseVariationPicker type={ex.variationType} value={set.variation_value} disabled={replacingExercise}
                               onChange={value => { void updateSet(ex.id, set.id, 'variation_value', value); }} />
                           )}
                         </div>
@@ -1872,6 +1995,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         data-no-translate
                         value={ex.notes}
                         onChange={event => updateExerciseNote(ex.id, event.target.value)}
+                        disabled={replacingExercise}
                         onBlur={event => void saveExerciseNote(ex.id, event.currentTarget.value)}
                         placeholder="Комментарий к упражнению..."
                         className="input-field mt-1.5 min-h-20 resize-none text-sm"
@@ -1903,7 +2027,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           {status !== 'completed' && (
             <button
               onClick={() => setShowFinishConfirm(true)}
-              disabled={saving || exercises.length === 0}
+              disabled={saving || replacingExercise || exercises.length === 0}
               className="btn-primary w-full py-3 gap-2"
             >
               {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-4 h-4" />}
@@ -1914,7 +2038,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         </div>
       )}
 
-      {historyExercise && <ExerciseHistorySheet clientId={activeClientId} workoutId={workoutId} exerciseId={historyExercise.exerciseId} name={historyExercise.name} onClose={() => setHistoryExercise(null)} />}
+      {historyExercise && <ExerciseHistorySheet clientId={activeClientId} workoutId={workoutId} exerciseId={historyExercise.exerciseId} name={historyExercise.name} variationType={historyExercise.variationType} onClose={() => setHistoryExercise(null)} />}
       <HoldActionMenu menu={exerciseMenu} onClose={closeExerciseMenu} onChoose={chooseExerciseAction} />
       <HoldActionMenu menu={groupMenu} onClose={closeGroupMenu} onChoose={chooseGroupAction} />
       {showGroupPicker && (

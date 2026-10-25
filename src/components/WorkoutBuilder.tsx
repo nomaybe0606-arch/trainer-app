@@ -19,6 +19,7 @@ import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate 
 import { deleteWorkoutCompletely, saveWorkoutPlan } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
+import ExerciseVariationHistory from './ExerciseVariationHistory';
 import DatePickerField from './DatePickerField';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
@@ -394,11 +395,26 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setHistoryByExercise({});
     setHistoryNextPage({});
     setHistoryErrorId(null);
-  }, [activeClientId]);
+  }, [trainerId, activeClientId, workoutId]);
+
+  const historyScope = `${trainerId}:${activeClientId ?? ''}:${workoutId ?? ''}`;
+  const historyCacheKey = (id: string) => `${historyScope}:${id}`;
+  const historyScopeRef = useRef(historyScope);
+  historyScopeRef.current = historyScope;
+  const historyRequestRef = useRef(0);
+  useEffect(() => {
+    historyRequestRef.current += 1;
+    setHistoryLoadingId(null);
+    return () => { historyRequestRef.current += 1; };
+  }, [historyScope]);
 
   const expandedEntry = entries.find(entry => entry.tempId === expanded);
   const fetchExerciseHistoryPage = useCallback(async (exerciseId: string, page: number) => {
     if (!activeClientId || historyLoadingId) return;
+    const scope = historyScopeRef.current;
+    const cacheKey = `${scope}:${exerciseId}`;
+    const request = ++historyRequestRef.current;
+    const isCurrent = () => scope === historyScopeRef.current && request === historyRequestRef.current;
     setHistoryLoadingId(exerciseId);
     setHistoryErrorId(null);
     try {
@@ -408,24 +424,26 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         excludeWorkoutId: workoutId,
         page,
       });
+      if (!isCurrent()) return;
       setHistoryByExercise(current => ({
         ...current,
-        [exerciseId]: page === 0 ? result.items : [...(current[exerciseId] ?? []), ...result.items],
+        [cacheKey]: page === 0 ? result.items : [...(current[cacheKey] ?? []), ...result.items],
       }));
-      setHistoryNextPage(current => ({ ...current, [exerciseId]: result.nextPage }));
+      setHistoryNextPage(current => ({ ...current, [cacheKey]: result.nextPage }));
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Load exercise history error:', error);
       setHistoryErrorId(exerciseId);
     } finally {
-      setHistoryLoadingId(null);
+      if (isCurrent()) setHistoryLoadingId(null);
     }
   }, [activeClientId, historyLoadingId, workoutId]);
 
   useEffect(() => {
     const exerciseId = expandedEntry?.exercise.id;
-    if (!exerciseId || !activeClientId || historyByExercise[exerciseId] !== undefined) return;
+    if (!exerciseId || !activeClientId || historyByExercise[`${historyScope}:${exerciseId}`] !== undefined) return;
     if (historyErrorId !== exerciseId) void fetchExerciseHistoryPage(exerciseId, 0);
-  }, [activeClientId, expandedEntry?.exercise.id, fetchExerciseHistoryPage, historyByExercise, historyErrorId]);
+  }, [activeClientId, expandedEntry?.exercise.id, fetchExerciseHistoryPage, historyByExercise, historyErrorId, historyScope]);
 
   // Reset the editor once when the route changes; cached detail is applied below.
   useEffect(() => {
@@ -1170,8 +1188,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   </div>
                   <details className="cf-disclosure">
                     <summary>
-                      {historyByExercise[entry.exercise.id]?.[0]
-                        ? `Последний раз: ${historyByExercise[entry.exercise.id][0].lastWeight} кг × ${historyByExercise[entry.exercise.id][0].lastReps} · История`
+                      {historyByExercise[historyCacheKey(entry.exercise.id)]?.[0]
+                        ? `Последний раз: ${historyByExercise[historyCacheKey(entry.exercise.id)][0].lastWeight} кг × ${historyByExercise[historyCacheKey(entry.exercise.id)][0].lastReps} · История`
                         : 'История этого упражнения'}
                     </summary>
                   <div className="px-3 pb-3">
@@ -1179,11 +1197,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       <History className="w-3.5 h-3.5 text-gray-400" />
                       <span className="text-xs font-semibold text-gray-700">История клиента</span>
                     </div>
-                    {(historyByExercise[entry.exercise.id] ?? []).length > 0 ? (
+                    {(historyByExercise[historyCacheKey(entry.exercise.id)] ?? []).length > 0 ? (
                       <div className="space-y-2">
                         <PerformanceTrend key={entry.exercise.id} label="Вес последнего подхода · загруженная история" unit="кг"
-                          points={[...(historyByExercise[entry.exercise.id] ?? [])].reverse().map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: `${item.lastReps} повт.` }))} />
-                        {historyByExercise[entry.exercise.id]!.map((item, historyIndex) => (
+                          points={[...(historyByExercise[historyCacheKey(entry.exercise.id)] ?? [])].reverse().map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: `${item.lastReps} повт.` }))} />
+                        {historyByExercise[historyCacheKey(entry.exercise.id)]!.map((item, historyIndex) => (
                           <div key={`${item.workoutName}-${item.date}-${historyIndex}`} className="rounded-md bg-white px-2.5 py-2">
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-xs font-medium text-gray-800 truncate">{item.workoutName}</p>
@@ -1197,20 +1215,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                             <p className="text-xs text-gray-500 mt-1">
                               {item.setCount} подх. · {item.avgWeight ? `${item.avgWeight} кг ср.` : 'вес не указан'} · повт. {item.repsRange}
                             </p>
-                            {item.variations.length > 0 && (
-                              <p className="text-xs text-gray-400 mt-1">
-                                {entry.exercise.variation_type === 'grip_width' ? 'Хват' : 'Постановка ног'}: {item.variations.map(value => {
-                                  if (entry.exercise.variation_type === 'grip_width') return value === 'narrow' ? 'узкий' : value === 'medium' ? 'средний' : 'широкий';
-                                  return value === 'narrow' ? 'узкая' : value === 'medium' ? 'средняя' : 'широкая';
-                                }).join(', ')}
-                              </p>
-                            )}
+                            <ExerciseVariationHistory type={entry.exercise.variation_type} values={item.variations} />
                             {item.notes && <p data-no-translate className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
                           </div>
                         ))}
-                        {historyNextPage[entry.exercise.id] !== null && historyNextPage[entry.exercise.id] !== undefined && (
+                        {historyNextPage[historyCacheKey(entry.exercise.id)] !== null && historyNextPage[historyCacheKey(entry.exercise.id)] !== undefined && (
                           <button type="button" disabled={historyLoadingId === entry.exercise.id}
-                            onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[entry.exercise.id]!)}
+                            onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[historyCacheKey(entry.exercise.id)]!)}
                             className="btn-ghost w-full py-2 text-xs text-primary-600">
                             {historyLoadingId === entry.exercise.id ? 'Загружаем…' : 'Показать ещё'}
                           </button>
@@ -1223,12 +1234,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                           : historyErrorId === entry.exercise.id
                             ? 'Не удалось загрузить историю'
                             : !activeClientId ? 'Выберите клиента, чтобы увидеть историю'
-                              : historyByExercise[entry.exercise.id] === undefined ? 'История ещё не загружена'
+                              : historyByExercise[historyCacheKey(entry.exercise.id)] === undefined ? 'История ещё не загружена'
                                 : 'Ранее не выполнялось'}
                       </p>
                     )}
-                    {activeClientId && historyLoadingId !== entry.exercise.id && (historyErrorId === entry.exercise.id || historyByExercise[entry.exercise.id] === undefined) && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, 0)}>{historyErrorId === entry.exercise.id ? 'Повторить загрузку' : 'Загрузить историю'}</button>}
-                    {(historyByExercise[entry.exercise.id] ?? []).length === 0 && historyNextPage[entry.exercise.id] != null && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[entry.exercise.id]!)}>Проверить более ранние тренировки</button>}
+                    {activeClientId && historyLoadingId !== entry.exercise.id && (historyErrorId === entry.exercise.id || historyByExercise[historyCacheKey(entry.exercise.id)] === undefined) && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, 0)}>{historyErrorId === entry.exercise.id ? 'Повторить загрузку' : 'Загрузить историю'}</button>}
+                    {(historyByExercise[historyCacheKey(entry.exercise.id)] ?? []).length === 0 && historyNextPage[historyCacheKey(entry.exercise.id)] != null && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[historyCacheKey(entry.exercise.id)]!)}>Проверить более ранние тренировки</button>}
                   </div>
                   </details>
                   {client?.limitations && entry.exercise.muscle_group === 'Ноги' && (

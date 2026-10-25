@@ -194,7 +194,9 @@ SELECT is((SELECT count(*) FROM pg_catalog.pg_proc AS procedure_row
   WHERE namespace_row.nspname='public'
     AND procedure_row.prorettype <> 'trigger'::regtype
     AND pg_catalog.has_function_privilege('authenticated',procedure_row.oid,'EXECUTE')),
-  (CASE WHEN to_regprocedure('public.get_my_referrals(uuid)') IS NULL THEN 12 ELSE 14 END)::bigint,'Only reviewed M37 RPCs plus the two referral RPCs are callable');
+  ((CASE WHEN to_regprocedure('public.get_my_referrals(uuid)') IS NULL THEN 12 ELSE 14 END) +
+    (CASE WHEN to_regprocedure('public.replace_workout_exercise_atomic(uuid,uuid,uuid,boolean,uuid[],uuid[],uuid[])') IS NULL THEN 0 ELSE 1 END))::bigint,
+  'Only reviewed account, referral and atomic replacement RPCs are callable');
 
 SELECT * FROM finish();
 ROLLBACK;

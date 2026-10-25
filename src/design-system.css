@@ -166,3 +166,13 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-variation-menu { position: fixed; z-index: 60; width: 160px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--cf-divider); border-radius: 12px; padding: 4px; background: var(--cf-surface); box-shadow: 0 12px 30px rgb(0 0 0 / 16%); opacity: 1; }
 
 .cf-privacy-overlay { position: fixed; inset: 0; z-index: 80; overflow-y: auto; overscroll-behavior: contain; background: var(--cf-canvas); }
+
+@keyframes cf-variation-enter {
+  from { opacity: 0; transform: translateY(-3px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cf-variation-menu { animation: cf-variation-enter 130ms ease-out; transition: opacity 130ms ease, transform 130ms ease; }
+.cf-variation-menu[data-state=closed] { animation: none; opacity: 0; transform: translateY(-3px) scale(.98); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cf-variation-menu { animation: none; transition: none; }
+}

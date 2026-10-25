@@ -1,0 +1,50 @@
+﻿// Test-only backend. No Supabase client, credentials, or external requests.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import ProgressionView from '../../src/components/ProgressionView';
+import WorkoutBuilder from '../../src/components/WorkoutBuilder';
+import ExerciseVariationPicker from '../../src/components/ExerciseVariationPicker';
+import { pwaSaveSafety } from '../../src/lib/pwaSaveSafety';
+import { installMobileBehavior } from '../../src/lib/mobileBehavior';
+const clone = x => structuredClone(x);
+const backend=async(path,body)=>{if(!window.auditPgUrl)return;const r=await fetch(window.auditPgUrl+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('Isolated database adapter failed: '+await r.text());return r.json();};
+const library = ['A', 'B', 'C'].map((id, i) => ({id, name: `Exercise ${id}`, muscle_group: i === 1 ? 'Ноги' : 'Грудь', equipment: 'Штанга', variation_type: i === 1 ? 'stance_width' : 'grip_width', is_custom: false}));
+const clients = ['a', 'b'].map(id => ({id: `client-${id}`, first_name: 'Client', last_name: id, access_locked: false}));
+const empty = [], db = new Map(), gates = new Map(), calls = [];
+const historyItem = (client, exercise) => exercise === 'C' ? undefined : ({workoutId: `previous-${client}-${exercise}`, workoutName: `Previous ${client} ${exercise}`, date: '2026-10-20', setCount: 2, avgWeight: 80, repsRange: '8-12', lastWeight: client === 'client-b' ? 222 : exercise === 'A' ? 111 : 77, lastReps: 8, notes: null, variations: client === 'client-b' ? ['medium'] : exercise === 'A' ? ['narrow', 'wide'] : ['medium']});
+const waitGate = async key => {const gate = gates.get(key); if(gate){gates.delete(key);await gate.promise;}};
+const locate = id => [...db.values()].flatMap(w=>w.workout_exercises).flatMap(e=>e.workout_exercise_sets).find(s=>s.id===id);
+const fetchWorkout = async id => {if(audit.rejectRead){audit.rejectRead=false;throw Error('Injected read failure');}const snapshot=window.auditPgUrl?await backend("/workout?id="+id):clone(db.get(id));calls.push({read:id});await waitGate('read');return snapshot;};
+const service = {
+ beginWorkouts: async()=>({server_now:new Date().toISOString(),completion_deadlines:{}}),
+ updateWorkoutSetValue:async(id,field,value)=>{calls.push({write:id,field,value});await waitGate('write');if(audit.rejectWrite){audit.rejectWrite=false;throw Error('Injected write failure');}await backend('/write',{id,field,value});Object.assign(locate(id),{[field]:value});},
+ replaceWorkoutExercise:async(id,exerciseId,snapshot)=>{const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);if(snapshot.exerciseId!==ex.exercise_id)throw Error('Changed identity');const exercise=library.find(e=>e.id===exerciseId),clear=exercise.variation_type!==ex.exercise.variation_type;if(clear&&audit.rejectWrite){audit.rejectWrite=false;throw Error('Injected atomic reset failure');}await backend('/replace',{id,exercise,clear});ex.exercise_id=exerciseId;ex.exercise=exercise;if(clear)ex.workout_exercise_sets.forEach(s=>{s.variation_value=null;});if(audit.commitThenReject){audit.commitThenReject=false;if(audit.rejectReadAfterCommit){audit.rejectReadAfterCommit=false;audit.rejectRead=true;}throw Error('Injected response lost after commit');}},
+ saveWorkoutSets:async sets=>{for(const set of sets){for(const field of ['weight','reps','rpe','variation_value','completed'])await backend('/write',{id:set.id,field,value:set[field]});Object.assign(locate(set.id),set);}},
+ finishWorkout:async id=>{db.get(id).status='completed';await backend('/finish',{id});},
+};
+const supabase={from:()=>{let id,patch;const q={select:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q;},update:v=>{patch=v;return q;},in:()=>q,not:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>{if(patch?.notes!==undefined){const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);ex.notes=patch.notes;await backend('/note',{id,notes:patch.notes});}return {data:{id},error:null};},then:r=>Promise.resolve({data:[],error:null}).then(r)};return q;}};
+let root=createRoot(document.getElementById('root')),cache,generation=0;
+const audit={
+ library,clients,empty,service,supabase,fetchWorkout,calls,rejectWrite:false,rejectRead:false,rejectReadAfterCommit:false,commitThenReject:false,lastDraft:null,
+ latest:async args=>{const item=clone(historyItem(args.clientId,args.exerciseId));calls.push({latest:args});await waitGate('latest');return item;},
+ batch:async args=>{const items=Object.fromEntries(args.targets.map(t=>[t.id,historyItem(args.clientId,t.id)]));calls.push({batch:args});await waitGate('batch');return clone(items);},
+ history:async args=>{const item=clone(historyItem(args.clientId,args.exerciseId));calls.push({history:args});await waitGate('history');return {items:item?[item]:[],nextPage:null};},
+ hold:key=>{let release;const promise=new Promise(r=>{release=r;});gates.set(key,{promise,release});audit.releases[key]=release;},
+ releases:{},release:key=>audit.releases[key]?.(),
+ refetch:()=>{void cache.refetchQueries({queryKey:['workouts','fixture','detail','a'],exact:true});},
+ retry:()=>pwaSaveSafety.retryUnsaved(),
+ persisted:()=>clone(db.get('a')),
+ reopen:()=>{generation++;root.unmount();cache.clear();root=createRoot(document.getElementById('root'));cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});root.render(<QueryClientProvider client={cache}><div className="cf-app"><ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={()=>{}}/></div></QueryClientProvider>);},
+ reset:async(mode,options={})=>{
+  generation++;gates.forEach(g=>g.release());gates.clear();root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));
+  localStorage.clear();sessionStorage.clear();calls.length=0;audit.lastDraft=null;audit.rejectWrite=false;audit.rejectRead=false;audit.rejectReadAfterCommit=false;audit.commitThenReject=false;
+  for(const id of ['a','b'])db.set(id,{id,client_id:`client-${id}`,trainer_id:'fixture',name:`Workout ${id}`,status:'planned',template_id:null,scheduled_date:'2026-10-25',scheduled_time:null,updated_at:'2026-10-25T10:00:00Z',workout_exercises:[{id:`ex-${id}`,exercise_id:'A',order_index:0,notes:'',rest_seconds:90,group_slot_id:null,group_slot:null,continuation_index:0,round_offset:0,exercise:library[0],prescribed_sets:1,prescribed_reps:10,prescribed_rpe:null,workout_exercise_sets:[{id:`set-${id}`,workout_exercise_id:`ex-${id}`,set_number:1,weight:0,reps:10,rpe:null,variation_value:null,completed:false}]}]});
+  await backend('/reset',[...db.values()]);
+  cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
+  const draft={selectedClientId:'client-a',workoutName:'Unsaved workout',workoutDate:'',workoutTime:'',entries:[{tempId:'entry',exercise:library[0],sets:3,reps:10,rpe:null,rest:90,weight:0}],templateName:'',dirty:false,expanded:options.collapsed?null:'entry'};
+  root.render(<QueryClientProvider client={cache}><div className="cf-app">{mode==='builder'?<WorkoutBuilder key={generation} initialDraft={draft} onDraftChange={d=>{audit.lastDraft=clone(d);}} onNavigate={()=>{}}/>:<ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={()=>{}}/>}</div></QueryClientProvider>);
+ },
+ picker:(type,bottom=false)=>{root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));function Case(){const [value,setValue]=React.useState('wide');return <div className="cf-app" style={{paddingTop:bottom?innerHeight-64:100,paddingLeft:24}}><ExerciseVariationPicker type={type} value={value} onChange={setValue}/><button id="outside">Outside</button></div>;}root.render(<Case/>);},
+};
+window.audit=audit;window.alert=message=>calls.push({alert:message});installMobileBehavior();audit.ready=audit.reset('progression');

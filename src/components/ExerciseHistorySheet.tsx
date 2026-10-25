@@ -3,9 +3,11 @@ import { loadExerciseHistory } from '../lib/exerciseHistoryService';
 import { getTrainerId } from '../lib/supabase';
 import BottomSheet from './BottomSheet';
 import PerformanceTrend from './PerformanceTrend';
+import ExerciseVariationHistory from './ExerciseVariationHistory';
+import type { ExerciseVariationType } from '../lib/types';
 
-export default function ExerciseHistorySheet({ clientId, exerciseId, name, workoutId, onClose }: {
-  clientId: string; exerciseId: string; name: string; workoutId: string; onClose: () => void;
+export default function ExerciseHistorySheet({ clientId, exerciseId, name, workoutId, onClose, variationType }: {
+  clientId: string; exerciseId: string; name: string; workoutId: string; variationType: ExerciseVariationType; onClose: () => void;
 }) {
   const history = useInfiniteQuery({
     queryKey: ['exercise-history-pages', getTrainerId(), clientId, exerciseId, workoutId],
@@ -24,6 +26,7 @@ export default function ExerciseHistorySheet({ clientId, exerciseId, name, worko
       {items.map((item, index) => <li key={`${item.date}-${index}`} className="py-4">
         <p className="flex justify-between gap-2 text-sm font-medium text-gray-900"><span>{item.workoutName}</span><span className="text-xs text-gray-500">{item.date}</span></p>
         <p className="mt-1 text-sm text-gray-700">{item.lastWeight} кг × {item.lastReps} · {item.setCount} подх.</p>
+        <ExerciseVariationHistory type={variationType} values={item.variations} />
         {item.notes && <p className="mt-1 text-xs text-gray-500" data-no-translate>{item.notes}</p>}
       </li>)}
     </ol>

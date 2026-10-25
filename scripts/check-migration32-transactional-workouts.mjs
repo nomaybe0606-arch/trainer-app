@@ -39,10 +39,15 @@ const body = (name, next) => workoutService.slice(
   workoutService.indexOf(`export async function ${next}`, workoutService.indexOf(`export async function ${name}`)),
 );
 const save = body('saveWorkoutPlan', 'saveWorkoutSets');
-const replace = body('replaceRemainingWorkoutExerciseSets', 'addWorkoutExerciseToPlan');
+const replace = workoutService.slice(workoutService.indexOf('async function replaceExerciseAtomic'),workoutService.indexOf('export async function addWorkoutExerciseToPlan'));
 const reschedule = body('rescheduleWorkout', 'scheduleEmptyWorkout');
 assert.match(save, /\.rpc\('save_workout_plan_atomic'/);
-assert.match(replace, /\.rpc\('replace_remaining_workout_sets_atomic'/);
+assert.match(replace, /\.rpc\('replace_workout_exercise_atomic'/);
+assert.match(replace, /snapshot, true, orderedIds/);
+const replacement = await source('supabase/migrations/20261026120000_atomic_exercise_replacement.sql');
+assert.match(replacement, /public\.replace_remaining_workout_sets_atomic\(/);
+assert.match(replacement, /SECURITY INVOKER/);
+assert.doesNotMatch(replacement, /\b(?:ALTER|CREATE|DROP)\s+TABLE\b/i);
 assert.match(reschedule, /\.rpc\('reschedule_workout_atomic'/);
 for (const [name, implementation] of [['save', save], ['replace', replace], ['reschedule', reschedule]]) {
   assert.doesNotMatch(implementation, /\.from\(/, `${name} still contains browser-side table mutations`);
