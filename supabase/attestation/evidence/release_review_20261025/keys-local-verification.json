@@ -1,0 +1,52 @@
+{
+  "status": "PASS local recovery and signing proof",
+  "checks": [
+    {
+      "label": "Password-encrypted portable backup authenticates and decrypts without cloud or Windows DPAPI dependency",
+      "status": "PASS"
+    },
+    {
+      "label": "Wrong recovery phrase and modified backup ciphertext are rejected",
+      "status": "PASS"
+    },
+    {
+      "label": "Local signing credentials remain protected by Windows CurrentUser DPAPI",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored separate production OTA RSA3072 private key signs and public key verifies",
+      "status": "PASS"
+    },
+    {
+      "label": "Production OTA key is distinct from Test channel key",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored Android keystore certificate exactly matches installed legacy APK",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored Android private key actually signs a canary JAR and signature verifies",
+      "status": "PASS"
+    },
+    {
+      "label": "Original Android keystore bytes remain unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Private key directory grants access only to current Windows user and SYSTEM",
+      "status": "PASS"
+    }
+  ],
+  "mode": "verify",
+  "at": "2026-10-25T17:44:05.261Z",
+  "androidCertificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+  "otaPublicKeySha256": "3391775a5b5e41ca76e36c9e4a68a67a8116e508b53cc91c5399897c07f331e4",
+  "encryptedBackupSha256": "310e33bd416c4fe81bfb1a44f02afcaa7615a8d6e7ae1e4dcaabb09669241f67",
+  "independentExternalCopyVerified": false,
+  "independentStorageDurabilityEstablished": false,
+  "sourceKeystoreChanged": false,
+  "productionModified": false,
+  "apkBuilt": false,
+  "published": false
+}

@@ -1,0 +1,77 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Actual PostgREST accepts verified JWT and returns exact own rewards",
+      "status": "PASS"
+    },
+    {
+      "label": "Anonymous HTTP code validation returns boolean only",
+      "status": "PASS"
+    },
+    {
+      "label": "Anonymous HTTP dashboard denied",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTP foreign relation cursor rejected",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTP cannot read raw trainer_referrals",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTP cannot read raw trainer_referral_wallets",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTP cannot read raw trainer_referral_codes",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTP cannot read raw referral_workout_events",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTP cannot read raw referral_client_events",
+      "status": "PASS"
+    },
+    {
+      "label": "HTTP cannot read raw referral_reward_ledger",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct HTTP cannot mint bonus time",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct HTTP cannot attach an existing account",
+      "status": "PASS"
+    },
+    {
+      "label": "M37 clients SELECT* color-label protection remains intact",
+      "status": "PASS"
+    },
+    {
+      "label": "New HTTP entitlement stays backward compatible and includes queued bonus",
+      "status": "PASS"
+    },
+    {
+      "label": "Invalid JWT cannot forge trainer identity",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired JWT cannot read dashboard",
+      "status": "PASS"
+    },
+    {
+      "label": "Concurrent HTTP reads never re-credit a reward",
+      "status": "PASS"
+    }
+  ],
+  "realPostgrest": true,
+  "jwtVerification": true,
+  "auth": "local synthetic Auth rows and ephemeral signed JWT; hosted Supabase Auth NOT RUN",
+  "productionTouched": false
+}

@@ -1,0 +1,85 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:42:42.777Z",
+  "checks": [
+    {
+      "label": "Actual device value 42 confirmed by independent PostgREST read for workout 0",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать ширину хвата real Samsung hit-area is visible and at least44px",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать ширину хвата portal remains inside actual phone viewport",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать постановку ног real Samsung hit-area is visible and at least44px",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать постановку ног portal remains inside actual phone viewport",
+      "status": "PASS"
+    },
+    {
+      "label": "Downloaded native update cannot apply during active workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual device value 55 confirmed by independent PostgREST read for workout 2",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать ширину хвата real Samsung hit-area is visible and at least44px",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать ширину хвата portal remains inside actual phone viewport",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать постановку ног real Samsung hit-area is visible and at least44px",
+      "status": "PASS"
+    },
+    {
+      "label": "Выбрать постановку ног portal remains inside actual phone viewport",
+      "status": "PASS"
+    },
+    {
+      "label": "Episode1: two independent pairs switch and retain Saved before anyone finishes",
+      "status": "PASS"
+    },
+    {
+      "label": "Switching two groups preserves their independent acknowledged values",
+      "status": "PASS"
+    },
+    {
+      "label": "Episode2: automatic switch shows Saved before another approach is added",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual add-set inserts exactly one unique approach",
+      "status": "PASS"
+    },
+    {
+      "label": "Both exercise groups and ordinary parallel participants complete through actual UI",
+      "status": "PASS"
+    },
+    {
+      "label": "No duplicate approach IDs across real group/parallel saves",
+      "status": "PASS"
+    },
+    {
+      "label": "Observed workout flow makes zero production Supabase requests",
+      "status": "PASS"
+    }
+  ],
+  "realSamsung": true,
+  "actualUiHandlers": true,
+  "realAuthAndPostgrest": true,
+  "workouts": 4,
+  "sets": 13,
+  "productionRequests": 0,
+  "workingPackageTouched": false
+}

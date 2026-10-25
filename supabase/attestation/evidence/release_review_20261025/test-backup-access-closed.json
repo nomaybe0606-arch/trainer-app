@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:51:03.137Z",
+  "temporaryLoginExpired": true,
+  "productionContacted": false,
+  "ownBackupConnections": 0,
+  "target": "njoazsdgeehxvaieyodw",
+  "readOnly": true,
+  "method": "Management read-only endpoint; does not issue another CLI SQL login",
+  "credentialsDeleted": true
+}

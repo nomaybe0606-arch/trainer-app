@@ -1,0 +1,34 @@
+{
+  "status": "PASS metadata only",
+  "at": "2026-10-25T17:22:47.060Z",
+  "target": "njoazsdgeehxvaieyodw",
+  "extensions": [
+    {
+      "name": "pg_stat_statements",
+      "schema": "extensions"
+    },
+    {
+      "name": "pgcrypto",
+      "schema": "extensions"
+    },
+    {
+      "name": "plpgsql",
+      "schema": "pg_catalog"
+    },
+    {
+      "name": "supabase_vault",
+      "schema": "vault"
+    },
+    {
+      "name": "uuid-ossp",
+      "schema": "extensions"
+    }
+  ],
+  "migrations": 39,
+  "storage_objects": 0,
+  "users": 1,
+  "vault_records": 0,
+  "version": "17.6",
+  "productionContacted": false,
+  "userValuesExported": false
+}

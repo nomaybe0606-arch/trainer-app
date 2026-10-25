@@ -111,7 +111,7 @@ try{
    const wid=(await a.query('SELECT public.save_workout_plan_atomic(NULL,NULL,$1,$2,NULL,NULL,$3::jsonb,NULL) id',[id(4003),'Trial group',JSON.stringify(entries)])).rows[0].id;
    await a.query('SELECT public.begin_workouts(ARRAY[$1]::uuid[])',[wid]);
    await db.query("UPDATE public.trainer_entitlements SET trial_ends_at=clock_timestamp()-interval '1 hour' WHERE trainer_id=$1",[trainer]);
-   await db.query("UPDATE public.workout_start_receipts SET started_at=clock_timestamp()-interval '2 hours',trial_ends_at=clock_timestamp()-interval '1 hour',completion_deadline=clock_timestamp()+interval '2 hours' WHERE workout_id=$1",[wid]);
+   await db.query("WITH t AS MATERIALIZED (SELECT clock_timestamp() n) UPDATE public.workout_start_receipts SET started_at=t.n-interval '2 hours',trial_ends_at=t.n-interval '1 hour',completion_deadline=t.n+interval '2 hours' FROM t WHERE workout_id=$1",[wid]);
    await a.query('SELECT public.get_my_entitlement()');
    await a.query('SELECT public.save_workout_plan_atomic($1,NULL,$2,$3,NULL,NULL,$4::jsonb,NULL)',[wid,id(4003),'Trial group saved',JSON.stringify(entries)]);
    assert.equal((await a.query('SELECT count(*)::int n FROM public.workout_exercise_group_slots WHERE workout_id=$1',[wid])).rows[0].n,2);

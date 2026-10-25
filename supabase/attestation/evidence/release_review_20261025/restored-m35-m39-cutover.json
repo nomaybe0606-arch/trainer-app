@@ -1,0 +1,79 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:41:48.407Z",
+  "checks": [
+    {
+      "label": "M35 synthetic backup restored without replaying Auth hooks",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored baseline ledger is exact M35",
+      "status": "PASS"
+    },
+    {
+      "label": "Pending-only M36–M39 transaction applies to restored M35",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing users are not recreated or assigned new registration dates",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing beta retains server Pro with no retroactive Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing Free receives no retroactive Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Historical client/workout retained through pending migration",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual source save_workout_plan_atomic_m32_base body preserved behind guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual source reschedule_workout_atomic_m32_base body preserved behind guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual source replace_remaining_workout_sets_atomic_m32_base body preserved behind guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual source replace_remaining_workout_sets_atomic_m37_base body preserved behind guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual source reschedule_workout_atomic_m37_base body preserved behind guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual source save_workout_plan_atomic_m37_base body preserved behind guard",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing users receive only permanent referral codes",
+      "status": "PASS"
+    },
+    {
+      "label": "Replay rejected atomically; existing codes and ledger unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "New post-cutover registration gets exactly14 days",
+      "status": "PASS"
+    },
+    {
+      "label": "New post-cutover signup binds correct inviter once",
+      "status": "PASS"
+    }
+  ],
+  "baselineAuth": "synthetic SQL schema; not a managed GoTrue service",
+  "actualProductionM32Bodies": "from read-only Test archive, previously attested against source; six exact definitions",
+  "pendingHash": "09043a88feb8997f37eb6823e677cfaeb90be6706b7bc3ec79e41479a87389a1",
+  "productionContacted": false,
+  "applicationInstalled": false
+}

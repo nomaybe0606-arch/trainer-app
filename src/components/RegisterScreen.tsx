@@ -2,11 +2,13 @@ import { Mail, Lock, User, ArrowLeft, ArrowRight, Dumbbell, CheckCircle2 } from 
 import { useState, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
 import { registerTrainer } from '../lib/supabase';
+import { pendingReferral, rememberReferral, normalizeReferralCode } from '../lib/referralLinks';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
 export default function RegisterScreen({ onNavigate }: Props) {
   const [step, setStep] = useState<'info' | 'complete'>('info');
+  const [referralCode, setReferralCode] = useState(() => pendingReferral() ?? '');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -19,6 +21,8 @@ export default function RegisterScreen({ onNavigate }: Props) {
 
   const authErrorMessage = (err: unknown) => {
     const message = err instanceof Error ? err.message.toLowerCase() : '';
+    if (message.includes('referral service')) return 'Не удалось проверить приглашение. Код сохранён — проверьте подключение и попробуйте позже';
+    if (message.includes('referral')) return 'Проверьте код приглашения или удалите его для регистрации без приглашения';
     if (message.includes('already') || message.includes('registered') || message.includes('exists')) {
       return 'Аккаунт с таким email уже существует';
     }
@@ -54,7 +58,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
 
     setLoading(true);
     try {
-      const result = await registerTrainer(email, password, firstName, lastName);
+      const result = await registerTrainer(email, password, firstName, lastName, referralCode);
       setNeedsEmailConfirmation(result.needsEmailConfirmation);
       setStep('complete');
     } catch (err) {
@@ -126,6 +130,9 @@ export default function RegisterScreen({ onNavigate }: Props) {
             </div>
           )}
 
+          <label className="block text-sm text-gray-600">Код приглашения (необязательно)
+            <input aria-label="Код приглашения" autoCapitalize="characters" autoComplete="off" maxLength={12} value={referralCode} onChange={event => { const value = event.target.value.toUpperCase(); setReferralCode(value); rememberReferral(normalizeReferralCode(value)); }} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
+          </label>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium text-gray-900 block mb-1">Имя</label>

@@ -1,0 +1,138 @@
+{
+  "checks": [
+    {
+      "label": "Policy displayed; origin inert (ui)",
+      "status": "PASS"
+    },
+    {
+      "label": "Password absent from URL/history/persistent storage (ui)",
+      "status": "PASS"
+    },
+    {
+      "label": "Policy closed through ui",
+      "status": "PASS"
+    },
+    {
+      "label": "Registration values/password/consent retained in memory (ui)",
+      "status": "PASS"
+    },
+    {
+      "label": "Policy displayed; origin inert (android)",
+      "status": "PASS"
+    },
+    {
+      "label": "Password absent from URL/history/persistent storage (android)",
+      "status": "PASS"
+    },
+    {
+      "label": "Policy closed through android",
+      "status": "PASS"
+    },
+    {
+      "label": "Registration values/password/consent retained in memory (android)",
+      "status": "PASS"
+    },
+    {
+      "label": "Policy displayed; origin inert (browser)",
+      "status": "PASS"
+    },
+    {
+      "label": "Password absent from URL/history/persistent storage (browser)",
+      "status": "PASS"
+    },
+    {
+      "label": "Policy closed through browser",
+      "status": "PASS"
+    },
+    {
+      "label": "Registration values/password/consent retained in memory (browser)",
+      "status": "PASS"
+    },
+    {
+      "label": "Login origin and fields retained",
+      "status": "PASS"
+    },
+    {
+      "label": "Password reset email flow still invokes existing service",
+      "status": "PASS"
+    },
+    {
+      "label": "PWA browser Back returns to same mounted registration",
+      "status": "PASS"
+    },
+    {
+      "label": "Recovery deep link still opens password reset",
+      "status": "PASS"
+    },
+    {
+      "label": "Recovery submission updates password and removes recovery flag",
+      "status": "PASS"
+    },
+    {
+      "label": "Android Back closes portalled variation menu without leaving workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Next Android Back reaches normal navigation after menu closes",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral URL opens registration after Auth initialization (web)",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral code retained and normalized (web)",
+      "status": "PASS"
+    },
+    {
+      "label": "Privacy/back keeps code and RAM form (web)",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral URL opens registration after Auth initialization (android)",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral code retained and normalized (android)",
+      "status": "PASS"
+    },
+    {
+      "label": "Privacy/back keeps code and RAM form (android)",
+      "status": "PASS"
+    },
+    {
+      "label": "Android never advertises its localhost as public invite URL",
+      "status": "PASS"
+    },
+    {
+      "label": "Configurable native public URL does not depend on unchosen production domain",
+      "status": "PASS"
+    },
+    {
+      "label": "Web/PWA use current public origin when not explicitly configured",
+      "status": "PASS"
+    },
+    {
+      "label": "Malformed code/path cannot become registration attribution",
+      "status": "PASS"
+    },
+    {
+      "label": "Password recovery route takes priority over referral query",
+      "status": "PASS"
+    },
+    {
+      "label": "Persistent referral state never contains passwords",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual referral screen renders anonymous progress and totals",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral UI does not display private IDs",
+      "status": "PASS"
+    }
+  ],
+  "native_back_mocked": true,
+  "real_auth_network": false
+}

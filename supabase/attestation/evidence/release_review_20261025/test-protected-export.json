@@ -1,0 +1,24 @@
+{
+  "status": "PASS consistent read-only Test backup",
+  "at": "2026-10-25T17:25:02.074Z",
+  "target": "njoazsdgeehxvaieyodw",
+  "readOnlyVerified": true,
+  "tlsVerified": true,
+  "sourceApplicationWrites": false,
+  "productionContacted": false,
+  "schemas": [
+    "auth",
+    "public",
+    "coachflow_private",
+    "supabase_migrations"
+  ],
+  "tableCount": 56,
+  "ledger": 39,
+  "archiveBytes": 475599,
+  "archiveSha256": "467a709facec549a4c7dd1134dca64eb497e37b3289f5b99e6094ada8da8264c",
+  "encryptedRoundtrip": true,
+  "rolePasswordsOrPlatformKeysCopied": false,
+  "storageFiles": 0,
+  "vaultRecords": 0,
+  "restore": "PENDING"
+}

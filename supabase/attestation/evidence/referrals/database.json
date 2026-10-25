@@ -1,0 +1,303 @@
+{
+  "at": "2026-10-24T21:10:37.916Z",
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Permanent server-generated unique referral code",
+      "status": "PASS"
+    },
+    {
+      "label": "New account keeps exactly 14-day server Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Anonymous code validation exposes boolean only",
+      "status": "PASS"
+    },
+    {
+      "label": "Anonymous cannot read referrals",
+      "status": "PASS"
+    },
+    {
+      "label": "Signup without referral has no link",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing account cannot attach referrer by metadata edit",
+      "status": "PASS"
+    },
+    {
+      "label": "Unknown code rejects registration transaction",
+      "status": "PASS"
+    },
+    {
+      "label": "Registration metadata binds exactly one inviter",
+      "status": "PASS"
+    },
+    {
+      "label": "Invitee receives only normal Trial, no referral reward",
+      "status": "PASS"
+    },
+    {
+      "label": "Profile/login metadata never reassigns existing referral",
+      "status": "PASS"
+    },
+    {
+      "label": "Direct self-referral and raw link writes denied",
+      "status": "PASS"
+    },
+    {
+      "label": "Client cannot mint bonus time",
+      "status": "PASS"
+    },
+    {
+      "label": "Client cannot invoke private award helper",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw award ledger is private",
+      "status": "PASS"
+    },
+    {
+      "label": "Two server-created clients shown as 2/2",
+      "status": "PASS"
+    },
+    {
+      "label": "Two clients alone never award",
+      "status": "PASS"
+    },
+    {
+      "label": "Completed direct write without server start receipt is not qualifying activity",
+      "status": "PASS"
+    },
+    {
+      "label": "Five saved workouts across only two days never award",
+      "status": "PASS"
+    },
+    {
+      "label": "Resave and spoofed completed_at never duplicate event/day",
+      "status": "PASS"
+    },
+    {
+      "label": "Five persisted completions across three Moscow days award exactly once",
+      "status": "PASS"
+    },
+    {
+      "label": "Bonus queues after Trial without changing its dates",
+      "status": "PASS"
+    },
+    {
+      "label": "No false Free warning while bonus covers Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "Workout deletion/repeated saves cannot award a second time",
+      "status": "PASS"
+    },
+    {
+      "label": "After reward no additional training activity is collected for referrals",
+      "status": "PASS"
+    },
+    {
+      "label": "Dashboard exposes anonymous progress, not invitee identity/content",
+      "status": "PASS"
+    },
+    {
+      "label": "Sequential confirmed invitations accumulate 30 days, no 10/20 cap",
+      "status": "PASS"
+    },
+    {
+      "label": "Projection consumes bonus only after Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Free automatically receives Pro on reward",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral Pro enables color labels and favorite exercises under real RLS",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral Pro creates specific finite 3-hour completion receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired referral balance returns to Free",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral expiry masks all personalization while keeping Standard active",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired referral cannot modify preserved Pro labels",
+      "status": "PASS"
+    },
+    {
+      "label": "Referral expiry fixes first three and keeps locked roster visible",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked clients retained",
+      "status": "PASS"
+    },
+    {
+      "label": "Pre-expiry locked workout finishes within individual grace",
+      "status": "PASS"
+    },
+    {
+      "label": "Cannot start another locked workout",
+      "status": "PASS"
+    },
+    {
+      "label": "New reward restores Pro/preserved theme",
+      "status": "PASS"
+    },
+    {
+      "label": "New reward restores exact saved labels and favorite rows",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored Pro unlocks all original clients",
+      "status": "PASS"
+    },
+    {
+      "label": "Paid Pro pauses all bonus days",
+      "status": "PASS"
+    },
+    {
+      "label": "Bonus starts after paid period, never in parallel",
+      "status": "PASS"
+    },
+    {
+      "label": "Paid grant arriving during referral Pro settles prior use then pauses remainder",
+      "status": "PASS"
+    },
+    {
+      "label": "Unsafe retroactive paid changes require explicit reconciliation",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing permanent beta remains Pro, preserves bonus indefinitely",
+      "status": "PASS"
+    },
+    {
+      "label": "Numeric balance has no 30/60/90 day or integer limit",
+      "status": "PASS"
+    },
+    {
+      "label": "Concurrent sessions cannot double reward same invitation",
+      "status": "PASS"
+    },
+    {
+      "label": "Raw relationships hidden even from participants",
+      "status": "PASS"
+    },
+    {
+      "label": "Foreign dashboard cursor rejected",
+      "status": "PASS"
+    },
+    {
+      "label": "Active referral Pro extends by another full ten days",
+      "status": "PASS"
+    },
+    {
+      "label": "Thirteen real qualifications accumulate 130 days without a hidden limit",
+      "status": "PASS"
+    },
+    {
+      "label": "Deleted workout before qualification is excluded, not counted from a tombstone",
+      "status": "PASS"
+    },
+    {
+      "label": "Reopening and finishing again never changes first completion day",
+      "status": "PASS"
+    },
+    {
+      "label": "Invitee account deletion preserves earned reward without keeping its auth identity",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial has priority even when paid Pro also covers today",
+      "status": "PASS"
+    },
+    {
+      "label": "Overlapping Trial and paid periods are excluded as a union, without double subtraction",
+      "status": "PASS"
+    },
+    {
+      "label": "Ending paid coverage resumes the preserved referral remainder",
+      "status": "PASS"
+    },
+    {
+      "label": "Concurrent/repeated starts preserve the exact original completion deadline",
+      "status": "PASS"
+    },
+    {
+      "label": "Old entitlement wrapper is not a callable privilege bypass",
+      "status": "PASS"
+    },
+    {
+      "label": "Old begin wrapper is not a callable privilege bypass",
+      "status": "PASS"
+    },
+    {
+      "label": "Every new private referral helper denies browser roles",
+      "status": "PASS"
+    },
+    {
+      "label": "More than fifty invitations remain available through keyset pagination",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing legacy Free account receives no retroactive Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "First bonus upgrades legacy account without rewriting Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Legacy referral expiry fixes exact first three clients with all five rows retained",
+      "status": "PASS"
+    },
+    {
+      "label": "Uncommitted workout/reward is invisible to another database connection",
+      "status": "PASS"
+    },
+    {
+      "label": "Rolling back completion rolls back wallet and reward ledger atomically",
+      "status": "PASS"
+    },
+    {
+      "label": "Successful retry after rollback awards once",
+      "status": "PASS"
+    },
+    {
+      "label": "Real server Trial expires while delayed start RPC is in flight",
+      "status": "PASS"
+    },
+    {
+      "label": "Boundary-crossing RPC retains grace from its actual server start instant",
+      "status": "PASS"
+    },
+    {
+      "label": "Boundary-crossing start still permits completion of exact locked workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Grouped workout with multiple exercises/sets counts as one completion",
+      "status": "PASS"
+    },
+    {
+      "label": "Parallel participant completions plus grouped history qualify exactly once",
+      "status": "PASS"
+    }
+  ],
+  "environment": "disposable loopback native PostgreSQL; synthetic Auth rows",
+  "hostedSupabaseTouched": false,
+  "productionTouched": false,
+  "timeWarp": "only synthetic server events/wallet/receipts by local privileged test harness",
+  "groupsRegression": "existing M32/M33 SQL suites run on same M38/M39 schema"
+}

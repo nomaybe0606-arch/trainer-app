@@ -1,5 +1,25 @@
 # CoachFlow — актуальная остановка
 
+## 25 октября — backup/restore M39 и подготовка Git без публикации
+
+Настоящий Test M39/Auth backup восстановлен локально на PG17;32 проверки rich restore,22 HTTP/JWT/RLS,17 restored M35→M39 и19 bridge/18 adapters/26 release guards PASS. Все временные копии удалены; Test application digests прежние, SQL-доступ истёк. Подготовлен новый pending-only M36–M39 пакет, release/rollback runbook и manifest для Git. Index пуст, commit/push/deployment/production connections отсутствуют. Рабочий APK не устанавливался. [Результаты и действия](release-review-results-20261025.md) · [План выпуска](release-runbook-m39-20261025.md) · [Пакет Git](git-review-plan-20261025.md).
+
+Адрес и независимая копия ключей по-прежнему отложены владельцем. Fresh retained production backup/preflight и actual original-package upgrade остаются обязательны; production NO-GO.
+
+
+## 25 октября — Samsung, hosted Auth и рефералы
+
+Проверки выполнены в DELETE-ME / com.coachflow.app.test; M38/M39 применены только к Test, ledger39. Настоящие Auth/Trial/referral/concurrent reward, UI групп/хвата/политики, OTA с реальным rollback и сохранностью данных PASS. Найдено и исправлено пояснение отказа сохранения после окна; actual React25 PASS и повтор на Samsung PASS.9 синтетических аккаунтов и служебные примеры удалены, исходные таблицы/8 локальных записей/вход владельца сохранены. Итоговый Testv8/build318dfc6f; установлен поверхv7 без удаления и очистки, исходный вход/8 recovery и DB digests точны. Временные секретные копии удалены, Test-сервер остановлен; телефон можно отключить от USB. [Полный отчёт](referrals-samsung-results-20261025.md).
+
+Production, рабочий APK и Vercel не изменялись; commit/push/deployment отсутствуют. Адрес production OTA/публичных приглашений и независимая копия ключей по-прежнему отложены владельцем. Original production APK upgrade, новая restore-репетиция M38/M39 и публичные ссылки/App Links остаются блокерами; production NO-GO.
+
+
+## 25 октября — реферальная система реализована локально, без commit/push/deployment
+
+По новому поручению добавлены M38/M39, referral wallet/immutable award identity, server activity/registration hooks, приоритет Trial/paid/bonus/Free и экран приглашений. Старые M1–M37, production/Test Supabase, Vercel, APK/OTA не менялись. [Полный отчёт, результаты и блокеры](referrals-implementation.md); [архитектура](referrals-design.md). Новые файлы и правки оставлены в рабочем дереве для проверки, не включены в предыдущий commit e1ab440. Ранее собранный Testv6 не содержит рефералы.
+
+Локальные PostgreSQL/RLS73, PostgREST/JWT17, actual React33, signup SDK boundary9, monotonic entitlement9, прежний TrialSQL144/M32/M33/IDOR/races15/autosave22/native31+20/PWA/typecheck/lint/build PASS. Внешний Supabase Auth и физические устройства NOT RUN. Public referral origin/App Links, M38/M39 hosted+restore acceptance и прежние production key/OTA/upgrade blockers остаются; NO-GO. Выбор OTA адреса владелец снова отложил; не считать его утверждённым.
+
 ## 24 октября — подготовка без телефона
 
 Локально собран Testv6/build2fffe7b5 из integration d7bf67a; same cert, versionCode5→6, Test-only APK assets13 подтверждены. Подписанный Test OTA native6/seq13 только в отдельном staging, активный channel12/native4 не менялся. Актуальный production web744a24ff + signed ZIP/envelope только локально, NOT READY TO PUBLISH. APK/install/phone0. Artifact19, production signing6, local key restore9, release guards26, native31/20, typecheck/lint/build PASS. Durable signing key/backup hashes прежние. Инструменты повторного ACL verify и скрытого build исправлены. [Отчёт и действия без телефона](phone-free-release-preparation-20261024.md).

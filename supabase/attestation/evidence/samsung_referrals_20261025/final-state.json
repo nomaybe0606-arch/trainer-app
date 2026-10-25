@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:14:59.941Z",
+  "applicationId": "com.coachflow.app.test",
+  "versionCode": 8,
+  "buildBadge": "CoachFlow Test · 318dfc6f",
+  "originalAuthVerified": true,
+  "originalRecoveriesExact": 8,
+  "noSyntheticLocalRecoveries": true,
+  "oldTableDigestsExactAfterV8": true,
+  "syntheticReferralsWalletsRewardsRemaining": 0,
+  "ledger": 39,
+  "productionTouched": false
+}

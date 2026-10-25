@@ -1,0 +1,159 @@
+{
+  "results": [
+    {
+      "label": "Actual set handler acknowledges A=42",
+      "status": "PASS"
+    },
+    {
+      "label": "Episode 1: switch groups/reopen acknowledged workout without false error",
+      "status": "PASS"
+    },
+    {
+      "label": "Finishing participant A automatically opens B",
+      "status": "PASS"
+    },
+    {
+      "label": "Episode 2: remaining participant B shows confirmed save after auto-switch",
+      "status": "PASS"
+    },
+    {
+      "label": "Real rejected write remains dirty and server value unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Unrelated successful add-set must not erase rejected weight error",
+      "status": "PASS"
+    },
+    {
+      "label": "Only one set added despite failed value retry",
+      "status": "PASS"
+    },
+    {
+      "label": "Metadata save must not hide a different rejected set value",
+      "status": "PASS"
+    },
+    {
+      "label": "Retry of rejected value clears error only after all persisted fields match",
+      "status": "PASS"
+    },
+    {
+      "label": "Ordinary network/save error is not presented as a confirmed access denial",
+      "status": "PASS"
+    },
+    {
+      "label": "Confirmed zero-row access denial explains three-hour limit and retains dirty draft",
+      "status": "PASS"
+    },
+    {
+      "label": "Access explanation clears only after server confirms all retained values",
+      "status": "PASS"
+    },
+    {
+      "label": "Finish retries update existing sets without duplication",
+      "status": "PASS"
+    },
+    {
+      "label": "Deferred real handler stays pending",
+      "status": "PASS"
+    },
+    {
+      "label": "Unmounted C save and active D save retain distinct workout/set identities",
+      "status": "PASS"
+    },
+    {
+      "label": "Late C response does not corrupt D status",
+      "status": "PASS"
+    },
+    {
+      "label": "Reopening C reconciles dirty recovery against fresh acknowledged server data",
+      "status": "PASS"
+    },
+    {
+      "label": "Older confirmation response cannot replace newer acknowledged value/status",
+      "status": "PASS"
+    },
+    {
+      "label": "Failed confirmation read never claims Saved",
+      "status": "PASS"
+    },
+    {
+      "label": "Next successful full confirmation recovers status",
+      "status": "PASS"
+    },
+    {
+      "label": "Dirty note synchronously blocks shared PWA/native update before blur",
+      "status": "PASS"
+    },
+    {
+      "label": "Zero-row note response is a real save failure; server note and blocked state remain exact",
+      "status": "PASS"
+    },
+    {
+      "label": "Reopening a rejected note cannot clear the old-screen failure or falsely claim Saved",
+      "status": "PASS"
+    },
+    {
+      "label": "Failed full-save readback cannot complete workout or retire retained error markers",
+      "status": "PASS"
+    },
+    {
+      "label": "Reviewed full save and exact readback retire old-screen note marker without losing the comment",
+      "status": "PASS"
+    }
+  ],
+  "alerts": [
+    "Не удалось завершить тренировку. Данные остались на экране — проверьте подключение и попробуйте ещё раз."
+  ],
+  "writes": [
+    {
+      "id": "set-a",
+      "field": "weight",
+      "value": 42
+    },
+    {
+      "id": "set-b",
+      "field": "weight",
+      "value": 55
+    },
+    {
+      "id": "set-b",
+      "field": "weight",
+      "value": 91
+    },
+    {
+      "id": "set-b",
+      "field": "weight",
+      "value": 92
+    },
+    {
+      "id": "set-d",
+      "field": "weight",
+      "value": 77
+    },
+    {
+      "id": "set-c",
+      "field": "weight",
+      "value": 66
+    },
+    {
+      "id": "set-c",
+      "field": "weight",
+      "value": 71
+    },
+    {
+      "id": "set-c",
+      "field": "weight",
+      "value": 72
+    },
+    {
+      "id": "set-c",
+      "field": "weight",
+      "value": 73
+    },
+    {
+      "id": "set-c",
+      "field": "weight",
+      "value": 74
+    }
+  ]
+}

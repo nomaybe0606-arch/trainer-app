@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "missingExplanation": "confirmed FAIL before local fix; new React regression PASS; device retest pending",
+  "actualUiRecoveredDraft": true,
+  "serverValue": 62,
+  "productionTouched": false
+}

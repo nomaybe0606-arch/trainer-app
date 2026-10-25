@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:44:07.076Z",
+  "checks": [
+    {
+      "label": "No active workout before guard isolation",
+      "status": "PASS"
+    },
+    {
+      "label": "Downloaded update enabled only at safe idle",
+      "status": "PASS"
+    },
+    {
+      "label": "Retained dirty draft blocks native activation even outside workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Visible settings form blocks OTA without active workout",
+      "status": "PASS"
+    },
+    {
+      "label": "Pending save has not reached database while OTA stays blocked at idle",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual save acknowledgement releases OTA guard and preserves selected theme",
+      "status": "PASS"
+    }
+  ],
+  "realSamsung": true,
+  "realNativeAdapter": true,
+  "pendingSaveHeldAtNetwork": true,
+  "productionTouched": false
+}

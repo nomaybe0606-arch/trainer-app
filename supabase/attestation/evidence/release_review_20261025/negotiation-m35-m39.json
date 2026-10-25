@@ -1,0 +1,85 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "M35 real SQL column permission accepts legacy without invented entitlement",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 keeps only existing beta preview allowlist",
+      "status": "PASS"
+    },
+    {
+      "label": "M35 Free remains Free without retro Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Bridge disabled by default never probes or downgrades",
+      "status": "PASS"
+    },
+    {
+      "label": "No legacy fallback for 42501 denied",
+      "status": "PASS"
+    },
+    {
+      "label": "No legacy fallback for PGRST301 expired",
+      "status": "PASS"
+    },
+    {
+      "label": "No legacy fallback for PGRST202 other_function",
+      "status": "PASS"
+    },
+    {
+      "label": "No legacy fallback for NETWORK offline",
+      "status": "PASS"
+    },
+    {
+      "label": "Transport exception does not become M35",
+      "status": "PASS"
+    },
+    {
+      "label": "Changed authenticated identity rejected",
+      "status": "PASS"
+    },
+    {
+      "label": "Probe returning any Pro row is rejected",
+      "status": "PASS"
+    },
+    {
+      "label": "Malformed entitlement rejected without fallback",
+      "status": "PASS"
+    },
+    {
+      "label": "Same isolated database transitions M35 to M39 with real server entitlement",
+      "status": "PASS"
+    },
+    {
+      "label": "Existing M35 Free account receives no retroactive Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Persisted backend pin blocks fallback after successful M37",
+      "status": "PASS"
+    },
+    {
+      "label": "M37 actual column ACL denies LIMIT0 color probe even with no returned data",
+      "status": "PASS"
+    },
+    {
+      "label": "Fresh device with stale RPC cache cannot downgrade M37",
+      "status": "PASS"
+    },
+    {
+      "label": "Concurrent M37 result blocks older delayed M35 probe",
+      "status": "PASS"
+    },
+    {
+      "label": "M37 new registration still receives exactly fourteen server days",
+      "status": "PASS"
+    }
+  ],
+  "database": "isolated PGlite PostgreSQL",
+  "actualSupabaseAuth": false,
+  "productionRequests": 0,
+  "historicalMigrationsChanged": false
+}

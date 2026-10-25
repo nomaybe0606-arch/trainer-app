@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:12:24.420Z",
+  "applicationId": "com.coachflow.app.test",
+  "fromVersion": 7,
+  "toVersion": 8,
+  "embeddedBuild": "318dfc6f-46c9-4e3b-859f-5a26134c65b3",
+  "apkSha256": "6aba28ae551700ac5ac2d60029c53c2c115e6856e20208fee9cb91e670013cbd",
+  "sameCertificate": true,
+  "sameAuthenticatedOwner": true,
+  "originalLocalRecordsAndPreferencesExact": true,
+  "uninstall": false,
+  "dataCleared": false,
+  "readyBeyond30s": true,
+  "workingApkUnchanged": true,
+  "productionTouched": false
+}

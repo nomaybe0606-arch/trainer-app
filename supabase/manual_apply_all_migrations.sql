@@ -13,7 +13,7 @@
 
 -- ============================================================================
 -- Migration: 20260526000000_initial_schema.sql
--- Position: 01/37
+-- Position: 01/39
 -- ============================================================================
 
 /*
@@ -264,7 +264,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260526143855_add_client_weight_and_measurements.sql
--- Position: 02/37
+-- Position: 02/39
 -- ============================================================================
 
 /*
@@ -298,7 +298,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260526145349_add_anon_policies_for_demo.sql
--- Position: 03/37
+-- Position: 03/39
 -- ============================================================================
 
 /*
@@ -363,7 +363,7 @@ CREATE POLICY "Anon can delete workout sets" ON workout_exercise_sets FOR DELETE
 
 -- ============================================================================
 -- Migration: 20260526200005_add_exercise_fields_and_russian_data.sql
--- Position: 04/37
+-- Position: 04/39
 -- ============================================================================
 
 /*
@@ -482,7 +482,7 @@ INSERT INTO workout_templates (id, trainer_id, name, description, category, is_g
 
 -- ============================================================================
 -- Migration: 20260527214335_20260527_add_scheduled_time_to_workouts.sql
--- Position: 05/37
+-- Position: 05/39
 -- ============================================================================
 
 /*
@@ -502,7 +502,7 @@ ALTER TABLE workouts ADD COLUMN IF NOT EXISTS scheduled_time time;
 
 -- ============================================================================
 -- Migration: 20260606124401_add_client_id_and_fix_template_categories.sql
--- Position: 06/37
+-- Position: 06/39
 -- ============================================================================
 
 -- Add client_id column to workout_templates
@@ -518,7 +518,7 @@ UPDATE workout_templates SET category = 'trainer' WHERE category = 'Мои ша�
 
 -- ============================================================================
 -- Migration: 20260630120000_add_client_measurement_history.sql
--- Position: 07/37
+-- Position: 07/39
 -- ============================================================================
 
 /*
@@ -567,7 +567,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260630123000_add_domain_integrity_constraints.sql
--- Position: 08/37
+-- Position: 08/39
 -- ============================================================================
 
 /*
@@ -593,7 +593,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workout_exercises_workout_order_idx
 
 -- ============================================================================
 -- Migration: 20260701090000_update_exercise_categories.sql
--- Position: 09/37
+-- Position: 09/39
 -- ============================================================================
 
 /*
@@ -608,7 +608,7 @@ WHERE muscle_group = 'Rear Delts';
 
 -- ============================================================================
 -- Migration: 20260704120000_enable_supabase_auth_rls.sql
--- Position: 10/37
+-- Position: 10/39
 -- ============================================================================
 
 /*
@@ -882,7 +882,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260705130000_add_trainer_profile_contact_fields.sql
--- Position: 11/37
+-- Position: 11/39
 -- ============================================================================
 
 /*
@@ -904,7 +904,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260705143000_enforce_auth_owned_trainer_data.sql
--- Position: 12/37
+-- Position: 12/39
 -- ============================================================================
 
 /*
@@ -1108,7 +1108,7 @@ WHERE profile.id = auth_user.id
 
 -- ============================================================================
 -- Migration: 20260705160000_create_trainer_profile_on_auth_signup.sql
--- Position: 13/37
+-- Position: 13/39
 -- ============================================================================
 
 /*
@@ -1200,7 +1200,7 @@ WHERE NOT EXISTS (
 
 -- ============================================================================
 -- Migration: 20260706120000_delete_trainer_account_rpc.sql
--- Position: 14/37
+-- Position: 14/39
 -- ============================================================================
 
 /*
@@ -1271,7 +1271,7 @@ GRANT EXECUTE ON FUNCTION public.delete_trainer_account() TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260706121000_repair_seed_cyrillic_text.sql
--- Position: 15/37
+-- Position: 15/39
 -- ============================================================================
 
 /*
@@ -1337,7 +1337,7 @@ WHERE template.id = seed.id;
 
 -- ============================================================================
 -- Migration: 20260707190000_seed_global_template_exercises.sql
--- Position: 16/37
+-- Position: 16/39
 -- ============================================================================
 
 /*
@@ -1466,7 +1466,7 @@ WHERE workout.template_id IS NOT NULL
 
 -- ============================================================================
 -- Migration: 20260710160000_add_glute_and_expanded_exercise_pool.sql
--- Position: 17/37
+-- Position: 17/39
 -- ============================================================================
 
 /*
@@ -1648,7 +1648,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260713120000_archive_custom_exercises.sql
--- Position: 18/37
+-- Position: 18/39
 -- ============================================================================
 
 ALTER TABLE exercise_library
@@ -1659,7 +1659,7 @@ CREATE INDEX IF NOT EXISTS exercise_library_active_pool_idx
 
 -- ============================================================================
 -- Migration: 20260716120000_add_trainer_hidden_exercises.sql
--- Position: 19/37
+-- Position: 19/39
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS trainer_hidden_exercises (
@@ -1684,7 +1684,7 @@ CREATE POLICY "Trainers manage own hidden exercises"
 
 -- ============================================================================
 -- Migration: 20260716130000_default_exercise_equipment.sql
--- Position: 20/37
+-- Position: 20/39
 -- ============================================================================
 
 /*
@@ -1707,7 +1707,7 @@ ALTER TABLE exercise_library
 
 -- ============================================================================
 -- Migration: 20260716131000_add_gravitron_exercises.sql
--- Position: 21/37
+-- Position: 21/39
 -- ============================================================================
 
 /*
@@ -1772,7 +1772,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260718120000_add_exercise_variations.sql
--- Position: 22/37
+-- Position: 22/39
 -- ============================================================================
 
 /*
@@ -1840,7 +1840,7 @@ ALTER TABLE workout_exercise_sets
 
 -- ============================================================================
 -- Migration: 20260723120000_remove_upper_body_dumbbell_grip.sql
--- Position: 23/37
+-- Position: 23/39
 -- ============================================================================
 
 /*
@@ -1865,7 +1865,7 @@ WHERE equipment = 'Гантели'
 
 -- ============================================================================
 -- Migration: 20260729120000_expand_standard_exercise_library_to_200.sql
--- Position: 24/37
+-- Position: 24/39
 -- ============================================================================
 
 /*
@@ -2111,7 +2111,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260809120000_add_feedback_and_admin_roles.sql
--- Position: 25/37
+-- Position: 25/39
 -- ============================================================================
 
 /*
@@ -2258,7 +2258,7 @@ GRANT SELECT, INSERT, UPDATE ON public.feedback TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260809150000_add_feedback_archive.sql
--- Position: 26/37
+-- Position: 26/39
 -- ============================================================================
 
 /*
@@ -2276,7 +2276,7 @@ CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
 
 -- ============================================================================
 -- Migration: 20260809170000_add_custom_exercise_similarity.sql
--- Position: 27/37
+-- Position: 27/39
 -- ============================================================================
 
 /*
@@ -2304,7 +2304,7 @@ COMMENT ON COLUMN public.exercise_library.similarity_profile IS
 
 -- ============================================================================
 -- Migration: 20260812120000_expand_system_exercise_library.sql
--- Position: 28/37
+-- Position: 28/39
 -- ============================================================================
 
 /*
@@ -2487,7 +2487,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260813120000_harden_global_content_rls.sql
--- Position: 29/37
+-- Position: 29/39
 -- ============================================================================
 
 /*
@@ -2951,7 +2951,7 @@ CREATE POLICY "Trainers delete exercises from own private templates"
 
 -- ============================================================================
 -- Migration: 20260904120000_harden_workout_cross_reference_integrity.sql
--- Position: 30/37
+-- Position: 30/39
 -- ============================================================================
 
 /*
@@ -3589,7 +3589,7 @@ CREATE POLICY "Trainers unhide own exercises"
 
 -- ============================================================================
 -- Migration: 20260904130000_harden_similar_exercise_integrity.sql
--- Position: 31/37
+-- Position: 31/39
 -- ============================================================================
 
 /*
@@ -3956,7 +3956,7 @@ $similar_exercise_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260906120000_transactional_workout_mutations.sql
--- Position: 32/37
+-- Position: 32/39
 -- ============================================================================
 
 /*
@@ -4939,7 +4939,7 @@ $migration_32_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260908120000_add_exercise_group_foundation.sql
--- Position: 33/37
+-- Position: 33/39
 -- ============================================================================
 
 /*
@@ -6042,7 +6042,7 @@ $exercise_group_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260910120000_revoke_anon_account_admin_rpc_execute.sql
--- Position: 34/37
+-- Position: 34/39
 -- ============================================================================
 
 REVOKE EXECUTE ON FUNCTION public.delete_trainer_account() FROM anon;
@@ -6050,7 +6050,7 @@ REVOKE EXECUTE ON FUNCTION public.is_admin() FROM anon;
 
 -- ============================================================================
 -- Migration: 20260914120000_add_pro_personalization.sql
--- Position: 35/37
+-- Position: 35/39
 -- ============================================================================
 
 -- Additive personalization data. Entitlement remains application-level preview until billing exists.
@@ -6103,7 +6103,7 @@ GRANT SELECT, INSERT, DELETE ON public.trainer_favorite_exercises TO authenticat
 
 -- ============================================================================
 -- Migration: 20261010120000_pro_trial_entitlements.sql
--- Position: 36/37
+-- Position: 36/39
 -- ============================================================================
 
 -- M36. Add server-owned entitlement sources; do not issue trials to existing users.
@@ -6286,7 +6286,7 @@ GRANT EXECUTE ON FUNCTION public.get_my_entitlement(),public.set_my_accent_theme
 
 -- ============================================================================
 -- Migration: 20261010130000_enforce_pro_trial_access.sql
--- Position: 37/37
+-- Position: 37/39
 -- ============================================================================
 
 
@@ -6704,3 +6704,340 @@ DROP POLICY "Trainers update own workouts" ON public.workouts;
 CREATE POLICY "Trainers update own workouts" ON public.workouts FOR UPDATE TO authenticated
  USING(trainer_id=(SELECT auth.uid()))
  WITH CHECK(trainer_id=(SELECT auth.uid()) AND coachflow_private.valid_workout_targets(id,client_id,template_id));
+
+-- ============================================================================
+-- Migration: 20261024120000_referral_entitlements.sql
+-- Position: 38/39
+-- ============================================================================
+
+-- M38: referral time is an entitlement source, never a separate plan.
+-- Apply M38/M39 together, only after M37. No client write privileges.
+ALTER TABLE public.trainer_entitlements DROP CONSTRAINT trainer_entitlements_policy_version_check;
+ALTER TABLE public.trainer_entitlements ADD CONSTRAINT trainer_entitlements_policy_version_check
+ CHECK(policy_version IN ('legacy','trial14','referral'));
+CREATE TABLE public.trainer_referral_wallets(
+ trainer_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+ remaining_seconds numeric NOT NULL DEFAULT 0 CHECK(remaining_seconds>=0),
+ accounted_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE public.trainer_referral_wallets ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.trainer_referral_wallets FROM PUBLIC,anon,authenticated;
+GRANT ALL ON public.trainer_referral_wallets TO service_role;
+
+CREATE FUNCTION coachflow_private.uncovered_seconds(e public.trainer_entitlements,a timestamptz,b timestamptz)
+RETURNS numeric LANGUAGE plpgsql IMMUTABLE SET search_path=pg_catalog AS $$
+DECLARE t numeric:=0;p numeric:=0;o numeric:=0;
+BEGIN
+ IF b<=a THEN RETURN 0; END IF;
+ IF e.trial_started_at IS NOT NULL THEN
+  t:=GREATEST(0,extract(epoch FROM LEAST(b,e.trial_ends_at)-GREATEST(a,e.trial_started_at)));
+ END IF;
+ IF e.pro_source IS NOT NULL THEN
+  p:=GREATEST(0,extract(epoch FROM LEAST(b,COALESCE(e.pro_valid_until,'infinity'::timestamptz))-GREATEST(a,e.pro_valid_from)));
+  IF e.trial_started_at IS NOT NULL THEN
+   o:=GREATEST(0,extract(epoch FROM LEAST(b,e.trial_ends_at,COALESCE(e.pro_valid_until,'infinity'::timestamptz))-GREATEST(a,e.trial_started_at,e.pro_valid_from)));
+  END IF;
+ END IF;
+ RETURN GREATEST(0,extract(epoch FROM b-a)-t-p+o);
+END $$;
+CREATE FUNCTION coachflow_private.referral_seconds(p_trainer uuid,p_now timestamptz DEFAULT clock_timestamp())
+RETURNS numeric LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT COALESCE((SELECT GREATEST(0,w.remaining_seconds-coachflow_private.uncovered_seconds(e,w.accounted_at,p_now))
+ FROM public.trainer_referral_wallets w JOIN public.trainer_entitlements e USING(trainer_id) WHERE w.trainer_id=p_trainer),0);
+$$;
+CREATE FUNCTION coachflow_private.settle_referral_wallet(p_trainer uuid,p_now timestamptz,e public.trainer_entitlements)
+RETURNS void LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ UPDATE public.trainer_referral_wallets w SET remaining_seconds=GREATEST(0,w.remaining_seconds-coachflow_private.uncovered_seconds(e,w.accounted_at,p_now)),accounted_at=p_now
+ WHERE trainer_id=p_trainer AND accounted_at<=p_now;
+$$;
+CREATE FUNCTION coachflow_private.referral_coverage_change() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE n timestamptz:=statement_timestamp(); balance numeric;
+BEGIN
+ SELECT remaining_seconds INTO balance FROM public.trainer_referral_wallets WHERE trainer_id=OLD.trainer_id FOR UPDATE;
+ IF COALESCE(balance,0)>0 THEN
+  IF (NEW.pro_source,NEW.pro_valid_from,NEW.pro_valid_until) IS DISTINCT FROM (OLD.pro_source,OLD.pro_valid_from,OLD.pro_valid_until)
+   AND NEW.pro_source IS NOT NULL AND NEW.pro_valid_from<n AND
+   (NEW.pro_source IS DISTINCT FROM OLD.pro_source OR NEW.pro_valid_from IS DISTINCT FROM OLD.pro_valid_from
+    OR LEAST(COALESCE(OLD.pro_valid_until,'infinity'),COALESCE(NEW.pro_valid_until,'infinity'))<n) THEN
+   RAISE EXCEPTION 'Backdated Pro coverage requires explicit bonus reconciliation' USING ERRCODE='22023';
+  END IF;
+  IF (NEW.trial_started_at,NEW.trial_ends_at) IS DISTINCT FROM (OLD.trial_started_at,OLD.trial_ends_at)
+   AND NEW.trial_started_at<n AND LEAST(OLD.trial_ends_at,NEW.trial_ends_at)<n THEN
+   RAISE EXCEPTION 'Backdated Trial coverage requires explicit bonus reconciliation' USING ERRCODE='22023';
+  END IF;
+ END IF;
+ PERFORM coachflow_private.settle_referral_wallet(OLD.trainer_id,n,OLD);
+ RETURN NEW;
+END $$;
+CREATE TRIGGER referral_coverage_before_change BEFORE UPDATE ON public.trainer_entitlements
+ FOR EACH ROW EXECUTE FUNCTION coachflow_private.referral_coverage_change();
+CREATE FUNCTION coachflow_private.has_pro_at(p_trainer uuid,p_now timestamptz) RETURNS boolean
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT COALESCE((SELECT (e.trial_started_at<=p_now AND p_now<e.trial_ends_at)
+ OR (e.pro_source IS NOT NULL AND e.pro_valid_from<=p_now AND (e.pro_valid_until IS NULL OR p_now<e.pro_valid_until))
+ FROM public.trainer_entitlements e WHERE trainer_id=p_trainer),false) OR coachflow_private.referral_seconds(p_trainer,p_now)>0;
+$$;
+CREATE OR REPLACE FUNCTION coachflow_private.has_pro(p_trainer uuid) RETURNS boolean
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT coachflow_private.has_pro_at(p_trainer,clock_timestamp());
+$$;
+-- Continuous coverage horizon: bonuses fill only gaps in Trial/external Pro.
+CREATE FUNCTION coachflow_private.pro_access_until(p_trainer uuid,p_now timestamptz DEFAULT clock_timestamp())
+RETURNS timestamptz LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE e public.trainer_entitlements; cursor_at timestamptz:=p_now; cover_end timestamptz; next_start timestamptz; bonus numeric; gap numeric;
+BEGIN
+ SELECT * INTO e FROM public.trainer_entitlements WHERE trainer_id=p_trainer;
+ IF NOT FOUND THEN RETURN p_now; END IF;
+ bonus:=coachflow_private.referral_seconds(p_trainer,p_now);
+ LOOP
+  IF e.pro_source IS NOT NULL AND e.pro_valid_from<=cursor_at AND e.pro_valid_until IS NULL THEN RETURN NULL; END IF;
+  cover_end:=cursor_at;
+  IF e.trial_started_at<=cursor_at AND cursor_at<e.trial_ends_at THEN cover_end:=e.trial_ends_at; END IF;
+  IF e.pro_source IS NOT NULL AND e.pro_valid_from<=cursor_at AND cursor_at<e.pro_valid_until THEN cover_end:=GREATEST(cover_end,e.pro_valid_until); END IF;
+  IF cover_end>cursor_at THEN cursor_at:=cover_end;CONTINUE; END IF;
+  SELECT min(s) INTO next_start FROM (VALUES(e.trial_started_at),(CASE WHEN e.pro_source IS NOT NULL THEN e.pro_valid_from END)) v(s) WHERE s>cursor_at;
+  IF bonus<=0 THEN RETURN cursor_at; END IF;
+  IF next_start IS NULL THEN RETURN cursor_at+(bonus::text||' seconds')::interval; END IF;
+  gap:=extract(epoch FROM next_start-cursor_at);
+  IF bonus<gap THEN RETURN cursor_at+(bonus::text||' seconds')::interval; END IF;
+  bonus:=bonus-gap;cursor_at:=next_start;
+ END LOOP;
+EXCEPTION WHEN datetime_field_overflow OR interval_field_overflow THEN
+ -- Unbounded numeric balance remains authoritative; no representable finite timestamp.
+ RETURN NULL;
+END $$;
+ALTER FUNCTION public.get_my_entitlement() RENAME TO get_my_entitlement_m38_base;
+REVOKE ALL ON FUNCTION public.get_my_entitlement_m38_base() FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.get_my_entitlement() RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE result jsonb; e public.trainer_entitlements; n timestamptz:=clock_timestamp(); source text; amount numeric;
+BEGIN
+ result:=public.get_my_entitlement_m38_base();
+ SELECT * INTO STRICT e FROM public.trainer_entitlements WHERE trainer_id=auth.uid();
+ n:=clock_timestamp();amount:=coachflow_private.referral_seconds(auth.uid(),n);
+ IF e.trial_started_at<=n AND n<e.trial_ends_at THEN source:='trial';
+ ELSIF e.pro_source IS NOT NULL AND e.pro_valid_from<=n AND (e.pro_valid_until IS NULL OR n<e.pro_valid_until) THEN source:=e.pro_source;
+ ELSIF amount>0 THEN source:='referral'; END IF;
+ RETURN result||jsonb_build_object('plan',CASE WHEN source IS NULL THEN 'free' ELSE 'pro' END,'source',source,
+ 'server_now',n,'pro_access_ends_at',coachflow_private.pro_access_until(auth.uid(),n),
+ 'referral_remaining_seconds',amount::text,'referral_remaining_days',ceil(amount/86400)::text);
+END $$;
+ALTER FUNCTION public.begin_workouts(uuid[]) RENAME TO begin_workouts_m38_base;
+REVOKE ALL ON FUNCTION public.begin_workouts_m38_base(uuid[]) FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.begin_workouts(p_workout_ids uuid[]) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE prior uuid[]; result jsonb; horizon timestamptz; receipt public.workout_start_receipts;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ PERFORM 1 FROM public.trainer_entitlements WHERE trainer_id=auth.uid() FOR UPDATE;
+ SELECT array_agg(workout_id) INTO prior FROM public.workout_start_receipts WHERE trainer_id=auth.uid() AND workout_id=ANY(p_workout_ids);
+ result:=public.begin_workouts_m38_base(p_workout_ids);
+ FOR receipt IN SELECT * FROM public.workout_start_receipts WHERE trainer_id=auth.uid()
+  AND workout_id=ANY(p_workout_ids) AND NOT(workout_id=ANY(COALESCE(prior,'{}'::uuid[]))) LOOP
+  -- Use the authenticated receipt's start instant, never the later RPC response time.
+  horizon:=NULL;
+  IF coachflow_private.has_pro_at(auth.uid(),receipt.started_at) THEN
+   horizon:=coachflow_private.pro_access_until(auth.uid(),receipt.started_at);
+  END IF;
+  UPDATE public.workout_start_receipts SET trial_ends_at=horizon,completion_deadline=horizon+interval '3 hours' WHERE workout_id=receipt.workout_id;
+ END LOOP;
+ RETURN result||jsonb_build_object('completion_deadlines',
+ (SELECT jsonb_object_agg(workout_id::text,completion_deadline) FROM public.workout_start_receipts WHERE trainer_id=auth.uid() AND workout_id=ANY(p_workout_ids)));
+END $$;
+ALTER FUNCTION public.claim_trial_notice() RENAME TO claim_trial_notice_m38_base;
+REVOKE ALL ON FUNCTION public.claim_trial_notice_m38_base() FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.claim_trial_notice() RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE e public.trainer_entitlements; horizon timestamptz;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ SELECT * INTO e FROM public.trainer_entitlements WHERE trainer_id=auth.uid();
+ horizon:=coachflow_private.pro_access_until(auth.uid());
+ IF coachflow_private.referral_seconds(auth.uid())>0 AND (horizon IS NULL OR horizon>e.trial_ends_at) THEN RETURN NULL; END IF;
+ RETURN public.claim_trial_notice_m38_base();
+END $$;
+REVOKE ALL ON FUNCTION public.get_my_entitlement(),public.begin_workouts(uuid[]),public.claim_trial_notice() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_entitlement(),public.begin_workouts(uuid[]),public.claim_trial_notice() TO authenticated;
+REVOKE ALL ON FUNCTION coachflow_private.uncovered_seconds(public.trainer_entitlements,timestamptz,timestamptz),
+ coachflow_private.referral_seconds(uuid,timestamptz),coachflow_private.settle_referral_wallet(uuid,timestamptz,public.trainer_entitlements),
+ coachflow_private.referral_coverage_change(),coachflow_private.pro_access_until(uuid,timestamptz),coachflow_private.has_pro_at(uuid,timestamptz) FROM PUBLIC,anon,authenticated;
+
+-- ============================================================================
+-- Migration: 20261024130000_referral_activity.sql
+-- Position: 39/39
+-- ============================================================================
+
+-- M39: registration-only referral attribution and transactionally earned rewards.
+LOCK TABLE auth.users IN SHARE ROW EXCLUSIVE MODE;
+CREATE TABLE public.trainer_referral_codes(
+ trainer_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+ code text NOT NULL UNIQUE CHECK(code ~ '^[A-F0-9]{12}$')
+);
+CREATE TABLE public.trainer_referrals(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ inviter_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+ invitee_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL,
+ bound_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ rewarded_at timestamptz,
+ CHECK(invitee_id IS NULL OR invitee_id<>inviter_id)
+);
+CREATE INDEX trainer_referrals_inviter_idx ON public.trainer_referrals(inviter_id,bound_at DESC,id DESC);
+CREATE TABLE public.referral_client_events(
+ referral_id uuid NOT NULL REFERENCES public.trainer_referrals(id) ON DELETE CASCADE,
+ client_id uuid PRIMARY KEY,
+ observed_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX referral_client_progress_idx ON public.referral_client_events(referral_id);
+CREATE TABLE public.referral_workout_events(
+ referral_id uuid NOT NULL REFERENCES public.trainer_referrals(id) ON DELETE CASCADE,
+ workout_id uuid PRIMARY KEY,
+ first_finished_at timestamptz NOT NULL,
+ completed_on date NOT NULL,
+ qualifying boolean NOT NULL
+);
+CREATE INDEX referral_workout_progress_idx ON public.referral_workout_events(referral_id,completed_on) WHERE qualifying;
+CREATE TABLE public.referral_reward_ledger(
+ operation_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ referral_id uuid NOT NULL UNIQUE REFERENCES public.trainer_referrals(id) ON DELETE CASCADE,
+ trainer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+ days numeric NOT NULL CHECK(days=10),
+ granted_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX referral_reward_trainer_idx ON public.referral_reward_ledger(trainer_id);
+DO $$ DECLARE name text; BEGIN
+ FOREACH name IN ARRAY ARRAY['trainer_referral_codes','trainer_referrals','referral_client_events','referral_workout_events','referral_reward_ledger'] LOOP
+  EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',name);
+  EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC,anon,authenticated',name);
+  EXECUTE format('GRANT ALL ON public.%I TO service_role',name);
+ END LOOP;
+END $$;
+CREATE FUNCTION coachflow_private.referral_create_code(p_trainer uuid) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE result text;
+BEGIN
+ LOOP
+  SELECT code INTO result FROM public.trainer_referral_codes WHERE trainer_id=p_trainer;
+  IF FOUND THEN RETURN result; END IF;
+  result:=upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+  BEGIN
+   INSERT INTO public.trainer_referral_codes(trainer_id,code) VALUES(p_trainer,result);
+   RETURN result;
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+ END LOOP;
+END $$;
+-- Existing accounts receive only codes, not Trial or retroactive attribution.
+DO $$ DECLARE trainer uuid; BEGIN
+ FOR trainer IN SELECT id FROM auth.users LOOP PERFORM coachflow_private.referral_create_code(trainer); END LOOP;
+END $$;
+CREATE FUNCTION coachflow_private.referral_register() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE supplied text:=upper(btrim(COALESCE(NEW.raw_user_meta_data->>'referral_code',''))); inviter uuid;
+BEGIN
+ PERFORM coachflow_private.referral_create_code(NEW.id);
+ IF supplied='' THEN RETURN NEW; END IF;
+ SELECT trainer_id INTO inviter FROM public.trainer_referral_codes WHERE code=supplied;
+ IF NOT FOUND OR inviter=NEW.id THEN RAISE EXCEPTION 'Invalid referral code' USING ERRCODE='23514'; END IF;
+ INSERT INTO public.trainer_referrals(inviter_id,invitee_id) VALUES(inviter,NEW.id);
+ RETURN NEW;
+END $$;
+CREATE TRIGGER referral_on_auth_registration AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION coachflow_private.referral_register();
+CREATE FUNCTION public.validate_referral_code(p_code text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT length(p_code)<=12 AND EXISTS(SELECT 1 FROM public.trainer_referral_codes WHERE code=upper(btrim(p_code)));
+$$;
+CREATE FUNCTION coachflow_private.referral_progress(p_id uuid) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT jsonb_build_object('clients',LEAST(2,(SELECT count(*) FROM public.referral_client_events WHERE referral_id=p_id)),
+ 'workouts',LEAST(5,count(*)),'days',LEAST(3,count(DISTINCT x.completed_on)))
+ FROM public.referral_workout_events x JOIN public.trainer_referrals r ON r.id=x.referral_id
+ JOIN public.workouts w ON w.id=x.workout_id AND w.trainer_id=r.invitee_id AND w.status='completed'
+ WHERE x.referral_id=p_id AND x.qualifying;
+$$;
+CREATE FUNCTION coachflow_private.referral_award(p_id uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE r public.trainer_referrals; e public.trainer_entitlements; progress jsonb; n timestamptz; operation uuid;
+BEGIN
+ SELECT * INTO r FROM public.trainer_referrals WHERE id=p_id FOR UPDATE;
+ IF NOT FOUND OR r.rewarded_at IS NOT NULL OR r.invitee_id IS NULL THEN RETURN; END IF;
+ progress:=coachflow_private.referral_progress(r.id);
+ IF (progress->>'clients')::int<2 OR (progress->>'workouts')::int<5 OR (progress->>'days')::int<3 THEN RETURN; END IF;
+ -- Lock order: invitee (existing M37 guard), relation, then older inviter and wallet.
+ SELECT * INTO STRICT e FROM public.trainer_entitlements WHERE trainer_id=r.inviter_id FOR UPDATE;
+ n:=clock_timestamp();
+ INSERT INTO public.referral_reward_ledger(referral_id,trainer_id,days,granted_at) VALUES(r.id,r.inviter_id,10,n)
+ ON CONFLICT(referral_id) DO NOTHING RETURNING operation_id INTO operation;
+ IF operation IS NULL THEN RETURN; END IF;
+ INSERT INTO public.trainer_referral_wallets(trainer_id,accounted_at) VALUES(r.inviter_id,n) ON CONFLICT DO NOTHING;
+ PERFORM coachflow_private.settle_referral_wallet(r.inviter_id,n,e);
+ UPDATE public.trainer_referral_wallets SET remaining_seconds=remaining_seconds+864000 WHERE trainer_id=r.inviter_id;
+ IF e.policy_version='legacy' THEN UPDATE public.trainer_entitlements SET policy_version='referral' WHERE trainer_id=r.inviter_id; END IF;
+ UPDATE public.trainer_referrals SET rewarded_at=n WHERE id=r.id;
+END $$;
+CREATE FUNCTION coachflow_private.referral_observe_client() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE relation uuid;
+BEGIN
+ IF auth.uid() IS DISTINCT FROM NEW.trainer_id THEN RETURN NEW; END IF;
+ SELECT id INTO relation FROM public.trainer_referrals WHERE invitee_id=NEW.trainer_id AND rewarded_at IS NULL;
+ IF relation IS NOT NULL THEN
+  INSERT INTO public.referral_client_events(referral_id,client_id) VALUES(relation,NEW.id) ON CONFLICT DO NOTHING;
+  PERFORM coachflow_private.referral_award(relation);
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER referral_client_created AFTER INSERT ON public.clients FOR EACH ROW EXECUTE FUNCTION coachflow_private.referral_observe_client();
+CREATE FUNCTION coachflow_private.referral_observe_workout() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE relation uuid; n timestamptz:=clock_timestamp();
+BEGIN
+ IF TG_OP='DELETE' THEN
+  UPDATE public.referral_workout_events SET qualifying=false WHERE workout_id=OLD.id;
+  RETURN OLD;
+ END IF;
+ IF auth.uid() IS DISTINCT FROM NEW.trainer_id THEN RETURN NEW; END IF;
+ SELECT id INTO relation FROM public.trainer_referrals WHERE invitee_id=NEW.trainer_id AND rewarded_at IS NULL;
+ IF relation IS NULL THEN RETURN NEW; END IF;
+ IF NEW.status='completed' AND OLD.status<>'completed' AND EXISTS(
+  SELECT 1 FROM public.workout_start_receipts s JOIN public.trainer_referrals r ON r.id=relation
+  JOIN public.referral_client_events c ON c.referral_id=r.id AND c.client_id=s.client_id
+  WHERE s.workout_id=NEW.id AND s.trainer_id=NEW.trainer_id AND s.client_id=NEW.client_id
+  AND s.started_at>=r.bound_at AND s.finished_at IS NOT NULL) THEN
+  INSERT INTO public.referral_workout_events(referral_id,workout_id,first_finished_at,completed_on,qualifying)
+  VALUES(relation,NEW.id,n,(n AT TIME ZONE 'Europe/Moscow')::date,true)
+  ON CONFLICT(workout_id) DO UPDATE SET qualifying=true WHERE referral_workout_events.referral_id=relation;
+ ELSIF NEW.status<>'completed' THEN
+  UPDATE public.referral_workout_events SET qualifying=false WHERE workout_id=NEW.id;
+ END IF;
+ PERFORM coachflow_private.referral_award(relation);
+ RETURN NEW;
+END $$;
+CREATE TRIGGER referral_workout_completed AFTER UPDATE OR DELETE ON public.workouts FOR EACH ROW EXECUTE FUNCTION coachflow_private.referral_observe_workout();
+CREATE FUNCTION public.get_my_referrals(p_after uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE trainer uuid:=auth.uid(); result jsonb; cursor_at timestamptz; code text; n timestamptz:=clock_timestamp();
+BEGIN
+ IF trainer IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ SELECT c.code INTO STRICT code FROM public.trainer_referral_codes c WHERE trainer_id=trainer;
+ IF p_after IS NOT NULL THEN
+  SELECT bound_at INTO cursor_at FROM public.trainer_referrals WHERE id=p_after AND inviter_id=trainer;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Invalid referral cursor' USING ERRCODE='42501'; END IF;
+ END IF;
+ WITH page AS (
+  SELECT r.id,r.bound_at,r.rewarded_at FROM public.trainer_referrals r WHERE r.inviter_id=trainer
+  AND (p_after IS NULL OR (r.bound_at,r.id)<(cursor_at,p_after)) ORDER BY r.bound_at DESC,r.id DESC LIMIT 50
+ ), items AS (
+  SELECT id,bound_at,jsonb_build_object('id',id,'registered_at',bound_at,'rewarded',rewarded_at IS NOT NULL,
+   'progress',CASE WHEN rewarded_at IS NOT NULL THEN jsonb_build_object('clients',2,'workouts',5,'days',3) ELSE coachflow_private.referral_progress(id) END) item FROM page
+ ) SELECT jsonb_build_object('items',COALESCE(jsonb_agg(item ORDER BY bound_at DESC,id DESC),'[]'),
+  'next_cursor',CASE WHEN count(*)=50 THEN (array_agg(id ORDER BY bound_at,id))[1] END) INTO result FROM items;
+ RETURN result||jsonb_build_object('code',code,'server_now',n,'invited',(SELECT count(*)::text FROM public.trainer_referrals WHERE inviter_id=trainer),
+  'qualified',(SELECT count(*)::text FROM public.referral_reward_ledger WHERE trainer_id=trainer),
+  'earned_days',(SELECT COALESCE(sum(days),0)::text FROM public.referral_reward_ledger WHERE trainer_id=trainer),
+  'remaining_days',ceil(coachflow_private.referral_seconds(trainer,n)/86400)::text,
+  'remaining_seconds',coachflow_private.referral_seconds(trainer,n)::text);
+END $$;
+REVOKE ALL ON FUNCTION public.validate_referral_code(text),public.get_my_referrals(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.validate_referral_code(text) TO anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_referrals(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION coachflow_private.referral_create_code(uuid),coachflow_private.referral_register(),
+ coachflow_private.referral_progress(uuid),coachflow_private.referral_award(uuid),
+ coachflow_private.referral_observe_client(),coachflow_private.referral_observe_workout() FROM PUBLIC,anon,authenticated;

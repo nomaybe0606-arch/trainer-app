@@ -4,6 +4,8 @@ import { useState, useCallback, useEffect } from 'react';
 import type { NavData, Screen } from './lib/types';
 import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
+import ReferralScreen from './components/ReferralScreen';
+import { captureReferralLocation, codeFromReferralUrl } from './lib/referralLinks';
 import ForgotPasswordScreen from './components/ForgotPasswordScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
 import PrivacyOverlay from './components/PrivacyOverlay';
@@ -90,6 +92,7 @@ const getTabForScreen = (screen: Screen, data: NavData): TabScreen => {
   }
   if (isTabScreen(screen)) return screen;
   if (
+    screen === 'referrals' ||
     screen === 'trainer-profile' ||
     screen === 'subscription' ||
     screen === 'subscription-checkout' ||
@@ -142,7 +145,7 @@ const withNavigationContext = (next: Screen, data: NavData | undefined, current:
 
 function AuthenticatedApp() {
   const queryClient = useQueryClient();
-  const [screen, setScreen] = useState<Screen>('login');
+  const [screen, setScreen] = useState<Screen>(() => captureReferralLocation() ? 'register' : 'login');
   const [navData, setNavData] = useState<NavData>({});
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [tabMemory, setTabMemory] = useState<TabMemory>(() => createInitialTabMemory());
@@ -179,7 +182,7 @@ function AuthenticatedApp() {
       const isRecovery = new URLSearchParams(window.location.search).get('password-recovery') === '1';
       const isPrivacy = new URLSearchParams(window.location.search).get('privacy') === '1';
       const isRootLanding = !Capacitor.isNativePlatform() && resolvePublicRoute(window.location.pathname) === '/';
-      setScreen(isRecovery ? 'reset-password' : isPrivacy ? 'privacy' : isAuthenticated ? 'dashboard' : isRootLanding ? 'landing' : 'login');
+      setScreen(isRecovery ? 'reset-password' : isPrivacy ? 'privacy' : isAuthenticated ? 'dashboard' : codeFromReferralUrl(window.location.href) ? 'register' : isRootLanding ? 'landing' : 'login');
       setAuthReady(true);
     });
 
@@ -350,6 +353,7 @@ function AuthenticatedApp() {
       );
       case 'progression': return <ProgressionView key={routeKey} workoutId={navData.workoutId ?? ''} clientId={navData.clientId ?? ''} returnTo={navData.returnTo} onNavigate={navigate} />;
       case 'settings': return <SettingsScreen onNavigate={navigate} />;
+      case 'referrals': return <ReferralScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'trainer-profile': return <TrainerProfile returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'subscription': return <SubscriptionScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'subscription-checkout': return <SubscriptionCheckoutScreen billingPeriod={navData.billingPeriod} onNavigate={navigate} />;

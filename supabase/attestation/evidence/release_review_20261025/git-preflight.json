@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T18:15:26.896Z",
+  "branch": "integration/pro-trial-pwa-20261024",
+  "head": "e1ab44024b45904bc7cec4cc05bc3c7da6343eb5",
+  "candidateFiles": 119,
+  "groups": {
+    "documentation": 8,
+    "verification tools": 35,
+    "application": 16,
+    "sanitized evidence": 54,
+    "pending-only release artifact": 1,
+    "schema": 3,
+    "other": 1
+  },
+  "findings": [],
+  "scan": "known secret formats + forbidden artifact paths + literal JWT; no secret values printed",
+  "ignoredSecretPathsVerified": true,
+  "historicalTrackedMigrationsUnchanged": true,
+  "indexUnchangedAndEmpty": true,
+  "diffCheck": true,
+  "commit": false,
+  "push": false,
+  "manifest": "output/release-review-20261025/git-candidates.json",
+  "manifestExcludesSelfReport": true
+}

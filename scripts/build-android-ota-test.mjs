@@ -31,7 +31,7 @@ if(process.argv.includes('--web-only')){console.log('Test web bundle: '+resolve(
 execFileSync(process.execPath,['node_modules/@capacitor/cli/bin/capacitor','sync','android'],{env,windowsHide:true,stdio:'inherit'});
 writeFileSync('android/app/src/main/assets/coachflow-native.json',JSON.stringify({applicationId:'com.coachflow.app.test',environment:'test',supabaseRef:TARGET,runtime:'coachflow-cap8-ota1',channel:'coachflow-test',publicKey,manifestUrl:'https://127.0.0.1:48761/channels/coachflow-test.json'}));
 const version=process.argv.find(v=>v.startsWith('--version-code='))?.split('=')[1]??'2';if(!/^\d{1,6}$/.test(version)||Number(version)<2)throw new Error('Invalid versionCode');
-execFileSync('cmd.exe',['/d','/c',`gradlew.bat assembleTrialTestDebug --offline --console=plain -PcoachflowVersionCode=${version}`],{cwd:resolve('android'),env,stdio:'inherit'});
+execFileSync('cmd.exe',['/d','/c',`gradlew.bat assembleTrialTestDebug --offline --console=plain -PcoachflowVersionCode=${version}`],{cwd:resolve('android'),env,windowsHide:true,stdio:'inherit'});
 const from='android/app/build/outputs/apk/trialTest/debug/app-trialTest-debug.apk',to=directory+`/CoachFlow-Test-${label}-v${version}.apk`;
 copyFileSync(from,to);const sha256=createHash('sha256').update(readFileSync(to)).digest('hex');
 writeFileSync(to+'.json',JSON.stringify({file:to,sha256,profile:'test',applicationId:'com.coachflow.app.test',supabaseRef:TARGET,versionCode:Number(version),cloudRequired:false},null,2));

@@ -1,0 +1,63 @@
+{
+  "status": "PASS local APK compatibility metadata only",
+  "at": "2026-10-25T17:44:55.293Z",
+  "localOriginalApks": [
+    {
+      "file": "output\\android-backup-blockers-20261022\\device-apks\\com.coachflow.app.apk",
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7"
+    },
+    {
+      "file": "output\\samsung-referrals-20261025\\working-installed-before.apk",
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7"
+    },
+    {
+      "file": "output\\android-backup-blockers-20261015\\device-apks\\com.coachflow.app.apk",
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7"
+    },
+    {
+      "file": "output\\m35-transition-install-20261024\\device-apks\\com.coachflow.app.apk",
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7"
+    },
+    {
+      "file": "output\\m35-transition-install-20261022\\device-apks\\com.coachflow.app.apk",
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7"
+    },
+    {
+      "file": "output\\android-ota\\review\\installed-working.apk",
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7"
+    },
+    {
+      "file": "output\\release-preparation-20261024\\original-apk-inspection\\com.coachflow.app.apk",
+      "applicationId": "com.coachflow.app",
+      "versionCode": 1,
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7"
+    }
+  ],
+  "maxLocalVersionCode": 1,
+  "requiredNextVersionCode": "greater than all actually distributed original-package versions, not Test versionCode",
+  "signerContinuity": true,
+  "testPackageSeparate": true,
+  "originalPackageInstallPerformed": false,
+  "allDistributedApksKnown": false,
+  "productionContacted": false,
+  "apkRuntimeAndDataPreservation": "NOT RUN for original package; Test upgrades separately PASS"
+}

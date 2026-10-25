@@ -1,0 +1,33 @@
+{
+  "at": "2026-10-25T15:38:27.336Z",
+  "status": "PASS readonly baseline",
+  "device": "Samsung SM-G781B",
+  "runtime": {
+    "applicationId": "com.coachflow.app.test",
+    "supabaseRef": "njoazsdgeehxvaieyodw",
+    "environment": "test",
+    "versionCode": 5
+  },
+  "badge": "CoachFlow Test · 84c4a797",
+  "currentBundle": null,
+  "authIdentityHash": "8e09e1317b211832b66b20965c63c9456a20fc63a3dac612dfab428f17257fdb",
+  "authenticated": true,
+  "recoveryCount": 8,
+  "localEntries": 25,
+  "sessionEntries": 1,
+  "savedAndIdle": true,
+  "publicApks": {
+    "test": {
+      "path": "C:\\Dev\\project\\output\\samsung-referrals-20261025/test-installed-before.apk",
+      "sha256": "a3e5cf90cade6d544625f024aa6d0cdfb7a4806777b3c298d2bccf03a9cd2ed3",
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed"
+    },
+    "working": {
+      "path": "C:\\Dev\\project\\output\\samsung-referrals-20261025/working-installed-before.apk",
+      "sha256": "5026340b0e5583238ad8c5db4afbde4f807b6f82e262e493a26dec209282ddc7",
+      "certificateSha256": "b994befd4df16fccf5ca0fd3092a3ed6e703a4409b2c6011bf41fc9f79cfe8ed"
+    }
+  },
+  "workingAppStarted": false,
+  "productionRequests": 0
+}

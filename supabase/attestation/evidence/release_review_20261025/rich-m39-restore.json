@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:37:19.070Z",
+  "checks": [
+    {
+      "label": "Authenticated encrypted rich archive SHA256 verified before restore",
+      "status": "PASS"
+    },
+    {
+      "label": "All actual Auth/identities/sessions plus rich app/wallet/ledger rows restore exactly",
+      "status": "PASS"
+    },
+    {
+      "label": "All function bodies, RLS/policies, table/column ACL, Auth hooks and constraints restore exactly",
+      "status": "PASS"
+    },
+    {
+      "label": "trial retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "trial keeps all queued bonus seconds without double spending",
+      "status": "PASS"
+    },
+    {
+      "label": "trial permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "child-trial retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "child-trial permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "bonus retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "Active bonus uses only actual elapsed time across restore",
+      "status": "PASS"
+    },
+    {
+      "label": "bonus permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "child-bonus retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "child-bonus permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "billing retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "billing keeps all queued bonus seconds without double spending",
+      "status": "PASS"
+    },
+    {
+      "label": "billing permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "child-billing retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "child-billing permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "beta retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "beta keeps all queued bonus seconds without double spending",
+      "status": "PASS"
+    },
+    {
+      "label": "beta permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "child-beta retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "child-beta permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "free retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "free permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "Free fixed/retired slots and locked placeholders restored unchanged",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored column ACL still denies raw Pro colors",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored RLS/ACL denies client-side bonus writes",
+      "status": "PASS"
+    },
+    {
+      "label": "partial retains exact entitlement source and Trial end",
+      "status": "PASS"
+    },
+    {
+      "label": "partial permanent code unchanged, no signup replay",
+      "status": "PASS"
+    },
+    {
+      "label": "Four rewards stay four; existing Auth and repeated RPCs do not re-credit",
+      "status": "PASS"
+    },
+    {
+      "label": "Real late restore failure rolls entire transaction back and preserves pre-existing sentinel",
+      "status": "PASS"
+    }
+  ],
+  "actualTestSchemaAndAuthRows": true,
+  "syntheticActivityOnlyInLoopback": true,
+  "realPgDumpAndRestore": true,
+  "pgVersion": "17.6",
+  "archiveHash": "dbddadcbcde46d411d3d35ffe23493a38f294cd3bdc42fb4c70f2a18c6ef6f0e",
+  "hostedApplicationDataWritten": false,
+  "productionContacted": false,
+  "liveAuthServiceRestored": false,
+  "cleanup": "PENDING"
+}

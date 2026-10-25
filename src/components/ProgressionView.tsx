@@ -75,6 +75,7 @@ import { useTrialActivity } from '../lib/trialActivity';
 import { loadWorkoutRecovery, saveWorkoutRecovery } from '../lib/workoutRecovery';
 import { workoutSnapshotMatchesServer, workoutSnapshotSignature } from '../lib/workoutSaveConfirmation';
 import { WORKOUT_ACCESS_MESSAGE } from '../lib/trialModel';
+import { isWorkoutAccessError } from '../lib/workoutAccessError';
 
 interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -523,6 +524,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const snapshot = { ...currentSaveSnapshot(), dirty: false };
       setRecoveryStored(saveWorkoutRecovery(trainerId, workoutId, snapshot));
       recoveryRef.current = null;
+      setAccessMessage(null);
       setAutosaveStatus('saved');
       return true;
     } catch (error) {
@@ -851,6 +853,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       .catch(err => {
         console.error('Autosave set error:', err);
         setAutosaveStatus('error');
+        if (isWorkoutAccessError(err)) setAccessMessage(WORKOUT_ACCESS_MESSAGE);
       });
   };
 
@@ -878,6 +881,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }).catch(error => {
       console.error('Save exercise comment error:', error);
       setAutosaveStatus('error');
+      if (isWorkoutAccessError(error)) setAccessMessage(WORKOUT_ACCESS_MESSAGE);
     });
   };
 
@@ -1498,6 +1502,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     } catch (err) {
       console.error('Save error:', err);
       setAutosaveStatus('error');
+      if (isWorkoutAccessError(err)) setAccessMessage(WORKOUT_ACCESS_MESSAGE);
       if (finish) alert('Не удалось завершить тренировку. Данные остались на экране — проверьте подключение и попробуйте ещё раз.');
       return false;
     } finally {

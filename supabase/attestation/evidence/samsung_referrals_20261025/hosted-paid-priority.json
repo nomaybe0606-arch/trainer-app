@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:47:04.003Z",
+  "checks": [
+    {
+      "label": "paid-parent gets actual server Trial14",
+      "status": "PASS"
+    },
+    {
+      "label": "paid-child gets actual server Trial14",
+      "status": "PASS"
+    },
+    {
+      "label": "paid-child qualifies through actual saved workouts on server calendar fixtures",
+      "status": "PASS"
+    },
+    {
+      "label": "Synthetic billing period pauses all earned referral seconds",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual external period expiry starts bonus without losing paid or Trial time",
+      "status": "PASS"
+    }
+  ],
+  "syntheticBillingCoverageOnly": true,
+  "paymentIntegration": false,
+  "productionTouched": false
+}

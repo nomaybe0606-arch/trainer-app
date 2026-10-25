@@ -55,6 +55,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
           <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
         </button>
 
+        <button className="card p-4 w-full text-left flex items-center justify-between gap-3" onClick={() => onNavigate('referrals', { returnTo: 'settings' })}><span className="text-sm font-medium text-gray-900">Пригласить тренера</span><ChevronRight className="w-4 h-4 text-gray-300" /></button>
         {/* Upgrade Card - Highlighted */}
         <button
           onClick={() => onNavigate('subscription')}
@@ -68,12 +69,12 @@ export default function SettingsScreen({ onNavigate }: Props) {
               <p className="text-sm font-semibold text-gray-900">Подписка</p>
               <span className="text-[10px] text-amber-700 font-medium px-1.5 py-0.5 bg-amber-100 rounded">{currentPlan === 'pro' ? 'Pro' : 'Free'}</span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">{entitlementError ? 'Не удалось проверить серверный статус' : entitlement?.source === 'trial' ? `Pro Trial · осталось ${remainingDays} дн. · без карты` : currentPlan === 'pro' ? 'Текущий тариф Pro' : 'До 3 клиентов бесплатно · Pro для персонализации'}</p>
+            <p className="text-xs text-gray-500 mt-0.5">{entitlementError ? 'Не удалось проверить серверный статус' : entitlement?.source === 'trial' ? `Pro Trial · осталось ${remainingDays} дн. · без карты` : entitlement?.source === 'referral' ? `Бонусный Pro · осталось ${entitlement.referral_remaining_days} дн.` : currentPlan === 'pro' ? 'Текущий тариф Pro' : 'До 3 клиентов бесплатно · Pro для персонализации'}</p>
           </div>
           <ChevronRight className="w-4 h-4 text-amber-400 shrink-0" />
         </button>
 
-        {entitlement?.trial_ends_at && <p className="px-1 text-[11px] text-gray-400">Trial до {new Date(entitlement.trial_ends_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} МСК. Подключение Pro появится позже.</p>}
+        {entitlement?.trial_ends_at && <p className="px-1 text-[11px] text-gray-400">Trial до {new Date(entitlement.trial_ends_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} МСК. Бонусные дни расходуются после Trial. Оплата пока не подключена.</p>}
         {currentPlan === 'free' && entitlement?.preferred_accent_theme && entitlement.preferred_accent_theme !== 'standard' && <p className="px-1 text-[11px] text-gray-400">Ваша Pro-тема сохранена и вернётся при восстановлении Pro.</p>}
         <div className="card divide-y divide-gray-50 px-4">
           <button type="button" className="cf-settings-row" onClick={() => setPreference('appearance')}>
@@ -113,7 +114,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
               ))}
           </div>
         </BottomSheet>}
-        {showProNotice && <ProFeatureNotice onClose={() => setShowProNotice(false)} />}
+        {showProNotice && <ProFeatureNotice onClose={() => setShowProNotice(false)} onReferral={() => { setShowProNotice(false); onNavigate('referrals', { returnTo: 'settings' }); }} />}
 
         <div className="card px-4">
           <button type="button" className="cf-settings-row" onClick={() => { setPasswordNotice(''); setShowPassword(true); }}>

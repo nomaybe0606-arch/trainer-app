@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:09:59.721Z",
+  "sameAuthIdentity": true,
+  "originalRecoveries": 8,
+  "originalRecoveryBytesExact": true,
+  "preferencesExact": true,
+  "originalOwnerSignedOut": false,
+  "passwordRequired": false,
+  "productionTouched": false
+}

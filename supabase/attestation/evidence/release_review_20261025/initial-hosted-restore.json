@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:31:10.964Z",
+  "checks": [
+    {
+      "label": "Actual Test Auth/public/private/ledger rows restore exactly, no signup hooks rerun",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual managed Auth and app function bodies restore exactly",
+      "status": "PASS"
+    }
+  ],
+  "source": "read-only actual DELETE-ME M39",
+  "destination": "loopback PostgreSQL17; protected temporary files; SCRAM auth",
+  "productionContacted": false,
+  "liveAuthServiceRestored": false
+}

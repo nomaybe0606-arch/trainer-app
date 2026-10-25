@@ -1,0 +1,14 @@
+import{readFileSync,writeFileSync,mkdirSync,existsSync}from'node:fs';import{createHash}from'node:crypto';import{loadMigrations}from'./lib/migrations.mjs';const all=loadMigrations(),base=all.slice(0,35),pending=all.slice(35);if(all.length!==39||pending.map(x=>x.filename).join(',')!=='20261010120000_pro_trial_entitlements.sql,20261010130000_enforce_pro_trial_access.sql,20261024120000_referral_entitlements.sql,20261024130000_referral_activity.sql')throw Error('Unexpected pending set');const quote=s=>"'"+s.replaceAll("'","''")+"'";let sql=`-- HOLD: M35 -> M39 candidate, local preparation only. Never authorized to run on production.
+-- Requires fresh read-only identity/ledger/schema/beta preflight, retained backup, tested client bridge,
+-- an enforced writer/signup maintenance window, and explicit approval of these exact hashes.
+BEGIN;
+SET LOCAL lock_timeout='5s';
+SET LOCAL statement_timeout='120s';
+LOCK TABLE supabase_migrations.schema_migrations IN EXCLUSIVE MODE;
+DO $cf_preflight$
+BEGIN
+ IF (SELECT array_agg(version::text ORDER BY version) FROM supabase_migrations.schema_migrations) IS DISTINCT FROM ARRAY[${base.map(x=>quote(x.version)).join(',')}]::text[] THEN RAISE EXCEPTION 'Expected exact M1-M35 ledger; stop without replay or repair';END IF;
+ IF to_regnamespace('coachflow_private') IS NOT NULL OR to_regclass('public.trainer_entitlements') IS NOT NULL OR to_regclass('public.trainer_referral_codes') IS NOT NULL THEN RAISE EXCEPTION 'Trial/referral objects already present; stop for drift review';END IF;
+ IF NOT EXISTS(SELECT 1 FROM auth.users WHERE id='2e4e401d-e804-438e-ad89-40d616e3dda4'::uuid) THEN RAISE EXCEPTION 'Expected verified beta identity absent; stop';END IF;
+END $cf_preflight$;
+`;const manifest=[];for(const [i,m]of pending.entries()){const delimiter='$cf_m39_source_'+i+'$';if(m.sql.includes(delimiter))throw Error('Dollar delimiter collision');sql+='\n'+m.sql+'\nINSERT INTO supabase_migrations.schema_migrations(version,name,statements) VALUES('+quote(m.version)+','+quote(m.filename.slice(15,-4))+',ARRAY['+delimiter+m.sql+delimiter+']);\n';manifest.push({file:m.filename,sha256:createHash('sha256').update(m.sql).digest('hex')})}sql+="NOTIFY pgrst,'reload schema';\nCOMMIT;\n";const file='supabase/cutover/20261025120000_trial_referrals_pending_apply.sql';mkdirSync('supabase/cutover',{recursive:true});if(process.argv.includes('--check')){if(readFileSync(file,'utf8')!==sql)throw Error('Prepared transaction differs')}else writeFileSync(file,sql);mkdirSync('output/release-review-20261025',{recursive:true});writeFileSync('output/release-review-20261025/pending-m36-m39.json',JSON.stringify({file,sha256:createHash('sha256').update(sql).digest('hex'),baseLedger:35,targetLedger:39,pending:manifest,executedOnProduction:false,notAuthorization:true},null,2));console.log('PASS prepared exact pending-only M36–M39 transaction; no remote connection');

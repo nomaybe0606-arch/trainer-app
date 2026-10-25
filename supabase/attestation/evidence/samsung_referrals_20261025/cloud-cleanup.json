@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:11:11.796Z",
+  "syntheticAccountsDeleted": 9,
+  "syntheticAccountsRemaining": 0,
+  "ownerUpgradeExamplesDeleted": true,
+  "originalOwnerPresent": true,
+  "oldPublicPrivateTableDigestsExact": true,
+  "differingTables": [],
+  "productionTouched": false
+}

@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:24:38.500Z",
+  "realNativeAdapter": true,
+  "https": true,
+  "metadataAndZipSignatureVerified": true,
+  "nativeChecksumAndSignatureAccepted": true,
+  "downloadedBundle": "cf-0f2a7d24-2bc7-4ac5-a1dd-87de1cadc1e3",
+  "sequence": 13,
+  "currentBundle": null,
+  "automaticActivation": false,
+  "testChannelOnly": true,
+  "productionTouched": false
+}

@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:51:31.120Z",
+  "checks": [
+    {
+      "label": "Actual phone first sees active Trial with queued bonus",
+      "status": "PASS"
+    },
+    {
+      "label": "Server and phone switch from Trial to bonus without transient Free",
+      "status": "PASS"
+    },
+    {
+      "label": "No false Free warning during continuous Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Trial notice server suppressed while bonus keeps Pro",
+      "status": "PASS"
+    }
+  ],
+  "realElapsedBoundary": true,
+  "syntheticTrialShortenedBeforeAward": true,
+  "productionTouched": false
+}

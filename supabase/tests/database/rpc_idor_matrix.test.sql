@@ -194,7 +194,7 @@ SELECT is((SELECT count(*) FROM pg_catalog.pg_proc AS procedure_row
   WHERE namespace_row.nspname='public'
     AND procedure_row.prorettype <> 'trigger'::regtype
     AND pg_catalog.has_function_privilege('authenticated',procedure_row.oid,'EXECUTE')),
-  12::bigint,'Exactly twelve reviewed non-trigger public functions are callable after M36/M37');
+  (CASE WHEN to_regprocedure('public.get_my_referrals(uuid)') IS NULL THEN 12 ELSE 14 END)::bigint,'Only reviewed M37 RPCs plus the two referral RPCs are callable');
 
 SELECT * FROM finish();
 ROLLBACK;

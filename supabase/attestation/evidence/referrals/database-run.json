@@ -1,0 +1,29 @@
+{
+  "startedAt": "2026-10-24T21:10:26.183Z",
+  "status": "PASS",
+  "phases": [
+    {
+      "script": "check-pro-trial-db",
+      "status": "PASS"
+    },
+    {
+      "script": "check-pro-trial-regressions",
+      "status": "PASS"
+    },
+    {
+      "script": "check-referrals-db",
+      "status": "PASS"
+    },
+    {
+      "script": "check-referrals-http",
+      "status": "PASS"
+    }
+  ],
+  "remoteConnections": false,
+  "finishedAt": "2026-10-24T21:10:39.374Z",
+  "cleanup": "PASS",
+  "migrations": {
+    "20261024120000_referral_entitlements.sql": "1ddf21a6252eca399d0fe89ea6d26b86b8fb1c0238e3d4891f4e76c58c2a50d7",
+    "20261024130000_referral_activity.sql": "61ed31af83ae690e8c13023f171d4aacc4e93e81c9eab091fd03ec2e5b7483c4"
+  }
+}

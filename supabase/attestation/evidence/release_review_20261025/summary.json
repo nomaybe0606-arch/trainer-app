@@ -1,0 +1,85 @@
+{
+  "status": "PASS authorized preparation; production NO-GO",
+  "at": "2026-10-25T17:53:19.520Z",
+  "backup": {
+    "actualTestExport": "PASS consistent read-only Test backup",
+    "actualAuthAndAppRestore": "PASS",
+    "richRestoreChecks": 32,
+    "restoredHttpChecks": 22,
+    "actualTestMetadataEqual": "PASS",
+    "pendingM35M39Checks": 17,
+    "liveGoTrueRestore": false,
+    "productionSourceBackedUpThisTask": false,
+    "testApplicationUnchanged": true,
+    "privateCleanup": "PASS",
+    "temporaryAccessExpired": true
+  },
+  "android": {
+    "originalLocalApks": 7,
+    "maxLocalOriginalVersion": 1,
+    "sameCertificate": true,
+    "bridgeM35M39Checks": 19,
+    "adapters": 18,
+    "releaseGuards": 26,
+    "localSigningRecovery": 9,
+    "originalApkInstalled": false,
+    "productionApkBuilt": false,
+    "allDistributedApksInventoried": false
+  },
+  "git": {
+    "commit": false,
+    "push": false,
+    "staged": false,
+    "finalScan": "git-preflight.json",
+    "status": "PASS",
+    "candidateFiles": 119,
+    "knownSecretMatches": 0,
+    "indexEmpty": true
+  },
+  "pendingArtifact": "supabase/cutover/20261025120000_trial_referrals_pending_apply.sql",
+  "pendingHashes": {
+    "file": "supabase/cutover/20261025120000_trial_referrals_pending_apply.sql",
+    "sha256": "09043a88feb8997f37eb6823e677cfaeb90be6706b7bc3ec79e41479a87389a1",
+    "baseLedger": 35,
+    "targetLedger": 39,
+    "pending": [
+      {
+        "file": "20261010120000_pro_trial_entitlements.sql",
+        "sha256": "537d578fdf5c70abd0490b6b10722514504318338aca61d2df4754865111cd05"
+      },
+      {
+        "file": "20261010130000_enforce_pro_trial_access.sql",
+        "sha256": "429ad70a74b5162400e639a445d3f00514c890c487b0a1e7c25cd47be99207be"
+      },
+      {
+        "file": "20261024120000_referral_entitlements.sql",
+        "sha256": "1ddf21a6252eca399d0fe89ea6d26b86b8fb1c0238e3d4891f4e76c58c2a50d7"
+      },
+      {
+        "file": "20261024130000_referral_activity.sql",
+        "sha256": "61ed31af83ae690e8c13023f171d4aacc4e93e81c9eab091fd03ec2e5b7483c4"
+      }
+    ],
+    "executedOnProduction": false,
+    "notAuthorization": true
+  },
+  "remaining": [
+    "Choose production OTA and referral origin",
+    "Independent signing/OTA key copy and custody approval",
+    "Final original-package upgrade on approved isolated stand and installed PWA acceptance",
+    "Fresh production read-only preflight and retained backup before release window",
+    "Enforced stop of old API writers/signup and separate production release approval"
+  ],
+  "productionContacted": false,
+  "hostedTestReset": false,
+  "workingApkTouched": false,
+  "vercelOrProductionOtaModified": false,
+  "validation": {
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "migrationBundle": "39 canonical migrations PASS",
+    "pendingGenerator": "PASS --check",
+    "historicalMigrationsUnchanged": true,
+    "newM38M39HashesUnchanged": true
+  }
+}

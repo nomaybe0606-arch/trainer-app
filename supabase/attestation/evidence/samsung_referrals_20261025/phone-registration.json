@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:11:34.790Z",
+  "realPhoneUi": true,
+  "realSupabaseAuth": true,
+  "normalTrial14": true,
+  "registrationLinkFixed": true,
+  "workoutsPrepared": 4,
+  "productionTouched": false
+}

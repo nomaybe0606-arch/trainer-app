@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:10:27.228Z",
+  "checks": [
+    {
+      "label": "New referral screen opens on real Samsung",
+      "status": "PASS"
+    },
+    {
+      "label": "Native Test honestly offers code while public link origin is unselected",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual ui Back preserves registration/code/password in RAM without persistent password",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual android Back preserves registration/code/password in RAM without persistent password",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual Samsung form signs up through real Supabase Auth",
+      "status": "PASS"
+    },
+    {
+      "label": "Real phone signup never persists password",
+      "status": "PASS"
+    }
+  ],
+  "realSamsung": true,
+  "realSupabaseAuth": true,
+  "workingPackageTouched": false,
+  "publicLinkShare": "BLOCKED unselected public origin; code registration tested"
+}

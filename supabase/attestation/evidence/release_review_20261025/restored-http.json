@@ -1,0 +1,99 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:43:05.303Z",
+  "checks": [
+    {
+      "label": "Real loopback PostgREST starts against restored actual M39 schema",
+      "status": "PASS"
+    },
+    {
+      "label": "Real JWT/API restored trial entitlement source",
+      "status": "PASS"
+    },
+    {
+      "label": "Real JWT/API restored bonus entitlement source",
+      "status": "PASS"
+    },
+    {
+      "label": "Real JWT/API restored billing entitlement source",
+      "status": "PASS"
+    },
+    {
+      "label": "Real JWT/API restored beta entitlement source",
+      "status": "PASS"
+    },
+    {
+      "label": "Real JWT/API restored free entitlement source",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored permanent code validates publicly without exposing account",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored inviter keeps one reward and one unfinished invitation",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored API denies raw trainer_referral_wallets",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored API denies raw trainer_referral_codes",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored API denies raw trainer_referrals",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored API denies raw referral_reward_ledger",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored API denies raw referral_client_events",
+      "status": "PASS"
+    },
+    {
+      "label": "Restored API denies raw referral_workout_events",
+      "status": "PASS"
+    },
+    {
+      "label": "Legacy clients SELECT* remains403: Pro column protection retained",
+      "status": "PASS"
+    },
+    {
+      "label": "New roster API shows locked client with no raw Pro colors",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked client details unavailable after restore",
+      "status": "PASS"
+    },
+    {
+      "label": "API cannot edit bonus balance after restore",
+      "status": "PASS"
+    },
+    {
+      "label": "Anonymous dashboard denied after restore",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired JWT rejected by restored API",
+      "status": "PASS"
+    },
+    {
+      "label": "Concurrent API sessions never re-credit restored reward",
+      "status": "PASS"
+    },
+    {
+      "label": "Reward ledger unchanged after real HTTP checks",
+      "status": "PASS"
+    }
+  ],
+  "actualPostgrest": true,
+  "authRows": "actual Test schema and preserved rows; JWTs ephemeral for synthetic local users",
+  "liveGoTrueService": false,
+  "productionContacted": false,
+  "publicListener": false
+}

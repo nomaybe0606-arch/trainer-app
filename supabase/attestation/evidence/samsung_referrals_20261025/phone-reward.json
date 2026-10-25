@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:43:11.524Z",
+  "checks": [
+    {
+      "label": "phone-child qualifies through actual saved workouts on server calendar fixtures",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual Samsung invite plus API invite queue twenty days after Trial",
+      "status": "PASS"
+    }
+  ],
+  "actualUiCompletedWorkouts": 4,
+  "fifthCompletion": "real API",
+  "calendarTimeWarp": "only tagged synthetic completion dates",
+  "productionTouched": false
+}

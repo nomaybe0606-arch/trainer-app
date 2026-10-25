@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:09:14.458Z",
+  "checks": [
+    {
+      "label": "Fixed Samsung UI shows specific access explanation with unsaved draft",
+      "status": "PASS"
+    },
+    {
+      "label": "Expired window leaves unsaved62 only in local draft, confirmed server remains61",
+      "status": "PASS"
+    },
+    {
+      "label": "Locked saved history inaccessible after grace but remains in database",
+      "status": "PASS"
+    },
+    {
+      "label": "No workout/history deleted during downgrade",
+      "status": "PASS"
+    },
+    {
+      "label": "Archiving active client never unlocks pre-existing fourth",
+      "status": "PASS"
+    },
+    {
+      "label": "Trusted manual Pro restores saved theme without altering Trial or bonus",
+      "status": "PASS"
+    },
+    {
+      "label": "Pro restores clients, stored color and favorites without recreating data",
+      "status": "PASS"
+    },
+    {
+      "label": "Real UI finishes retained draft after Pro restoration with correct62 saved once",
+      "status": "PASS"
+    }
+  ],
+  "realSamsung": true,
+  "expiryAndReceiptClock": "trusted changes only to tagged synthetic fixtures; no real three-hour wait",
+  "completionInsideGrace": "real PostgREST",
+  "draftRestoreCompletion": "real phone UI",
+  "productionTouched": false
+}

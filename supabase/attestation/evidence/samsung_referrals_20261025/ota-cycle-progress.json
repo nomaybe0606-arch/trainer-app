@@ -1,0 +1,14 @@
+{
+  "status": "healthy PASS; rollback pending",
+  "at": "2026-10-25T16:45:51.234Z",
+  "checks": [
+    {
+      "label": "Real native activation loads new React build B",
+      "status": "PASS"
+    },
+    {
+      "label": "Healthy signed OTA stays ready beyond watchdog with Auth, local recoveries, workouts and sets exact",
+      "status": "PASS"
+    }
+  ]
+}

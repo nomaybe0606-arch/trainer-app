@@ -1,0 +1,21 @@
+{
+  "status": "PASS real Samsung Test v5 to v7 upgrade",
+  "at": "2026-10-25T15:56:40.095Z",
+  "applicationId": "com.coachflow.app.test",
+  "previousVersionCode": 5,
+  "versionCode": 7,
+  "buildId": "f0c3ede7-96c3-4dcc-9e12-a15636455cce",
+  "apkSha256": "46a56dfc745ec5778c95c67d78f2465d216766c961f0a537ce2c329c6a33bc95",
+  "authIdentityHash": "8e09e1317b211832b66b20965c63c9456a20fc63a3dac612dfab428f17257fdb",
+  "sameAuthenticatedIdentity": true,
+  "recoveryAndPreferencesExact": true,
+  "historyAndPlanExact": true,
+  "sixSetIdsAndValuesExact": true,
+  "privateBackupVerified": "b68864f0882b7e6f0b9db4fef274523dbfffa3ada13af89d4cc382256f2a6b7b",
+  "readyBeyond30s": true,
+  "uninstall": false,
+  "dataCleared": false,
+  "workingApkUnchanged": true,
+  "workingAppStarted": false,
+  "productionTouched": false
+}

@@ -14,6 +14,8 @@ export function useEntitlement(trainerId = getTrainerId()) {
   });
   const own = snapshot?.trainer_id === trainerId ? snapshot : null;
   const refetchEntitlement = query.refetch;
+  const accessEndsAt = own && 'pro_access_ends_at' in own ? own.pro_access_ends_at : (own?.source === 'trial' ? own.trial_ends_at : null);
+  const serverNow = own?.server_now;
   useEffect(() => {
     if (!trainerId) setEntitlementSnapshot(null);
   }, [trainerId]);
@@ -23,12 +25,12 @@ export function useEntitlement(trainerId = getTrainerId()) {
     void cache.invalidateQueries({ predicate: q => q.queryKey[0] === 'workouts', refetchType: 'none' });
   }, [cache, own?.plan, own?.source, own?.free_access_fixed_at]);
   useEffect(() => {
-    if (!own?.trial_ends_at || own.source !== 'trial') return;
-    const ms = Date.parse(own.trial_ends_at) - Date.parse(own.server_now);
+    if (!accessEndsAt || !serverNow) return;
+    const ms = Date.parse(accessEndsAt) - Date.parse(serverNow);
     if (ms <= 0 || ms > 2_147_000_000) return;
     const timer = window.setTimeout(() => { void refetchEntitlement(); }, ms + 10);
     return () => window.clearTimeout(timer);
-  }, [own?.server_now, own?.trial_ends_at, own?.source, refetchEntitlement]);
+  }, [serverNow, accessEndsAt, refetchEntitlement]);
   return { entitlement: own, loading: query.isLoading, error: query.error,
     remainingDays: own ? trialRemainingDays(own, getEntitlementReceivedAt(), performance.now()) : 0 };
 }

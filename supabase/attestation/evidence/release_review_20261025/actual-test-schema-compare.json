@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:38:49.570Z",
+  "target": "njoazsdgeehxvaieyodw",
+  "destination": "loopback verified_restore",
+  "categories": [
+    "columns",
+    "constraints",
+    "functions",
+    "policies",
+    "tables",
+    "triggers"
+  ],
+  "differentCategories": [],
+  "normalization": "Unordered catalog arrays sorted; NULL ACL expanded with PostgreSQL acldefault, never ignored",
+  "readOnly": true,
+  "productionContacted": false,
+  "authProviderOwnership": "not equated with local superuser; Auth row/function integrity checked separately"
+}

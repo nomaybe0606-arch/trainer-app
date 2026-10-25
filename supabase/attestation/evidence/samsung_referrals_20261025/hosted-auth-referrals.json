@@ -1,0 +1,80 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:00:13.458Z",
+  "target": "njoazsdgeehxvaieyodw",
+  "checks": [
+    {
+      "label": "Test Auth email signup available",
+      "status": "PASS"
+    },
+    {
+      "label": "inviter gets actual server Trial14",
+      "status": "PASS"
+    },
+    {
+      "label": "api-child gets actual server Trial14",
+      "status": "PASS"
+    },
+    {
+      "label": "Signup binds one inviter with zero premature reward",
+      "status": "PASS"
+    },
+    {
+      "label": "Public real code validation succeeds",
+      "status": "PASS"
+    },
+    {
+      "label": "Duplicate signup does not create new authenticated account",
+      "status": "PASS"
+    },
+    {
+      "label": "Real Auth keeps exactly one user after duplicate signup",
+      "status": "PASS"
+    },
+    {
+      "label": "Duplicate signup cannot extend Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Changing Auth metadata cannot self-invite or replace original inviter",
+      "status": "PASS"
+    },
+    {
+      "label": "Invalid referral code rolls back actual Auth signup",
+      "status": "PASS"
+    },
+    {
+      "label": "Independent real Auth session has same identity",
+      "status": "PASS"
+    },
+    {
+      "label": "Second device/login does not reset Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Real hosted API denies manually minted bonus",
+      "status": "PASS"
+    },
+    {
+      "label": "Real hosted RLS/ACL denies raw referral records",
+      "status": "PASS"
+    },
+    {
+      "label": "api-child qualifies through actual saved workouts on server calendar fixtures",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual reward queues ten days after unmodified Trial",
+      "status": "PASS"
+    },
+    {
+      "label": "Concurrent real sessions never re-credit qualified invitation",
+      "status": "PASS"
+    }
+  ],
+  "realSupabaseAuth": true,
+  "postgrest": true,
+  "calendarTimeWarp": "only tagged fixture completion dates",
+  "phoneChildCreated": false,
+  "productionTouched": false
+}

@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:47:50.726Z",
+  "checks": [
+    {
+      "label": "Real phone dashboard reports two invitations and twenty queued bonus days",
+      "status": "PASS"
+    },
+    {
+      "label": "Phone referral list exposes anonymous progress without client/workout content",
+      "status": "PASS"
+    }
+  ],
+  "productionTouched": false
+}

@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T16:47:17.416Z",
+  "checks": [
+    {
+      "label": "Real native activation loads new React build B",
+      "status": "PASS"
+    },
+    {
+      "label": "Healthy signed OTA stays ready beyond watchdog with Auth, local recoveries, workouts and sets exact",
+      "status": "PASS"
+    },
+    {
+      "label": "Intentional failed Test bundle actually activated",
+      "status": "PASS"
+    },
+    {
+      "label": "Native watchdog rolls failed startup back to embedded build and blocks failed bundle",
+      "status": "PASS"
+    },
+    {
+      "label": "Rollback preserves Auth, exact local drafts and server data",
+      "status": "PASS"
+    },
+    {
+      "label": "Blocked failed bundle is not reoffered",
+      "status": "PASS"
+    },
+    {
+      "label": "Higher signed sequence safely restores healthy OTA after rollback with data exact",
+      "status": "PASS"
+    }
+  ],
+  "realSamsung": true,
+  "healthyBundle": "cf-0f2a7d24-2bc7-4ac5-a1dd-87de1cadc1e3",
+  "failedBundle": "cf-6edd96d5-2657-42b1-84b1-dec3df10c7d4",
+  "finalSequence": 15,
+  "rollbackTarget": "embedded APK build, not arbitrary prior downloaded bundle",
+  "signatureAndChecksum": true,
+  "productionTouched": false
+}

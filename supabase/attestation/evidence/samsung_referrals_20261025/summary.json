@@ -1,0 +1,149 @@
+{
+  "status": "PASS Test acceptance; production NO-GO",
+  "at": "2026-10-25T17:15:42.660Z",
+  "target": "njoazsdgeehxvaieyodw",
+  "device": "Samsung SM-G781B",
+  "applicationId": "com.coachflow.app.test",
+  "finalVersionCode": 8,
+  "finalBuild": "318dfc6f-46c9-4e3b-859f-5a26134c65b3",
+  "apk": "C:/Dev/project/output/android-ota/CoachFlow-Test-referrals-final-20261025-v8.apk",
+  "sha256": "6aba28ae551700ac5ac2d60029c53c2c115e6856e20208fee9cb91e670013cbd",
+  "results": [
+    {
+      "file": "test-migrations.json",
+      "status": "PASS"
+    },
+    {
+      "file": "apk-upgrade.json",
+      "status": "PASS"
+    },
+    {
+      "file": "apk-v8-preflight.json",
+      "status": "PASS"
+    },
+    {
+      "file": "apk-v8-upgrade.json",
+      "status": "PASS"
+    },
+    {
+      "file": "hosted-auth-referrals.json",
+      "status": "PASS",
+      "assertions": 17
+    },
+    {
+      "file": "hosted-concurrent-reward.json",
+      "status": "PASS",
+      "assertions": 4
+    },
+    {
+      "file": "hosted-paid-priority.json",
+      "status": "PASS",
+      "assertions": 5
+    },
+    {
+      "file": "phone-dashboard.json",
+      "status": "PASS",
+      "assertions": 2
+    },
+    {
+      "file": "phone-workouts.json",
+      "status": "PASS",
+      "assertions": 18
+    },
+    {
+      "file": "phone-natural-boundary.json",
+      "status": "PASS",
+      "assertions": 4
+    },
+    {
+      "file": "phone-ui-registration.json",
+      "status": "PASS",
+      "assertions": 6
+    },
+    {
+      "file": "phone-registration.json",
+      "status": "PASS"
+    },
+    {
+      "file": "phone-reward.json",
+      "status": "PASS",
+      "assertions": 2
+    },
+    {
+      "file": "phone-expiry-grace-restore.json",
+      "status": "PASS",
+      "assertions": 8
+    },
+    {
+      "file": "ota-full-cycle.json",
+      "status": "PASS",
+      "assertions": 7
+    },
+    {
+      "file": "ota-safety-guards.json",
+      "status": "PASS",
+      "assertions": 6
+    },
+    {
+      "file": "ota-access-fix.json",
+      "status": "PASS"
+    },
+    {
+      "file": "cloud-cleanup.json",
+      "status": "PASS"
+    },
+    {
+      "file": "owner-restored.json",
+      "status": "PASS"
+    },
+    {
+      "file": "final-build-checks.json",
+      "status": "PASS"
+    },
+    {
+      "file": "access-error-classification.json",
+      "status": "PASS"
+    },
+    {
+      "file": "final-state.json",
+      "status": "PASS"
+    },
+    {
+      "file": "temporary-cleanup.json",
+      "status": "PASS"
+    }
+  ],
+  "confirmedBug": {
+    "before": "Specific access explanation missing after confirmed RLS/zero-row save denial with stale deadline snapshot",
+    "after": "Fixed; actual React25 PASS; actual Samsung draft retention and recovery PASS",
+    "migrationRequired": false
+  },
+  "cleanup": {
+    "syntheticAccountsRemoved": 9,
+    "originalDatabaseDigestsExact": true,
+    "originalAuthRestored": true,
+    "originalLocalRecoveriesExact": 8,
+    "temporarySensitiveRecordsRemoved": true,
+    "ownTestServerStopped": true
+  },
+  "limitations": [
+    "Calendar and grace times modified only on tagged synthetic fixtures; no real3-day/3-hour wait",
+    "Confirm email ON not tested",
+    "Physical installed PWA/public share links/App Links not tested",
+    "Original production-package upgrade not executed"
+  ],
+  "productionBlockers": [
+    "Production OTA/public origin explicitly deferred by owner",
+    "Independent encrypted signing/OTA-key backup deferred",
+    "Safe original-package transition acceptance",
+    "Fresh read-only preflight and M38/M39 backup/restore rehearsal",
+    "Separate production migration/publication approval"
+  ],
+  "productionSupabaseTouched": false,
+  "workingApkChanged": false,
+  "vercelProductionTouched": false,
+  "commit": false,
+  "push": false,
+  "deployment": false,
+  "existingIsolatedTestChannelOnly": true
+}

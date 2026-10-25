@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Signup still supports Confirm email without authenticated profile recovery",
+      "status": "PASS"
+    },
+    {
+      "label": "Actual signup service validates code then sends normalized Auth registration metadata",
+      "status": "PASS"
+    },
+    {
+      "label": "Successful signup clears pending public code",
+      "status": "PASS"
+    },
+    {
+      "label": "Signup password absent from persistent storage and URL",
+      "status": "PASS"
+    },
+    {
+      "label": "Signup without referral does not require new RPC or manufacture attribution",
+      "status": "PASS"
+    },
+    {
+      "label": "Invalid/unknown code stops signup without silently losing attribution",
+      "status": "PASS"
+    },
+    {
+      "label": "Malformed code never reaches Auth/API",
+      "status": "PASS"
+    },
+    {
+      "label": "Unavailable referral service never silently signs up without attribution",
+      "status": "PASS"
+    },
+    {
+      "label": "Failed/duplicate signup preserves code for a safe retry",
+      "status": "PASS"
+    }
+  ],
+  "actualSignupService": true,
+  "supabaseSdkBoundary": "mocked",
+  "hostedAuth": false
+}

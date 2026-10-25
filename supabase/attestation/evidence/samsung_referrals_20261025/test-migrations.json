@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T15:40:13.642Z",
+  "target": "njoazsdgeehxvaieyodw",
+  "applied": [
+    {
+      "version": "20261024120000",
+      "sha256": "1ddf21a6252eca399d0fe89ea6d26b86b8fb1c0238e3d4891f4e76c58c2a50d7"
+    },
+    {
+      "version": "20261024130000",
+      "sha256": "61ed31af83ae690e8c13023f171d4aacc4e93e81c9eab091fd03ec2e5b7483c4"
+    }
+  ],
+  "ledger": 39,
+  "allOldTableDigestsUnchanged": true,
+  "authRowsUnchanged": true,
+  "newRows": {
+    "codes": 1,
+    "links": 0,
+    "rewards": 0,
+    "wallets": 0
+  },
+  "productionTouched": false,
+  "restoreProcedureInterfered": false
+}

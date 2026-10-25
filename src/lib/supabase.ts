@@ -1,4 +1,5 @@
 import { protectedFetch } from './updateSafety';
+import { normalizeReferralCode, rememberReferral } from './referralLinks';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { passwordRecoveryRedirect } from './authRedirect';
@@ -177,6 +178,7 @@ export async function signInTrainer(email: string, password: string, rememberMe:
 
   applyAuthSession(data.session);
   await ensureTrainerProfile();
+  rememberReferral(null);
   return data.user;
 }
 
@@ -217,7 +219,7 @@ export async function changeAccountPassword(password: string) {
   if (error) throw error;
 }
 
-export async function registerTrainer(email: string, password: string, firstName: string, lastName: string) {
+export async function registerTrainer(email: string, password: string, firstName: string, lastName: string, referralCode = '') {
   clearLegacyTrainerStorage();
   clearSelectedAuthSession();
   setRememberTrainerSession(true);
@@ -225,6 +227,13 @@ export async function registerTrainer(email: string, password: string, firstName
   currentTrainerSession = null;
   trainerIdentityState.transition('', true);
 
+  const code = referralCode ? normalizeReferralCode(referralCode) : null;
+  if (referralCode) {
+    if (!code) throw new Error('Invalid referral code');
+    const checked = await supabase.rpc('validate_referral_code', { p_code: code });
+    if (checked.error) throw new Error('Referral service unavailable');
+    if (checked.data !== true) throw new Error('Invalid referral code');
+  }
   const trimmedFirstName = firstName.trim();
   const trimmedLastName = lastName.trim();
   const normalizedEmail = normalizeEmail(email);
@@ -237,6 +246,7 @@ export async function registerTrainer(email: string, password: string, firstName
         first_name: trimmedFirstName,
         last_name: trimmedLastName,
         full_name: fullNameFor(trimmedFirstName, trimmedLastName),
+        ...(code ? { referral_code: code } : {}),
       },
     },
   });
@@ -252,6 +262,7 @@ export async function registerTrainer(email: string, password: string, firstName
     });
   }
 
+  if (data.user) rememberReferral(null);
   return {
     user: data.user,
     needsEmailConfirmation: Boolean(data.user && !data.session),

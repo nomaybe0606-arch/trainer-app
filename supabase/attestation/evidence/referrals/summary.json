@@ -1,0 +1,66 @@
+{
+  "at": "2026-10-24T21:13:21.019Z",
+  "status": "PASS local implementation; production NOT APPROVED",
+  "baseCommit": "e1ab44024b45904bc7cec4cc05bc3c7da6343eb5",
+  "uncommitted": true,
+  "counts": {
+    "database": 73,
+    "http": 17,
+    "react": 33,
+    "registration": 9,
+    "entitlement-ui": 9
+  },
+  "regressions": {
+    "trialSql": 144,
+    "independentSqlRaces": 15,
+    "sqlFixtures": [
+      "M32 transactional",
+      "M33 exercise groups",
+      "RPC IDOR",
+      "global RLS"
+    ],
+    "autosaveReact": 22,
+    "nativeController": 31,
+    "nativeReact": 20,
+    "trialNoticeReact": 9,
+    "sessionIsolation": "PASS A-D",
+    "pwaUpdate": "PASS",
+    "typecheck": "PASS app/node",
+    "lint": "PASS without warnings",
+    "webBuild": "PASS",
+    "migrationCatalog": "PASS39",
+    "rlsConventions": "PASS",
+    "acceptedHistoricalBaseline": "PASS"
+  },
+  "migrations": {
+    "20261024120000_referral_entitlements.sql": "1ddf21a6252eca399d0fe89ea6d26b86b8fb1c0238e3d4891f4e76c58c2a50d7",
+    "20261024130000_referral_activity.sql": "61ed31af83ae690e8c13023f171d4aacc4e93e81c9eab091fd03ec2e5b7483c4"
+  },
+  "historicalMigrationsUnchanged": 37,
+  "localClusterStoppedAndRemoved": true,
+  "hostedTestTouched": false,
+  "productionTouched": false,
+  "phoneUsed": false,
+  "nativeApkModified": false,
+  "envSecretsModified": false,
+  "commit": false,
+  "push": false,
+  "deployment": false,
+  "limitations": [
+    "Hosted Supabase Auth and managed PostgREST/RLS NOT RUN",
+    "Installed PWA/device Android NOT RUN",
+    "Android App Links/store attribution require selected public domain and native acceptance",
+    "Billing is not implemented; retroactive Pro changes require explicit reconciliation",
+    "Human uniqueness/Sybil prevention requires separate identity policy",
+    "M38/M39 backup restore acceptance NOT RUN"
+  ],
+  "secretScan": {
+    "status": "PASS",
+    "findings": 0,
+    "externalScanner": false
+  },
+  "webBuild": {
+    "app": "coachflow",
+    "buildId": "1644b000-6e98-4861-81ba-932a4d70da3d"
+  }
+}

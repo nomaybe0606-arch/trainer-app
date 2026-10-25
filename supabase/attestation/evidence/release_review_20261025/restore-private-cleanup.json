@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "at": "2026-10-25T17:45:52.355Z",
+  "onlyOwnedLocalPgStopped": true,
+  "allTemporaryDatabaseDirectoriesRemoved": true,
+  "encryptedArchivesAndDecryptionKeysDeleted": true,
+  "temporaryCredentialDeleted": true,
+  "privateFolderEmpty": true,
+  "rootEntriesRemoved": 18,
+  "permanentReleaseKeysUntouched": true,
+  "hostedTestNotReset": true,
+  "productionContacted": false
+}

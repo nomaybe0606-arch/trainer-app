@@ -30,6 +30,8 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
 
       <div className="px-4 pt-5 space-y-4">
         {entitlement?.source === 'trial' && <p role="status" className="card p-3 text-sm text-gray-600">Pro Trial · осталось {remainingDays} дн. · без банковской карты</p>}
+        {currentPlan === 'free' && <button className="card p-4 w-full text-left text-sm text-primary-700" onClick={() => onNavigate('referrals', { returnTo: 'subscription' })}>Пригласи тренера и получи 10 дней Pro бесплатно</button>}
+        {entitlement?.source === 'referral' && <p role="status" className="card p-3 text-sm text-gray-600">Бонусный Pro · осталось {entitlement.referral_remaining_days} дн.</p>}
         <PlanCard
           icon={<Users className="h-5 w-5" />}
           name={SUBSCRIPTION_PLANS.free.name}
@@ -42,8 +44,8 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
           highlighted
           icon={<Zap className="h-5 w-5" />}
           name={SUBSCRIPTION_PLANS.pro.name}
-          price={currentPlan === 'pro' ? 'Ваш тариф' : 'Подключение позже'}
-          actionLabel={currentPlan === 'free' ? 'Подключение Pro появится позже' : undefined}
+          price={currentPlan === 'pro' ? 'Ваш тариф' : 'Pro за приглашения'}
+          actionLabel={currentPlan === 'free' ? 'Оплата пока не подключена' : undefined}
           disabled={currentPlan === 'free'}
           features={[...SUBSCRIPTION_PLANS.pro.features]}
           current={currentPlan === 'pro'}

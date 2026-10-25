@@ -14,6 +14,7 @@ export function serverHasPro(trainerId: string | null | undefined) {
   if (!trainerId) return false;
   if (!snapshot) return hasVerifiedLegacyPro(trainerId);
   if (snapshot.trainer_id !== trainerId || snapshot.plan !== 'pro') return false;
+  if ('pro_access_ends_at' in snapshot) return snapshot.pro_access_ends_at === null || Boolean(snapshot.pro_access_ends_at && serverTimeAt(snapshot, receivedAt, performance.now()) < Date.parse(snapshot.pro_access_ends_at));
   return snapshot.source !== 'trial' || Boolean(snapshot.trial_ends_at &&
     serverTimeAt(snapshot, receivedAt, performance.now()) < Date.parse(snapshot.trial_ends_at));
 }

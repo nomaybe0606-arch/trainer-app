@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "label": "Referral server entitlement grants frontend Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Wrong device wall clock cannot consume referral access early",
+      "status": "PASS"
+    },
+    {
+      "label": "Far-future device clock cannot expire server entitlement",
+      "status": "PASS"
+    },
+    {
+      "label": "Monotonic effective horizon stops stale referral Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Queued bonus preserves Pro across Trial boundary before next poll",
+      "status": "PASS"
+    },
+    {
+      "label": "Unbounded permanent grant remains Pro after Trial despite Trial source priority",
+      "status": "PASS"
+    },
+    {
+      "label": "Another account cannot use cached referral rights",
+      "status": "PASS"
+    },
+    {
+      "label": "Null horizon never turns Free into Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Old M37 Trial contract retains its expiry semantics",
+      "status": "PASS"
+    }
+  ],
+  "serverClock": true,
+  "deviceClockChangedOnlyInHarness": true
+}
