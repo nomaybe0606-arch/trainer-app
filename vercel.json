@@ -37,6 +37,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "main": false,
       "backup/pro-trial-ota-20261024": false,
       "integration/pro-trial-pwa-20261024": false
     }
