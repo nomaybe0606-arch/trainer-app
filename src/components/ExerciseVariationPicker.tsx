@@ -51,12 +51,29 @@ export default function ExerciseVariationPicker({ type, value, onChange, disable
       const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
       const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
       if (rect.bottom <= top || rect.top >= top + height || rect.right <= left || rect.left >= left + width) { setOpen(false); return; }
-      const below = top + height - rect.bottom - 14, above = rect.top - top - 14;
-      const upward = below < 188 && above > below;
+      const menuWidth = Math.min(160, width - 16);
+      const menuLeft = Math.max(left + 8, Math.min(rect.right - menuWidth, left + width - menuWidth - 8));
+      let topEdge = top + 8, bottomEdge = top + height - 8;
+      // A visible viewport includes the floating navigation and sticky header.
+      // Keep the popover clear of both, including after a keyboard/scroll change.
+      for (const element of document.querySelectorAll<HTMLElement>('.cf-nav, .cf-app .sticky.top-0')) {
+        const style = getComputedStyle(element);
+        if (style.visibility === 'hidden' || style.display === 'none') continue;
+        const boundary = element.getBoundingClientRect();
+        if (boundary.right <= menuLeft || boundary.left >= menuLeft + menuWidth || boundary.bottom <= top || boundary.top >= top + height) continue;
+        if (element.matches('.cf-nav')) bottomEdge = Math.min(bottomEdge, boundary.top - 8);
+        else topEdge = Math.max(topEdge, boundary.bottom + 8);
+      }
+      if (rect.bottom > bottomEdge || rect.top < topEdge) { setOpen(false); return; }
+      const below = bottomEdge - rect.bottom - 6, above = rect.top - topEdge - 6;
+      const menuStyle = menu.current && getComputedStyle(menu.current);
+      const naturalHeight = (menu.current?.scrollHeight ?? 184)
+        + parseFloat(menuStyle?.borderTopWidth ?? '1') + parseFloat(menuStyle?.borderBottomWidth ?? '1');
+      const upward = below < naturalHeight && above > below;
       const room = upward ? above : below;
-      if (room < 44) { setOpen(false); return; }
-      const menuHeight = Math.min(188, room), menuWidth = Math.min(160, width - 16);
-      setPosition({ width: menuWidth, left: Math.max(left + 8, Math.min(rect.right - menuWidth, left + width - menuWidth - 8)),
+      if (room < 54) { setOpen(false); return; }
+      const menuHeight = Math.min(naturalHeight, room);
+      setPosition({ width: menuWidth, left: menuLeft,
         top: upward ? rect.top - menuHeight - 6 : rect.bottom + 6, maxHeight: menuHeight,
         transformOrigin: upward ? 'bottom right' : 'top right' });
     };
@@ -116,7 +133,7 @@ export default function ExerciseVariationPicker({ type, value, onChange, disable
         aria-checked={value === option} tabIndex={open && focusIndex === index ? 0 : -1}
         onFocus={() => setFocusIndex(index)}
         onClick={() => { if (!open) return; onChange(option); close(true); }}
-        className={`pressable flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-xs ${value === option ? 'bg-primary-50 font-medium text-primary-700' : 'text-gray-700 hover:bg-gray-50'}`}>
+        className={`pressable flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-xs ${value === option ? 'bg-primary-50 font-medium text-primary-700 dark:text-primary-200' : 'text-gray-700 hover:bg-gray-50'}`}>
         {label(option)}{value === option && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
       </button>)}
     </div>, document.body)}

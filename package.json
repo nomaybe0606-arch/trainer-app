@@ -25,7 +25,7 @@
     "check:exercise-similarity": "node --experimental-strip-types scripts/check-exercise-similarity.mjs",
     "check:exercise-library": "node --experimental-strip-types scripts/check-exercise-library-expansion.mjs",
     "check:exercise-history": "node --experimental-strip-types scripts/check-exercise-history.mjs",
-    "check:workout-editor": "node scripts/check-workout-editor-audit.mjs && node --experimental-strip-types scripts/check-workout-editor-history-audit.mjs && node scripts/check-workout-replacement-service.mjs",
+    "check:workout-editor": "node scripts/check-workout-editor-audit.mjs && node --experimental-strip-types scripts/check-workout-editor-history-audit.mjs && node scripts/check-workout-replacement-service.mjs && node scripts/check-variation-picker-visual.mjs",
     "check:workout-editor-db": "node scripts/run-workout-editor-db.mjs",
     "check:workout-state": "node --experimental-strip-types scripts/check-workout-state.mjs",
     "check:parallel-workouts": "node --experimental-strip-types scripts/check-parallel-workout-groups.mjs",
