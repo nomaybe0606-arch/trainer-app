@@ -67,7 +67,7 @@ SELECT throws_ok($$SELECT public.save_workout_plan_atomic(
   'c1410000-4000-4000-8000-000000000002',NULL,'c1410000-1000-4000-8000-000000000002',
   'foreign physical row',NULL,NULL,
   '[{"workout_exercise_id":"c1410000-5000-4000-8000-000000000001","exercise_id":"22222222-2222-2222-2222-222222222201","sets":1,"reps":8,"rest_seconds":60}]'::jsonb,NULL)$$,
-  '40001','Workout exercise list changed since it was loaded','save rejects Trainer A workout_exercise UUID');
+  'PT409','Workout exercise list changed since it was loaded','save rejects Trainer A workout_exercise UUID');
 SELECT throws_ok($$SELECT public.save_workout_plan_atomic(NULL,NULL,
   'c1410000-1000-4000-8000-000000000002','foreign group identities',NULL,NULL,
   '[{"exercise_id":"22222222-2222-2222-2222-222222222201","sets":1,"reps":8,"rest_seconds":60,"group_id":"c1410000-7000-4000-8000-000000000001","group_slot_id":"c1410000-7100-4000-8000-000000000001","group_order":0,"continuation_index":0,"round_offset":0,"group_rest_between_exercises_seconds":0,"group_rest_between_rounds_seconds":90},{"exercise_id":"22222222-2222-2222-2222-222222222202","sets":1,"reps":8,"rest_seconds":60,"group_id":"c1410000-7000-4000-8000-000000000001","group_slot_id":"c1410000-7100-4000-8000-000000000002","group_order":1,"continuation_index":0,"round_offset":0,"group_rest_between_exercises_seconds":0,"group_rest_between_rounds_seconds":90}]'::jsonb,NULL)$$,
@@ -86,7 +86,7 @@ SELECT throws_ok($$SELECT public.replace_remaining_workout_sets_atomic(
 SELECT throws_ok($$SELECT public.replace_remaining_workout_sets_atomic(
   'c1410000-5000-4000-8000-000000000003','22222222-2222-2222-2222-222222222201',
   ARRAY['c1410000-5000-4000-8000-000000000001']::uuid[])$$,
-  '40001','Workout exercise order changed since it was loaded','replace rejects Trainer A ordered-row UUID');
+  'PT409','Workout exercise order changed since it was loaded','replace rejects Trainer A ordered-row UUID');
 
 SELECT is((SELECT count(*) FROM public.workouts WHERE id='c1410000-4000-4000-8000-000000000002'),1::bigint,
   'failed IDOR calls preserve Trainer B workout');

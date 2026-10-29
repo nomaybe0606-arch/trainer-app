@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-29",
+  "status": "Git checkpoint authorized; production switch NO-GO pending owner confirmations and separate production approval",
+  "productionActionsPerformed": false,
+  "artifacts": {
+    "pending": "supabase/cutover/20261028140000_initial_production_m41_pending_apply.sql",
+    "pendingSha256": "2c2b8cf4d0e66356abe15f6d5ff1fc51ebefaf89bb20f26aaafd9c8b161bf18b",
+    "webBuildId": "6dacdab2-daff-4f0f-a717-3ecdf4a92bb8",
+    "webArtifactDigest": "a2037e4fc822a8cbc6c9c7b10fb11b8dbf54cbb64e71610d2584820de4496b3b",
+    "webSourceHash": "db3bac00494f2e69cc0122fe53bcd039a28cc4ecae55ea338b95a492550efe5e",
+    "apkSha256": "508817ad45d4203e4c7249e3b13607097873ffff0ffbaa8ec5cd47552c2bcb7c",
+    "certificateSha256": "ccf1c098e6b0baf7fff1a4439276bb548d5a7f602521f7614764c0910f54259b"
+  },
+  "ownerConfirmations": [
+    {
+      "id": "phrase_custody",
+      "done": false,
+      "action": "Confirm recovery phrase stored separately; never send phrase"
+    },
+    {
+      "id": "old_sessions_and_window",
+      "done": false,
+      "action": "Pick window; all old tabs Saved/finished/idle, investigate offline drafts"
+    },
+    {
+      "id": "git",
+      "done": true,
+      "action": "Owner approved release-preparation commit/push on 2026-10-29 after actual-file secret scan and main auto-deploy guard check; production actions remain unapproved"
+    },
+    {
+      "id": "backend_cutover",
+      "done": false,
+      "action": "Approve temporary gate/signup stop, fresh read-only backup/temporary SQL access if needed, exact M36-M41 and one synthetic canary/cleanup"
+    },
+    {
+      "id": "vercel",
+      "done": false,
+      "action": "Approve staged prebuilt production deployment and promote after PASS"
+    },
+    {
+      "id": "telegram",
+      "done": false,
+      "action": "Approve APK distribution separately after server/PWA postflight"
+    }
+  ],
+  "physicalAndroid": "NOT RUN",
+  "physicalIphonePwa": "NOT RUN",
+  "ota": "DISABLED; no OTA publication planned",
+  "checkpointRunbook": "docs/production-switch-checkpoints-20261029.md"
+}

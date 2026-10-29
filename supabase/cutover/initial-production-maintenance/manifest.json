@@ -1,0 +1,12 @@
+{
+  "preparedAt": "2026-10-29T11:06:50.139Z",
+  "productionExecutionAuthorized": false,
+  "testOnlyRehearsal": "njoazsdgeehxvaieyodw",
+  "productionRef": "hcmkxgdavtxeeekvucis",
+  "scope": "PostgREST Data API gate; disable_signup is separate. Existing hook must be absent. Operators/background services need independent drain.",
+  "files": {
+    "close.sql": "89b9e12d4e7273a0cfca8d9971d6c513b595354fd1adbd875c5dcce3efc75bc1",
+    "open.sql": "ebcdc25955668fcb9995c8475eb916d4e970c52a503f01c5b63a25f00a407b4e",
+    "cleanup.sql": "443fb77d49ae2fed8bc97c0a6829f595c9114ee8bd295c82194b68fb58e4ed26"
+  }
+}

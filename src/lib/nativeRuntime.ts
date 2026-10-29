@@ -3,6 +3,7 @@ import { LiveUpdate } from '@capawesome/capacitor-live-update';
 export interface NativeRuntime {
   applicationId: string; environment: 'test'|'production'; supabaseRef: string;
   runtime: string; channel: string; versionCode: number; publicKey: string; manifestUrl: string;
+  otaEnabled?: boolean;
 }
 const Shell = registerPlugin<{getRuntime():Promise<NativeRuntime>}>('CoachFlowShell');
 let runtime: NativeRuntime | null = null;
@@ -17,11 +18,13 @@ export async function prepareNativeRuntime() {
     || value.runtime!=='coachflow-cap8-ota1' || !value.publicKey.includes('BEGIN PUBLIC KEY')) {
     throw new Error('Сборка несовместима с Android-оболочкой или окружением данных.');
   }
-  const config=await LiveUpdate.getConfig();
-  if(config.autoUpdateStrategy!=='none') throw new Error('Автоматическое применение OTA должно быть отключено.');
+  if (value.otaEnabled !== false) {
+    const config=await LiveUpdate.getConfig();
+    if(config.autoUpdateStrategy!=='none') throw new Error('Автоматическое применение OTA должно быть отключено.');
+  }
   runtime=value;
 }
 let readyPromise: Promise<unknown> | null = null;
 export async function markNativeReady() {
-  if (runtime) return readyPromise ??= LiveUpdate.ready();
+  if (runtime && runtime.otaEnabled !== false) return readyPromise ??= LiveUpdate.ready();
 }

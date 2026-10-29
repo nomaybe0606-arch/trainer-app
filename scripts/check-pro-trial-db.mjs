@@ -10,7 +10,7 @@ const scalar=async(sql,args=[])=> Object.values((await query(sql,args))[0]??{})[
 const uid=n=>'a3600000-0000-4000-8000-'+String(n).padStart(12,'0');
 async function asUser(id){await db.exec("RESET ROLE; SELECT set_config('request.jwt.claim.sub','"+id+"',false); SET ROLE authenticated;");}
 async function admin(){await db.exec("RESET ROLE; SELECT set_config('request.jwt.claim.sub','',false);");}
-async function denied(sql,label){try{await db.exec(sql);}catch(e){check(e.code==='42501'||e.code==='23514'||e.code==='40001',label+': '+e.message);return;}throw new Error('Expected denial: '+label);}
+async function denied(sql,label){try{await db.exec(sql);}catch(e){check(e.code==='42501'||e.code==='23514'||e.code==='PT409',label+': '+e.message);return;}throw new Error('Expected denial: '+label);}
 await db.exec(`
  CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
  CREATE SCHEMA auth; CREATE SCHEMA extensions;

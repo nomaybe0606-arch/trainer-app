@@ -76,7 +76,7 @@ try{
    for(const session of [a,b]){await session.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[trainer]);await session.query('SET ROLE authenticated');}
    const sql='SELECT public.replace_workout_exercise_atomic($1,$2,$3,false,$4,$5,$6)',args=[cx,id(4),id(2),[],cs.map(x=>x.id),[]];
    await a.query('BEGIN');await a.query(sql,args);
-   const waiting=b.query(sql,[cx,id(3),id(2),[],cs.map(x=>x.id),[]]).then(()=>false,e=>e.code==='40001');
+   const waiting=b.query(sql,[cx,id(3),id(2),[],cs.map(x=>x.id),[]]).then(()=>false,e=>e.code==='PT409');
    await new Promise(r=>setTimeout(r,50));await a.query('COMMIT');
    check(await waiting,'Concurrent stale replacement waits for lock then rejects the obsolete source');
    check(await value('SELECT exercise_id FROM public.workout_exercises WHERE id=$1',[cx])===id(4),'Concurrent replacements cannot partially combine their targets');
@@ -107,6 +107,11 @@ try{
  const remainingIds=(await q('SELECT id FROM public.workout_exercise_sets WHERE workout_exercise_id=$1',[graceReplacement])).map(x=>x.id);
  await denied(()=>value('SELECT public.replace_workout_exercise_atomic($1,$2,$3,false,$4,$5,$6)',[graceReplacement,'22222222-2222-2222-2222-222222222201','22222222-2222-2222-2222-222222222211',[],remainingIds,[]]),'Completed locked grace workout cannot be changed through the new RPC');
  await admin();
+ if(db.native){
+  await db.exec('CREATE TABLE public.fixture_serialization_probe(id int PRIMARY KEY,active boolean NOT NULL);INSERT INTO public.fixture_serialization_probe VALUES(1,true),(2,true)');
+  const a=await db.newClient(),b=await db.newClient();let actualCode;
+  try{await a.query('BEGIN ISOLATION LEVEL SERIALIZABLE');await b.query('BEGIN ISOLATION LEVEL SERIALIZABLE');await a.query('SELECT count(*) FROM public.fixture_serialization_probe WHERE active');await b.query('SELECT count(*) FROM public.fixture_serialization_probe WHERE active');await a.query('UPDATE public.fixture_serialization_probe SET active=false WHERE id=1');await b.query('UPDATE public.fixture_serialization_probe SET active=false WHERE id=2');await a.query('COMMIT');try{await b.query('COMMIT')}catch(e){actualCode=e.code;await b.query('ROLLBACK')}check(actualCode==='40001','Real PostgreSQL SERIALIZABLE write-skew still raises engine40001, never PT409');check(Number(await value('SELECT count(*) FROM public.fixture_serialization_probe WHERE active'))===1,'Real serialization failure aborts the losing transaction without partial writes');}finally{await a.query('ROLLBACK').catch(()=>{});await b.query('ROLLBACK').catch(()=>{});await a.end();await b.end()}
+ }
  // Grace completion is guarded by existing entitlement triggers, unchanged.
  await db.query("UPDATE public.trainer_entitlements SET pro_source=NULL,pro_valid_from=NULL,pro_valid_until=NULL,free_access_fixed_at=clock_timestamp(),trial_ends_at=now()-interval '1 day',policy_version='trial14',trial_started_at=now()-interval '15 days' WHERE trainer_id=$1",[trainer]);
  await db.query('DELETE FROM public.trainer_client_access WHERE trainer_id=$1',[trainer]);await asUser(trainer);

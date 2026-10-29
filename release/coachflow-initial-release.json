@@ -1,0 +1,22 @@
+{
+  "applicationId": "com.coachflow.app",
+  "applicationName": "CoachFlow",
+  "environment": "production",
+  "supabaseRef": "hcmkxgdavtxeeekvucis",
+  "versionCode": 10,
+  "versionName": "1.0.0",
+  "signingMode": "initial-release",
+  "androidKeystorePath": "output/initial-production-20261028/private/keys/coachflow-release.p12",
+  "androidKeyAlias": "coachflow-release",
+  "certificateSha256": "ccf1c098e6b0baf7fff1a4439276bb548d5a7f602521f7614764c0910f54259b",
+  "otaEnabled": false,
+  "otaManifestUrl": "https://trainer-app-umber.vercel.app/ota/channels/coachflow-production.json",
+  "otaPublicKeyPath": "release/ota-existing-trainer-app/coachflow-production-ota-public.pem",
+  "runtime": "coachflow-cap8-ota1",
+  "channel": "coachflow-production",
+  "apiContract": "trial-v1",
+  "requiredSchema": 41,
+  "publicAppUrl": "https://trainer-app-umber.vercel.app",
+  "independentKeyBackupVerified": true,
+  "releaseAuthorized": false
+}

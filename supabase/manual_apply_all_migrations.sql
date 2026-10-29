@@ -13,7 +13,7 @@
 
 -- ============================================================================
 -- Migration: 20260526000000_initial_schema.sql
--- Position: 01/40
+-- Position: 01/41
 -- ============================================================================
 
 /*
@@ -264,7 +264,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260526143855_add_client_weight_and_measurements.sql
--- Position: 02/40
+-- Position: 02/41
 -- ============================================================================
 
 /*
@@ -298,7 +298,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260526145349_add_anon_policies_for_demo.sql
--- Position: 03/40
+-- Position: 03/41
 -- ============================================================================
 
 /*
@@ -363,7 +363,7 @@ CREATE POLICY "Anon can delete workout sets" ON workout_exercise_sets FOR DELETE
 
 -- ============================================================================
 -- Migration: 20260526200005_add_exercise_fields_and_russian_data.sql
--- Position: 04/40
+-- Position: 04/41
 -- ============================================================================
 
 /*
@@ -482,7 +482,7 @@ INSERT INTO workout_templates (id, trainer_id, name, description, category, is_g
 
 -- ============================================================================
 -- Migration: 20260527214335_20260527_add_scheduled_time_to_workouts.sql
--- Position: 05/40
+-- Position: 05/41
 -- ============================================================================
 
 /*
@@ -502,7 +502,7 @@ ALTER TABLE workouts ADD COLUMN IF NOT EXISTS scheduled_time time;
 
 -- ============================================================================
 -- Migration: 20260606124401_add_client_id_and_fix_template_categories.sql
--- Position: 06/40
+-- Position: 06/41
 -- ============================================================================
 
 -- Add client_id column to workout_templates
@@ -518,7 +518,7 @@ UPDATE workout_templates SET category = 'trainer' WHERE category = 'Мои ша�
 
 -- ============================================================================
 -- Migration: 20260630120000_add_client_measurement_history.sql
--- Position: 07/40
+-- Position: 07/41
 -- ============================================================================
 
 /*
@@ -567,7 +567,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260630123000_add_domain_integrity_constraints.sql
--- Position: 08/40
+-- Position: 08/41
 -- ============================================================================
 
 /*
@@ -593,7 +593,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workout_exercises_workout_order_idx
 
 -- ============================================================================
 -- Migration: 20260701090000_update_exercise_categories.sql
--- Position: 09/40
+-- Position: 09/41
 -- ============================================================================
 
 /*
@@ -608,7 +608,7 @@ WHERE muscle_group = 'Rear Delts';
 
 -- ============================================================================
 -- Migration: 20260704120000_enable_supabase_auth_rls.sql
--- Position: 10/40
+-- Position: 10/41
 -- ============================================================================
 
 /*
@@ -882,7 +882,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260705130000_add_trainer_profile_contact_fields.sql
--- Position: 11/40
+-- Position: 11/41
 -- ============================================================================
 
 /*
@@ -904,7 +904,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260705143000_enforce_auth_owned_trainer_data.sql
--- Position: 12/40
+-- Position: 12/41
 -- ============================================================================
 
 /*
@@ -1108,7 +1108,7 @@ WHERE profile.id = auth_user.id
 
 -- ============================================================================
 -- Migration: 20260705160000_create_trainer_profile_on_auth_signup.sql
--- Position: 13/40
+-- Position: 13/41
 -- ============================================================================
 
 /*
@@ -1200,7 +1200,7 @@ WHERE NOT EXISTS (
 
 -- ============================================================================
 -- Migration: 20260706120000_delete_trainer_account_rpc.sql
--- Position: 14/40
+-- Position: 14/41
 -- ============================================================================
 
 /*
@@ -1271,7 +1271,7 @@ GRANT EXECUTE ON FUNCTION public.delete_trainer_account() TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260706121000_repair_seed_cyrillic_text.sql
--- Position: 15/40
+-- Position: 15/41
 -- ============================================================================
 
 /*
@@ -1337,7 +1337,7 @@ WHERE template.id = seed.id;
 
 -- ============================================================================
 -- Migration: 20260707190000_seed_global_template_exercises.sql
--- Position: 16/40
+-- Position: 16/41
 -- ============================================================================
 
 /*
@@ -1466,7 +1466,7 @@ WHERE workout.template_id IS NOT NULL
 
 -- ============================================================================
 -- Migration: 20260710160000_add_glute_and_expanded_exercise_pool.sql
--- Position: 17/40
+-- Position: 17/41
 -- ============================================================================
 
 /*
@@ -1648,7 +1648,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260713120000_archive_custom_exercises.sql
--- Position: 18/40
+-- Position: 18/41
 -- ============================================================================
 
 ALTER TABLE exercise_library
@@ -1659,7 +1659,7 @@ CREATE INDEX IF NOT EXISTS exercise_library_active_pool_idx
 
 -- ============================================================================
 -- Migration: 20260716120000_add_trainer_hidden_exercises.sql
--- Position: 19/40
+-- Position: 19/41
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS trainer_hidden_exercises (
@@ -1684,7 +1684,7 @@ CREATE POLICY "Trainers manage own hidden exercises"
 
 -- ============================================================================
 -- Migration: 20260716130000_default_exercise_equipment.sql
--- Position: 20/40
+-- Position: 20/41
 -- ============================================================================
 
 /*
@@ -1707,7 +1707,7 @@ ALTER TABLE exercise_library
 
 -- ============================================================================
 -- Migration: 20260716131000_add_gravitron_exercises.sql
--- Position: 21/40
+-- Position: 21/41
 -- ============================================================================
 
 /*
@@ -1772,7 +1772,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260718120000_add_exercise_variations.sql
--- Position: 22/40
+-- Position: 22/41
 -- ============================================================================
 
 /*
@@ -1840,7 +1840,7 @@ ALTER TABLE workout_exercise_sets
 
 -- ============================================================================
 -- Migration: 20260723120000_remove_upper_body_dumbbell_grip.sql
--- Position: 23/40
+-- Position: 23/41
 -- ============================================================================
 
 /*
@@ -1865,7 +1865,7 @@ WHERE equipment = 'Гантели'
 
 -- ============================================================================
 -- Migration: 20260729120000_expand_standard_exercise_library_to_200.sql
--- Position: 24/40
+-- Position: 24/41
 -- ============================================================================
 
 /*
@@ -2111,7 +2111,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260809120000_add_feedback_and_admin_roles.sql
--- Position: 25/40
+-- Position: 25/41
 -- ============================================================================
 
 /*
@@ -2258,7 +2258,7 @@ GRANT SELECT, INSERT, UPDATE ON public.feedback TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260809150000_add_feedback_archive.sql
--- Position: 26/40
+-- Position: 26/41
 -- ============================================================================
 
 /*
@@ -2276,7 +2276,7 @@ CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
 
 -- ============================================================================
 -- Migration: 20260809170000_add_custom_exercise_similarity.sql
--- Position: 27/40
+-- Position: 27/41
 -- ============================================================================
 
 /*
@@ -2304,7 +2304,7 @@ COMMENT ON COLUMN public.exercise_library.similarity_profile IS
 
 -- ============================================================================
 -- Migration: 20260812120000_expand_system_exercise_library.sql
--- Position: 28/40
+-- Position: 28/41
 -- ============================================================================
 
 /*
@@ -2487,7 +2487,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260813120000_harden_global_content_rls.sql
--- Position: 29/40
+-- Position: 29/41
 -- ============================================================================
 
 /*
@@ -2951,7 +2951,7 @@ CREATE POLICY "Trainers delete exercises from own private templates"
 
 -- ============================================================================
 -- Migration: 20260904120000_harden_workout_cross_reference_integrity.sql
--- Position: 30/40
+-- Position: 30/41
 -- ============================================================================
 
 /*
@@ -3589,7 +3589,7 @@ CREATE POLICY "Trainers unhide own exercises"
 
 -- ============================================================================
 -- Migration: 20260904130000_harden_similar_exercise_integrity.sql
--- Position: 31/40
+-- Position: 31/41
 -- ============================================================================
 
 /*
@@ -3956,7 +3956,7 @@ $similar_exercise_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260906120000_transactional_workout_mutations.sql
--- Position: 32/40
+-- Position: 32/41
 -- ============================================================================
 
 /*
@@ -4939,7 +4939,7 @@ $migration_32_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260908120000_add_exercise_group_foundation.sql
--- Position: 33/40
+-- Position: 33/41
 -- ============================================================================
 
 /*
@@ -6042,7 +6042,7 @@ $exercise_group_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260910120000_revoke_anon_account_admin_rpc_execute.sql
--- Position: 34/40
+-- Position: 34/41
 -- ============================================================================
 
 REVOKE EXECUTE ON FUNCTION public.delete_trainer_account() FROM anon;
@@ -6050,7 +6050,7 @@ REVOKE EXECUTE ON FUNCTION public.is_admin() FROM anon;
 
 -- ============================================================================
 -- Migration: 20260914120000_add_pro_personalization.sql
--- Position: 35/40
+-- Position: 35/41
 -- ============================================================================
 
 -- Additive personalization data. Entitlement remains application-level preview until billing exists.
@@ -6103,7 +6103,7 @@ GRANT SELECT, INSERT, DELETE ON public.trainer_favorite_exercises TO authenticat
 
 -- ============================================================================
 -- Migration: 20261010120000_pro_trial_entitlements.sql
--- Position: 36/40
+-- Position: 36/41
 -- ============================================================================
 
 -- M36. Add server-owned entitlement sources; do not issue trials to existing users.
@@ -6286,7 +6286,7 @@ GRANT EXECUTE ON FUNCTION public.get_my_entitlement(),public.set_my_accent_theme
 
 -- ============================================================================
 -- Migration: 20261010130000_enforce_pro_trial_access.sql
--- Position: 37/40
+-- Position: 37/41
 -- ============================================================================
 
 
@@ -6707,7 +6707,7 @@ CREATE POLICY "Trainers update own workouts" ON public.workouts FOR UPDATE TO au
 
 -- ============================================================================
 -- Migration: 20261024120000_referral_entitlements.sql
--- Position: 38/40
+-- Position: 38/41
 -- ============================================================================
 
 -- M38: referral time is an entitlement source, never a separate plan.
@@ -6862,7 +6862,7 @@ REVOKE ALL ON FUNCTION coachflow_private.uncovered_seconds(public.trainer_entitl
 
 -- ============================================================================
 -- Migration: 20261024130000_referral_activity.sql
--- Position: 39/40
+-- Position: 39/41
 -- ============================================================================
 
 -- M39: registration-only referral attribution and transactionally earned rewards.
@@ -7044,7 +7044,7 @@ REVOKE ALL ON FUNCTION coachflow_private.referral_create_code(uuid),coachflow_pr
 
 -- ============================================================================
 -- Migration: 20261026120000_atomic_exercise_replacement.sql
--- Position: 40/40
+-- Position: 40/41
 -- ============================================================================
 
 -- Atomic replacement, preserving the existing all/remaining set semantics.
@@ -7137,3 +7137,89 @@ GRANT EXECUTE ON FUNCTION public.replace_workout_exercise_atomic(uuid,uuid,uuid,
   TO authenticated;
 COMMENT ON FUNCTION public.replace_workout_exercise_atomic(uuid,uuid,uuid,boolean,uuid[],uuid[],uuid[])
   IS 'RLS/entitlement guarded replacement; preserves set IDs and values; incompatible variations clear atomically.';
+
+-- ============================================================================
+-- Migration: 20261028130000_editor_conflict_http409.sql
+-- Position: 41/41
+-- ============================================================================
+
+-- M41: deterministic editor conflicts must not request transaction retries.
+-- Preserve runtime wrappers, signatures, metadata, ACL and RLS. PostgreSQL's
+-- genuine serialization failures and their handlers are deliberately untouched.
+DO $m41$
+DECLARE
+  f record;
+  original_body text;
+  updated_body text;
+  definition text;
+  before_metadata jsonb;
+  after_metadata jsonb;
+  match text[];
+  message text;
+  found_count integer;
+  explicit_count integer;
+  changed_functions integer := 0;
+  changed_conflicts integer := 0;
+  allowed_names constant text[] := ARRAY[
+    'save_workout_plan_atomic','save_workout_plan_atomic_m32_base','save_workout_plan_atomic_m37_base',
+    'reschedule_workout_atomic','reschedule_workout_atomic_m32_base','reschedule_workout_atomic_m37_base',
+    'replace_remaining_workout_sets_atomic','replace_remaining_workout_sets_atomic_m32_base','replace_remaining_workout_sets_atomic_m37_base',
+    'replace_workout_exercise_atomic'
+  ];
+  allowed_messages constant text[] := ARRAY[
+    'Workout changed since it was loaded',
+    'Workout exercise list changed since it was loaded',
+    'Workout changed while rescheduling',
+    'Workout exercise changed while replacing sets',
+    'Workout exercise order changed since it was loaded',
+    'Workout save target changed while moving exercise groups',
+    'Workout merge target changed while moving exercise groups',
+    'Workout sets changed while replacing exercise'
+  ];
+BEGIN
+  IF to_regprocedure('public.replace_workout_exercise_atomic(uuid,uuid,uuid,boolean,uuid[],uuid[],uuid[])') IS NULL THEN
+    RAISE EXCEPTION 'M41 requires M40; stop without replaying history';
+  END IF;
+  FOR f IN
+    SELECT p.oid, p.proname, p.prosrc, pg_get_functiondef(p.oid) definition,
+           to_jsonb(p)-'prosrc' metadata
+    FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.prokind='f' AND p.proname=ANY(allowed_names)
+      AND p.prosrc ~* $code$ERRCODE\s*=\s*'40001'$code$
+    ORDER BY p.proname, p.oid
+  LOOP
+    original_body := f.prosrc;
+    updated_body := original_body;
+    before_metadata := f.metadata;
+    found_count := 0;
+    SELECT count(*) INTO explicit_count FROM regexp_matches(original_body,
+      $code$ERRCODE\s*=\s*'40001'$code$, 'gi');
+    FOR match IN SELECT regexp_matches(original_body,
+      $raise$(RAISE\s+EXCEPTION\s+(?:USING\s+ERRCODE\s*=\s*'40001'\s*,\s*MESSAGE\s*=\s*'([^']+)'|'([^']+)'\s+USING\s+ERRCODE\s*=\s*'40001'))$raise$, 'gi')
+    LOOP
+      message := coalesce(match[2],match[3]);
+      IF NOT message=ANY(allowed_messages) THEN
+        RAISE EXCEPTION 'Unreviewed conflict in %: %', f.proname, message;
+      END IF;
+      -- Replace only this exact reviewed RAISE, never an EXCEPTION handler,
+      -- engine error, generic SQLSTATE or arbitrary literal elsewhere.
+      updated_body := replace(updated_body,match[1],replace(match[1],'''40001''','''PT409'''));
+      found_count := found_count+1;
+    END LOOP;
+    IF found_count<>explicit_count OR found_count=0 OR updated_body=original_body THEN
+      RAISE EXCEPTION 'Unrecognised conflict syntax in %, refusing partial patch',f.proname;
+    END IF;
+    definition := replace(f.definition,original_body,updated_body);
+    EXECUTE definition;
+    SELECT to_jsonb(p)-'prosrc' INTO after_metadata FROM pg_proc p WHERE p.oid=f.oid;
+    IF before_metadata IS DISTINCT FROM after_metadata THEN
+      RAISE EXCEPTION 'Function metadata changed in %, aborting migration',f.proname;
+    END IF;
+    changed_functions := changed_functions+1;
+    changed_conflicts := changed_conflicts+found_count;
+  END LOOP;
+  IF changed_functions<>6 OR changed_conflicts<>9 THEN
+    RAISE EXCEPTION 'Unexpected editor conflict inventory: functions %, conflicts %; expected6/9',changed_functions,changed_conflicts;
+  END IF;
+END
+$m41$;

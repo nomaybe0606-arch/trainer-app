@@ -1,0 +1,3 @@
+-- OPERATOR-ONLY preparation. Not a migration; no production execution authorized.
+-- Verify project identity outside SQL: production hcmkxgdavtxeeekvucis; rehearsal ONLY njoazsdgeehxvaieyodw.
+BEGIN;SET LOCAL lock_timeout='5s';DO $cf_guard$ BEGIN IF EXISTS(SELECT 1 FROM pg_db_role_setting s JOIN pg_roles r ON r.oid=s.setrole CROSS JOIN LATERAL unnest(s.setconfig) c WHERE r.rolname='authenticator' AND c LIKE 'pgrst.db_pre_request=%') THEN RAISE EXCEPTION 'Pre-request config still present; keep harmless no-op function';END IF;END $cf_guard$;DROP FUNCTION public.coachflow_release_20261029_gate();NOTIFY pgrst,'reload schema';COMMIT;

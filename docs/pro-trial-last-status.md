@@ -1,3 +1,15 @@
+## 29 октября 2026 — разрешён Git checkpoint первого релиза
+
+Владелец разрешил commit/push только проверенной релизной подготовки. Production M35, Vercel остаётся прежним, текущие сессии не затрагиваются. Перед Git проверены фактические tracked/new/staged файлы и main auto-deploy guard. [Короткий сценарий: 10 GO/NO-GO точек](production-switch-checkpoints-20261029.md). Подтверждения старой PWA, recovery-фразы и времени окна ещё не получены; production apply/deployment/Telegram/OTA не разрешены.
+
+## 29 октября 2026 — подготовка первого production-переключения
+
+Подготовка PASS; production M35/Test M41, Vercel пока старый. Проверены 23 целевых maintenance cases, исходные Test данные/настройки восстановлены. Локальный production prebuilt web 6dacdab2-daff-4f0f-a717-3ecdf4a92bb8 собран, Vercel dry-run PASS без deployment. APK v10/USB keys повторно проверены; отдельное хранение recovery-фразы не подтверждено. Старые offline dirty PWA — STOP condition, сервер их не видит. 315 серверных проверок не повторялись. Production/commit/push/OTA/Telegram не менялись. [План и подтверждения](initial-production-final-preparation-20261029.md).
+
+## 28 октября — M41 Test PASS, production не публиковался
+
+M41 заменяет только9явных business40001 наPT409 в6runtimeRPC; остальные body bytes/metadata/ACL/RLS сохранены.315hosted checks(31editor+4reschedule+239Trial+41referrals), local SSI40001/ReactPT409/migration bundles/typecheck/lint/actual backup M35→M41 PASS. Test ledger41/originalAuth1/29data-digests preserved. Production M35 read-only, retained snapshot rows match; APKv10 SHA508817ad…cb7c unchanged, rebuild not required. Publication/OTA/commit/push absent. [Отчёт](hosted-m41-results-20261028.md) · [План](initial-production-rollout-20261028.md). Нужны окно старых PWA+проверенный stop/signup/reopen, fresh cutoverbackup и отдельные production/Git/Telegram разрешения; фраза recovery отдельно не подтверждена. Ниже — история.
+
 # CoachFlow — актуальная остановка
 
 ## 25 октября — backup/restore M39 и подготовка Git без публикации

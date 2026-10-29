@@ -17,14 +17,14 @@ export default function NativeOtaNotice({screen,hasDraft=false}:{screen:string;h
     return !busy&&canRestartWebApp(screen,hasDraft,mutating,forms)&&!hasRetainedWorkoutRecovery(localStorage);
   };
   useEffect(()=>{
-    if(!shell)return;let cancelled=false,inFlight=false;
+    if(!shell||shell.otaEnabled===false)return;let cancelled=false,inFlight=false;
 
     const check=async()=>{if(inFlight||document.visibilityState!=='visible')return;inFlight=true;try{const next=await checkNativeRelease();if(!cancelled&&next&&offeredRef.current!==next.bundleId){offeredRef.current=next.bundleId;setRelease(next);setDownloaded(false);setHidden(false);}}catch{if(!cancelled)setStatus('Обновления временно недоступны. Текущая версия сохранена.');}finally{inFlight=false;}};
     void markNativeReady().then(check).catch(()=>setStatus('Не удалось подтвердить запуск OTA.'));const timer=window.setInterval(()=>{void check();},60000);
     window.addEventListener('online',check);window.addEventListener('focus',check);
     return()=>{cancelled=true;clearInterval(timer);window.removeEventListener('online',check);window.removeEventListener('focus',check);};
   },[shell]);
-  if(!shell)return null;
+  if(!shell||shell.otaEnabled===false)return null;
   const locked=getUpdateSafety().locked;
   const action=async()=>{
     if(workingRef.current||!release)return;workingRef.current=true;setWorking(true);const candidate=release;

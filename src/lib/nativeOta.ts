@@ -29,7 +29,7 @@ export async function verifyOtaRelease(envelope: SignedRelease, shell: NativeRun
 const stateKey='coachflowNativeOta:v1';
 const readState=():{sequence?:number;bundleId?:string}=>{try{return JSON.parse(localStorage.getItem(stateKey)??'{}');}catch{return {};}};
 export async function checkNativeRelease() {
-  const shell=getNativeRuntime();if(!shell?.manifestUrl)return null;
+  const shell=getNativeRuntime();if(!shell?.manifestUrl||shell.otaEnabled===false)return null;
   if(new URL(shell.manifestUrl).protocol!=='https:')throw new Error('OTA требует HTTPS');
   const response=await fetch(shell.manifestUrl,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
   if(response.status===204||response.status===404)return null;
@@ -43,6 +43,7 @@ export async function checkNativeRelease() {
   return r;
 }
 export async function downloadNativeRelease(release: OtaRelease) {
+  if(getNativeRuntime()?.otaEnabled===false)throw new Error('В этой версии обновления устанавливаются новым APK.');
   const recordKey='coachflowOtaDownload:'+release.bundleId;
   const cached=await LiveUpdate.getDownloadedBundles();
   if(cached.bundleIds.includes(release.bundleId)){
@@ -54,6 +55,7 @@ export async function downloadNativeRelease(release: OtaRelease) {
   await LiveUpdate.downloadBundle({bundleId:release.bundleId,url:release.url,artifactType:'zip',checksum:release.checksum,signature:release.signature});
 }
 export async function applyNativeRelease(release: OtaRelease,isSafe:()=>boolean) {
+  if(getNativeRuntime()?.otaEnabled===false)throw new Error('В этой версии обновления устанавливаются новым APK.');
   // Re-negotiate the live server contract before taking the lock. The lock then
   // rechecks all activity, so work begun during this probe prevents activation.
   const rights=await loadEntitlement();
