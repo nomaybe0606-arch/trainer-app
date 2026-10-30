@@ -30,6 +30,7 @@ export interface WorkoutDetailSet {
 }
 
 export interface WorkoutDetail {
+  edit_revision?: string;
   id: string;
   client_id: string;
   trainer_id: string;
@@ -49,7 +50,7 @@ export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
   const { data, error } = await supabase
     .from('workouts')
     .select(`
-      id, client_id, trainer_id, template_id, name, status,
+      *,
       scheduled_date, scheduled_time, updated_at,
       workout_exercises(
         id, exercise_id, order_index, prescribed_sets, prescribed_reps,

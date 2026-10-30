@@ -1,4 +1,4 @@
-import { getTrainerId, supabase } from './supabase';
+import { captureTrainerIdentity, isTrainerIdentityCurrent, supabase } from './supabase';
 import type { Exercise } from './types';
 
 export interface PreviousWorkoutPlanExercise {
@@ -55,19 +55,25 @@ interface PreviousWorkoutAggregateRow {
 const AGGREGATE_CACHE_MS = 30_000;
 const aggregateCache = new Map<string, { loadedAt: number; request: Promise<PreviousWorkoutPlan> }>();
 
+let aggregateScope = '';
 export async function loadPreviousWorkoutPlan(workoutId: string): Promise<PreviousWorkoutPlan> {
-  const cached = aggregateCache.get(workoutId);
-  if (cached && Date.now() - cached.loadedAt < AGGREGATE_CACHE_MS) return cached.request;
-
-  const request = loadPreviousWorkoutPlanUncached(workoutId).catch(error => {
-    aggregateCache.delete(workoutId);
+  const identity = captureTrainerIdentity();
+  const scope = identity.trainerId + ':' + identity.generation;
+  if (aggregateScope !== scope) { aggregateCache.clear(); aggregateScope = scope; }
+  for (const [key, item] of aggregateCache) if (Date.now() - item.loadedAt >= AGGREGATE_CACHE_MS) aggregateCache.delete(key);
+  const key = scope + ':' + workoutId;
+  const cached = aggregateCache.get(key);
+  const assertCurrent = () => { if (!isTrainerIdentityCurrent(identity)) throw new Error('Trainer session changed'); };
+  if (cached) { const data = await cached.request; assertCurrent(); return data; }
+  const request = loadPreviousWorkoutPlanUncached(workoutId, identity.trainerId).then(data => { assertCurrent(); return data; }).catch(error => {
+    if (aggregateCache.get(key)?.request === request) aggregateCache.delete(key);
     throw error;
   });
-  aggregateCache.set(workoutId, { loadedAt: Date.now(), request });
+  aggregateCache.set(key, { loadedAt: Date.now(), request });
   return request;
 }
 
-async function loadPreviousWorkoutPlanUncached(workoutId: string): Promise<PreviousWorkoutPlan> {
+async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: string): Promise<PreviousWorkoutPlan> {
   const { data, error } = await supabase
     .from('workouts')
     .select(`
@@ -81,7 +87,7 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string): Promise<Previ
       )
     `)
     .eq('id', workoutId)
-    .eq('trainer_id', getTrainerId())
+    .eq('trainer_id', trainerId)
     .eq('status', 'completed')
     .maybeSingle();
   if (error) throw error;

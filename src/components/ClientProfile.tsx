@@ -82,7 +82,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const trainerId = getTrainerId();
   const { client, loading: cLoading, reload: reloadClient } = useClient(clientId);
   const queryClient = useQueryClient();
-  const { workouts } = useClientWorkouts(clientId);
+  const { workouts, error: workoutsError, reload: reloadWorkouts } = useClientWorkouts(clientId);
   const { templates, reload: reloadTemplates } = useTemplates();
   const { data: measurements = [] } = useQuery({
     queryKey: clientMeasurementsQueryKey(trainerId, clientId),
@@ -560,7 +560,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </button>
         </div>
 
-        {/* Next Workout - Primary Focus */}
+        {workoutsError && <p role="alert" className="mx-4 mt-3 text-xs text-amber-700">Не удалось обновить историю тренировок. Сохранённые данные не удалены. <button type="button" className="underline" onClick={() => { void reloadWorkouts(); }}>Повторить загрузку</button></p>}
+      {/* Next Workout - Primary Focus */}
         {nextWorkout ? (
           <div>
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Следующая тренировка</h3>

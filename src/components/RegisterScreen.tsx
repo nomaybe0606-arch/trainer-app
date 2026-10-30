@@ -1,3 +1,4 @@
+import { registrationErrorMessage } from '../lib/registrationErrors';
 import { Mail, Lock, User, ArrowLeft, ArrowRight, Dumbbell, CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
@@ -18,19 +19,6 @@ export default function RegisterScreen({ onNavigate }: Props) {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const authErrorMessage = (err: unknown) => {
-    const message = err instanceof Error ? err.message.toLowerCase() : '';
-    if (message.includes('referral service')) return 'Не удалось проверить приглашение. Код сохранён — проверьте подключение и попробуйте позже';
-    if (message.includes('referral')) return 'Проверьте код приглашения или удалите его для регистрации без приглашения';
-    if (message.includes('already') || message.includes('registered') || message.includes('exists')) {
-      return 'Аккаунт с таким email уже существует';
-    }
-    if (message.includes('password')) {
-      return 'Пароль не соответствует требованиям безопасности';
-    }
-    return 'Не удалось создать аккаунт. Проверьте данные и подключение.';
-  };
 
   const handleRegister = async (e: FormEvent) => {
     e.preventDefault();
@@ -63,7 +51,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
       setStep('complete');
     } catch (err) {
       console.error('Register error:', err);
-      setError(authErrorMessage(err));
+      setError(registrationErrorMessage(err));
     } finally {
       setLoading(false);
     }

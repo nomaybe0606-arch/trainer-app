@@ -76,18 +76,19 @@ export function useClient(clientId: string | null) {
 
 export function useClientWorkouts(clientId: string | null) {
   const trainerId = getTrainerId();
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isLoading, error, refetch } = useQuery({
     queryKey: clientWorkoutsQueryKey(trainerId, clientId ?? ''),
     enabled: !!clientId,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('workouts')
         .select('*')
         .eq('client_id', clientId!)
         .eq('trainer_id', trainerId)
         .order('scheduled_date', { ascending: false });
 
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -95,6 +96,8 @@ export function useClientWorkouts(clientId: string | null) {
   return {
     workouts: data,
     loading: isLoading,
+    error,
+    reload: refetch,
   };
 }
 

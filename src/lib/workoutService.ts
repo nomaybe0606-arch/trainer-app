@@ -1,392 +1,89 @@
 import { loadEntitlement } from './entitlementAccess';
-import { supabase, ensureTrainerProfile, getTrainerId } from './supabase';
+import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from './supabase';
+import { WorkoutEditSession, WorkoutWriteError, type WorkoutWriteOperation, type WorkoutWriteReceipt } from './workoutEditSession';
+import type { WorkoutDetail } from './workoutDetail';
 import type { Exercise, ExerciseVariationValue } from './types';
-
-export interface WorkoutPlanEntryInput {
-  workoutExerciseId?: string;
-  exercise: Pick<Exercise, 'id'>;
-  sets: number;
-  reps: number;
-  rpe: number | null;
-  rest: number;
-  weight?: number | null;
-  groupId?: string | null;
-  groupSlotId?: string | null;
-  groupOrder?: number | null;
-  continuationIndex?: number;
-  roundOffset?: number;
+export interface WorkoutPlanEntryInput { workoutExerciseId?:string;exercise:Pick<Exercise,'id'>;sets:number;reps:number;rpe:number|null;rest:number;weight?:number|null;groupId?:string|null;groupSlotId?:string|null;groupOrder?:number|null;continuationIndex?:number;roundOffset?:number }
+export interface WorkoutPlanInput {workoutId?:string;expectedUpdatedAt?:string|null;expectedRevision?:string|null;editSession:WorkoutEditSession;templateId?:string|null;clientId:string;name:string;scheduledDate:string|null;scheduledTime:string|null;entries:WorkoutPlanEntryInput[]}
+export interface WorkoutSetInput {id:string;weight:number;reps:number;rpe:number|null;variation_value:ExerciseVariationValue|null;completed:boolean}
+export interface WorkoutSetRecord extends WorkoutSetInput {set_number:number}
+export type WorkoutSetMutableField='weight'|'reps'|'rpe'|'variation_value'|'completed';
+export interface WorkoutStartResult {server_now:string|null;trial_ends_at:string|null;completion_deadlines:Record<string,string|null>}
+export async function beginWorkouts(workoutIds:string[]):Promise<WorkoutStartResult>{
+ if(import.meta.env?.VITE_ENABLE_M35_BRIDGE==='true'&&!(await loadEntitlement())){
+  const trainerId=getTrainerId(),unique=[...new Set(workoutIds)];if(!unique.length||unique.length!==workoutIds.length)throw Error('Invalid workout roster');
+  const{data,error}=await supabase.from('workouts').select('id').eq('trainer_id',trainerId).in('id',unique);if(error)throw error;
+  if(trainerId!==getTrainerId()||data?.length!==unique.length)throw Error('Workout unavailable');return{server_now:null,trial_ends_at:null,completion_deadlines:{}};
+ }
+ const{data,error}=await supabase.rpc('begin_workouts',{p_workout_ids:workoutIds});if(error)throw error;return data as WorkoutStartResult;
 }
-
-export interface WorkoutPlanInput {
-  workoutId?: string;
-  expectedUpdatedAt?: string | null;
-  templateId?: string | null;
-  clientId: string;
-  name: string;
-  scheduledDate: string | null;
-  scheduledTime: string | null;
-  entries: WorkoutPlanEntryInput[];
+function transportFor(session:WorkoutEditSession){
+ const identity=captureTrainerIdentity();if(identity.trainerId!==session.trainerId)throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
+ return async(operation:WorkoutWriteOperation):Promise<WorkoutWriteReceipt>=>{
+  if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   const{data,error,status}=await supabase.rpc('mutate_workout_atomic',{p_workout_id:operation.workoutId,p_expected_revision:operation.expectedRevision,p_operation_id:operation.operationId,p_command:operation.command,p_payload:operation.payload}).abortSignal(controller.signal);
+   if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Session changed after request; confirm original operation','CF_OUTCOME_UNKNOWN');
+   if(error)throw new WorkoutWriteError(error.code==='PGRST202'?'Серверу требуется M42; запись не выполнялась.':error.message,error.code==='PGRST202'?'CF_M42_REQUIRED':error.code||'CF_NETWORK',status);
+   return data as WorkoutWriteReceipt;
+  }finally{clearTimeout(timeout);}
+ };
 }
-
-export interface WorkoutSetInput {
-  id: string;
-  weight: number;
-  reps: number;
-  rpe: number | null;
-  variation_value: ExerciseVariationValue | null;
-  completed: boolean;
+function required(session?:WorkoutEditSession){if(!session)throw new WorkoutWriteError('An editor baseline is required; unversioned save is forbidden','CF_BASELINE');return session;}
+export async function readWorkoutEditSnapshot(workoutId:string):Promise<WorkoutDetail>{
+ const identity=captureTrainerIdentity();const{data,error}=await supabase.rpc('get_workout_edit_snapshot',{p_workout_id:workoutId});
+ if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
+ if(error)throw new WorkoutWriteError(error.message,error.code||'CF_NETWORK');return data as WorkoutDetail;
 }
-
-export interface WorkoutSetRecord extends WorkoutSetInput {
-  set_number: number;
+async function actionSession(id:string,session?:WorkoutEditSession){
+ if(session)return session;const context=retainedAction('workout:'+id,id);
+ if(!context.pending&&!context.conflict)context.acceptServer(await readWorkoutEditSnapshot(id));return context;
 }
-
-export type WorkoutSetMutableField = 'weight' | 'reps' | 'rpe' | 'variation_value' | 'completed';
-
-export interface WorkoutStartResult {
-  server_now: string | null;
-  trial_ends_at: string | null;
-  completion_deadlines: Record<string, string | null>;
+function retainedAction(action:string,id:string|null){
+ const trainer=getTrainerId(),key='coachflowWorkoutAction:'+trainer+':'+action;
+ let restored=null;try{restored=JSON.parse(localStorage.getItem(key)??'null');}catch{/* storage failure is handled before write */}
+ const context=new WorkoutEditSession(trainer,id,restored);
+ context.retain=state=>{try{if(state.pending||state.conflict)localStorage.setItem(key,JSON.stringify(state));else localStorage.removeItem(key);return true;}catch{return false;}};
+ return context;
 }
-export async function beginWorkouts(workoutIds: string[]): Promise<WorkoutStartResult> {
-  if (import.meta.env?.VITE_ENABLE_M35_BRIDGE === 'true' && !(await loadEntitlement())) {
-    const trainerId = getTrainerId();
-    const unique = [...new Set(workoutIds)];
-    if (!unique.length || unique.length !== workoutIds.length) throw new Error('Invalid workout roster');
-    const { data, error } = await supabase.from('workouts').select('id').eq('trainer_id', trainerId).in('id', unique);
-    if (error) throw error;
-    if (trainerId !== getTrainerId()) throw new Error('Trainer session changed');
-    if (data?.length !== unique.length) throw new Error('Workout unavailable');
-    return { server_now: null, trial_ends_at: null, completion_deadlines: {} };
-  }
-  const { data, error } = await supabase.rpc('begin_workouts', { p_workout_ids: workoutIds });
-  if (error) throw error;
-  return data as WorkoutStartResult;
+function write(session:WorkoutEditSession,command:string,payload:Record<string,unknown>){return session.execute(command,payload,transportFor(session));}
+export function resolveWorkoutPending(session:WorkoutEditSession){return session.retryPending(transportFor(session));}
+async function scheduleTarget(session:WorkoutEditSession,clientId:string,date:string|null,time:string|null){
+ if(!date||!time)return{};const identity=captureTrainerIdentity();
+ const{data,error}=await supabase.from('workouts').select('id,edit_revision').eq('trainer_id',identity.trainerId).eq('client_id',clientId).eq('scheduled_date',date).eq('scheduled_time',time).neq('status','completed').neq('id',session.workoutId??'00000000-0000-0000-0000-000000000000').limit(1).maybeSingle();
+ if(error)throw error;if(!isTrainerIdentityCurrent(identity))throw Error('Trainer session changed');return data?{target_id:data.id,target_revision:data.edit_revision}:{};
 }
-const fallbackWorkoutName = 'Новая тренировка';
-
-export async function saveWorkoutPlan(input: WorkoutPlanInput) {
-  await ensureTrainerProfile();
-
-  const { data, error } = await supabase.rpc('save_workout_plan_atomic', {
-    p_workout_id: input.workoutId ?? null,
-    p_template_id: input.templateId ?? null,
-    p_client_id: input.clientId,
-    p_name: input.name || fallbackWorkoutName,
-    p_scheduled_date: input.scheduledDate,
-    p_scheduled_time: input.scheduledTime
-      ? `${input.scheduledTime.substring(0, 5)}:00`
-      : null,
-    p_entries: input.entries.map(entry => ({
-      workout_exercise_id: entry.workoutExerciseId ?? null,
-      exercise_id: entry.exercise.id,
-      sets: entry.sets,
-      reps: entry.reps,
-      rpe: entry.rpe,
-      rest_seconds: entry.rest,
-      weight: entry.weight ?? null,
-      group_id: entry.groupId ?? null,
-      group_slot_id: entry.groupSlotId ?? null,
-      group_order: entry.groupOrder ?? null,
-      continuation_index: entry.continuationIndex ?? 0,
-      round_offset: entry.roundOffset ?? 0,
-      group_rest_between_exercises_seconds: entry.groupId ? 0 : null,
-      group_rest_between_rounds_seconds: entry.groupId ? 90 : null,
-    })),
-    p_expected_updated_at: input.expectedUpdatedAt ?? null,
-  });
-
-  if (error) throw error;
-  if (typeof data !== 'string') throw new Error('Workout was not saved');
-  return data;
+export async function saveWorkoutPlan(input:WorkoutPlanInput){
+ await ensureTrainerProfile();const session=required(input.editSession);await session.drain().catch(()=>undefined);
+ const time=input.scheduledTime?input.scheduledTime.substring(0,5)+':00':null;
+ const r=await write(session,'plan',{template_id:input.templateId??null,client_id:input.clientId,name:input.name||'Новая тренировка',scheduled_date:input.scheduledDate,scheduled_time:time,
+  ...(session.workoutId?await scheduleTarget(session,input.clientId,input.scheduledDate,time):{}),
+  entries:input.entries.map(e=>({workout_exercise_id:e.workoutExerciseId??null,exercise_id:e.exercise.id,sets:e.sets,reps:e.reps,rpe:e.rpe,rest_seconds:e.rest,weight:e.weight??null,group_id:e.groupId??null,group_slot_id:e.groupSlotId??null,group_order:e.groupOrder??null,continuation_index:e.continuationIndex??0,round_offset:e.roundOffset??0,group_rest_between_exercises_seconds:e.groupId?0:null,group_rest_between_rounds_seconds:e.groupId?90:null}))});return r.workout_id;
 }
-
-export async function saveWorkoutSets(sets: WorkoutSetInput[]) {
-  for (const set of sets) {
-    const { data, error } = await supabase.from('workout_exercise_sets').update({
-      weight: set.weight,
-      reps: set.reps,
-      rpe: set.rpe,
-      variation_value: set.variation_value,
-      completed: set.completed,
-    }).eq('id', set.id).select('id').maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error('Workout access expired or unavailable');
-  }
+export async function saveWorkoutSnapshot(sets:WorkoutSetInput[],notes:{id:string;notes:string}[],finish:boolean,session:WorkoutEditSession){return write(session,'snapshot',{sets:sets.map(({id,weight,reps,rpe,variation_value,completed})=>({id,weight,reps,rpe,variation_value,completed})),notes,finish});}
+export async function saveWorkoutSets(sets:WorkoutSetInput[],session?:WorkoutEditSession){const s=required(session);await s.drain().catch(()=>undefined);return saveWorkoutSnapshot(sets,(s.baseline?.workout_exercises??[]).map(e=>({id:e.id,notes:e.notes??''})),false,s);}
+export async function updateWorkoutSetValue(setId:string,field:WorkoutSetMutableField,value:number|boolean|ExerciseVariationValue|null,session?:WorkoutEditSession){
+ const s=required(session),ex=s.baseline?.workout_exercises.find(e=>e.workout_exercise_sets.some(set=>set.id===setId));if(!ex)throw new WorkoutWriteError('Set baseline missing','CF_BASELINE');
+ await write(s,'patch_set',{exercise_id:ex.id,set_id:setId,field,value});
 }
-
-export async function updateWorkoutSetValue(
-  setId: string,
-  field: WorkoutSetMutableField,
-  value: number | boolean | ExerciseVariationValue | null
-) {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const { data, error } = await supabase
-      .from('workout_exercise_sets')
-      .update({ [field]: value })
-      .eq('id', setId).select('id').maybeSingle();
-    if (!error && data) return;
-    if (!error) throw new Error('Workout access expired or unavailable');
-
-    lastError = error;
-    if (attempt < 2) {
-      await new Promise(resolve => window.setTimeout(resolve, 250 * (attempt + 1)));
-    }
-  }
-  throw lastError;
+export async function updateWorkoutExerciseNote(exerciseId:string,notes:string,session:WorkoutEditSession){return write(session,'patch_note',{exercise_id:exerciseId,notes});}
+export async function addWorkoutSet(workoutExerciseId:string,_setNumber:number,_nextSetCount?:number,session?:WorkoutEditSession){const r=await write(required(session),'append_set',{exercise_id:workoutExerciseId});return r.result.set as unknown as WorkoutSetRecord;}
+export async function deleteWorkoutSet(setId:string,workoutExerciseId:string,_remainingSetIds:string[],session?:WorkoutEditSession){await write(required(session),'delete_set',{exercise_id:workoutExerciseId,set_id:setId});}
+export async function reorderWorkoutExercises(workoutExerciseIds:string[],session?:WorkoutEditSession){await write(required(session),'reorder',{ids:workoutExerciseIds});}
+interface ReplacementSnapshot {exerciseId:string;setIds:string[];completedSetIds:string[]}
+async function replaceExerciseAtomic(exerciseId:string,replacementId:string,snapshot:ReplacementSnapshot,remainingOnly:boolean,order:string[],session?:WorkoutEditSession){const r=await write(required(session),'replace',{exercise_id:exerciseId,replacement_id:replacementId,expected_exercise_id:snapshot.exerciseId,remaining_only:remainingOnly,order,set_ids:snapshot.setIds,completed_ids:snapshot.completedSetIds});return r.result.exercise_id as string;}
+export function replaceWorkoutExercise(id:string,replacement:string,snapshot:ReplacementSnapshot,session?:WorkoutEditSession){return replaceExerciseAtomic(id,replacement,snapshot,false,[],session);}
+export function replaceRemainingWorkoutExerciseSets(id:string,replacement:string,order:string[],snapshot:ReplacementSnapshot,session?:WorkoutEditSession){return replaceExerciseAtomic(id,replacement,snapshot,true,order,session);}
+export async function addWorkoutExerciseToPlan(workoutId:string,exerciseId:string,_orderIndex:number,defaults={sets:3,reps:10,rpe:null as number|null,rest:90},session?:WorkoutEditSession){
+ const s=required(session);if(s.workoutId!==workoutId)throw Error('Workout identity changed');const r=await write(s,'append_exercise',{exercise_id:exerciseId,...defaults});const ex=r.snapshot!.workout_exercises.find(e=>e.id===r.result.exercise_id)!;return{...ex,sets:ex.workout_exercise_sets.map(set=>({...set,weight:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe),variation_value:set.variation_value as ExerciseVariationValue|null}))};
 }
-
-export async function addWorkoutSet(workoutExerciseId: string, setNumber: number, nextSetCount = setNumber) {
-  const { data, error } = await supabase.from('workout_exercise_sets').insert({
-    workout_exercise_id: workoutExerciseId,
-    set_number: setNumber,
-    weight: 0,
-    reps: 0,
-    rpe: null,
-    variation_value: null,
-    completed: false,
-  }).select().maybeSingle();
-
-  if (error) throw error;
-  if (!data) return null;
-
-  await updateWorkoutExerciseSetCount(workoutExerciseId, nextSetCount);
-
-  return data as WorkoutSetRecord;
+export async function deleteWorkoutExercise(id:string,_remaining:string[],session?:WorkoutEditSession){await write(required(session),'delete_exercise',{exercise_id:id});}
+export async function finishWorkout(workoutId:string,session?:WorkoutEditSession){const s=required(session);await s.drain().catch(()=>undefined);if(s.workoutId!==workoutId||!s.baseline)throw Error('Workout baseline missing');return saveWorkoutSnapshot(s.baseline.workout_exercises.flatMap(e=>e.workout_exercise_sets).map(set=>({...set,weight:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe)})) as WorkoutSetInput[],s.baseline.workout_exercises.map(e=>({id:e.id,notes:e.notes??''})),true,s);}
+export async function rescheduleWorkout(workoutId:string,date:string,time?:string|null,metadata?:{name?:string},session?:WorkoutEditSession){
+ const s=await actionSession(workoutId,session);await s.drain().catch(()=>undefined);const normalized=time===undefined?s.baseline?.scheduled_time??null:time?time.substring(0,5)+':00':null;
+ const r=await write(s,'reschedule',{scheduled_date:date||null,scheduled_time:normalized,update_time:time!==undefined,name:metadata?.name??null,...await scheduleTarget(s,s.baseline!.client_id,date||null,normalized)});return r.workout_id;
 }
-
-export async function updateWorkoutExerciseSetCount(workoutExerciseId: string, setCount: number) {
-  const { data, error } = await supabase
-    .from('workout_exercises')
-    .update({ prescribed_sets: setCount })
-    .eq('id', workoutExerciseId).select('id').maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error('Workout access unavailable');
-}
-
-export async function deleteWorkoutSet(setId: string, workoutExerciseId: string, remainingSetIds: string[]) {
-  const { data, error } = await supabase
-    .from('workout_exercise_sets')
-    .delete()
-    .eq('id', setId).select('id').maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error('Workout access unavailable');
-
-  // Renumber the surviving rows by their immutable IDs. Never assign deleted
-  // set values to a new position or rely on a positional match after removal.
-  for (const [index, id] of remainingSetIds.entries()) {
-    const { data: renumbered, error: renumberError } = await supabase
-      .from('workout_exercise_sets')
-      .update({ set_number: index + 1 })
-      .eq('id', id)
-      .eq('workout_exercise_id', workoutExerciseId).select('id').maybeSingle();
-    if (renumberError) throw renumberError;
-    if (!renumbered) throw new Error('Workout access unavailable');
-  }
-  await updateWorkoutExerciseSetCount(workoutExerciseId, remainingSetIds.length);
-}
-
-export async function reorderWorkoutExercises(workoutExerciseIds: string[]) {
-  for (const [index, id] of workoutExerciseIds.entries()) {
-    const { data, error } = await supabase
-      .from('workout_exercises')
-      .update({ order_index: -(index + 1) })
-      .eq('id', id).select('id').maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error('Workout access unavailable');
-  }
-
-  for (const [index, id] of workoutExerciseIds.entries()) {
-    const { data, error } = await supabase
-      .from('workout_exercises')
-      .update({ order_index: index })
-      .eq('id', id).select('id').maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error('Workout access unavailable');
-  }
-}
-
-interface ReplacementSnapshot { exerciseId: string; setIds: string[]; completedSetIds: string[] }
-
-async function replaceExerciseAtomic(workoutExerciseId: string, replacementExerciseId: string,
-  snapshot: ReplacementSnapshot, remainingOnly: boolean, orderedIds: string[] = []) {
-  const { data, error } = await supabase.rpc('replace_workout_exercise_atomic', {
-    p_workout_exercise_id: workoutExerciseId,
-    p_replacement_exercise_id: replacementExerciseId,
-    p_expected_exercise_id: snapshot.exerciseId,
-    p_remaining_only: remainingOnly,
-    p_ordered_workout_exercise_ids: orderedIds,
-    p_expected_set_ids: snapshot.setIds,
-    p_expected_completed_set_ids: snapshot.completedSetIds,
-  });
-  if (error) throw error;
-  if (typeof data !== 'string') throw new Error('Workout exercise was not replaced');
-  return data;
-}
-
-export function replaceWorkoutExercise(workoutExerciseId: string, replacementExerciseId: string,
-  snapshot: ReplacementSnapshot) {
-  return replaceExerciseAtomic(workoutExerciseId, replacementExerciseId, snapshot, false);
-}
-
-export function replaceRemainingWorkoutExerciseSets(workoutExerciseId: string, replacementExerciseId: string,
-  orderedIds: string[], snapshot: ReplacementSnapshot) {
-  return replaceExerciseAtomic(workoutExerciseId, replacementExerciseId, snapshot, true, orderedIds);
-}
-
-export async function addWorkoutExerciseToPlan(
-  workoutId: string,
-  exerciseId: string,
-  orderIndex: number,
-  defaults = { sets: 3, reps: 10, rpe: null as number | null, rest: 90 }
-) {
-  const { data: lastExercise, error: lastExerciseError } = await supabase
-    .from('workout_exercises')
-    .select('order_index')
-    .eq('workout_id', workoutId)
-    .order('order_index', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (lastExerciseError) throw lastExerciseError;
-
-  const nextOrderIndex = Math.max(
-    orderIndex,
-    typeof lastExercise?.order_index === 'number' ? lastExercise.order_index + 1 : 0
-  );
-
-  const { data: workoutExercise, error: exerciseError } = await supabase.from('workout_exercises').insert({
-    workout_id: workoutId,
-    exercise_id: exerciseId,
-    order_index: nextOrderIndex,
-    prescribed_sets: defaults.sets,
-    prescribed_reps: defaults.reps,
-    prescribed_rpe: defaults.rpe,
-    rest_seconds: defaults.rest,
-  }).select().maybeSingle();
-
-  if (exerciseError) throw exerciseError;
-  if (!workoutExercise) return null;
-
-  if (defaults.sets <= 0) {
-    return {
-      id: workoutExercise.id as string,
-      sets: [],
-    };
-  }
-
-  const { data: sets, error: setsError } = await supabase.from('workout_exercise_sets').insert(
-    Array.from({ length: defaults.sets }, (_, index) => ({
-      workout_exercise_id: workoutExercise.id,
-      set_number: index + 1,
-      weight: 0,
-      reps: defaults.reps,
-      rpe: defaults.rpe,
-      completed: false,
-    }))
-  ).select();
-
-  if (setsError) {
-    await supabase.from('workout_exercises').delete().eq('id', workoutExercise.id);
-    throw setsError;
-  }
-
-  return {
-    id: workoutExercise.id as string,
-    sets: (sets as WorkoutSetRecord[]) ?? [],
-  };
-}
-
-export async function deleteWorkoutExercise(workoutExerciseId: string, remainingWorkoutExerciseIds: string[]) {
-  const { error: setsError } = await supabase
-    .from('workout_exercise_sets')
-    .delete()
-    .eq('workout_exercise_id', workoutExerciseId);
-  if (setsError) throw setsError;
-
-  const { data: deletedExercise, error: exerciseError } = await supabase
-    .from('workout_exercises')
-    .delete()
-    .eq('id', workoutExerciseId).select('id').maybeSingle();
-  if (exerciseError) throw exerciseError;
-  if (!deletedExercise) throw new Error('Workout access unavailable');
-
-  await reorderWorkoutExercises(remainingWorkoutExerciseIds);
-}
-
-export async function finishWorkout(workoutId: string) {
-  const { data, error } = await supabase
-    .from('workouts')
-    .update({ status: 'completed', completed_at: new Date().toISOString() })
-    .eq('id', workoutId)
-    .eq('trainer_id', getTrainerId())
-    .select('id, status')
-    .maybeSingle();
-  if (error) throw error;
-  if (!data || data.status !== 'completed') throw new Error('Workout completion was not saved');
-}
-
-export async function rescheduleWorkout(
-  workoutId: string,
-  scheduledDate: string,
-  scheduledTime?: string | null,
-  metadata?: { name?: string }
-) {
-  const normalizedTime = scheduledTime === undefined
-    ? undefined
-    : scheduledTime ? `${scheduledTime.substring(0, 5)}:00` : null;
-
-  const { data, error } = await supabase.rpc('reschedule_workout_atomic', {
-    p_workout_id: workoutId,
-    p_scheduled_date: scheduledDate || null,
-    p_scheduled_time: normalizedTime ?? null,
-    p_update_time: normalizedTime !== undefined,
-    p_name: metadata?.name ?? null,
-  });
-
-  if (error) throw error;
-  if (typeof data !== 'string') throw new Error('Workout was not rescheduled');
-  return data;
-}
-
-export async function scheduleEmptyWorkout(clientId: string, scheduledDate: string, scheduledTime: string) {
-  await ensureTrainerProfile();
-  const trainerId = getTrainerId();
-  const { data: workout, error } = await supabase.from('workouts').insert({
-    client_id: clientId,
-    trainer_id: trainerId,
-    name: 'Тренировка',
-    status: 'draft',
-    scheduled_date: null,
-    scheduled_time: null,
-  }).select('id').maybeSingle();
-  if (error) throw error;
-  if (!workout) throw new Error('Workout was not created');
-
-  try {
-    return await rescheduleWorkout(workout.id, scheduledDate, scheduledTime);
-  } catch (rescheduleError) {
-    await supabase.from('workouts').delete().eq('id', workout.id).eq('trainer_id', trainerId);
-    throw rescheduleError;
-  }
-}
-
-export async function unscheduleWorkout(workoutId: string) {
-  const { data, error } = await supabase.from('workouts').update({ scheduled_date: null, scheduled_time: null }).eq('id', workoutId).select('id').maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error('Workout access unavailable');
-}
-
-export async function deleteWorkoutCompletely(workoutId: string) {
-  const { data, error } = await supabase
-    .from('workouts')
-    .delete()
-    .eq('id', workoutId)
-    .eq('trainer_id', getTrainerId())
-    .select('id')
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data) throw new Error('Workout was not found or cannot be deleted');
-}
+export async function scheduleEmptyWorkout(clientId:string,date:string,time:string){const session=retainedAction('schedule:'+clientId+':'+date+':'+time,null);return saveWorkoutPlan({clientId,name:'Тренировка',scheduledDate:date,scheduledTime:time,entries:[],editSession:session});}
+export async function unscheduleWorkout(workoutId:string){const s=await actionSession(workoutId);await write(s,'unschedule',{});}
+export async function deleteWorkoutCompletely(workoutId:string){const s=await actionSession(workoutId);await write(s,'delete_workout',{});}

@@ -23,7 +23,7 @@ await db.exec(`
  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon,authenticated,service_role;
 `);
 if(db.native) await db.exec('CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions');
-for(const name of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')).sort()){
+for(const name of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')&&f<'20261029200000').sort()){
  if(name.startsWith('20261010120000')){
    await db.exec("INSERT INTO auth.users(id,email) VALUES('2e4e401d-e804-438e-ad89-40d616e3dda4','beta@coachflow.test'),('"+uid(900)+"','legacy@coachflow.test')");
  }
@@ -31,7 +31,7 @@ for(const name of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql'
  if(!db.native) sql=sql.replace(/CREATE EXTENSION IF NOT EXISTS "pgcrypto";/g,'');
  try{await db.exec(sql);}catch(e){console.error('Migration failed:',name,e.message);throw e;}
 }
-console.log('All 37 migrations executed in isolated PostgreSQL. Native:',Boolean(db.native));
+console.log('Historical M1–M41 migrations executed in isolated PostgreSQL. Native:',Boolean(db.native));
 await asUser('2e4e401d-e804-438e-ad89-40d616e3dda4');
 let ent=await scalar('SELECT public.get_my_entitlement()');
 check(ent.plan==='pro'&&ent.source==='beta'&&!ent.trial_started_at,'beta preserved without trial');

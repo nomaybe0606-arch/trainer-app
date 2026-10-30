@@ -147,7 +147,8 @@ const migration = readFileSync('supabase/migrations/20260914120000_add_pro_perso
 const dbTest = readFileSync('supabase/tests/database/pro_personalization.test.sql', 'utf8');
 const migrationFiles = readdirSync('supabase/migrations').filter(file => file.endsWith('.sql')).sort();
 assert.ok(migrationFiles.includes('20260914120000_add_pro_personalization.sql'));
-assert.equal(migrationFiles.at(-1), '20261010130000_enforce_pro_trial_access.sql');
+assert.equal(migrationFiles[36], '20261010130000_enforce_pro_trial_access.sql');
+assert.equal(migrationFiles.at(-1), '20261029200000_versioned_atomic_workout_writes.sql');
 assert.equal(migrationFiles.filter(file => file.startsWith('20260914120000_')).length, 1);
 assert.match(migration, /ADD COLUMN IF NOT EXISTS color_label text;/);
 assert.doesNotMatch(migration, /UPDATE public\.clients|ALTER COLUMN color_label SET NOT NULL|DEFAULT ['"](?:violet|blue|cyan)/);

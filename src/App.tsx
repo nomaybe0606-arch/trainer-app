@@ -197,7 +197,8 @@ function AuthenticatedApp() {
       }
 
       setActiveTrainerId(nextTrainerId);
-      if (isAuthenticated && !trainerChanged) return;
+      // INITIAL_SESSION may repeat while an anonymous registration form is open.
+      if (!trainerChanged) return;
 
       setShowPrivacy(false);
       setNavData({});

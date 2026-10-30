@@ -51,7 +51,7 @@ export async function submitFeedback(input: {
   sourceScreen?: string;
 }) {
   const technicalInfo = {
-    href: window.location.href,
+    href: window.location.origin + window.location.pathname,
     userAgent: navigator.userAgent,
     language: navigator.language,
     platform: navigator.platform,

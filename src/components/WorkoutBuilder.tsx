@@ -1,4 +1,9 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import {draftSlots} from '../lib/draftSlots';
+import DraftArchiveButton from './DraftArchiveButton';
+import {WorkoutEditSession,type WorkoutEditState} from '../lib/workoutEditSession';
+import {readWorkoutEditSnapshot,resolveWorkoutPending} from '../lib/workoutService';
+import { builderDraftKey, clearBuilderDraft, loadBuilderDraft, storeBuilderDraft } from '../lib/builderDraftRecovery';
+import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
 import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
 import {
@@ -12,7 +17,7 @@ import {
   useClient,
   useClients,
 } from '../lib/hooks';
-import { supabase, ensureTrainerProfile, getTrainerId } from '../lib/supabase';
+import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
 import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type WorkoutTemplate } from '../lib/types';
 import type { Screen } from '../lib/types';
 import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate } from '../lib/templateService';
@@ -75,6 +80,8 @@ interface AvailableScheduleSlot {
 }
 
 export interface WorkoutBuilderDraft {
+  editState?: WorkoutEditState;
+  serverUpdatedAt?: string | null;
   selectedClientId: string;
   workoutName: string;
   workoutDate: string;
@@ -131,18 +138,26 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 
 export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
   const trainerId = getTrainerId();
+  const retainedDraftKey = builderDraftKey(trainerId, [clientId,workoutId,templateId,scheduledDate,scheduledTime]);
+  const [draftAtMount] = useState(() => initialDraft ?? loadBuilderDraft(retainedDraftKey));
+  const [editSession]=useState(()=>new WorkoutEditSession(trainerId,workoutId??null,draftAtMount?.editState));
+  const editRevision=useSyncExternalStore(editSession.subscribe,editSession.getSnapshot);
+  const savingRef=useRef(false);
+  const mountedRef=useRef(true);
+  useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
+  const [draftStored, setDraftStored] = useState(true);
   const queryClient = useQueryClient();
   const visualViewportStyle = useVisualViewportStyle();
-  const restoredDraft = useRef(Boolean(initialDraft));
-  const entriesRef = useRef<WorkoutEntry[]>(initialDraft?.entries ?? []);
-  const dirtyRef = useRef(initialDraft?.dirty ?? false);
+  const restoredDraft = useRef(Boolean(draftAtMount));
+  const entriesRef = useRef<WorkoutEntry[]>(draftAtMount?.entries ?? []);
+  const dirtyRef = useRef(draftAtMount?.dirty ?? false);
   const builderRevisionRef = useRef(0);
   const entryEditsRevisionRef = useRef(0);
   const workoutLoadEntryRevisionRef = useRef(0);
-  const workoutUpdatedAtRef = useRef<string | null>(null);
+  const workoutUpdatedAtRef = useRef<string | null>(draftAtMount?.serverUpdatedAt ?? null);
   const originalWorkoutDateRef = useRef<string | null>(scheduledDate ?? null);
   const templateApplyRequestRef = useRef(0);
-  const [selectedClientId, setSelectedClientId] = useState(initialDraft?.selectedClientId ?? clientId ?? '');
+  const [selectedClientId, setSelectedClientId] = useState(draftAtMount?.selectedClientId ?? clientId ?? '');
   const activeClientId = clientId ?? (selectedClientId || undefined);
   const { client } = useClient(activeClientId ?? null);
   const { clients } = useClients();
@@ -190,11 +205,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const { preview: templatePreview, bindTemplatePress } = useTemplateHoldPreview();
   const { menu: scheduleActionMenu, bindHoldActions: bindScheduleActions, closeMenu: closeScheduleActions, chooseAction: chooseScheduleAction } = useHoldActionMenu();
   const { menu: exerciseActionMenu, bindHoldActions: bindExerciseActions, closeMenu: closeExerciseActions, chooseAction: chooseExerciseAction } = useHoldActionMenu();
-  const [workoutName, setWorkoutName] = useState(initialDraft?.workoutName ?? '');
-  const [workoutDate, setWorkoutDate] = useState(initialDraft?.workoutDate ?? scheduledDate ?? '');
-  const [workoutTime, setWorkoutTime] = useState(initialDraft?.workoutTime ?? (scheduledTime ? scheduledTime.substring(0, 5) : ''));
+  const [workoutName, setWorkoutName] = useState(draftAtMount?.workoutName ?? '');
+  const [workoutDate, setWorkoutDate] = useState(draftAtMount?.workoutDate ?? scheduledDate ?? '');
+  const [workoutTime, setWorkoutTime] = useState(draftAtMount?.workoutTime ?? (scheduledTime ? scheduledTime.substring(0, 5) : ''));
   const [selectedTemplateId, setSelectedTemplateId] = useState(templateId ?? '');
-  const [entries, setEntries] = useState<WorkoutEntry[]>(initialDraft?.entries ?? []);
+  const [entries, setEntries] = useState<WorkoutEntry[]>(draftAtMount?.entries ?? []);
   const [showExPicker, setShowExPicker] = useState(false);
   const [showTplPicker, setShowTplPicker] = useState(false);
   const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
@@ -211,13 +226,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setShowHiddenExercises(false);
   }, [showExPicker]);
   const [saving, setSaving] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(initialDraft?.expanded ?? null);
+  const [expanded, setExpanded] = useState<string | null>(draftAtMount?.expanded ?? null);
   const [replacementEntryId, setReplacementEntryId] = useState<string | null>(null);
   const [showSaveAsTemplate, setShowSaveAsTemplate] = useState(false);
-  const [templateName, setTemplateName] = useState(initialDraft?.templateName ?? '');
+  const [templateName, setTemplateName] = useState(draftAtMount?.templateName ?? '');
   const [templateNameError, setTemplateNameError] = useState('');
   const [savingTemplate, setSavingTemplate] = useState(false);
-  const [dirty, setDirty] = useState(initialDraft?.dirty ?? false);
+  const [dirty, setDirty] = useState(draftAtMount?.dirty ?? false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(new Set());
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ClientExerciseHistoryItem[]>>({});
@@ -238,6 +253,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const backScreen = returnTo ?? (activeClientId ? 'client' : 'workout-builder');
   const showBackButton = Boolean(returnTo || clientId || workoutId || templateId);
+  const draftNow=():WorkoutBuilderDraft=>({editState:editSession.serialize(),serverUpdatedAt:workoutUpdatedAtRef.current,selectedClientId,workoutName,workoutDate,workoutTime,entries:entriesRef.current,templateName,dirty:true,expanded});
+  editSession.retain=state=>storeBuilderDraft(retainedDraftKey,{...draftNow(),editState:state});
   const markDirty = () => {
     builderRevisionRef.current += 1;
     dirtyRef.current = true;
@@ -344,11 +361,13 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     );
 
     if (!hasDraftContent) {
+      if (trainerId) setDraftStored(clearBuilderDraft(retainedDraftKey));
       onDraftClear?.();
       return;
     }
 
-    onDraftChange?.({
+    const draft: WorkoutBuilderDraft = {
+      editState:editSession.serialize(), serverUpdatedAt: workoutUpdatedAtRef.current,
       selectedClientId,
       workoutName,
       workoutDate,
@@ -357,8 +376,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       templateName,
       dirty,
       expanded,
-    });
-  }, [clientId, dirty, entries, expanded, onDraftChange, onDraftClear, selectedClientId, templateName, workoutDate, workoutName, workoutTime]);
+    };
+    if (trainerId) setDraftStored(storeBuilderDraft(retainedDraftKey, draft));
+    onDraftChange?.(draft);
+  }, [clientId, dirty, entries, expanded, onDraftChange, onDraftClear, selectedClientId, templateName, workoutDate, workoutName, workoutTime, retainedDraftKey, trainerId, editRevision, editSession]);
 
   const muscleGroups = useMemo(() => orderExerciseCategories(
     [...exercises, ...hiddenExercises].map(exercise => exercise.muscle_group),
@@ -467,6 +488,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     const workout = workoutDetailQuery.data;
     if (!workout) return;
 
+    editSession.initialize(workout);
     setWorkoutName(workout.name);
     workoutUpdatedAtRef.current = workout.updated_at;
     originalWorkoutDateRef.current = workout.scheduled_date;
@@ -491,7 +513,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     }));
     entriesRef.current = loadedEntries;
     setEntries(loadedEntries);
-  }, [scheduledDate, scheduledTime, workoutDetailQuery.data, workoutDetailQuery.isSuccess, workoutId]);
+  }, [scheduledDate, scheduledTime, workoutDetailQuery.data, workoutDetailQuery.isSuccess, workoutId, editSession]);
 
   const addExercise = (exercise: Exercise) => {
     setEntries(prev => [...prev, { tempId: crypto.randomUUID(), exercise, sets: 3, reps: 10, rpe: null, rest: 90, weight: null }]);
@@ -781,7 +803,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const saveWorkout = async (saveTemplate = false) => {
-    if (entriesRef.current.length === 0) return;
+    if (savingRef.current || entriesRef.current.length === 0) return;
+    const saveIdentity=captureTrainerIdentity();
+    if (workoutId && restoredDraft.current && !editSession.revision) {
+      alert('Не удалось подтвердить исходную версию черновика. Изменения остаются на экране; перед сохранением нужно сверить их с актуальной тренировкой.');
+      return;
+    }
     const saveRevision = builderRevisionRef.current;
     const entriesToSave = entriesRef.current;
     if (activeClientId && saveTemplate && templateName.trim()) {
@@ -792,7 +819,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         return;
       }
     }
-    if (builderRevisionRef.current !== saveRevision) return;
+    if (savingRef.current || builderRevisionRef.current !== saveRevision || !mountedRef.current || !isTrainerIdentityCurrent(saveIdentity)) return;
     if (activeClientId && !workoutId && !workoutDate) {
       if (scheduleSlotsLoading || scheduleSlotsError) {
         alert('Не удалось проверить свободные записи клиента. Попробуйте сохранить ещё раз.');
@@ -803,11 +830,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         'Сохранить отдельную тренировку без даты? Чтобы использовать существующую запись, нажмите «Отмена» и выберите её в параметрах.'
       )) return;
     }
+    savingRef.current=true;
     setSaving(true);
     try {
       if (activeClientId) {
         const finalWorkoutId = await saveWorkoutPlan({
-          workoutId,
+          workoutId, editSession,
           expectedUpdatedAt: workoutUpdatedAtRef.current,
           templateId: selectedTemplateId || null,
           clientId: activeClientId,
@@ -818,8 +846,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         });
 
         if (finalWorkoutId) {
-          if (builderRevisionRef.current !== saveRevision) return;
-          onDraftClear?.();
+          const acknowledged=editSession.baseline?.workout_exercises??[];
+          const identities=new Map(entriesToSave.map((entry,i)=>[entry.tempId,acknowledged[i]?.id]));
+          const next=entriesRef.current.map(entry=>({...entry,workoutExerciseId:identities.get(entry.tempId)??entry.workoutExerciseId}));
+          entriesRef.current=next;setEntries(next);
+          if (builderRevisionRef.current !== saveRevision || !mountedRef.current || !isTrainerIdentityCurrent(saveIdentity)) return;
           // Save as CLIENT template if requested (from client profile context)
           if (saveTemplate && templateName.trim()) {
             const savedTemplate = await saveTemplateEntries(templateName.trim(), 'client', activeClientId, entriesToSave);
@@ -875,6 +906,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           }
           await Promise.all(invalidations);
 
+          onDraftClear?.();clearBuilderDraft(retainedDraftKey);
           dirtyRef.current = false;
           setDirty(false);
           const targetScreen = returnTo ?? 'client';
@@ -892,7 +924,25 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         ? 'На это время уже назначена заполненная тренировка. Обе тренировки сохранены; выберите другое время.'
         : 'Не удалось сохранить тренировку с упражнениями. Проверьте подключение и попробуйте ещё раз.');
     }
-    finally { setSaving(false); }
+    finally { savingRef.current=false;setSaving(false); }
+  };
+
+  const downloadBuilderDraft=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(draftNow(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CoachFlow-builder-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const reviewBuilderServer=async(retry=false)=>{
+    if(savingRef.current)return;savingRef.current=true;setSaving(true);
+    try{
+      localStorage.setItem('coachflowBuilderDraftArchive:'+trainerId+':'+crypto.randomUUID(),JSON.stringify(draftNow()));
+      const result=retry?await resolveWorkoutPending(editSession):null;
+      const id=result?.workout_id??editSession.workoutId;if(!id)throw Error('Unknown workout');
+      const detail=result?.snapshot??await readWorkoutEditSnapshot(id);
+      if(!detail||detail.trainer_id!==trainerId||getTrainerId()!==trainerId)throw Error('Identity changed');
+      editSession.acceptServer(detail);
+      restoredDraft.current=true;workoutUpdatedAtRef.current=detail.updated_at;
+      const loaded=detail.workout_exercises.map(e=>({tempId:crypto.randomUUID(),workoutExerciseId:e.id,exercise:e.exercise!,sets:e.prescribed_sets,reps:e.prescribed_reps,rpe:e.prescribed_rpe,rest:e.rest_seconds,weight:null,groupId:e.group_slot?.group_id??null,groupSlotId:e.group_slot_id,groupOrder:e.group_slot?.position??null,continuationIndex:e.continuation_index,roundOffset:e.round_offset}));
+      entriesRef.current=loaded;setEntries(loaded);setWorkoutName(detail.name);setWorkoutDate(detail.scheduled_date??'');setWorkoutTime(detail.scheduled_time?.substring(0,5)??'');setSelectedClientId(detail.client_id);dirtyRef.current=false;setDirty(false);
+      storeBuilderDraft(retainedDraftKey,{...draftNow(),dirty:false});
+    }catch{alert('Сверка не завершена. Текущие правки остаются на экране; не закрывайте его до сохранения или скачивания копии.');}
+    finally{savingRef.current=false;setSaving(false);}
   };
 
   const saveTemplateEntries = async (
@@ -954,6 +1004,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   return (
     <div className="pb-20 min-h-screen bg-gray-50">
+      <DraftArchiveButton label="Другие черновики на устройстве" prefix={retainedDraftKey+':draft:'} excludeKey={draftSlots.owned(retainedDraftKey)} revision={editRevision} />
+      <DraftArchiveButton prefix={'coachflowBuilderDraftArchive:'+trainerId+':'} revision={editRevision} />
+      {(editSession.conflict||editSession.pending?.outcome)&&<aside role="alert" className="m-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><p>Сохранение не подтверждено или тренировка изменена другой сессией. {draftStored&&editSession.recoveryAvailable?'Ваш черновик остаётся на устройстве.':'Локальную копию сохранить не удалось. Не закрывайте экран.'}</p>{!editSession.conflict&&<button disabled={saving} className="btn-ghost text-xs" onClick={()=>void reviewBuilderServer(true)}>Проверить исход запроса и загрузить сохранённое</button>}<button disabled={saving} className="btn-ghost text-xs" onClick={()=>{if(window.confirm('Сохранить текущий черновик отдельно и загрузить серверную версию?'))void reviewBuilderServer();}}>Сверить и загрузить серверную версию</button></aside>}
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4 flex items-center gap-3">
           {showBackButton && (
@@ -1287,6 +1340,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           )}
         </div>
       )}
+
+      {(!draftStored||!editSession.recoveryAvailable) && dirty && <p role="alert" className="mx-4 mt-3 text-xs text-amber-700">Не удалось сохранить черновик на устройстве. Не закрывайте приложение до сохранения на сервере. <button type="button" className="underline" onClick={downloadBuilderDraft}>Скачать черновик</button></p>}
 
       {/* Exercise Picker Modal */}
       {showExPicker && (

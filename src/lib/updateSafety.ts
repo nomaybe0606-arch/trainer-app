@@ -44,8 +44,8 @@ export function protectedFetch(fetcher: typeof fetch): typeof fetch {
 export function hasRetainedWorkoutRecovery(storage: Storage) {
   for (let i=0;i<storage.length;i++) {
     const key=storage.key(i);
-    if (!key?.startsWith('coachflowWorkoutRecovery:')) continue;
-    try { if (JSON.parse(storage.getItem(key) ?? 'null')?.dirty) return true; }
+    if (!key?.startsWith('coachflowWorkoutRecovery:') && !key?.startsWith('coachflowBuilderDraft:v1:') && !key?.startsWith('coachflowWorkoutAction:')) continue;
+    try { const value=JSON.parse(storage.getItem(key)??'null');if(!value?.supersededBy&&(value?.dirty||value?.draft?.dirty||value?.pending||value?.conflict))return true; }
     catch { return true; } // Malformed retained data requires review before a reload.
   }
   return false;

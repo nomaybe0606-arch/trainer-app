@@ -13,7 +13,7 @@
 
 -- ============================================================================
 -- Migration: 20260526000000_initial_schema.sql
--- Position: 01/41
+-- Position: 01/42
 -- ============================================================================
 
 /*
@@ -264,7 +264,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260526143855_add_client_weight_and_measurements.sql
--- Position: 02/41
+-- Position: 02/42
 -- ============================================================================
 
 /*
@@ -298,7 +298,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260526145349_add_anon_policies_for_demo.sql
--- Position: 03/41
+-- Position: 03/42
 -- ============================================================================
 
 /*
@@ -363,7 +363,7 @@ CREATE POLICY "Anon can delete workout sets" ON workout_exercise_sets FOR DELETE
 
 -- ============================================================================
 -- Migration: 20260526200005_add_exercise_fields_and_russian_data.sql
--- Position: 04/41
+-- Position: 04/42
 -- ============================================================================
 
 /*
@@ -482,7 +482,7 @@ INSERT INTO workout_templates (id, trainer_id, name, description, category, is_g
 
 -- ============================================================================
 -- Migration: 20260527214335_20260527_add_scheduled_time_to_workouts.sql
--- Position: 05/41
+-- Position: 05/42
 -- ============================================================================
 
 /*
@@ -502,7 +502,7 @@ ALTER TABLE workouts ADD COLUMN IF NOT EXISTS scheduled_time time;
 
 -- ============================================================================
 -- Migration: 20260606124401_add_client_id_and_fix_template_categories.sql
--- Position: 06/41
+-- Position: 06/42
 -- ============================================================================
 
 -- Add client_id column to workout_templates
@@ -518,7 +518,7 @@ UPDATE workout_templates SET category = 'trainer' WHERE category = 'Мои ша�
 
 -- ============================================================================
 -- Migration: 20260630120000_add_client_measurement_history.sql
--- Position: 07/41
+-- Position: 07/42
 -- ============================================================================
 
 /*
@@ -567,7 +567,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260630123000_add_domain_integrity_constraints.sql
--- Position: 08/41
+-- Position: 08/42
 -- ============================================================================
 
 /*
@@ -593,7 +593,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workout_exercises_workout_order_idx
 
 -- ============================================================================
 -- Migration: 20260701090000_update_exercise_categories.sql
--- Position: 09/41
+-- Position: 09/42
 -- ============================================================================
 
 /*
@@ -608,7 +608,7 @@ WHERE muscle_group = 'Rear Delts';
 
 -- ============================================================================
 -- Migration: 20260704120000_enable_supabase_auth_rls.sql
--- Position: 10/41
+-- Position: 10/42
 -- ============================================================================
 
 /*
@@ -882,7 +882,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260705130000_add_trainer_profile_contact_fields.sql
--- Position: 11/41
+-- Position: 11/42
 -- ============================================================================
 
 /*
@@ -904,7 +904,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260705143000_enforce_auth_owned_trainer_data.sql
--- Position: 12/41
+-- Position: 12/42
 -- ============================================================================
 
 /*
@@ -1108,7 +1108,7 @@ WHERE profile.id = auth_user.id
 
 -- ============================================================================
 -- Migration: 20260705160000_create_trainer_profile_on_auth_signup.sql
--- Position: 13/41
+-- Position: 13/42
 -- ============================================================================
 
 /*
@@ -1200,7 +1200,7 @@ WHERE NOT EXISTS (
 
 -- ============================================================================
 -- Migration: 20260706120000_delete_trainer_account_rpc.sql
--- Position: 14/41
+-- Position: 14/42
 -- ============================================================================
 
 /*
@@ -1271,7 +1271,7 @@ GRANT EXECUTE ON FUNCTION public.delete_trainer_account() TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260706121000_repair_seed_cyrillic_text.sql
--- Position: 15/41
+-- Position: 15/42
 -- ============================================================================
 
 /*
@@ -1337,7 +1337,7 @@ WHERE template.id = seed.id;
 
 -- ============================================================================
 -- Migration: 20260707190000_seed_global_template_exercises.sql
--- Position: 16/41
+-- Position: 16/42
 -- ============================================================================
 
 /*
@@ -1466,7 +1466,7 @@ WHERE workout.template_id IS NOT NULL
 
 -- ============================================================================
 -- Migration: 20260710160000_add_glute_and_expanded_exercise_pool.sql
--- Position: 17/41
+-- Position: 17/42
 -- ============================================================================
 
 /*
@@ -1648,7 +1648,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260713120000_archive_custom_exercises.sql
--- Position: 18/41
+-- Position: 18/42
 -- ============================================================================
 
 ALTER TABLE exercise_library
@@ -1659,7 +1659,7 @@ CREATE INDEX IF NOT EXISTS exercise_library_active_pool_idx
 
 -- ============================================================================
 -- Migration: 20260716120000_add_trainer_hidden_exercises.sql
--- Position: 19/41
+-- Position: 19/42
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS trainer_hidden_exercises (
@@ -1684,7 +1684,7 @@ CREATE POLICY "Trainers manage own hidden exercises"
 
 -- ============================================================================
 -- Migration: 20260716130000_default_exercise_equipment.sql
--- Position: 20/41
+-- Position: 20/42
 -- ============================================================================
 
 /*
@@ -1707,7 +1707,7 @@ ALTER TABLE exercise_library
 
 -- ============================================================================
 -- Migration: 20260716131000_add_gravitron_exercises.sql
--- Position: 21/41
+-- Position: 21/42
 -- ============================================================================
 
 /*
@@ -1772,7 +1772,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260718120000_add_exercise_variations.sql
--- Position: 22/41
+-- Position: 22/42
 -- ============================================================================
 
 /*
@@ -1840,7 +1840,7 @@ ALTER TABLE workout_exercise_sets
 
 -- ============================================================================
 -- Migration: 20260723120000_remove_upper_body_dumbbell_grip.sql
--- Position: 23/41
+-- Position: 23/42
 -- ============================================================================
 
 /*
@@ -1865,7 +1865,7 @@ WHERE equipment = 'Гантели'
 
 -- ============================================================================
 -- Migration: 20260729120000_expand_standard_exercise_library_to_200.sql
--- Position: 24/41
+-- Position: 24/42
 -- ============================================================================
 
 /*
@@ -2111,7 +2111,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260809120000_add_feedback_and_admin_roles.sql
--- Position: 25/41
+-- Position: 25/42
 -- ============================================================================
 
 /*
@@ -2258,7 +2258,7 @@ GRANT SELECT, INSERT, UPDATE ON public.feedback TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260809150000_add_feedback_archive.sql
--- Position: 26/41
+-- Position: 26/42
 -- ============================================================================
 
 /*
@@ -2276,7 +2276,7 @@ CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
 
 -- ============================================================================
 -- Migration: 20260809170000_add_custom_exercise_similarity.sql
--- Position: 27/41
+-- Position: 27/42
 -- ============================================================================
 
 /*
@@ -2304,7 +2304,7 @@ COMMENT ON COLUMN public.exercise_library.similarity_profile IS
 
 -- ============================================================================
 -- Migration: 20260812120000_expand_system_exercise_library.sql
--- Position: 28/41
+-- Position: 28/42
 -- ============================================================================
 
 /*
@@ -2487,7 +2487,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260813120000_harden_global_content_rls.sql
--- Position: 29/41
+-- Position: 29/42
 -- ============================================================================
 
 /*
@@ -2951,7 +2951,7 @@ CREATE POLICY "Trainers delete exercises from own private templates"
 
 -- ============================================================================
 -- Migration: 20260904120000_harden_workout_cross_reference_integrity.sql
--- Position: 30/41
+-- Position: 30/42
 -- ============================================================================
 
 /*
@@ -3589,7 +3589,7 @@ CREATE POLICY "Trainers unhide own exercises"
 
 -- ============================================================================
 -- Migration: 20260904130000_harden_similar_exercise_integrity.sql
--- Position: 31/41
+-- Position: 31/42
 -- ============================================================================
 
 /*
@@ -3956,7 +3956,7 @@ $similar_exercise_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260906120000_transactional_workout_mutations.sql
--- Position: 32/41
+-- Position: 32/42
 -- ============================================================================
 
 /*
@@ -4939,7 +4939,7 @@ $migration_32_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260908120000_add_exercise_group_foundation.sql
--- Position: 33/41
+-- Position: 33/42
 -- ============================================================================
 
 /*
@@ -6042,7 +6042,7 @@ $exercise_group_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260910120000_revoke_anon_account_admin_rpc_execute.sql
--- Position: 34/41
+-- Position: 34/42
 -- ============================================================================
 
 REVOKE EXECUTE ON FUNCTION public.delete_trainer_account() FROM anon;
@@ -6050,7 +6050,7 @@ REVOKE EXECUTE ON FUNCTION public.is_admin() FROM anon;
 
 -- ============================================================================
 -- Migration: 20260914120000_add_pro_personalization.sql
--- Position: 35/41
+-- Position: 35/42
 -- ============================================================================
 
 -- Additive personalization data. Entitlement remains application-level preview until billing exists.
@@ -6103,7 +6103,7 @@ GRANT SELECT, INSERT, DELETE ON public.trainer_favorite_exercises TO authenticat
 
 -- ============================================================================
 -- Migration: 20261010120000_pro_trial_entitlements.sql
--- Position: 36/41
+-- Position: 36/42
 -- ============================================================================
 
 -- M36. Add server-owned entitlement sources; do not issue trials to existing users.
@@ -6286,7 +6286,7 @@ GRANT EXECUTE ON FUNCTION public.get_my_entitlement(),public.set_my_accent_theme
 
 -- ============================================================================
 -- Migration: 20261010130000_enforce_pro_trial_access.sql
--- Position: 37/41
+-- Position: 37/42
 -- ============================================================================
 
 
@@ -6707,7 +6707,7 @@ CREATE POLICY "Trainers update own workouts" ON public.workouts FOR UPDATE TO au
 
 -- ============================================================================
 -- Migration: 20261024120000_referral_entitlements.sql
--- Position: 38/41
+-- Position: 38/42
 -- ============================================================================
 
 -- M38: referral time is an entitlement source, never a separate plan.
@@ -6862,7 +6862,7 @@ REVOKE ALL ON FUNCTION coachflow_private.uncovered_seconds(public.trainer_entitl
 
 -- ============================================================================
 -- Migration: 20261024130000_referral_activity.sql
--- Position: 39/41
+-- Position: 39/42
 -- ============================================================================
 
 -- M39: registration-only referral attribution and transactionally earned rewards.
@@ -7044,7 +7044,7 @@ REVOKE ALL ON FUNCTION coachflow_private.referral_create_code(uuid),coachflow_pr
 
 -- ============================================================================
 -- Migration: 20261026120000_atomic_exercise_replacement.sql
--- Position: 40/41
+-- Position: 40/42
 -- ============================================================================
 
 -- Atomic replacement, preserving the existing all/remaining set semantics.
@@ -7140,7 +7140,7 @@ COMMENT ON FUNCTION public.replace_workout_exercise_atomic(uuid,uuid,uuid,boolea
 
 -- ============================================================================
 -- Migration: 20261028130000_editor_conflict_http409.sql
--- Position: 41/41
+-- Position: 41/42
 -- ============================================================================
 
 -- M41: deterministic editor conflicts must not request transaction retries.
@@ -7223,3 +7223,261 @@ BEGIN
   END IF;
 END
 $m41$;
+
+-- ============================================================================
+-- Migration: 20261029200000_versioned_atomic_workout_writes.sql
+-- Position: 42/42
+-- ============================================================================
+
+-- M42: one versioned, idempotent write boundary for the workout aggregate.
+-- Apply once, in one transaction, only after M41. Separate production approval.
+DO $guard$ BEGIN
+ IF to_regprocedure('public.replace_workout_exercise_atomic(uuid,uuid,uuid,boolean,uuid[],uuid[],uuid[])') IS NULL THEN
+  RAISE EXCEPTION 'M42 requires M40/M41';
+ END IF;
+END $guard$;
+ALTER TABLE public.workouts ADD COLUMN edit_revision uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE TABLE coachflow_private.workout_write_operations(
+ trainer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+ operation_id uuid NOT NULL,request jsonb NOT NULL,response jsonb NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),PRIMARY KEY(trainer_id,operation_id)
+);
+REVOKE ALL ON coachflow_private.workout_write_operations FROM PUBLIC,anon,authenticated;
+CREATE INDEX workout_write_operations_created ON coachflow_private.workout_write_operations(created_at);
+CREATE FUNCTION coachflow_private.revise_workout() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $fn$
+BEGIN NEW.edit_revision:=gen_random_uuid();RETURN NEW;END $fn$;
+CREATE TRIGGER zz_workout_edit_revision BEFORE UPDATE ON public.workouts
+FOR EACH ROW EXECUTE FUNCTION coachflow_private.revise_workout();
+CREATE FUNCTION coachflow_private.touch_workout_revision() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+DECLARE a uuid;b uuid;
+BEGIN
+ IF TG_TABLE_NAME='workout_exercise_sets' THEN
+  IF TG_OP<>'INSERT' THEN SELECT workout_id INTO a FROM public.workout_exercises WHERE id=OLD.workout_exercise_id;END IF;
+  IF TG_OP<>'DELETE' THEN SELECT workout_id INTO b FROM public.workout_exercises WHERE id=NEW.workout_exercise_id;END IF;
+ ELSE
+  IF TG_OP<>'INSERT' THEN a:=OLD.workout_id;END IF;
+  IF TG_OP<>'DELETE' THEN b:=NEW.workout_id;END IF;
+ END IF;
+ UPDATE public.workouts SET updated_at=clock_timestamp() WHERE id IN(a,b);
+ IF TG_OP='DELETE' THEN RETURN OLD;END IF;RETURN NEW;
+END $fn$;
+DO $triggers$ DECLARE t text;BEGIN
+ FOREACH t IN ARRAY ARRAY['workout_exercises','workout_exercise_sets','workout_exercise_groups','workout_exercise_group_slots'] LOOP
+  EXECUTE format('CREATE TRIGGER zz_workout_revision AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION coachflow_private.touch_workout_revision()',t);
+ END LOOP;
+END $triggers$;
+REVOKE ALL ON FUNCTION coachflow_private.revise_workout(),coachflow_private.touch_workout_revision() FROM PUBLIC,anon,authenticated;
+
+CREATE FUNCTION coachflow_private.workout_snapshot(p_workout uuid,p_trainer uuid) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+ SELECT to_jsonb(w)||jsonb_build_object('workout_exercises',COALESCE((
+  SELECT jsonb_agg(to_jsonb(x)||jsonb_build_object(
+   'exercise',(SELECT to_jsonb(l) FROM public.exercise_library l WHERE l.id=x.exercise_id AND
+     (l.trainer_id=p_trainer OR (l.trainer_id IS NULL AND NOT l.is_custom))),
+   'group_slot',(SELECT jsonb_build_object('id',s.id,'group_id',s.group_id,'position',s.position)
+      FROM public.workout_exercise_group_slots s WHERE s.id=x.group_slot_id AND s.workout_id=w.id),
+   'workout_exercise_sets',COALESCE((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.set_number,s.id)
+     FROM public.workout_exercise_sets s WHERE s.workout_exercise_id=x.id),'[]'::jsonb)) ORDER BY x.order_index,x.id)
+  FROM public.workout_exercises x WHERE x.workout_id=w.id),'[]'::jsonb))
+ FROM public.workouts w WHERE w.id=p_workout AND w.trainer_id=p_trainer;
+$fn$;
+REVOKE ALL ON FUNCTION coachflow_private.workout_snapshot(uuid,uuid) FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.get_workout_edit_snapshot(p_workout_id uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+DECLARE trainer uuid:=auth.uid();BEGIN
+ IF trainer IS NULL OR NOT EXISTS(SELECT 1 FROM auth.users WHERE id=trainer) THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';END IF;
+ PERFORM coachflow_private.ensure_free_access(trainer);
+ IF NOT coachflow_private.can_workout(p_workout_id) THEN RAISE EXCEPTION 'Workout access unavailable' USING ERRCODE='42501';END IF;
+ RETURN coachflow_private.workout_snapshot(p_workout_id,trainer);
+END $fn$;
+REVOKE ALL ON FUNCTION public.get_workout_edit_snapshot(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_workout_edit_snapshot(uuid) TO authenticated;
+
+CREATE FUNCTION public.mutate_workout_atomic(
+ p_workout_id uuid,p_expected_revision uuid,p_operation_id uuid,p_command text,p_payload jsonb
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+DECLARE
+ trainer uuid:=auth.uid(); w public.workouts; target public.workouts; existing record;
+ req jsonb;receipt jsonb;result jsonb:='{}';snapshot jsonb;actual uuid[];wanted uuid[];
+ destination uuid:=p_workout_id; ex public.workout_exercises; s public.workout_exercise_sets;
+ patched public.workout_exercise_sets; r record; new_id uuid;n integer;i integer;field text;
+BEGIN
+ IF trainer IS NULL OR NOT EXISTS(SELECT 1 FROM auth.users WHERE id=trainer) THEN
+  RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';END IF;
+ IF p_operation_id IS NULL OR p_payload IS NULL OR jsonb_typeof(p_payload)<>'object'
+  OR p_command IS NULL OR p_command NOT IN('plan','reschedule','unschedule','delete_workout','patch_set','patch_note','append_set','delete_set','append_exercise','delete_exercise','reorder','replace','snapshot') THEN
+  RAISE EXCEPTION 'Invalid workout operation' USING ERRCODE='23514';END IF;
+ -- Same lock as M36–M39: entitlement/account first, then parents, then children.
+ -- Legacy client DML/RPC grants are revoked below, so no unversioned writer remains.
+ PERFORM coachflow_private.ensure_free_access(trainer);
+ req:=jsonb_build_object('workout_id',p_workout_id,'revision',p_expected_revision,'command',p_command,'payload',p_payload);
+ SELECT * INTO existing FROM coachflow_private.workout_write_operations
+  WHERE trainer_id=trainer AND operation_id=p_operation_id;
+ IF FOUND THEN
+  IF existing.request IS DISTINCT FROM req THEN RAISE EXCEPTION 'Operation identifier was reused with different content' USING ERRCODE='PT409';END IF;
+  receipt:=existing.response;destination:=(receipt->>'workout_id')::uuid;
+  IF COALESCE((receipt->>'deleted')::boolean,false) THEN RETURN receipt||jsonb_build_object('replayed',true);END IF;
+  IF NOT coachflow_private.can_workout(destination) THEN RAISE EXCEPTION 'Workout access unavailable' USING ERRCODE='42501';END IF;
+  RETURN receipt||jsonb_build_object('replayed',true,'snapshot',coachflow_private.workout_snapshot(destination,trainer));
+ END IF;
+ IF p_workout_id IS NULL THEN
+  IF p_command<>'plan' OR p_expected_revision IS NOT NULL THEN RAISE EXCEPTION 'Workout identity required' USING ERRCODE='23514';END IF;
+ ELSE
+  IF NOT EXISTS(SELECT 1 FROM public.workouts WHERE id=p_workout_id AND trainer_id=trainer) THEN RAISE EXCEPTION 'Workout unavailable' USING ERRCODE='42501';END IF;
+  PERFORM coachflow_private.assert_workout_write(p_workout_id);
+  SELECT * INTO w FROM public.workouts WHERE id=p_workout_id AND trainer_id=trainer FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Workout unavailable' USING ERRCODE='42501';END IF;
+  IF p_expected_revision IS NULL OR w.edit_revision<>p_expected_revision THEN
+   RAISE EXCEPTION 'Workout changed since this editor confirmed its data' USING ERRCODE='PT409';END IF;
+ END IF;
+ IF p_command IN('plan','reschedule') AND p_payload->>'scheduled_date' IS NOT NULL THEN
+  SELECT * INTO target FROM public.workouts q WHERE q.trainer_id=trainer
+   AND q.client_id=COALESCE((p_payload->>'client_id')::uuid,w.client_id)
+   AND q.scheduled_date=(p_payload->>'scheduled_date')::date
+   AND q.scheduled_time=CASE WHEN p_command='reschedule' AND NOT COALESCE((p_payload->>'update_time')::boolean,true) THEN w.scheduled_time ELSE (p_payload->>'scheduled_time')::time END
+   AND q.status<>'completed' AND q.id IS DISTINCT FROM p_workout_id ORDER BY q.id LIMIT 1 FOR UPDATE;
+  IF FOUND AND p_workout_id IS NOT NULL AND (target.id IS DISTINCT FROM (p_payload->>'target_id')::uuid
+    OR target.edit_revision IS DISTINCT FROM (p_payload->>'target_revision')::uuid) THEN
+   RAISE EXCEPTION 'Target schedule changed; review before merging workouts' USING ERRCODE='PT409';END IF;
+ END IF;
+ CASE p_command
+ WHEN 'plan' THEN
+  destination:=public.save_workout_plan_atomic(p_workout_id,(p_payload->>'template_id')::uuid,
+   (p_payload->>'client_id')::uuid,p_payload->>'name',(p_payload->>'scheduled_date')::date,
+   (p_payload->>'scheduled_time')::time,p_payload->'entries',CASE WHEN p_workout_id IS NULL THEN NULL ELSE w.updated_at END);
+ WHEN 'reschedule' THEN
+  destination:=public.reschedule_workout_atomic(p_workout_id,(p_payload->>'scheduled_date')::date,
+   (p_payload->>'scheduled_time')::time,COALESCE((p_payload->>'update_time')::boolean,true),p_payload->>'name');
+ WHEN 'unschedule' THEN UPDATE public.workouts SET scheduled_date=NULL,scheduled_time=NULL WHERE id=w.id;
+ WHEN 'delete_workout' THEN DELETE FROM public.workouts WHERE id=w.id;result:=jsonb_build_object('deleted',true);
+ WHEN 'patch_set' THEN
+  SELECT x.* INTO ex FROM public.workout_exercises x WHERE x.id=(p_payload->>'exercise_id')::uuid AND x.workout_id=w.id;
+  SELECT * INTO s FROM public.workout_exercise_sets WHERE id=(p_payload->>'set_id')::uuid AND workout_exercise_id=ex.id;
+  IF s.id IS NULL THEN RAISE EXCEPTION 'Workout set unavailable' USING ERRCODE='42501';END IF;
+  field:=p_payload->>'field';
+  IF field IS NULL OR field NOT IN('weight','reps','rpe','variation_value','completed') OR NOT p_payload?'value' THEN
+   RAISE EXCEPTION 'Invalid set field' USING ERRCODE='23514';END IF;
+  patched:=jsonb_populate_record(s,jsonb_build_object(field,p_payload->'value'));
+  UPDATE public.workout_exercise_sets SET weight=patched.weight,reps=patched.reps,rpe=patched.rpe,
+   variation_value=patched.variation_value,completed=patched.completed WHERE id=s.id;
+ WHEN 'patch_note' THEN
+  UPDATE public.workout_exercises SET notes=COALESCE(p_payload->>'notes','')
+   WHERE id=(p_payload->>'exercise_id')::uuid AND workout_id=w.id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Workout exercise unavailable' USING ERRCODE='42501';END IF;
+ WHEN 'append_set' THEN
+  SELECT * INTO ex FROM public.workout_exercises WHERE id=(p_payload->>'exercise_id')::uuid AND workout_id=w.id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Workout exercise unavailable' USING ERRCODE='42501';END IF;
+  new_id:=COALESCE((p_payload->>'set_id')::uuid,gen_random_uuid());
+  INSERT INTO public.workout_exercise_sets(id,workout_exercise_id,set_number,weight,reps,rpe,variation_value,completed)
+   SELECT new_id,ex.id,COALESCE(max(set_number),0)+1,0,0,NULL,NULL,false FROM public.workout_exercise_sets WHERE workout_exercise_id=ex.id
+   RETURNING * INTO s;
+  UPDATE public.workout_exercises SET prescribed_sets=(SELECT count(*) FROM public.workout_exercise_sets WHERE workout_exercise_id=ex.id) WHERE id=ex.id;
+  result:=jsonb_build_object('set',to_jsonb(s));
+ WHEN 'delete_set' THEN
+  SELECT * INTO ex FROM public.workout_exercises WHERE id=(p_payload->>'exercise_id')::uuid AND workout_id=w.id;
+  IF ex.id IS NULL THEN RAISE EXCEPTION 'Workout exercise unavailable' USING ERRCODE='42501';END IF;
+  DELETE FROM public.workout_exercise_sets WHERE id=(p_payload->>'set_id')::uuid AND workout_exercise_id=ex.id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Workout set unavailable' USING ERRCODE='42501';END IF;
+  i:=0;FOR r IN SELECT id FROM public.workout_exercise_sets WHERE workout_exercise_id=ex.id ORDER BY set_number,id LOOP
+   i:=i+1;UPDATE public.workout_exercise_sets SET set_number=i WHERE id=r.id;
+  END LOOP;
+  UPDATE public.workout_exercises SET prescribed_sets=i WHERE id=ex.id;
+
+ WHEN 'append_exercise' THEN
+  PERFORM 1 FROM public.exercise_library WHERE id=(p_payload->>'exercise_id')::uuid
+   AND ((trainer_id=trainer AND is_custom) OR (trainer_id IS NULL AND NOT is_custom));
+  IF NOT FOUND THEN RAISE EXCEPTION 'Exercise unavailable' USING ERRCODE='42501';END IF;
+  n:=COALESCE((p_payload->>'sets')::integer,3);
+  IF n<0 THEN RAISE EXCEPTION 'Invalid set count' USING ERRCODE='23514';END IF;
+  INSERT INTO public.workout_exercises(workout_id,exercise_id,order_index,prescribed_sets,prescribed_reps,prescribed_rpe,rest_seconds)
+   SELECT w.id,(p_payload->>'exercise_id')::uuid,COALESCE(max(order_index),-1)+1,n,
+    COALESCE((p_payload->>'reps')::integer,10),(p_payload->>'rpe')::numeric,COALESCE((p_payload->>'rest')::integer,90)
+   FROM public.workout_exercises WHERE workout_id=w.id RETURNING * INTO ex;
+  INSERT INTO public.workout_exercise_sets(workout_exercise_id,set_number,weight,reps,rpe,completed)
+   SELECT ex.id,k,0,ex.prescribed_reps,ex.prescribed_rpe,false FROM generate_series(1,n) k;
+  result:=jsonb_build_object('exercise_id',ex.id);
+ WHEN 'delete_exercise' THEN
+  DELETE FROM public.workout_exercises WHERE id=(p_payload->>'exercise_id')::uuid AND workout_id=w.id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Workout exercise unavailable' USING ERRCODE='42501';END IF;
+ WHEN 'reorder' THEN
+  IF jsonb_typeof(p_payload->'ids') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Invalid workout order' USING ERRCODE='23514';END IF;
+  SELECT array_agg(id ORDER BY id) INTO actual FROM public.workout_exercises WHERE workout_id=w.id;
+  SELECT array_agg(v::uuid ORDER BY v::uuid) INTO wanted FROM jsonb_array_elements_text(p_payload->'ids') v;
+  IF COALESCE(actual,ARRAY[]::uuid[]) IS DISTINCT FROM COALESCE(wanted,ARRAY[]::uuid[]) THEN
+   RAISE EXCEPTION 'Workout order changed' USING ERRCODE='PT409';END IF;
+  SELECT LEAST(COALESCE(min(order_index),0),0)-count(*)::integer-1 INTO n FROM public.workout_exercises WHERE workout_id=w.id;
+  FOR r IN SELECT value::uuid id,ordinality::integer ord FROM jsonb_array_elements_text(p_payload->'ids') WITH ORDINALITY LOOP
+   UPDATE public.workout_exercises SET order_index=n-r.ord WHERE id=r.id;
+  END LOOP;
+  FOR r IN SELECT value::uuid id,ordinality::integer ord FROM jsonb_array_elements_text(p_payload->'ids') WITH ORDINALITY LOOP
+   UPDATE public.workout_exercises SET order_index=r.ord-1 WHERE id=r.id;
+  END LOOP;
+  -- Reindex group slots through a collision-free positive temporary range.
+  SELECT COALESCE(max(position),0)+count(*)::integer+1 INTO n FROM public.workout_exercise_group_slots WHERE workout_id=w.id;
+  FOR r IN SELECT id,row_number() OVER(ORDER BY id)::integer ord FROM public.workout_exercise_group_slots WHERE workout_id=w.id AND group_id IS NOT NULL LOOP
+   UPDATE public.workout_exercise_group_slots SET position=n+r.ord WHERE id=r.id;
+  END LOOP;
+  FOR r IN SELECT slot.id,(row_number() OVER(PARTITION BY slot.group_id ORDER BY min(x.order_index),slot.id)-1)::integer pos
+   FROM public.workout_exercise_group_slots slot JOIN public.workout_exercises x ON x.group_slot_id=slot.id
+   WHERE slot.workout_id=w.id AND slot.group_id IS NOT NULL GROUP BY slot.id,slot.group_id LOOP
+   UPDATE public.workout_exercise_group_slots SET position=r.pos WHERE id=r.id;
+  END LOOP;
+ WHEN 'replace' THEN
+  SELECT * INTO ex FROM public.workout_exercises WHERE id=(p_payload->>'exercise_id')::uuid AND workout_id=w.id;
+  IF ex.id IS NULL THEN RAISE EXCEPTION 'Workout exercise unavailable' USING ERRCODE='42501';END IF;
+  destination:=public.replace_workout_exercise_atomic(ex.id,(p_payload->>'replacement_id')::uuid,
+   (p_payload->>'expected_exercise_id')::uuid,COALESCE((p_payload->>'remaining_only')::boolean,false),
+   ARRAY(SELECT value::uuid FROM jsonb_array_elements_text(COALESCE(p_payload->'order','[]'::jsonb))),
+   ARRAY(SELECT value::uuid FROM jsonb_array_elements_text(p_payload->'set_ids')),
+   ARRAY(SELECT value::uuid FROM jsonb_array_elements_text(p_payload->'completed_ids')));
+  result:=jsonb_build_object('exercise_id',destination);destination:=w.id;
+ WHEN 'snapshot' THEN
+  IF jsonb_typeof(p_payload->'sets') IS DISTINCT FROM 'array' OR jsonb_typeof(p_payload->'notes') IS DISTINCT FROM 'array' THEN
+   RAISE EXCEPTION 'Complete workout snapshot required' USING ERRCODE='23514';END IF;
+  SELECT array_agg(s0.id ORDER BY s0.id) INTO actual FROM public.workout_exercise_sets s0
+   JOIN public.workout_exercises x ON x.id=s0.workout_exercise_id WHERE x.workout_id=w.id;
+  SELECT array_agg((v->>'id')::uuid ORDER BY (v->>'id')::uuid) INTO wanted FROM jsonb_array_elements(p_payload->'sets') v;
+  IF COALESCE(actual,ARRAY[]::uuid[]) IS DISTINCT FROM COALESCE(wanted,ARRAY[]::uuid[]) THEN
+   RAISE EXCEPTION 'Workout set membership changed' USING ERRCODE='PT409';END IF;
+  SELECT array_agg(id ORDER BY id) INTO actual FROM public.workout_exercises WHERE workout_id=w.id;
+  SELECT array_agg((v->>'id')::uuid ORDER BY (v->>'id')::uuid) INTO wanted FROM jsonb_array_elements(p_payload->'notes') v;
+  IF COALESCE(actual,ARRAY[]::uuid[]) IS DISTINCT FROM COALESCE(wanted,ARRAY[]::uuid[]) THEN
+   RAISE EXCEPTION 'Workout exercise membership changed' USING ERRCODE='PT409';END IF;
+  FOR r IN SELECT * FROM jsonb_to_recordset(p_payload->'sets') AS q(id uuid,weight numeric,reps integer,rpe numeric,variation_value text,completed boolean) ORDER BY id LOOP
+   UPDATE public.workout_exercise_sets SET weight=r.weight,reps=r.reps,rpe=r.rpe,variation_value=r.variation_value,completed=r.completed WHERE id=r.id;
+  END LOOP;
+  FOR r IN SELECT * FROM jsonb_to_recordset(p_payload->'notes') AS q(id uuid,notes text) ORDER BY id LOOP
+   UPDATE public.workout_exercises SET notes=COALESCE(r.notes,'') WHERE id=r.id;
+  END LOOP;
+  IF COALESCE((p_payload->>'finish')::boolean,false) AND w.status<>'completed' THEN
+   UPDATE public.workouts SET status='completed',completed_at=clock_timestamp() WHERE id=w.id;
+  END IF;
+ ELSE RAISE EXCEPTION 'Unknown workout command' USING ERRCODE='23514';
+ END CASE;
+ IF COALESCE((result->>'deleted')::boolean,false) THEN
+  receipt:=jsonb_build_object('workout_id',w.id,'operation_id',p_operation_id,'deleted',true,'result',result);
+ ELSE
+  snapshot:=coachflow_private.workout_snapshot(destination,trainer);
+  IF snapshot IS NULL THEN RAISE EXCEPTION 'Workout result missing' USING ERRCODE='23514';END IF;
+  receipt:=jsonb_build_object('workout_id',destination,'operation_id',p_operation_id,
+    'applied_revision',snapshot->>'edit_revision','result',result);
+ END IF;
+ INSERT INTO coachflow_private.workout_write_operations(trainer_id,operation_id,request,response) VALUES(trainer,p_operation_id,req,receipt);
+ RETURN receipt||jsonb_build_object('replayed',false,'snapshot',snapshot);
+END $fn$;
+REVOKE ALL ON FUNCTION public.mutate_workout_atomic(uuid,uuid,uuid,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.mutate_workout_atomic(uuid,uuid,uuid,text,jsonb) TO authenticated;
+-- No old build can bypass the CAS/idempotency boundary through table DML or old RPCs.
+DO $acl$ DECLARE t text;f record;BEGIN
+ FOREACH t IN ARRAY ARRAY['workouts','workout_exercises','workout_exercise_sets','workout_exercise_groups','workout_exercise_group_slots'] LOOP
+  EXECUTE format('REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON TABLE public.%I FROM PUBLIC,anon,authenticated',t);
+ END LOOP;
+ FOR f IN SELECT p.oid::regprocedure signature FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='public' AND (p.proname LIKE 'save_workout_plan_atomic%' OR p.proname LIKE 'reschedule_workout_atomic%'
+   OR p.proname LIKE 'replace_remaining_workout_sets_atomic%' OR p.proname='replace_workout_exercise_atomic') LOOP
+  EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC,anon,authenticated',f.signature);
+ END LOOP;
+END $acl$;
+NOTIFY pgrst,'reload schema';

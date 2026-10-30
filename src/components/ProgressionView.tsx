@@ -1,5 +1,11 @@
+import {draftSlots} from '../lib/draftSlots';
+import DraftArchiveButton from './DraftArchiveButton';
+import WorkoutConflictNotice from './WorkoutConflictNotice';
+import { mergeAcknowledgedWorkout } from '../lib/workoutConflicts';
+import type { WorkoutDetail } from '../lib/workoutDetail';
+import { WorkoutEditSession } from '../lib/workoutEditSession';
 import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
 import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
 import { PwaTrackedSaveQueue, pwaSaveSafety } from '../lib/pwaSaveSafety';
@@ -19,13 +25,14 @@ import {
   addWorkoutSet,
   addWorkoutExerciseToPlan,
   deleteWorkoutSet,
-  finishWorkout as finishWorkoutService,
   reorderWorkoutExercises,
   replaceRemainingWorkoutExerciseSets,
   replaceWorkoutExercise,
   rescheduleWorkout,
   saveWorkoutPlan,
-  saveWorkoutSets,
+  saveWorkoutSnapshot,
+  updateWorkoutExerciseNote,
+  resolveWorkoutPending,
   updateWorkoutSetValue,
   type WorkoutSetMutableField,
 } from '../lib/workoutService';
@@ -74,7 +81,7 @@ import {
 } from '../lib/parallelWorkoutGroup';
 
 import { useTrialActivity } from '../lib/trialActivity';
-import { loadWorkoutRecovery, saveWorkoutRecovery } from '../lib/workoutRecovery';
+import { archiveWorkoutRecovery, loadWorkoutRecovery, saveWorkoutRecovery } from '../lib/workoutRecovery';
 import { workoutSnapshotMatchesServer, workoutSnapshotSignature } from '../lib/workoutSaveConfirmation';
 import { WORKOUT_ACCESS_MESSAGE } from '../lib/trialModel';
 import { isWorkoutAccessError } from '../lib/workoutAccessError';
@@ -189,6 +196,37 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
   },
 };
 
+const editorExercisesFromDetail = (workoutExercises: any[]): Exercise[] => {
+  return workoutExercises.map(ex => ({
+    id: ex.id,
+    exerciseId: ex.exercise_id,
+    exerciseName: ex.exercise?.name ?? 'Неизвестно',
+    muscleGroup: ex.exercise?.muscle_group ?? '',
+    equipment: ex.exercise?.equipment ?? 'Без оборудования',
+    variationType: isUpperBodyDumbbellExercise(ex.exercise?.equipment ?? '', ex.exercise?.muscle_group ?? '') && ex.exercise?.variation_type === 'grip_width'
+      ? 'none'
+      : ex.exercise?.variation_type ?? 'none',
+    notes: ex.notes ?? '',
+    historyState: 'loading',
+    historyVariations: [],
+    groupId: ex.group_slot?.group_id ?? null,
+    groupSlotId: ex.group_slot_id ?? null,
+    groupOrder: ex.group_slot?.position ?? null,
+    continuationIndex: ex.continuation_index ?? 0,
+    roundOffset: ex.round_offset ?? 0,
+    restSeconds: ex.rest_seconds ?? 90,
+    sets: (ex.workout_exercise_sets ?? []).map((s: any) => ({
+      id: s.id,
+      set_number: s.set_number,
+      weight: Number(s.weight) || 0,
+      reps: s.reps || 0,
+      rpe: s.rpe,
+      variation_value: s.variation_value ?? null,
+      completed: s.completed,
+    })),
+  }));
+};
+
 export default function ProgressionView({ workoutId, clientId, returnTo, onNavigate }: Props) {
   const trainerId = getTrainerId();
   const visualViewportStyle = useVisualViewportStyle();
@@ -196,6 +234,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [accessMessage, setAccessMessage] = useState<string | null>(null);
   const [recoveryStored, setRecoveryStored] = useState(true);
   const recoveryRef = useRef(loadWorkoutRecovery<Exercise>(trainerId, workoutId));
+  const [editSession] = useState(() => new WorkoutEditSession(trainerId,workoutId,recoveryRef.current?.editState));
+  const editStateRevision = useSyncExternalStore(editSession.subscribe,editSession.getSnapshot);
+  const finishingRef = useRef(false);
   const recoveryScopeRef = useRef('');
   const hydratedScopeRef = useRef('');
   const { clients: roster } = useClients(true);
@@ -234,6 +275,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const saveMountedRef = useRef(true);
   const saveMetadataRef = useRef({ clientId: activeClientId, name, status, scheduledDate, scheduledTime });
   saveMetadataRef.current = { clientId: activeClientId, name, status, scheduledDate, scheduledTime };
+  editSession.retain = editState => saveWorkoutRecovery(trainerId,workoutId,{...saveMetadataRef.current,exercises:exercisesRef.current,dirty:true,editState});
   const confirmationRef = useRef(0);
   useEffect(() => { saveMountedRef.current = true; saveScopeRef.current += 1; return () => { saveMountedRef.current = false; saveScopeRef.current += 1; }; }, [trainerId, workoutId]);
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
@@ -289,11 +331,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (loading || recoveryScopeRef.current !== workoutId) return;
     const recovery = {
       clientId: activeClientId, name, status, scheduledDate, scheduledTime,
-      exercises, dirty: autosaveStatus !== 'saved',
+      editState: editSession.serialize(), exercises, dirty: autosaveStatus !== 'saved',
     };
     recoveryRef.current = recovery.dirty ? recovery : null;
     setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,recovery));
-  }, [trainerId,workoutId,activeClientId,name,status,scheduledDate,scheduledTime,exercises,autosaveStatus,saving,loading]);
+  }, [trainerId,workoutId,activeClientId,name,status,scheduledDate,scheduledTime,exercises,autosaveStatus,saving,loading,editSession,editStateRevision]);
   useEffect(() => {
     const locked = roster.find(c => c.id === activeClientId)?.access_locked;
     const deadline = startQuery.data?.completion_deadlines?.[workoutId];
@@ -495,14 +537,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     await Promise.all(invalidations);
   };
 
-  const replaceExercisesState = (next: Exercise[]) => {
+  const replaceExercisesState = (next: Exercise[], retain = false) => {
+    if (retain && workoutSnapshotSignature({...saveMetadataRef.current,exercises:next}) !== workoutSnapshotSignature({...saveMetadataRef.current,exercises:exercisesRef.current})) {
+      setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{...saveMetadataRef.current,exercises:next,dirty:true,editState:editSession.serialize()}));
+    }
     exercisesRef.current = next;
     exercisesRevisionRef.current += 1;
     setExercises(next);
   };
 
   const updateExercisesState = (update: (current: Exercise[]) => Exercise[]) => {
-    replaceExercisesState(update(exercisesRef.current));
+    replaceExercisesState(update(exercisesRef.current), true);
   };
 
   const hasPendingWorkoutSaves = () =>
@@ -512,7 +557,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const currentSaveSnapshot = () => ({ ...saveMetadataRef.current, exercises: exercisesRef.current });
   const markSavedIfIdle = async () => {
-    if (!saveMountedRef.current || hasPendingWorkoutSaves()) return false;
+    if (!saveMountedRef.current || hasPendingWorkoutSaves() || editSession.conflict || editSession.pending) return false;
     const scope = saveScopeRef.current;
     const confirmation = ++confirmationRef.current;
     const signature = workoutSnapshotSignature(currentSaveSnapshot());
@@ -521,13 +566,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const confirmed = await loadWorkoutDetail(trainerId, workoutId);
       if (!saveMountedRef.current || scope !== saveScopeRef.current || confirmation !== confirmationRef.current || hasPendingWorkoutSaves()
         || signature !== workoutSnapshotSignature(currentSaveSnapshot())) return false;
-      if (!confirmed || !workoutSnapshotMatchesServer(currentSaveSnapshot(), confirmed)) {
+      if (confirmed?.edit_revision && editSession.revision && confirmed.edit_revision !== editSession.revision) editSession.markConflict();
+      if (editSession.conflict || !confirmed || !workoutSnapshotMatchesServer(currentSaveSnapshot(), confirmed)) {
         setAutosaveStatus('error');
         return false;
       }
       valueAcks.forEach(ack => ack());
       // A successful read confirms every value, not merely the last operation.
-      const snapshot = { ...currentSaveSnapshot(), dirty: false };
+      const snapshot = { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: false };
       setRecoveryStored(saveWorkoutRecovery(trainerId, workoutId, snapshot));
       recoveryRef.current = null;
       setAccessMessage(null);
@@ -539,6 +585,61 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         setAutosaveStatus('error');
       }
       return false;
+    }
+  };
+
+  const adoptAcknowledged = async (detail: WorkoutDetail, merged = false, base = editSession.baseline) => {
+    if (!saveMountedRef.current || detail.trainer_id !== trainerId) throw new Error('Editor identity changed');
+    const retained = {...currentSaveSnapshot(),dirty:true,editState:editSession.serialize()};
+    if (!archiveWorkoutRecovery(trainerId,workoutId,retained)) throw new Error('Cannot archive draft');
+    const next = merged ? mergeAcknowledgedWorkout(base,currentSaveSnapshot(),detail) : null;
+    if(detail.id!==workoutId) {
+      if(!archiveWorkoutRecovery(trainerId,detail.id,retained))throw new Error('Cannot retain merged draft');
+      if(!saveWorkoutRecovery(trainerId,detail.id,{clientId:detail.client_id,name:detail.name,status:detail.status,scheduledDate:detail.scheduled_date,scheduledTime:detail.scheduled_time,exercises:editorExercisesFromDetail(detail.workout_exercises),dirty:false,editState:editSession.serialize()}))throw new Error('Cannot retain destination');
+      saveWorkoutRecovery(trainerId,workoutId,{...retained,dirty:false});
+      onNavigate('progression',{workoutId:detail.id,clientId:detail.client_id});return;
+    }
+    editSession.acceptServer(detail);
+    saveMetadataRef.current={clientId:detail.client_id,name:detail.name,status:detail.status,scheduledDate:detail.scheduled_date,scheduledTime:detail.scheduled_time?.substring(0,5)??null};
+    setName(detail.name);setStatus(detail.status);setActiveClientId(detail.client_id);setScheduledDate(detail.scheduled_date);setScheduledTime(detail.scheduled_time?.substring(0,5)??null);
+    const rows=editorExercisesFromDetail(detail.workout_exercises).map(ex=>{
+      const draft=next?.exercises.find(e=>e.id===ex.id);return draft?{...ex,notes:draft.notes,sets:ex.sets.map(set=>({...set,...draft.sets.find(x=>x.id===set.id),variation_value:(draft.sets.find(x=>x.id===set.id)?.variation_value??null) as ExerciseVariationValue|null}))}:ex;
+    });
+    replaceExercisesState(rows,true);setAutosaveStatus('error');
+    const ack=pwaSaveSafety.captureReviewedSave(`${saveScope}:`);
+    if(await markSavedIfIdle())ack();
+  };
+
+  const reviewSavedEmptyWorkout = async () => {
+    if (hasPendingWorkoutSaves() || exercisesRef.current.length) return;
+    const scope = saveScopeRef.current;
+    const identity = captureTrainerIdentity();
+    const retained = { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: true };
+    const signature = workoutSnapshotSignature(retained);
+    const reviewedAck = pwaSaveSafety.captureReviewedSave(`${saveScope}:`);
+    try {
+      const confirmed = await loadWorkoutDetail(trainerId, workoutId);
+      if (!saveMountedRef.current || scope !== saveScopeRef.current || !isTrainerIdentityCurrent(identity)
+        || hasPendingWorkoutSaves() || signature !== workoutSnapshotSignature(currentSaveSnapshot())) return;
+      if (!confirmed || confirmed.client_id !== activeClientId || !confirmed.workout_exercises.length) {
+        alert('На сервере пока нет сохранённых упражнений этой тренировки. Локальные данные не изменены.');
+        return;
+      }
+      if (!window.confirm(`На устройстве пустой черновик, на сервере — ${confirmed.workout_exercises.length} упр. Загрузить сохранённую версию? Текущий локальный черновик останется в отдельной резервной копии на этом устройстве.`)) return;
+      if (!archiveWorkoutRecovery(trainerId, workoutId, retained)) {
+        alert('Не удалось сохранить отдельную копию черновика. Экран не изменён.');
+        return;
+      }
+      editSession.acceptServer(confirmed);
+      saveMetadataRef.current = { clientId: confirmed.client_id, name: confirmed.name, status: confirmed.status,
+        scheduledDate: confirmed.scheduled_date, scheduledTime: confirmed.scheduled_time?.substring(0, 5) ?? null };
+      setName(confirmed.name); setStatus(confirmed.status); setScheduledDate(confirmed.scheduled_date);
+      setScheduledTime(confirmed.scheduled_time?.substring(0, 5) ?? null);
+      replaceExercisesState(editorExercisesFromDetail(confirmed.workout_exercises));
+      if (await markSavedIfIdle()) reviewedAck();
+    } catch {
+      setAutosaveStatus('error');
+      alert('Не удалось проверить сохранённую версию. Черновик и серверные данные не изменены.');
     }
   };
 
@@ -653,6 +754,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         return;
       }
 
+      editSession.initialize(w, Boolean(recoveryRef.current && !recoveryRef.current.editState && !workoutSnapshotMatchesServer(recoveryRef.current,w)));
       const workoutClientId = w.client_id ?? clientId;
       setActiveClientId(workoutClientId);
       setName(w.name);
@@ -665,7 +767,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       if (workoutExercises.length === 0 && w) {
         if (cancelled) return;
         const created = await materializeMissingExercises(w.template_id, w.name);
-        workoutExercises = created;
+        workoutExercises = editSession.baseline?.workout_exercises ?? created;
         await queryClient.invalidateQueries({
           queryKey: workoutDetailQueryKey(trainerId, workoutId),
           exact: true,
@@ -673,43 +775,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         });
       }
 
-      const results: Exercise[] = workoutExercises.map(ex => ({
-          id: ex.id,
-          exerciseId: ex.exercise_id,
-          exerciseName: ex.exercise?.name ?? 'Неизвестно',
-          muscleGroup: ex.exercise?.muscle_group ?? '',
-          equipment: ex.exercise?.equipment ?? 'Без оборудования',
-          variationType: isUpperBodyDumbbellExercise(ex.exercise?.equipment ?? '', ex.exercise?.muscle_group ?? '') && ex.exercise?.variation_type === 'grip_width'
-            ? 'none'
-            : ex.exercise?.variation_type ?? 'none',
-          notes: ex.notes ?? '',
-          historyState: 'loading',
-          historyVariations: [],
-          groupId: ex.group_slot?.group_id ?? null,
-          groupSlotId: ex.group_slot_id ?? null,
-          groupOrder: ex.group_slot?.position ?? null,
-          continuationIndex: ex.continuation_index ?? 0,
-          roundOffset: ex.round_offset ?? 0,
-          restSeconds: ex.rest_seconds ?? 90,
-          sets: (ex.workout_exercise_sets ?? []).map((s: any) => ({
-            id: s.id,
-            set_number: s.set_number,
-            weight: Number(s.weight) || 0,
-            reps: s.reps || 0,
-            rpe: s.rpe,
-            variation_value: s.variation_value ?? null,
-            completed: s.completed,
-          })),
-        }));
+      const results = editorExercisesFromDetail(workoutExercises);
       if (!cancelled) {
         const recovery = recoveryRef.current;
         recoveryScopeRef.current = workoutId;
         hydratedScopeRef.current = saveScope;
         if (recovery) {
           setName(recovery.name); setStatus(recovery.status); setScheduledDate(recovery.scheduledDate); setScheduledTime(recovery.scheduledTime);
-          if (workoutSnapshotMatchesServer(recovery, w)) {
+          if(!editSession.pending&&editSession.revision&&w.edit_revision&&editSession.revision!==w.edit_revision)editSession.markConflict();
+          if (!editSession.pending && !editSession.conflict && workoutSnapshotMatchesServer(recovery, w)) {
             recoveryRef.current = null; replaceExercisesState(results); setAutosaveStatus('saved');
-            setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{ ...recovery, exercises: results, dirty: false }));
+            setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{ ...recovery, editState:editSession.serialize(), exercises: results, dirty: false }));
           } else {
             replaceExercisesState(recovery.exercises); setAutosaveStatus('error');
             const persistedIdentity = new Map(w.workout_exercises.flatMap(row => row.workout_exercise_sets.map(set => [set.id, row.exercise_id] as const)));
@@ -798,7 +874,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             reps: Number(templateExercise.target_reps) || 0,
             rpe: templateExercise.target_rpe ?? null,
             rest: Number(templateExercise.rest_seconds) || 0,
-          });
+          }, editSession);
           if (row) {
             created.push({
               id: row.id,
@@ -834,7 +910,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         reps: 0,
         rpe: null,
         rest: 0,
-      });
+      }, editSession);
       if (row) {
         created.push({
             id: row.id,
@@ -849,7 +925,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateSet = (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
-    if (replacementLockRef.current) return Promise.resolve();
+    if (replacementLockRef.current || finishingRef.current) return Promise.resolve();
     updateExercisesState(current => updateWorkoutSetState(
       current,
       exerciseId,
@@ -860,7 +936,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     const queueKey = `${setId}:${field}`;
     const currentSave = setSaveQueueRef.current.enqueue(
       queueKey,
-      () => updateWorkoutSetValue(setId, field, value),
+      () => updateWorkoutSetValue(setId, field, value, editSession),
     );
 
     return currentSave
@@ -875,7 +951,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateExerciseNote = (exerciseId: string, notes: string) => {
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     noteSaveQueueRef.current.markDirty(exerciseId, () => persistExerciseNote(exerciseId, notes));
     setAutosaveStatus('saving');
     updateExercisesState(current => updateWorkoutExerciseState(
@@ -886,9 +962,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const persistExerciseNote = async (exerciseId: string, notes: string) => {
-    const { data, error } = await supabase.from('workout_exercises').update({ notes }).eq('id', exerciseId).select('id').maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error('Workout access expired');
+    await updateWorkoutExerciseNote(exerciseId, notes, editSession);
   };
 
   const saveExerciseNote = (exerciseId: string, notes: string) => {
@@ -908,14 +982,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const removeSetFromExercise = async (exerciseId: string, setId: string) => {
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         await setSaveQueueRef.current.drain();
         const current = exercisesRef.current.find(exercise => exercise.id === exerciseId);
         if (!current?.sets.some(set => set.id === setId)) return;
-        await deleteWorkoutSet(setId, exerciseId, current.sets.filter(set => set.id !== setId).map(set => set.id));
+        await deleteWorkoutSet(setId, exerciseId, current.sets.filter(set => set.id !== setId).map(set => set.id), editSession);
         updateExercisesState(exercises => removeWorkoutSetState(exercises, exerciseId, setId));
       });
       markSavedIfIdle();
@@ -927,14 +1001,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const addSetToExercise = async (exerciseId: string) => {
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         const current = exercisesRef.current.find(exercise => exercise.id === exerciseId);
         if (!current) return;
         const newSetNumber = (current.sets[current.sets.length - 1]?.set_number || 0) + 1;
-        const newSet = await addWorkoutSet(exerciseId, newSetNumber, current.sets.length + 1);
+        const newSet = await addWorkoutSet(exerciseId, newSetNumber, current.sets.length + 1, editSession);
         if (!newSet) throw new Error('Workout set was not created');
         const createdSet: ExerciseSet = {
           id: newSet.id,
@@ -956,7 +1030,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const moveExercise = (exerciseId: string, dir: 'up' | 'down') => {
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     updateExercisesState(currentExercises => {
       const currentIndex = currentExercises.findIndex(exercise => exercise.id === exerciseId);
       if (currentIndex < 0) return currentExercises;
@@ -968,6 +1042,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const saveAggregateSnapshot = (snapshot: Exercise[], nextName = name) => saveWorkoutPlan({
     workoutId,
+    editSession,
     templateId: workoutDetailQuery.data?.template_id ?? null,
     clientId: activeClientId,
     name: nextName,
@@ -1004,7 +1079,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const persistExerciseGroups = async (buildNext: (current: Exercise[]) => Exercise[]) => {
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
@@ -1060,7 +1135,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', () =>
-        reorderWorkoutExercises(exercisesRef.current.map(exercise => exercise.id))
+        reorderWorkoutExercises(exercisesRef.current.map(exercise => exercise.id), editSession)
       );
       markSavedIfIdle();
       await invalidateWorkoutDetail();
@@ -1071,7 +1146,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const removeExercise = async (exerciseId: string) => {
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
@@ -1119,7 +1194,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     const scope = saveScopeRef.current;
     const acknowledge = pwaSaveSafety.captureReviewedSave(`${saveScope}:`);
     try {
+      if(editSession.pending && !editSession.conflict)await resolveWorkoutPending(editSession);
       const detail = await loadWorkoutDetail(trainerId, workoutId);
+      if(editSession.conflict || (detail?.edit_revision && detail.edit_revision!==editSession.revision))return false;
       if (!saveMountedRef.current || scope !== saveScopeRef.current || !detail || detail.client_id !== activeClientId) return false;
       const previous = exercisesRef.current;
       const bySet = new Map(previous.flatMap(exercise => exercise.sets.map(set => [set.id, { exercise, set }] as const)));
@@ -1147,9 +1224,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       });
       replaceExercisesState(next);
       const matches = workoutSnapshotMatchesServer(currentSaveSnapshot(), detail);
-      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), dirty: !matches });
+      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: !matches });
       setRecoveryStored(retained);
-      if (matches) {
+      if (matches && !editSession.pending && !editSession.conflict) {
         acknowledge();
         recoveryRef.current = null;
         setAutosaveStatus('saved');
@@ -1173,7 +1250,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const replaceAllExerciseSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
     if (!exercisesRef.current.some(exercise => exercise.id === workoutExerciseId)) return;
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     replacementLockRef.current = true;
     setReplacingExercise(true);
     setAutosaveStatus('saving');
@@ -1191,7 +1268,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         await replaceWorkoutExercise(workoutExerciseId, replacement.id, {
           exerciseId: current.exerciseId, setIds: current.sets.map(set => set.id),
           completedSetIds: current.sets.filter(set => set.completed).map(set => set.id),
-        });
+        }, editSession);
         const variationType = normalizedVariationType(replacement);
 
         updateExercisesState(list => updateWorkoutExerciseState(list, workoutExerciseId, exercise => ({
@@ -1211,7 +1288,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           })),
         })));
       });
-      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), dirty: true });
+      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: true });
       setRecoveryStored(retained);
       if (retained) setReplacementPending(trainerId, workoutId, false);
       replacementLockRef.current = false;
@@ -1259,7 +1336,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           replacement.id,
           exercisesRef.current.map(exercise => exercise.id),
           { exerciseId: latestCurrent.exerciseId, setIds: latestCurrent.sets.map(set => set.id),
-            completedSetIds: latestCompletedSets.map(set => set.id) },
+            completedSetIds: latestCompletedSets.map(set => set.id) }, editSession,
         );
         const variationType = normalizedVariationType(replacement);
 
@@ -1302,7 +1379,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         });
       });
       if (replacementId) setExpandedExercise(replacementId);
-      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), dirty: true });
+      const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: true });
       setRecoveryStored(retained);
       if (retained) setReplacementPending(trainerId, workoutId, false);
       replacementLockRef.current = false;
@@ -1333,12 +1410,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const addExerciseToWorkout = async (exercise: LibraryExercise) => {
-    if (replacementLockRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return;
     setAutosaveStatus('saving');
     try {
       let addedExerciseId = '';
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
-        const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length);
+        const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length, undefined, editSession);
         if (!workoutExercise) throw new Error('Workout exercise was not created');
         const latestPerformance = await loadReplacementLatestPerformance(exercise);
         addedExerciseId = workoutExercise.id;
@@ -1383,11 +1460,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (exercisesRef.current.length > 0 || workout.exercises.length === 0) return;
     setAutosaveStatus('saving');
     let copied = false;
+    const scope = saveScopeRef.current;
+    const identity = captureTrainerIdentity();
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         await setSaveQueueRef.current.drain();
         await noteSaveQueueRef.current.drain();
         if (recoveryScopeRef.current === workoutId && exercisesRef.current.length > 0) return;
+        const beforeCopy = workoutSnapshotSignature(currentSaveSnapshot());
         const runtimeGroupIds = new Map<string, string>();
         const runtimeSlotIds = new Map<string, string>();
         workout.exercises.forEach(item => {
@@ -1396,6 +1476,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         });
         await saveWorkoutPlan({
           workoutId,
+          editSession,
+          expectedUpdatedAt: workoutDetailQuery.data?.updated_at,
           templateId: null,
           clientId: activeClientId,
           name: workout.name,
@@ -1415,18 +1497,34 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             roundOffset: item.roundOffset,
           })),
         });
+        // This intentional structural change must explicitly adopt its confirmed
+        // server result. Ordinary query refreshes still cannot overwrite edits.
+        const confirmed = await loadWorkoutDetail(trainerId, workoutId);
+        if (!saveMountedRef.current || scope !== saveScopeRef.current || !isTrainerIdentityCurrent(identity)) return;
+        if (beforeCopy !== workoutSnapshotSignature(currentSaveSnapshot())) throw new Error('Workout changed while confirming copied plan');
+        if (!confirmed || confirmed.id !== workoutId || confirmed.client_id !== activeClientId
+          || confirmed.name !== workout.name || confirmed.workout_exercises.length !== workout.exercises.length
+          || confirmed.workout_exercises.some((exercise, index) => exercise.exercise_id !== workout.exercises[index].exercise.id
+            || exercise.workout_exercise_sets.length !== workout.exercises[index].sets)) {
+          throw new Error('Copied workout was not confirmed');
+        }
+        saveMetadataRef.current = { clientId: confirmed.client_id, name: confirmed.name, status: confirmed.status,
+          scheduledDate: confirmed.scheduled_date, scheduledTime: confirmed.scheduled_time?.substring(0, 5) ?? null };
+        setName(confirmed.name);
+        setStatus(confirmed.status);
+        setScheduledDate(confirmed.scheduled_date);
+        setScheduledTime(confirmed.scheduled_time?.substring(0, 5) ?? null);
+        replaceExercisesState(editorExercisesFromDetail(confirmed.workout_exercises));
         copied = true;
       });
       if (!copied) {
         markSavedIfIdle();
         return;
       }
-      setName(workout.name);
       setExpandedExercise(null);
       await invalidateWorkoutDetail();
-      await workoutDetailQuery.refetch();
       await markRelatedWorkoutQueriesStale();
-      markSavedIfIdle();
+      await markSavedIfIdle();
     } catch (error) {
       setAutosaveStatus('error');
       throw error;
@@ -1562,28 +1660,34 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
-  const persistLatestWorkoutState = async () => {
+  const persistLatestWorkoutState = async (finish = false) => {
     while (true) {
       await drainWorkoutSaveQueues();
+      if (editSession.pending && !editSession.conflict) await resolveWorkoutPending(editSession);
       const revision = exercisesRevisionRef.current;
-      const latestExercises = exercisesRef.current;
-      const valuesSaved = [setSaveQueueRef.current.captureSavedValues(), noteSaveQueueRef.current.captureSavedValues()];
-      await Promise.all(latestExercises.map(exercise =>
-        supabase.from('workout_exercises').update({ notes: exercise.notes }).eq('id', exercise.id).select('id').maybeSingle().then(({ data, error }) => {
-          if (error) throw error;
-          if (!data) throw new Error('Workout access expired');
-        })
-      ));
-      await saveWorkoutSets(latestExercises.flatMap(exercise => exercise.sets));
-      await drainWorkoutSaveQueues();
-      if (revision !== exercisesRevisionRef.current || hasPendingWorkoutSaves()) continue;
       const snapshot = currentSaveSnapshot();
       const signature = workoutSnapshotSignature(snapshot);
-      const confirmed = await loadWorkoutDetail(trainerId, workoutId);
-      if (revision !== exercisesRevisionRef.current || hasPendingWorkoutSaves()
-        || signature !== workoutSnapshotSignature(currentSaveSnapshot())) continue;
-      if (!confirmed || !workoutSnapshotMatchesServer(snapshot, confirmed)) throw new Error('Workout snapshot was not confirmed');
-      valuesSaved.forEach(resolve => resolve());
+      const valuesSaved = [setSaveQueueRef.current.captureSavedValues(),noteSaveQueueRef.current.captureSavedValues()];
+      const receipt = await saveWorkoutSnapshot(snapshot.exercises.flatMap(exercise => exercise.sets),
+        snapshot.exercises.map(exercise => ({id:exercise.id,notes:exercise.notes})),finish,editSession);
+      if (finish && receipt.snapshot?.status === 'completed') {
+        saveMetadataRef.current = {...saveMetadataRef.current,status:'completed'};setStatus('completed');
+      }
+      await drainWorkoutSaveQueues();
+      const expected = finish ? {...snapshot,status:'completed'} : snapshot;
+      if (hasPendingWorkoutSaves() || workoutSnapshotSignature(currentSaveSnapshot()) !== workoutSnapshotSignature(expected)) {
+        if (finish) throw new Error('Local state changed during completion; draft retained');
+        continue;
+      }
+      const confirmed = await loadWorkoutDetail(trainerId,workoutId);
+      if (hasPendingWorkoutSaves() || workoutSnapshotSignature(currentSaveSnapshot()) !== workoutSnapshotSignature(expected)) continue;
+      if (!confirmed || !workoutSnapshotMatchesServer(expected,confirmed) || editSession.conflict
+        || (confirmed.edit_revision && confirmed.edit_revision !== editSession.revision)) {
+        if (confirmed?.edit_revision && confirmed.edit_revision !== editSession.revision) editSession.markConflict();
+        throw new Error('Workout snapshot was not confirmed');
+      }
+      valuesSaved.forEach(resolve=>resolve());
+      void signature;
       return revision;
     }
   };
@@ -1592,33 +1696,21 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (replacementLockRef.current) return;
     setSaving(true);
     try {
-      // A reviewed full save may retire an older screen's markers only
-      // after persistLatestWorkoutState confirms its exact snapshot with the server.
       await pwaSaveSafety.drainScope(`${saveScope}:`);
       const reviewedAck = pwaSaveSafety.captureReviewedSave(`${saveScope}:`);
-      const persistedRevision = await pwaSaveSafety.track(`${saveScope}:save-all`, async () => {
-        const revision = await persistLatestWorkoutState();
-        if (finish && status !== 'completed') {
-          await finishWorkoutService(workoutId);
-          await drainWorkoutSaveQueues();
-          setStatus('completed');
-          await invalidateCurrentWorkoutQueries();
-        }
-        reviewedAck();
-        return revision;
+      const persistedRevision = await pwaSaveSafety.track(`${saveScope}:save-all`,async()=>{
+        const revision=await persistLatestWorkoutState(finish);reviewedAck();return revision;
       });
-      recoveryRef.current = null;
-      setAutosaveStatus('saved');
-      return { persistedRevision };
-    } catch (err) {
-      console.error('Save error:', err);
+      recoveryRef.current=null;setAutosaveStatus('saved');
+      setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{...currentSaveSnapshot(),dirty:false,editState:editSession.serialize()}));
+      if(finish)await invalidateCurrentWorkoutQueries();
+      return{persistedRevision};
+    }catch(err){
       setAutosaveStatus('error');
-      if (isWorkoutAccessError(err)) setAccessMessage(WORKOUT_ACCESS_MESSAGE);
-      if (finish) alert('Не удалось завершить тренировку. Данные остались на экране — проверьте подключение и попробуйте ещё раз.');
+      if(isWorkoutAccessError(err))setAccessMessage(WORKOUT_ACCESS_MESSAGE);
+      if(finish)alert(editSession.conflict?'Тренировка изменилась в другой сессии. Ваш черновик сохранён; сверка обязательна до завершения.':'Не удалось подтвердить завершение. Черновик сохранён; проверьте исход запроса.');
       return false;
-    } finally {
-      setSaving(false);
-    }
+    }finally{setSaving(false);}
   };
 
   const autosaveText = autosaveStatus === 'saving'
@@ -1637,6 +1729,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const headerStatusClass = loadError ? 'text-red-500' : autosaveClass;
 
   const finishWorkout = async () => {
+    if(finishingRef.current)return;finishingRef.current=true;
+    if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+    const scope=saveScopeRef.current;
+    try {
     setShowFinishConfirm(false);
     const finished = await saveAll(true);
     if (!finished) return;
@@ -1644,14 +1740,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     // Navigation may unmount this view before the saving=false effect runs.
     // Persist the acknowledged revision synchronously; a later edit stays dirty.
     const recovery = {
-      clientId: activeClientId, name, status: 'completed', scheduledDate, scheduledTime,
-      exercises: exercisesRef.current,
-      dirty: finished.persistedRevision !== exercisesRevisionRef.current || hasPendingWorkoutSaves(),
+      ...currentSaveSnapshot(),status:'completed',editState:editSession.serialize(),
+      dirty: !editSession.baseline || !workoutSnapshotMatchesServer({...currentSaveSnapshot(),status:'completed'},editSession.baseline) || hasPendingWorkoutSaves(),
     };
     recoveryRef.current = recovery.dirty ? recovery : null;
     const stored = saveWorkoutRecovery(trainerId, workoutId, recovery);
     setRecoveryStored(stored);
-    if (!stored) return;
+    if (!stored || !saveMountedRef.current || scope!==saveScopeRef.current) return;
 
     if (activeParallelGroup) {
       const currentIndex = activeParallelGroup.participants.findIndex(participant => participant.workoutId === workoutId);
@@ -1670,6 +1765,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
 
     onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
+    } finally { finishingRef.current=false; }
   };
 
   const openEditWorkout = () => {
@@ -1680,13 +1776,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const saveWorkoutMeta = async () => {
+    if(finishingRef.current)return;
     setAutosaveStatus('saving');
     try {
       const nextName = editWorkoutName.trim() || 'Тренировка';
       const nextDate = editWorkoutDate.trim() || null;
       const nextTime = editWorkoutTime.trim() || null;
       const resultingWorkoutId = await pwaSaveSafety.track(`${saveScope}:metadata`, () =>
-        rescheduleWorkout(workoutId, nextDate ?? '', nextTime, { name: nextName }));
+        rescheduleWorkout(workoutId, nextDate ?? '', nextTime, { name: nextName }, editSession));
       setName(nextName);
       setScheduledDate(nextDate);
       setScheduledTime(nextTime);
@@ -1711,7 +1808,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   return (
-    <div className="pb-20 min-h-screen bg-gray-50">
+    <fieldset disabled={saving && finishingRef.current} className="min-w-0 border-0 p-0 m-0"><div className="pb-20 min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-3 py-3 flex items-center gap-2">
           <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
@@ -1777,6 +1874,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         )}
       </div>
 
+      {!loading && autosaveStatus==='error' && !editSession.pending && !editSession.conflict && <div className="px-4 mt-2"><button type="button" className="btn-ghost text-xs" onClick={()=>{const ack=pwaSaveSafety.captureReviewedSave(`${saveScope}:`);void markSavedIfIdle().then(ok=>{if(ok)ack();});}}>Проверить сохранение</button></div>}
+      {!loading && autosaveStatus === 'error' && exercises.length === 0 && !loadError && <div className="px-4 mt-3">
+        <button type="button" className="btn-ghost text-xs" onClick={() => { void reviewSavedEmptyWorkout(); }}>Проверить сохранённую копию</button>
+      </div>}
+
+      <DraftArchiveButton label="Другие черновики на устройстве" prefix={'coachflowWorkoutRecovery:'+trainerId+':'+workoutId+':draft:'} excludeKey={draftSlots.owned('coachflowWorkoutRecovery:'+trainerId+':'+workoutId)} revision={editStateRevision} />
+      <DraftArchiveButton prefix={'coachflowWorkoutRecoveryArchive:'+trainerId+':'+workoutId+':'} revision={editStateRevision} />
+      {(!recoveryStored||!editSession.recoveryAvailable)&&<p role="alert" className="mx-4 mt-2 text-xs text-red-600">Хранилище черновика недоступно. Не закрывайте экран: изменения остаются в памяти; сохраните или скачайте копию.</p>}
+      <WorkoutConflictNotice session={editSession} durable={recoveryStored&&editSession.recoveryAvailable} local={currentSaveSnapshot()}
+        onServer={detail=>adoptAcknowledged(detail)}
+        onReviewed={async detail=>{await adoptAcknowledged(detail,true);await saveAll(false);}}
+        onReceipt={async(receipt,base)=>{if(receipt.snapshot)await adoptAcknowledged(receipt.snapshot,true,base);}} />
       {accessMessage && <p role="status" className="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">{recoveryStored ? accessMessage : 'Локальное хранилище недоступно. Не закрывайте экран: изменения остаются здесь, но не сохранены на устройстве.'} <button type="button" className="underline" onClick={() => onNavigate('subscription')}>О Pro</button> · <button type="button" className="underline" onClick={() => { void startQuery.refetch().then(result => { if (!result.error) void refetchWorkoutDetail().then(() => replacementLockRef.current ? reconcileReplacementSnapshot() : markSavedIfIdle()); }); }}>Проверить доступ</button></p>}
 
       {replacementUncertain && <p role="alert" className="mx-4 mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
@@ -1813,7 +1922,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         </div>
       ) : (
         <div className="px-4 pt-4 space-y-3">
-          {status === 'completed' && (
+          {status === 'completed' && autosaveStatus === 'saved' && (
             <div className="card p-4 bg-emerald-50 border-emerald-100">
               <div className="flex items-center gap-2"><Check className="w-5 h-5 text-emerald-600" /><h2 className="text-sm font-bold text-emerald-700">Тренировка завершена</h2></div>
               <p className="text-xs text-emerald-600 mt-1">Все результаты сохранены</p>
@@ -2315,6 +2424,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             </div>
         </BottomSheet>
       )}
-    </div>
+    </div></fieldset>
   );
 }

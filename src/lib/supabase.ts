@@ -189,14 +189,7 @@ export async function sendPasswordResetEmail(email: string) {
     redirectTo: redirectUrl.toString(),
   });
   if (error) {
-    console.error('Password reset diagnostic:', {
-      error,
-      message: error.message,
-      status: error.status,
-      code: error.code,
-      redirectTo: redirectUrl.toString(),
-      currentLocation: window.location.href,
-    });
+    console.error('Password reset diagnostic:', { status: error.status, code: error.code });
     throw error;
   }
 }
@@ -231,7 +224,7 @@ export async function registerTrainer(email: string, password: string, firstName
   if (referralCode) {
     if (!code) throw new Error('Invalid referral code');
     const checked = await supabase.rpc('validate_referral_code', { p_code: code });
-    if (checked.error) throw new Error('Referral service unavailable');
+    if (checked.error) throw new Error(checked.status === 503 ? 'Referral service maintenance' : 'Referral service unavailable');
     if (checked.data !== true) throw new Error('Invalid referral code');
   }
   const trimmedFirstName = firstName.trim();
