@@ -1,3 +1,4 @@
+import AppBuildInfo from './AppBuildInfo';
 import { User, Bell, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle, KeyRound, Palette, Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import BottomSheet from './BottomSheet';
@@ -183,9 +184,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
           </button>
         </div>
 
-        <div className="pt-4 pb-2 text-center">
-          <p className="text-[10px] text-gray-300">CoachFlow v1.0</p>
-        </div>
+        <AppBuildInfo />
       </div>
 
       {/* Logout Confirmation */}

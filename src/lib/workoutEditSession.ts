@@ -88,7 +88,7 @@ export class WorkoutEditSession {
       this.journal(operation);
       if (!this.retain(this.serialize())) throw new WorkoutWriteError('Не удалось сохранить полный черновик. Запрос не отправлен.', 'CF_STORAGE');
       this.retained=true;
-    } catch (error) { this.retained=false;operation.outcome='rejected'; this.publish(); throw error; }
+    } catch (error) { this.retained=false;if(operation.outcome!=='unknown')operation.outcome='rejected'; this.publish(); throw error; }
     this.publish();
     let receipt: WorkoutWriteReceipt;
     try { receipt = await transport(clone(operation)); }
@@ -96,7 +96,9 @@ export class WorkoutEditSession {
       const failure=error as {code?:string;status?:number};
       const rejected=Boolean(failure.status && failure.status>=400 && failure.status<500)
         || Boolean(failure.code && (/^[0-9A-Z]{5}$/.test(failure.code)||failure.code.startsWith('PGRST')));
-      operation.outcome=rejected?'rejected':'unknown';
+      // A failed retry cannot prove that an earlier lost response never committed.
+      // Keep its nonce until the server acknowledges the original operation.
+      operation.outcome=operation.outcome==='unknown'?'unknown':rejected?'rejected':'unknown';
       if(failure.code==='PT409') this.state.conflict=true;
       this.journal(operation);this.retain(this.serialize());this.publish();throw error;
     }
@@ -109,13 +111,16 @@ export class WorkoutEditSession {
       this.state.conflict=true;operation.outcome='rejected';this.journal(operation,receipt);this.retain(this.serialize());this.publish();
       throw new WorkoutWriteError('Запрос сохранён, но затем тренировка изменена в другой сессии. Сверьте версии.', 'PT409',409);
     }
-    this.journal(operation,receipt);
+    try { this.journal(operation,receipt); }
+    catch(error) {
+      operation.outcome='unknown';this.retain(this.serialize());this.publish();throw error;
+    }
     this.state.pending=null;
     if(receipt.snapshot) {
       this.state.workoutId=receipt.workout_id;this.state.revision=receipt.applied_revision!;this.state.baseline=clone(receipt.snapshot);
     }
     if (!this.retain(this.serialize())) {
-      this.retained=false;this.state.pending=operation;this.publish();
+      this.retained=false;operation.outcome='unknown';this.state.pending=operation;this.publish();
       throw new WorkoutWriteError('Сервер ответил, но локальное подтверждение не сохранено. Проверьте исход запроса.', 'CF_STORAGE');
     }
     try { this.storage?.removeItem(workoutOperationKey(this.state.trainerId,operation.operationId)); } catch { /* confirmed journal may remain for recovery */ }

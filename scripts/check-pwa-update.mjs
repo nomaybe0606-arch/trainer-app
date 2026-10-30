@@ -187,7 +187,7 @@ runInNewContext(ts.transpileModule(notice.replace('import.meta.env.PROD', 'true'
   compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText, {
   exports, require: name => modules[name], __COACHFLOW_BUILD_ID__: 'installed-release',
-  Date: { now: () => clock }, AbortController,
+  Date: { now: () => clock }, performance: { now: () => clock }, AbortController,
   fetch: async () => Response.json(nextRelease), navigator: { onLine: true },
   document: { visibilityState: 'visible', querySelectorAll: () => [],
     addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener() {} },
@@ -234,7 +234,7 @@ await registry.retryUnsaved();
 assert.equal(renderNotice().props['data-compact'], 'true');
 clock += 300_000; poll(); await tick();
 assert.equal(renderNotice().props['data-compact'], 'true', 'Same-build polling does not nag');
-listeners.get('focus')(); await tick();
+listeners.get('focus')({ type: 'focus' }); await tick();
 assert.equal(renderNotice().props['data-compact'], 'true', 'Resume preserves deferral for this build');
 nextRelease = { app: 'coachflow', buildId: 'notice-release-two' };
 clock += 300_000; poll(); await tick();
@@ -303,7 +303,7 @@ assert.equal(await fetchWebRelease(async () => new Response('', { status: 401 })
 assert.equal(await fetchWebRelease(async () => Response.json({ app: 'other', buildId: 'test-release' }), new AbortController().signal), null);
 await assert.rejects(fetchWebRelease(async () => new Response('{', { headers: { 'Content-Type': 'application/json' } }), new AbortController().signal), SyntaxError);
 await assert.rejects(fetchWebRelease(async () => { throw Error('offline'); }, new AbortController().signal));
-assert.match(notice, /catch\s*\{[\s\S]*Offline\/old deployment/, 'Malformed/offline responses are caught without reloading');
+assert.match(notice, /catch(?:\s*\([^)]*\))?\s*\{[\s\S]*Offline\/old deployment/, 'Malformed/offline responses are caught without reloading');
 const assets = await readdir(new URL('../'+buildRoot+'/assets/', import.meta.url));
 const js = (await Promise.all(assets.filter(name=>name.endsWith('.js')).map(name=>read(buildRoot+'/assets/'+name)))).join('\n');
 assert.ok(js.includes(version.buildId));

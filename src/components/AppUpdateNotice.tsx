@@ -29,31 +29,37 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
     if (Capacitor.isNativePlatform() || !import.meta.env.PROD) return;
     let disposed = false;
     let inFlight = false;
-    let lastCheck = 0;
+    let recheckRequested = false;
+    let lastCheck = -Infinity;
     let controller: AbortController | undefined;
-    const check = async () => {
-      if (document.visibilityState !== 'visible' || inFlight || Date.now() - lastCheck < 60_000) return;
-      lastCheck = Date.now();
+    const check = async (force = false) => {
+      if (document.visibilityState !== 'visible') return;
+      if (inFlight) { recheckRequested ||= force; return; }
+      const now = performance.now();
+      if (!force && now - lastCheck < 60_000) return;
+      lastCheck = now;
       inFlight = true;
       controller = new AbortController();
       const timeout = window.setTimeout(() => controller?.abort(), 10_000);
       try {
         const next = await fetchWebRelease(fetch, controller.signal);
-        if (!disposed && next && next.buildId !== __COACHFLOW_BUILD_ID__) setRelease(next.buildId);
+        if (!disposed && next) setRelease(next.buildId === __COACHFLOW_BUILD_ID__ ? null : next.buildId);
       } catch {
         // Offline/old deployment: keep the current interface and all user state.
       } finally {
         window.clearTimeout(timeout);
         inFlight = false;
+        if (!disposed && recheckRequested) { recheckRequested = false; void check(true); }
       }
     };
-    const resume = () => { setBlocked(false); void check(); };
+    const resume = (event: Event) => { setBlocked(false); void check(event.type !== 'focus'); };
     void check();
     const interval = window.setInterval(() => { void check(); }, 5 * 60_000);
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('pageshow', resume);
     window.addEventListener('online', resume);
     window.addEventListener('focus', resume);
+    window.addEventListener('coachflow:check-web-update', resume);
     return () => {
       disposed = true;
       controller?.abort();
@@ -62,6 +68,7 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
       window.removeEventListener('pageshow', resume);
       window.removeEventListener('online', resume);
       window.removeEventListener('focus', resume);
+      window.removeEventListener('coachflow:check-web-update', resume);
     };
   }, []);
 

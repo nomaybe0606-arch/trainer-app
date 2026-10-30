@@ -6,6 +6,8 @@ const listeners = new Set<() => void>();
 export const getEntitlementSnapshot = () => snapshot;
 export const subscribeEntitlement = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export function setEntitlementSnapshot(next: EntitlementSnapshot | null) {
+  // A delayed response from an older RPC must not roll the same account back.
+  if (next && snapshot?.trainer_id === next.trainer_id && Date.parse(next.server_now) < Date.parse(snapshot.server_now)) return;
   snapshot = next; receivedAt = performance.now();
   listeners.forEach(listener => listener());
 }
