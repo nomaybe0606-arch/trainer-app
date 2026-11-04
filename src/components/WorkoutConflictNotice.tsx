@@ -57,7 +57,7 @@ export default function WorkoutConflictNotice({ session, local, failed = false, 
     <aside role="alert" className="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-700">
       <p>{!durable ? 'Не удалось сохранить копию на устройстве. Скачайте тренировку перед закрытием экрана.'
         : session.conflict ? 'Сохранённая тренировка отличается от ваших изменений. Выберите, какие значения оставить.'
-        : 'Изменения ещё не сохранены. Они остаются на этом устройстве.'}</p>
+        : 'Сохранение не подтверждено. Ваши изменения остаются на этом устройстве.'}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {!session.conflict && <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => void retry()}>{busy ? 'Сохраняем…' : 'Повторить сохранение'}</button>}
         {session.workoutId && <button type="button" className="btn-ghost text-xs" disabled={busy} onClick={() => void inspect()}>Посмотреть изменения</button>}

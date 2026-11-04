@@ -104,7 +104,9 @@ const participant = id => ({ workoutId: id, clientId: 'client-' + id, clientName
 sessionStorage.setItem('coachflowParallelWorkoutGroups:fixture', JSON.stringify([{ id: 'group-ab', participants: ['a', 'b'].map(participant) }, { id: 'group-cd', participants: ['c', 'd'].map(participant) }]));
 const cache = new m.QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } }), root = createRoot(document.getElementById('root'));
 let current = 'a';
+const navigations = [];
 const onNavigate = (screen, data) => {
+    navigations.push({screen,data});
     if (screen === 'progression') {
         current = data.workoutId;
         root.render(view());
@@ -121,7 +123,7 @@ service.saveWorkoutSnapshot = async (sets, notes, finish, session) => session.ex
 service.reorderWorkoutExercises = async (ids, session) => session.execute('reorder', { ids }, writeTransport);
 const results = [], check = (condition, label) => {
     results.push({ label, status: condition ? 'PASS' : 'FAIL' });
-    if (!condition && !process.argv.includes('--before'))
+    if (!condition && !process.argv.includes('--before') && !process.argv.includes('--exit-before'))
         assert(condition, label);
 };
 try {
@@ -194,7 +196,25 @@ try {
         check(locate('set-d').reps===10&&!locate('set-d').completed&&document.querySelector('input[placeholder="Повт"]').value==='15','Second client retains repetitions and completion entered after a lost response');
         await click(retryButton());
         check(locate('set-d').reps===15&&locate('set-d').completed&&!document.body.textContent.includes('Не сохранено'),'One retry confirms all latest set fields for the second client');
-        writeFileSync('output/save-recovery-20261104/after-recovery.json', JSON.stringify({ results }, null, 2));
+        await show('a');
+        db.get('d').status='completed';db.get('d').edit_revision='completed-exit';
+        await show('d');
+        check(document.body.textContent.includes('Результаты')&&!document.body.textContent.includes('Не сохранено'),'Completed workout reopens with confirmed persisted values');
+        const originalFetch=globalThis.__saveRecoveryFixture.fetchWorkout;
+        const reads=[];
+        globalThis.__saveRecoveryFixture.fetchWorkout=id=>new Promise(resolve=>reads.push(()=>resolve(clone(db.get(id)))));
+        const back=()=>document.querySelector('button svg.lucide-arrow-left').closest('button');
+        const alertsBefore=alerts.length,navigationBefore=navigations.length;
+        await act(async()=>{back().click();back().click();});await settle();
+        globalThis.__saveRecoveryFixture.fetchWorkout=originalFetch;
+        await act(async()=>reads.toReversed().forEach(resolve=>resolve()));await settle();
+        check(reads.length===1,'Repeated back taps share one exit validation');
+        check(alerts.length===alertsBefore&&navigations.length===navigationBefore+1,'Confirmed completed workout exits once without a contradictory unsaved alert');
+        db.get('d').workout_exercises[0].workout_exercise_sets[0].weight=99;db.get('d').edit_revision='foreign-exit-change';
+        const beforeConflictNavigation=navigations.length,beforeConflictAlerts=alerts.length;
+        await click(back());
+        check(document.body.textContent.includes('Не сохранено')&&navigations.length===beforeConflictNavigation&&alerts.length===beforeConflictAlerts,'Real exit conflict stays open with a visible unconfirmed status and no blocking native alert');
+        writeFileSync(process.argv.includes('--exit-before')?'output/workout-exit-20261104/before.json':'output/save-recovery-20261104/after-recovery.json', JSON.stringify({ results }, null, 2));
     }
     console.log(JSON.stringify(results, null, 2));
 }

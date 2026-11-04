@@ -271,6 +271,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const fullSaveInFlight = useRef(false);
+  const leavingRef = useRef(false);
   const automaticRecoveryTried = useRef(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const saveScopeRef = useRef(0);
@@ -485,25 +486,30 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const backScreen = returnTo ?? 'client';
   const goBack = async () => {
-    if (hasPendingWorkoutSaves()) {
-      setSaving(true);
-      try {
-        await drainWorkoutSaveQueues();
-      } catch (error) {
-        console.error('Save before leaving workout error:', error);
-        setAutosaveStatus('error');
-        setSaving(false);
-        alert('Не удалось сохранить последние изменения. Тренировка осталась открыта — проверьте подключение и попробуйте ещё раз.');
+    if (leavingRef.current || finishingRef.current || fullSaveInFlight.current) return;
+    leavingRef.current = true;
+    const scope = saveScopeRef.current;
+    setSaving(true);
+    try {
+      await drainWorkoutSaveQueues();
+      const confirmed = await markSavedIfIdle();
+      if (!saveMountedRef.current || scope !== saveScopeRef.current) return;
+      if (!confirmed) {
+        setAutosaveStatus(hasPendingWorkoutSaves() ? 'saving' : 'error');
         return;
       }
-      setSaving(false);
+      await invalidateWorkoutDetail();
+      if (!saveMountedRef.current || scope !== saveScopeRef.current) return;
+      onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
+    } catch (error) {
+      if (saveMountedRef.current && scope === saveScopeRef.current) {
+        console.error('Save before leaving workout error:', error);
+        setAutosaveStatus('error');
+      }
+    } finally {
+      leavingRef.current = false;
+      if (saveMountedRef.current && scope === saveScopeRef.current) setSaving(false);
     }
-    if (!(await markSavedIfIdle())) {
-      alert('Есть несохранённые изменения. Тренировка останется открыта, пока сохранение не будет повторено.');
-      return;
-    }
-    await invalidateWorkoutDetail();
-    onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
   };
   useAndroidBack(goBack);
   const invalidateWorkoutDetail = (id = workoutId) => queryClient.invalidateQueries({
@@ -559,7 +565,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const currentSaveSnapshot = () => ({ ...saveMetadataRef.current, exercises: exercisesRef.current });
   const markSavedIfIdle = async () => {
-    if (!saveMountedRef.current || hasPendingWorkoutSaves() || editSession.conflict || editSession.pending) return false;
+    if (!saveMountedRef.current) return false;
+    if (hasPendingWorkoutSaves()) { setAutosaveStatus('saving'); return false; }
+    if (editSession.conflict || editSession.pending) {
+      setAutosaveStatus(editSession.conflict || editSession.pending?.outcome ? 'error' : 'saving');
+      return false;
+    }
     const scope = saveScopeRef.current;
     const confirmation = ++confirmationRef.current;
     const signature = workoutSnapshotSignature(currentSaveSnapshot());
@@ -1868,7 +1879,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     <fieldset disabled={saving && finishingRef.current} className="min-w-0 border-0 p-0 m-0"><div className="pb-20 min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-3 py-3 flex items-center gap-2">
-          <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={goBack} disabled={saving} aria-label="Назад" className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-bold text-gray-900">{status === 'completed' ? 'Результаты' : 'Тренировка'}</h1>
             <p className="text-xs text-gray-400 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
