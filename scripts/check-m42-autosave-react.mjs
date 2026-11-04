@@ -55,7 +55,7 @@ try{
   await click(button('Завершить тренировку'));await click(button('Завершить'));await settle();
   check(db.get('c').status==='completed'&&m.pwaSaveSafety.getSnapshot().failed>0&&document.body.textContent.includes('Не сохранено'),'Atomic completion may commit before failed readback; UI keeps error markers until explicit confirmation');
   globalThis.__samsung.fetchWorkout=fetchBeforeFinish;
-  await click(button('Проверить сохранение'));await settle();await settle();
+  await click(button('Повторить сохранение'));await settle();await settle();
   check(db.get('c').status==='completed'&&db.get('c').workout_exercises[0].notes==='Retained comment'&&m.pwaSaveSafety.getSnapshot().failed===0&&!m.getUpdateSafety().blocked,'Reviewed full save and exact readback retire old-screen note marker without losing the comment');
 
  await show('d');if(!document.querySelector('input[placeholder="Вес"]'))await click(expand());let releaseFinal;holdNext=new Promise(r=>{releaseFinal=r;});await change(85);const beforeFinishes=snapshotFinishes;await click(button('Завершить тренировку'));const confirm=button('Завершить');await act(async()=>{confirm.click();confirm.click();});await settle();check(db.get('d').status!=='completed'&&document.querySelector('fieldset').disabled,'Finishing waits for pending write and blocks new edits synchronously');await act(async()=>releaseFinal());await settle();await settle();check(db.get('d').status==='completed'&&locate('set-d').weight===85&&snapshotFinishes===beforeFinishes+1,'Double finish click creates one atomic completion after the pending value is confirmed');

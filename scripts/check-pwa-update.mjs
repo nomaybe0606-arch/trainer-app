@@ -136,7 +136,7 @@ assert.equal(allowed(), false); registry.acknowledgeUnsaved(); assert.equal(allo
 
 // Run the actual Update click handler with a stale render followed by a new save.
 const notice = await read('src/components/AppUpdateNotice.tsx');
-const apply = notice.slice(notice.indexOf('const isSafe ='), notice.indexOf('const resolveUnsaved'));
+const apply = notice.slice(notice.indexOf('const isSafe ='), notice.indexOf('const unsavedWorkout'));
 let reloads = 0, blocked = 0, online = true;
 const storageValues = new Map();
 const storage = { get length(){return storageValues.size},key:i=>[...storageValues.keys()][i]??null,getItem:k=>storageValues.get(k)??null };
@@ -224,12 +224,14 @@ assert.equal(noticeReloads, 1, 'Compact handler rechecks pending/in-flight saves
 compactPending.resolve(); await compactSave;
 button(renderNotice(), 'Обновление доступно · Обновить').props.onClick();
 assert.equal(noticeReloads, 2, 'Successful save unlocks the same compact action');
-assert.equal(button(renderNotice('progression'), 'Обновление доступно · Обновить').props.disabled, true);
+assert.equal(renderNotice('progression'), null, 'Active workout has its own save recovery without an overlaid update panel');
 assert.equal(button(renderNotice('clients', true), 'Обновление доступно · Обновить').props.disabled, true);
 let compactAttempts = 0;
 await assert.rejects(notes.enqueue('compact:note', async () => { if (++compactAttempts === 1) throw Error('offline'); }));
-assert.equal(renderNotice().props['data-compact'], undefined, 'Save errors remain prominent despite Later');
-button(renderNotice(), 'Обновить').props.onClick(); assert.equal(noticeReloads, 2);
+assert.equal(renderNotice().props['data-compact'], 'true', 'Outside the workout unsaved reminder stays in document flow');
+assert.equal(button(renderNotice(), 'Обновить'), undefined, 'Unsaved state offers no reload/discard action');
+assert.equal(renderNotice('progression'), null, 'Global failure cannot overlay a different active workout');
+assert.equal(noticeReloads, 2);
 await registry.retryUnsaved();
 assert.equal(renderNotice().props['data-compact'], 'true');
 clock += 300_000; poll(); await tick();

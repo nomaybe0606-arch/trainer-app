@@ -1,4 +1,5 @@
-﻿import { getTrainerId, supabase } from './supabase';
+import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
+import { getTrainerId, supabase } from './supabase';
 import type { ExerciseHistoryTarget } from './exerciseHistoryMatching';
 import { buildExerciseHistoryItems, type ClientExerciseHistoryItem, type HistoryWorkoutRow } from './exerciseHistoryModel';
 export type { ExerciseHistoryTarget } from './exerciseHistoryMatching';
@@ -18,9 +19,9 @@ async function loadHistoryRows(clientId: string, exerciseIds: string[], trainerI
     : query.in('workout_exercises.exercise_id', exerciseIds);
   if (excludeWorkoutId) query = query.neq('id', excludeWorkoutId);
   const from = page * pageSize;
-  const { data, error } = await query.order('completed_at', { ascending: false, nullsFirst: false })
+  const { data, error } = await withWorkoutRequestTimeout(signal => query.abortSignal(signal).order('completed_at', { ascending: false, nullsFirst: false })
     .order('scheduled_date', { ascending: false, nullsFirst: false }).order('id', { ascending: false })
-    .range(from, from + pageSize);
+    .range(from, from + pageSize));
   if (error) throw error;
   return (data as unknown as HistoryWorkoutRow[] | null) ?? [];
 }

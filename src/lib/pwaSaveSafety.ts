@@ -18,6 +18,15 @@ export class SaveSafetyRegistry {
 
   getSnapshot = () => this.snapshot;
   hasRetryableUnsaved = () => [...this.entries.values()].some(entry => entry.phase !== 'pending' && entry.retry);
+  unsavedWorkoutIds(trainerId: string) {
+    const ids = new Set<string>();
+    for (const [key, entry] of this.entries) {
+      const [trainer, workout] = key.split(':');
+      if (trainer === trainerId && entry.phase !== 'pending' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workout ?? '')) ids.add(workout);
+    }
+    return [...ids];
+  }
+
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };

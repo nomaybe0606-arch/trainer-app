@@ -1,7 +1,7 @@
 import type { WorkoutDetail } from './workoutDetail';
 import type { WorkoutRecovery } from './workoutRecovery';
 interface SnapshotSet { id: string; set_number: number; weight: number; reps: number; rpe: number | null; variation_value: string | null; completed: boolean }
-interface SnapshotExercise { id: string; exerciseId: string; notes: string; sets: SnapshotSet[]; groupId?: string|null; groupSlotId?: string|null; groupOrder?: number|null; continuationIndex?: number; roundOffset?: number; restSeconds?: number }
+interface SnapshotExercise { exerciseName?: string; id: string; exerciseId: string; notes: string; sets: SnapshotSet[]; groupId?: string|null; groupSlotId?: string|null; groupOrder?: number|null; continuationIndex?: number; roundOffset?: number; restSeconds?: number }
 export type WorkoutSaveSnapshot = Omit<WorkoutRecovery<SnapshotExercise>, 'dirty'>;
 // Compare only persisted fields. History hints and UI expansion are not edits.
 export function workoutSnapshotSignature(snapshot: WorkoutSaveSnapshot) {

@@ -1,3 +1,4 @@
+import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
 import { supabase } from './supabase';
 import type { Exercise } from './types';
 
@@ -47,7 +48,7 @@ export const workoutDetailQueryKey = (trainerId: string, workoutId: string) =>
   ['workouts', trainerId, 'detail', workoutId] as const;
 
 export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await withWorkoutRequestTimeout(signal => supabase
     .from('workouts')
     .select(`
       *,
@@ -63,7 +64,8 @@ export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
     `)
     .eq('id', workoutId)
     .eq('trainer_id', trainerId)
-    .maybeSingle();
+    .abortSignal(signal)
+    .maybeSingle());
 
   if (error) throw error;
   if (!data) return null;

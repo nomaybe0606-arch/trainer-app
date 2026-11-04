@@ -6,7 +6,7 @@ import { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyR
 import { useTrialBusy } from '../lib/trialActivity';
 import { pwaSaveSafety } from '../lib/pwaSaveSafety';
 
-interface Props { screen: string; hasDraft?: boolean }
+interface Props { screen: string; hasDraft?: boolean; trainerId?: string; onOpenWorkout?: (workoutId: string) => void }
 
 const formIsOpen = () => {
   const visible = (element: Element) => element.getClientRects().length > 0;
@@ -16,7 +16,7 @@ const formIsOpen = () => {
   return dialog || editing;
 };
 
-export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
+export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, onOpenWorkout }: Props) {
   const [release, setRelease] = useState<string | null>(null);
   const [deferredBuildId, setDeferredBuildId] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -75,7 +75,7 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
   useEffect(() => { setBlocked(false); }, [screen, hasDraft, mutations]);
   const unsaved = saves.failed > 0 || (saves.dirty > 0 && screen !== 'progression');
   const collapsed = release !== null && deferredBuildId === release;
-  if (Capacitor.isNativePlatform() || (!release && !unsaved)) return null;
+  if (Capacitor.isNativePlatform() || screen === 'progression' || screen === 'workout-builder' || (!release && !unsaved)) return null;
   const isSafe = () => !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen(), pwaSaveSafety.getSnapshot())
     && navigator.onLine && !hasRetainedWorkoutRecovery(window.localStorage);
   const safe = isSafe() && getUpdateSafety().operations === 0 && !getUpdateSafety().blocked && !getUpdateSafety().locked;
@@ -88,11 +88,11 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
     try { window.location.reload(); }
     catch { releaseUpdateLock(); setBlocked(true); }
   };
-  const resolveUnsaved = () => {
-    if (window.confirm('Часть изменений не сохранена. Сначала проверьте тренировку и попробуйте сохранить снова. Продолжить без этих несохранённых изменений? Они могут быть потеряны при обновлении.')) {
-      pwaSaveSafety.acknowledgeUnsaved();
-    }
-  };
+  const unsavedWorkout = trainerId ? pwaSaveSafety.unsavedWorkoutIds(trainerId)[0] : undefined;
+  if (unsaved) return <aside className="cf-update-notice" data-compact="true" role="status" aria-live="polite">
+    <p>Есть тренировки с несохранёнными изменениями. Вернитесь к тренировке, чтобы сохранить их.</p>
+    {unsavedWorkout && onOpenWorkout && <button type="button" className="btn-secondary text-xs" onClick={() => onOpenWorkout(unsavedWorkout)}>Открыть тренировку</button>}
+  </aside>;
   if (collapsed && !unsaved) return <aside className="cf-update-notice" data-compact="true" role="status" aria-live="polite">
     <button className="btn-ghost text-xs" onClick={apply} disabled={!safe}
       aria-describedby={!safe || blocked ? 'cf-update-blocked' : undefined}>Обновление доступно · Обновить</button>
@@ -103,10 +103,6 @@ export default function AppUpdateNotice({ screen, hasDraft = false }: Props) {
       <p>{saves.pending ? 'Дождитесь завершения сохранения. Обновление пока недоступно.' : unsaved
         ? 'Повторите сохранение. Структурные изменения нужно проверить в тренировке — автоматически они не повторяются.'
         : safe && !blocked ? 'Применится после перезапуска интерфейса.' : 'Сохраните изменения, закройте формы и проверьте подключение.'}</p></div>
-    {unsaved && <div className="flex flex-wrap gap-2 mb-2">
-      {pwaSaveSafety.hasRetryableUnsaved() && <button className="btn-primary text-xs" disabled={saves.pending > 0} onClick={() => { void pwaSaveSafety.retryUnsaved(); }}>Повторить сохранение</button>}
-      <button className="btn-ghost text-xs" disabled={saves.pending > 0} onClick={resolveUnsaved}>Продолжить без изменений…</button>
-    </div>}
     {release &&
     <div className="flex gap-2">
       <button className="btn-primary text-xs" onClick={apply} disabled={!safe}>Обновить</button>

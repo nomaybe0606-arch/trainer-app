@@ -1,3 +1,4 @@
+import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
 import { loadEntitlement } from './entitlementAccess';
 import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from './supabase';
 import { WorkoutEditSession, WorkoutWriteError, type WorkoutWriteOperation, type WorkoutWriteReceipt } from './workoutEditSession';
@@ -15,24 +16,21 @@ export async function beginWorkouts(workoutIds:string[]):Promise<WorkoutStartRes
   const{data,error}=await supabase.from('workouts').select('id').eq('trainer_id',trainerId).in('id',unique);if(error)throw error;
   if(trainerId!==getTrainerId()||data?.length!==unique.length)throw Error('Workout unavailable');return{server_now:null,trial_ends_at:null,completion_deadlines:{}};
  }
- const{data,error}=await supabase.rpc('begin_workouts',{p_workout_ids:workoutIds});if(error)throw error;return data as WorkoutStartResult;
+ const{data,error}=await withWorkoutRequestTimeout(signal=>supabase.rpc('begin_workouts',{p_workout_ids:workoutIds}).abortSignal(signal));if(error)throw error;return data as WorkoutStartResult;
 }
 function transportFor(session:WorkoutEditSession){
  const identity=captureTrainerIdentity();if(identity.trainerId!==session.trainerId)throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
  return async(operation:WorkoutWriteOperation):Promise<WorkoutWriteReceipt>=>{
   if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
-  try{
-   const{data,error,status}=await supabase.rpc('mutate_workout_atomic',{p_workout_id:operation.workoutId,p_expected_revision:operation.expectedRevision,p_operation_id:operation.operationId,p_command:operation.command,p_payload:operation.payload}).abortSignal(controller.signal);
+  const{data,error,status}=await withWorkoutRequestTimeout(signal=>supabase.rpc('mutate_workout_atomic',{p_workout_id:operation.workoutId,p_expected_revision:operation.expectedRevision,p_operation_id:operation.operationId,p_command:operation.command,p_payload:operation.payload}).abortSignal(signal));
    if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Session changed after request; confirm original operation','CF_OUTCOME_UNKNOWN');
    if(error)throw new WorkoutWriteError(error.code==='PGRST202'?'Серверу требуется M42; запись не выполнялась.':error.message,error.code==='PGRST202'?'CF_M42_REQUIRED':error.code||'CF_NETWORK',status);
    return data as WorkoutWriteReceipt;
-  }finally{clearTimeout(timeout);}
  };
 }
 function required(session?:WorkoutEditSession){if(!session)throw new WorkoutWriteError('An editor baseline is required; unversioned save is forbidden','CF_BASELINE');return session;}
 export async function readWorkoutEditSnapshot(workoutId:string):Promise<WorkoutDetail>{
- const identity=captureTrainerIdentity();const{data,error}=await supabase.rpc('get_workout_edit_snapshot',{p_workout_id:workoutId});
+ const identity=captureTrainerIdentity();const{data,error}=await withWorkoutRequestTimeout(signal=>supabase.rpc('get_workout_edit_snapshot',{p_workout_id:workoutId}).abortSignal(signal));
  if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
  if(error)throw new WorkoutWriteError(error.message,error.code||'CF_NETWORK');return data as WorkoutDetail;
 }

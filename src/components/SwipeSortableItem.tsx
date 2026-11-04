@@ -26,6 +26,8 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
   const moved = useRef(false);
   const autoScrollFrame = useRef<number | null>(null);
   const reorderLocked = useRef(false);
+  const dragDirection = useRef<'up' | 'down' | null>(null);
+  const lastReorder = useRef<{ y: number; direction: 'up' | 'down' } | null>(null);
   const capturedPointerId = useRef<number | null>(null);
 
   const clearLongPress = () => {
@@ -50,6 +52,7 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
     if (y < top + EDGE_ZONE) speed = -Math.max(4, (top + EDGE_ZONE - y) / 5);
     if (y > bottom - EDGE_ZONE) speed = Math.max(4, (y - (bottom - EDGE_ZONE)) / 5);
     if (speed !== 0) {
+      dragDirection.current = speed > 0 ? 'down' : 'up';
       window.scrollBy(0, speed);
       tryReorder(y);
     }
@@ -60,6 +63,8 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
     const rect = itemRef.current?.getBoundingClientRect();
     if (!rect || pointerY.current == null) return;
     grabOffset.current = pointerY.current - rect.top;
+    dragDirection.current = null;
+    lastReorder.current = null;
     itemHeight.current = rect.height;
     setDragStyle({
       position: 'fixed',
@@ -98,28 +103,37 @@ export default function SwipeSortableItem({ children, onMove, onDragEnd }: Props
     const index = items.indexOf(container);
     if (index < 0) return;
 
-    const draggedCenter = clientY - grabOffset.current + itemHeight.current / 2;
+    const directionOfTravel = dragDirection.current;
+    if (!directionOfTravel) return;
+    const last = lastReorder.current;
+    if (last && last.direction !== directionOfTravel && Math.abs(clientY - last.y) < 8) return;
+    const draggedTop = clientY - grabOffset.current;
+    const draggedBottom = draggedTop + itemHeight.current;
     const previous = items[index - 1];
     const next = items[index + 1];
     let direction: 'up' | 'down' | null = null;
 
-    if (next) {
+    if (directionOfTravel === 'down' && next) {
       const rect = next.getBoundingClientRect();
-      if (draggedCenter > rect.top + rect.height / 2) direction = 'down';
+      if (draggedBottom >= rect.top + rect.height / 2) direction = 'down';
     }
-    if (!direction && previous) {
+    if (directionOfTravel === 'up' && previous) {
       const rect = previous.getBoundingClientRect();
-      if (draggedCenter < rect.top + rect.height / 2) direction = 'up';
+      if (draggedTop <= rect.top + rect.height / 2) direction = 'up';
     }
     if (!direction) return;
 
     reorderLocked.current = true;
     moved.current = true;
+    lastReorder.current = { y: clientY, direction };
     void onMove(direction);
     requestAnimationFrame(() => requestAnimationFrame(() => { reorderLocked.current = false; }));
   };
 
   const moveDraggedItem = (clientY: number) => {
+    if (pointerY.current !== null && clientY !== pointerY.current) {
+      dragDirection.current = clientY > pointerY.current ? 'down' : 'up';
+    }
     pointerY.current = clientY;
     setDragStyle(current => ({ ...current, top: clientY - grabOffset.current }));
     tryReorder(clientY);
