@@ -1,6 +1,7 @@
 import { Dumbbell } from 'lucide-react';
 import type { WorkoutPreviewState } from '../lib/useWorkoutHoldPreview';
 import HoldPreviewShell from './HoldPreviewShell';
+import { formatPerformance } from '../lib/exerciseMeasurements';
 
 const workoutDate = (preview: WorkoutPreviewState) => preview.workout.scheduled_date ?? preview.workout.completed_at?.slice(0, 10) ?? 'Без даты';
 
@@ -16,7 +17,7 @@ export default function WorkoutHoldPreview({ preview }: { preview: WorkoutPrevie
       ) : preview.exercises.length > 0 ? (
         preview.exercises.map((item, index) => {
           const performedSets = item.sets.filter(set => set.completed);
-          const shownSets = performedSets.length > 0 ? performedSets : item.sets.filter(set => set.weight > 0 || set.reps > 0);
+          const shownSets = performedSets.length > 0 ? performedSets : item.sets.filter(set => Number(set.weight) > 0 || set.reps > 0 || Number(set.duration_seconds)>0);
           return (
             <div key={item.id} className="flex items-start gap-3 rounded-xl px-2.5 py-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-400">
@@ -27,8 +28,8 @@ export default function WorkoutHoldPreview({ preview }: { preview: WorkoutPrevie
                 <p className="mt-0.5 text-[11px] text-gray-400">
                   {item.exercise?.muscle_group ? `${item.exercise.muscle_group} · ` : ''}
                   {shownSets.length > 0
-                    ? shownSets.map(set => `${set.weight || 0} кг × ${set.reps}`).join(' · ')
-                    : `${item.prescribed_sets}×${item.prescribed_reps}`}
+                    ? shownSets.map(set => formatPerformance(set.weight,set.reps,set.duration_seconds,item.weightUnit,item.measurementType)).join(' · ')
+                    : `${item.prescribed_sets}×${item.measurementType==='time'?`${item.durationSeconds??'—'} сек`:item.prescribed_reps}`}
                 </p>
               </div>
             </div>

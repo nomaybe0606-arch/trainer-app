@@ -8,6 +8,10 @@ import { useGestureClickGuard } from './useGestureClickGuard';
 type PreviewTemplate = Pick<WorkoutTemplate, 'id' | 'name' | 'description'>;
 
 export interface TemplatePreviewExercise {
+  weight_unit?: import('./exerciseMeasurements').WeightUnit;
+  measurement_type?: import('./exerciseMeasurements').MeasurementType;
+  target_weight?: number|null;
+  target_duration_seconds?: number|null;
   id: string;
   target_sets: number;
   target_reps: number;
@@ -91,7 +95,7 @@ export function useTemplateHoldPreview() {
       pending = (async () => {
         const { data, error } = await supabase
           .from('workout_template_exercises')
-          .select('id, target_sets, target_reps, target_rpe, exercise:exercise_library(name, muscle_group)')
+          .select('*, exercise:exercise_library(name, muscle_group)')
           .eq('template_id', template.id)
           .order('order_index');
         if (error) throw error;

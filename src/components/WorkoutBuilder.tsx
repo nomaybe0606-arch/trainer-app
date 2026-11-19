@@ -24,6 +24,9 @@ import { clientTemplateNameExists, createWorkoutTemplate, deleteWorkoutTemplate 
 import { deleteWorkoutCompletely, saveWorkoutPlan } from '../lib/workoutService';
 import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
+import WorkoutInputFlow from './WorkoutInputFlow';
+import MeasurementHeading, { type MeasurementChoice } from './MeasurementHeading';
+import { displayWeight, formatPerformance, formatWeight, measurementTypeOf, recommendedMeasurement, secondLabel, weightInKg, weightUnitLabel, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
 import ExerciseVariationHistory from './ExerciseVariationHistory';
 import DatePickerField from './DatePickerField';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
@@ -54,7 +57,8 @@ import { orderCatalogForFavorites } from '../lib/personalization';
 import { hasProPersonalization } from '../lib/subscriptionConfig';
 import ProFeatureNotice from './ProFeatureNotice';
 
-export interface WorkoutEntry {
+export interface WorkoutEntry extends ExerciseMeasurement {
+  measurementClearConfirmed?: boolean;
   tempId: string;
   workoutExerciseId?: string;
   exercise: Exercise;
@@ -147,7 +151,6 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
   const [draftStored, setDraftStored] = useState(true);
   const queryClient = useQueryClient();
-  const visualViewportStyle = useVisualViewportStyle();
   const restoredDraft = useRef(Boolean(draftAtMount));
   const entriesRef = useRef<WorkoutEntry[]>(draftAtMount?.entries ?? []);
   const dirtyRef = useRef(draftAtMount?.dirty ?? false);
@@ -215,6 +218,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [tplTab, setTplTab] = useState<'ready' | 'my' | 'clients'>('ready');
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
   const [showNewExercise, setShowNewExercise] = useState(false);
+  const visualViewportStyle = useVisualViewportStyle(showExPicker || showNewExercise);
   const createExerciseScroll = useKeyboardAwareSheetScroll(showNewExercise);
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
@@ -504,7 +508,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       reps: exercise.prescribed_reps,
       rpe: exercise.prescribed_rpe,
       rest: exercise.rest_seconds,
-      weight: null,
+      weight: exercise.prescribed_weight ?? null,
+      weightUnit: weightUnitOf(exercise.weight_unit), measurementType: measurementTypeOf(exercise.measurement_type), durationSeconds: exercise.prescribed_duration_seconds ?? null,
       groupId: exercise.group_slot?.group_id ?? null,
       groupSlotId: exercise.group_slot_id,
       groupOrder: exercise.group_slot?.position ?? null,
@@ -516,10 +521,20 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   }, [scheduledDate, scheduledTime, workoutDetailQuery.data, workoutDetailQuery.isSuccess, workoutId, editSession]);
 
   const addExercise = (exercise: Exercise) => {
-    setEntries(prev => [...prev, { tempId: crypto.randomUUID(), exercise, sets: 3, reps: 10, rpe: null, rest: 90, weight: null }]);
+    const mode = recommendedMeasurement(exercise.name);
+    setEntries(prev => [...prev, { tempId: crypto.randomUUID(), exercise, sets: 3, reps: mode==='time'?0:10, rpe: null, rest: 90, weight: null, weightUnit:'kg', measurementType:mode, durationSeconds:null }]);
     markEntriesDirty();
     setShowExPicker(false);
     setSearch('');
+  };
+
+  const changeEntryMeasurement = (id: string, choice: MeasurementChoice, clear: boolean) => {
+    if (savingRef.current) return;
+    markEntriesDirty();
+    setEntries(current => current.map(entry => entry.tempId === id ? {
+      ...entry, ...choice,
+      ...(measurementTypeOf(entry.measurementType)!==choice.measurementType ? {reps:0,durationSeconds:null,initialSets:undefined,measurementClearConfirmed:entry.measurementClearConfirmed||clear} : {}),
+    } : entry));
   };
 
   const removeEntry = (tempId: string) => {
@@ -575,7 +590,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const updateEntry = (tempId: string, field: keyof WorkoutEntry, value: WorkoutEntry[keyof WorkoutEntry]) => {
     markEntriesDirty();
-    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, [field]: value } : e));
+    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, [field]: value, initialSets:undefined } : e));
   };
 
   const createFallbackEntries = (template: WorkoutTemplate) => {
@@ -622,7 +637,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         reps: Number(t.target_reps) || 0,
         rpe: t.target_rpe ?? null,
         rest: Number(t.rest_seconds) || 0,
-        weight: null,
+        weight: t.target_weight ?? null,
+        weightUnit: weightUnitOf(t.weight_unit), measurementType: measurementTypeOf(t.measurement_type), durationSeconds: t.target_duration_seconds ?? null,
         groupId: t.group_id ? runtimeGroupIds.get(t.group_id) ?? null : null,
         groupSlotId: t.group_id ? crypto.randomUUID() : null,
         groupOrder: t.group_order ?? null,
@@ -654,10 +670,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       tempId: crypto.randomUUID(),
       exercise: item.exercise,
       sets: item.sets,
-      reps: 0,
+      reps: item.reps,
       rpe: null,
       rest: item.rest,
-      weight: null,
+      weight: item.weight ?? null, weightUnit:item.weightUnit, measurementType:item.measurementType, durationSeconds:item.durationSeconds,
+      initialSets:item.performedSets,
     })));
     setWorkoutName(workout.name);
     setSelectedTemplateId('');
@@ -848,7 +865,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         if (finalWorkoutId) {
           const acknowledged=editSession.baseline?.workout_exercises??[];
           const identities=new Map(entriesToSave.map((entry,i)=>[entry.tempId,acknowledged[i]?.id]));
-          const next=entriesRef.current.map(entry=>({...entry,workoutExerciseId:identities.get(entry.tempId)??entry.workoutExerciseId}));
+          const next=entriesRef.current.map(entry=>({...entry,workoutExerciseId:identities.get(entry.tempId)??entry.workoutExerciseId,
+            ...(identities.has(entry.tempId)?{measurementClearConfirmed:false,initialSets:undefined}:{})}));
           entriesRef.current=next;setEntries(next);
           if (builderRevisionRef.current !== saveRevision || !mountedRef.current || !isTrainerIdentityCurrent(saveIdentity)) return;
           // Save as CLIENT template if requested (from client profile context)
@@ -938,7 +956,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       if(!detail||detail.trainer_id!==trainerId||getTrainerId()!==trainerId)throw Error('Identity changed');
       editSession.acceptServer(detail);
       restoredDraft.current=true;workoutUpdatedAtRef.current=detail.updated_at;
-      const loaded=detail.workout_exercises.map(e=>({tempId:crypto.randomUUID(),workoutExerciseId:e.id,exercise:e.exercise!,sets:e.prescribed_sets,reps:e.prescribed_reps,rpe:e.prescribed_rpe,rest:e.rest_seconds,weight:null,groupId:e.group_slot?.group_id??null,groupSlotId:e.group_slot_id,groupOrder:e.group_slot?.position??null,continuationIndex:e.continuation_index,roundOffset:e.round_offset}));
+      const loaded=detail.workout_exercises.map(e=>({tempId:crypto.randomUUID(),workoutExerciseId:e.id,exercise:e.exercise!,sets:e.prescribed_sets,reps:e.prescribed_reps,rpe:e.prescribed_rpe,rest:e.rest_seconds,weight:e.prescribed_weight??null,weightUnit:weightUnitOf(e.weight_unit),measurementType:measurementTypeOf(e.measurement_type),durationSeconds:e.prescribed_duration_seconds??null,groupId:e.group_slot?.group_id??null,groupSlotId:e.group_slot_id,groupOrder:e.group_slot?.position??null,continuationIndex:e.continuation_index,roundOffset:e.round_offset}));
       entriesRef.current=loaded;setEntries(loaded);setWorkoutName(detail.name);setWorkoutDate(detail.scheduled_date??'');setWorkoutTime(detail.scheduled_time?.substring(0,5)??'');setSelectedClientId(detail.client_id);dirtyRef.current=false;setDirty(false);
       storeBuilderDraft(retainedDraftKey,{...draftNow(),dirty:false});
     }catch{alert('Сверка не завершена. Текущие правки остаются на экране; не закрывайте его до сохранения или скачивания копии.');}
@@ -1003,7 +1021,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
 
   return (
-    <div className="pb-20 min-h-screen bg-gray-50">
+    <div className="cf-workout-screen min-h-screen bg-gray-50">
       <DraftArchiveButton label="Другие черновики на устройстве" prefix={retainedDraftKey+':draft:'} excludeKey={draftSlots.owned(retainedDraftKey)} revision={editRevision} />
       <DraftArchiveButton prefix={'coachflowBuilderDraftArchive:'+trainerId+':'} revision={editRevision} />
       {(editSession.conflict||editSession.pending?.outcome)&&<aside role="alert" className="m-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><p>Сохранение не подтверждено или тренировка изменена другой сессией. {draftStored&&editSession.recoveryAvailable?'Ваш черновик остаётся на устройстве.':'Локальную копию сохранить не удалось. Не закрывайте экран.'}</p>{!editSession.conflict&&<button disabled={saving} className="btn-ghost text-xs" onClick={()=>void reviewBuilderServer(true)}>Проверить исход запроса и загрузить сохранённое</button>}<button disabled={saving} className="btn-ghost text-xs" onClick={()=>{if(window.confirm('Сохранить текущий черновик отдельно и загрузить серверную версию?'))void reviewBuilderServer();}}>Сверить и загрузить серверную версию</button></aside>}
@@ -1213,36 +1231,42 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
-                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}x{entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{entry.weight ? ` · ${entry.weight} кг` : ''}</p>
+                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}×{measurementTypeOf(entry.measurementType)==='time'?`${entry.durationSeconds??'—'} сек`:entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{entry.weight ? ` · ${formatWeight(entry.weight,entry.weightUnit)}` : ''}</p>
                 </button>
               </div>
               {isExp && (
-                <div className="px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3" data-no-swipe>
+                <WorkoutInputFlow className="cf-workout-inputs px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
                   <div className="flex items-center justify-end gap-1">
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementEntryId(entry.tempId)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => removeEntry(entry.tempId)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  <div className="cf-builder-fields">
                     {[
-                      { label: exerciseWeightLabel(entry.exercise.equipment), val: entry.weight ?? '', field: 'weight' },
+                      { label: exerciseWeightLabel(entry.exercise.equipment).replace('кг',weightUnitLabel(entry.weightUnit)), val: displayWeight(entry.weight,entry.weightUnit) ?? '', field: 'weight' },
                       { label: 'Подходы', val: entry.sets || '', field: 'sets' },
-                      { label: 'Повторы', val: entry.reps || '', field: 'reps' },
+                      { label: secondLabel(entry.measurementType), val: measurementTypeOf(entry.measurementType)==='time'?entry.durationSeconds??'':entry.reps||'', field: measurementTypeOf(entry.measurementType)==='time'?'durationSeconds':'reps' },
                       { label: 'RPE', val: entry.rpe ?? '', field: 'rpe' },
                       { label: 'Отдых(с)', val: entry.rest || '', field: 'rest' },
                     ].map(col => (
                       <div key={col.field}>
-                        <label className="block truncate text-[9px] text-gray-400 uppercase tracking-wide" title={col.label}>{col.label}</label>
-                        <ZeroClearingNumberInput value={Number(col.val) || 0}
+                        {col.field==='weight'||col.field==='reps'||col.field==='durationSeconds' ?
+                          <MeasurementHeading kind={col.field==='weight'?'weight':'second'} weightUnit={entry.weightUnit} measurementType={entry.measurementType}
+                            hasSecondValues={entry.reps!==0||entry.durationSeconds!=null||!!workoutDetailQuery.data?.workout_exercises.find(row=>row.id===entry.workoutExerciseId)?.workout_exercise_sets.some(set=>set.reps!==0||set.duration_seconds!=null)}
+                            disabled={saving} onChange={(choice,clear)=>changeEntryMeasurement(entry.tempId,choice,clear)} />
+                          : <label className="block truncate text-[9px] text-gray-400 uppercase tracking-wide" title={col.label}>{col.label}</label>}
+                        <ZeroClearingNumberInput value={col.val===''?null:Number(col.val)}
+                          data-set-input
+                          aria-label={col.label}
                           onValueChange={value => updateEntry(entry.tempId, col.field as keyof WorkoutEntry,
-                            col.field === 'rpe' || col.field === 'weight' ? (value ? parseFloat(value) : null) : (parseInt(value) || 0))}
-                          className="input-field text-center mt-0.5 text-sm" min={0} max={col.field === 'rpe' ? 10 : undefined} step={col.field === 'rpe' || col.field === 'weight' ? 0.5 : 1} placeholder={col.field === 'rpe' || col.field === 'weight' ? '-' : undefined} />
+                            col.field==='weight'?weightInKg(value===''?null:Number(value),entry.weightUnit):col.field==='durationSeconds'?(value===''?null:Number(value)):col.field==='rpe'?(value?Number(value):null):parseInt(value)||0)}
+                          className="input-field cf-number-input text-center mt-0.5" min={0} max={col.field === 'rpe' ? 10 : undefined} step={col.field==='durationSeconds'?'any':col.field === 'rpe' || col.field === 'weight' ? 0.5 : 1} placeholder={col.field === 'rpe' || col.field === 'weight' ? '-' : undefined} />
                       </div>
                     ))}
                   </div>
                   <details className="cf-disclosure">
                     <summary>
                       {historyByExercise[historyCacheKey(entry.exercise.id)]?.[0]
-                        ? `Последний раз: ${historyByExercise[historyCacheKey(entry.exercise.id)][0].lastWeight} кг × ${historyByExercise[historyCacheKey(entry.exercise.id)][0].lastReps} · История`
+                        ? `Последний раз: ${formatPerformance(historyByExercise[historyCacheKey(entry.exercise.id)][0].lastWeight,historyByExercise[historyCacheKey(entry.exercise.id)][0].lastReps,historyByExercise[historyCacheKey(entry.exercise.id)][0].lastDurationSeconds,historyByExercise[historyCacheKey(entry.exercise.id)][0].weightUnit,historyByExercise[historyCacheKey(entry.exercise.id)][0].measurementType)} · История`
                         : 'История этого упражнения'}
                     </summary>
                   <div className="px-3 pb-3">
@@ -1253,7 +1277,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                     {(historyByExercise[historyCacheKey(entry.exercise.id)] ?? []).length > 0 ? (
                       <div className="space-y-2">
                         <PerformanceTrend key={entry.exercise.id} label="Вес последнего подхода · загруженная история" unit="кг"
-                          points={[...(historyByExercise[historyCacheKey(entry.exercise.id)] ?? [])].reverse().map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: `${item.lastReps} повт.` }))} />
+                          points={[...(historyByExercise[historyCacheKey(entry.exercise.id)] ?? [])].reverse().filter(item=>item.measurementType!=='time').map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: formatPerformance(item.lastWeight,item.lastReps,item.lastDurationSeconds,item.weightUnit,item.measurementType) }))} />
                         {historyByExercise[historyCacheKey(entry.exercise.id)]!.map((item, historyIndex) => (
                           <div key={`${item.workoutName}-${item.date}-${historyIndex}`} className="rounded-md bg-white px-2.5 py-2">
                             <div className="flex items-center justify-between gap-2">
@@ -1262,11 +1286,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                             </div>
                             {historyIndex === 0 && (
                               <p className="mt-1 text-xs font-medium text-gray-700">
-                                Последний раз: {item.lastWeight > 0 ? `${item.lastWeight} кг × ${item.lastReps}` : `${item.lastReps} повт.`}
+                                Последний раз: {formatPerformance(item.lastWeight,item.lastReps,item.lastDurationSeconds,item.weightUnit,item.measurementType)}
                               </p>
                             )}
                             <p className="text-xs text-gray-500 mt-1">
-                              {item.setCount} подх. · {item.avgWeight ? `${item.avgWeight} кг ср.` : 'вес не указан'} · повт. {item.repsRange}
+                              {item.setCount} подх. · {item.avgWeight ? `${formatWeight(item.avgWeight,item.weightUnit)} ср.` : 'вес не указан'}{item.measurementType==='time'?` · ${item.lastDurationSeconds??'—'} сек`:` · повт. ${item.repsRange}`}
                             </p>
                             <ExerciseVariationHistory type={entry.exercise.variation_type} values={item.variations} />
                             {item.notes && <p data-no-translate className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
@@ -1300,7 +1324,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       <AlertCircle className="w-3.5 h-3.5 text-amber-500" /><p className="text-xs text-amber-700">Ограничение клиента: <span data-no-translate>{client.limitations}</span></p>
                     </div>
                   )}
-                </div>
+                </WorkoutInputFlow>
               )}
             </div>
             </SwipeActionSurface>

@@ -11,8 +11,8 @@ async function loadHistoryRows(clientId: string, exerciseIds: string[], trainerI
   let query = supabase.from('workouts').select(`
     id, name, scheduled_date, completed_at,
     workout_exercises!inner(
-      id, exercise_id, order_index, notes,
-      workout_exercise_sets(workout_exercise_id, set_number, weight, reps, variation_value, completed)
+      *,
+      workout_exercise_sets(*)
     )
   `).eq('client_id', clientId).eq('trainer_id', trainerId).eq('status', 'completed');
   query = exerciseIds.length === 1 ? query.eq('workout_exercises.exercise_id', exerciseIds[0])

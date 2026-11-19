@@ -3,6 +3,7 @@ import { triggerLightHaptic } from './haptics';
 import { LONG_PRESS_DELAY_MS, LONG_PRESS_MOVE_TOLERANCE_PX } from './interactionTimings';
 import { useGestureClickGuard } from './useGestureClickGuard';
 import { loadPreviousWorkoutPlan } from './previousWorkoutCopy';
+import type { ExerciseMeasurement } from './exerciseMeasurements';
 
 export interface WorkoutPreviewSource {
   id: string;
@@ -11,12 +12,12 @@ export interface WorkoutPreviewSource {
   completed_at?: string | null;
 }
 
-export interface WorkoutPreviewExercise {
+export interface WorkoutPreviewExercise extends ExerciseMeasurement {
   id: string;
   prescribed_sets: number;
   prescribed_reps: number;
   exercise: { name: string; muscle_group: string } | null;
-  sets: { set_number: number; weight: number; reps: number; completed: boolean }[];
+  sets: { set_number: number; weight: number|null; reps: number; duration_seconds?:number|null; completed: boolean }[];
 }
 
 export interface WorkoutPreviewState {
@@ -31,11 +32,13 @@ async function fetchWorkoutPreview(workoutId: string) {
     id: item.workoutExerciseId,
     prescribed_sets: item.prescribedSets,
     prescribed_reps: item.reps,
+    weightUnit:item.weightUnit,measurementType:item.measurementType,durationSeconds:item.durationSeconds,
     exercise: { name: item.exercise.name, muscle_group: item.exercise.muscle_group },
     sets: item.performedSets.map(set => ({
       set_number: set.set_number,
       weight: set.weight,
       reps: set.reps,
+      duration_seconds:set.duration_seconds,
       completed: set.completed,
     })),
   }));

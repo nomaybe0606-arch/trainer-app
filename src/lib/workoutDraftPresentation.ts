@@ -1,12 +1,14 @@
+import { formatPerformance, type ExerciseMeasurement } from './exerciseMeasurements';
 interface DraftSet {
   set_number?: number;
-  weight?: number;
+  weight?: number | null;
+  duration_seconds?: number | null;
   reps?: number;
   rpe?: number | null;
   variation_value?: string | null;
   completed?: boolean;
 }
-interface DraftExercise {
+interface DraftExercise extends ExerciseMeasurement {
   name?: string;
   exerciseName?: string;
   exercise?: { name?: string };
@@ -29,11 +31,11 @@ export function workoutDraftText(draft: ReadableDraft) {
     if (Array.isArray(exercise.sets)) {
       for (const [number, set] of exercise.sets.entries()) {
         const variation = ({ narrow:'Узкий', medium:'Средний', wide:'Широкий' } as Record<string,string>)[set.variation_value ?? ''];
-        lines.push(`Подход ${set.set_number ?? number + 1}. ${set.weight ?? 0} кг × ${set.reps ?? 0} повт. ${set.completed ? 'Выполнен' : 'Не выполнен'}`);
+        lines.push(`Подход ${set.set_number ?? number + 1}. ${formatPerformance(set.weight,set.reps??0,set.duration_seconds,exercise.weightUnit,exercise.measurementType)} ${set.completed ? 'Выполнен' : 'Не выполнен'}`);
         if (set.rpe != null) lines.push(`RPE ${set.rpe}`);
         if (variation) lines.push(`Хват / постановка ${variation.toLowerCase()}`);
       }
-    } else { lines.push(`${exercise.sets} подхода × ${exercise.reps ?? '—'} повт.`); }
+    } else { lines.push(`${exercise.sets} подхода × ${exercise.measurementType==='time'?`${exercise.durationSeconds??'—'} сек`:`${exercise.reps??'—'} повт.`}`); }
     if (exercise.notes) lines.push(`Комментарий. ${exercise.notes}`);
     lines.push('');
   }

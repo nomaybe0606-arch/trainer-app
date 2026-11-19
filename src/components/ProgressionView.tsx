@@ -22,6 +22,7 @@ import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type Exer
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   beginWorkouts,
+  changeWorkoutMeasurement,
   addWorkoutSet,
   addWorkoutExerciseToPlan,
   deleteWorkoutSet,
@@ -39,6 +40,9 @@ import {
 import ExerciseVariationPicker from './ExerciseVariationPicker';
 import ExerciseVariationHistory from './ExerciseVariationHistory';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
+import WorkoutInputFlow from './WorkoutInputFlow';
+import MeasurementHeading, { type MeasurementChoice } from './MeasurementHeading';
+import { comparableMeasurement, displayWeight, formatPerformance, measurementTypeOf, recommendedMeasurement, weightInKg, weightUnitLabel, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
 import ExerciseHistorySheet from './ExerciseHistorySheet';
@@ -91,7 +95,8 @@ interface Props { workoutId: string; clientId: string; returnTo?: Screen; onNavi
 interface ExerciseSet {
   id: string;
   set_number: number;
-  weight: number;
+  weight: number | null;
+  duration_seconds?: number | null;
   reps: number;
   rpe: number | null;
   variation_value: ExerciseVariationValue | null;
@@ -100,7 +105,7 @@ interface ExerciseSet {
   baseReps?: number;
 }
 
-interface Exercise {
+interface Exercise extends ExerciseMeasurement {
   id: string;
   exerciseId: string;
   exerciseName: string;
@@ -111,6 +116,7 @@ interface Exercise {
   sets: ExerciseSet[];
   historyState: 'loading' | 'found' | 'empty' | 'error';
   historyVariations?: ExerciseVariationValue[];
+  lastPerformance?: import('../lib/exerciseHistoryModel').ClientExerciseHistoryItem;
   groupId?: string | null;
   groupSlotId?: string | null;
   groupOrder?: number | null;
@@ -207,6 +213,8 @@ const editorExercisesFromDetail = (workoutExercises: any[]): Exercise[] => {
       ? 'none'
       : ex.exercise?.variation_type ?? 'none',
     notes: ex.notes ?? '',
+    weightUnit: weightUnitOf(ex.weight_unit),
+    measurementType: measurementTypeOf(ex.measurement_type),
     historyState: 'loading',
     historyVariations: [],
     groupId: ex.group_slot?.group_id ?? null,
@@ -218,7 +226,8 @@ const editorExercisesFromDetail = (workoutExercises: any[]): Exercise[] => {
     sets: (ex.workout_exercise_sets ?? []).map((s: any) => ({
       id: s.id,
       set_number: s.set_number,
-      weight: Number(s.weight) || 0,
+      weight: s.weight == null ? null : Number(s.weight),
+      duration_seconds: s.duration_seconds ?? null,
       reps: s.reps || 0,
       rpe: s.rpe,
       variation_value: s.variation_value ?? null,
@@ -229,7 +238,6 @@ const editorExercisesFromDetail = (workoutExercises: any[]): Exercise[] => {
 
 export default function ProgressionView({ workoutId, clientId, returnTo, onNavigate }: Props) {
   const trainerId = getTrainerId();
-  const visualViewportStyle = useVisualViewportStyle();
   const [activeClientId, setActiveClientId] = useState(clientId);
   const [accessMessage, setAccessMessage] = useState<string | null>(null);
   const [recoveryStored, setRecoveryStored] = useState(true);
@@ -293,9 +301,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [replacementExerciseId, setReplacementExerciseId] = useState<string | null>(null);
   const [pendingReplacement, setPendingReplacement] = useState<PendingExerciseReplacement | null>(null);
   const [replacingExercise, setReplacingExercise] = useState(() => hasPendingReplacement(trainerId, workoutId));
+  const [measurementBusy, setMeasurementBusy] = useState(false);
+  const measurementLock = useRef(false);
   const replacementLockRef = useRef(hasPendingReplacement(trainerId, workoutId));
   const [replacementUncertain, setReplacementUncertain] = useState(() => hasPendingReplacement(trainerId, workoutId));
   const [showCreateExercise, setShowCreateExercise] = useState(false);
+  const visualViewportStyle = useVisualViewportStyle(showExercisePicker || showCreateExercise);
   const createExerciseScroll = useKeyboardAwareSheetScroll(showCreateExercise);
   const [creatingExercise, setCreatingExercise] = useState(false);
   const [newExerciseName, setNewExerciseName] = useState('');
@@ -329,7 +340,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     enabled: startQuery.isSuccess, refetchOnWindowFocus: false,
     refetchOnMount: recoveryRef.current ? 'always' : true,
   });
-  useTrialActivity(status !== 'completed' || saving || autosaveStatus !== 'saved');
+  useTrialActivity(status !== 'completed' || saving || measurementBusy || autosaveStatus !== 'saved');
   useEffect(() => {
     if (loading || recoveryScopeRef.current !== workoutId) return;
     const recovery = {
@@ -617,7 +628,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     saveMetadataRef.current={clientId:detail.client_id,name:detail.name,status:detail.status,scheduledDate:detail.scheduled_date,scheduledTime:detail.scheduled_time?.substring(0,5)??null};
     setName(detail.name);setStatus(detail.status);setActiveClientId(detail.client_id);setScheduledDate(detail.scheduled_date);setScheduledTime(detail.scheduled_time?.substring(0,5)??null);
     const rows=editorExercisesFromDetail(detail.workout_exercises).map(ex=>{
-      const draft=next?.exercises.find(e=>e.id===ex.id);return draft?{...ex,notes:draft.notes,sets:ex.sets.map(set=>({...set,...draft.sets.find(x=>x.id===set.id),variation_value:(draft.sets.find(x=>x.id===set.id)?.variation_value??null) as ExerciseVariationValue|null}))}:ex;
+      const old=exercisesRef.current.find(e=>e.id===ex.id&&e.exerciseId===ex.exerciseId);
+      const row={...ex,historyState:old?.historyState??ex.historyState,historyVariations:old?.historyVariations??[],lastPerformance:old?.lastPerformance};
+      const draft=next?.exercises.find(e=>e.id===ex.id);return draft?{...row,notes:draft.notes,sets:ex.sets.map(set=>({...set,...draft.sets.find(x=>x.id===set.id),variation_value:(draft.sets.find(x=>x.id===set.id)?.variation_value??null) as ExerciseVariationValue|null}))}:row;
     });
     if (next) {
       const order = new Map(next.exercises.map((exercise, index) => [exercise.id, index]));
@@ -848,7 +861,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         updateExercisesState(current => current.map(exercise => {
           if (!Object.prototype.hasOwnProperty.call(historyByExercise, exercise.exerciseId)) return exercise;
           const item = historyByExercise[exercise.exerciseId];
-          return { ...exercise, historyState: item ? 'found' as const : 'empty' as const, historyVariations: item?.variations ?? [],
+          return { ...exercise, historyState: item ? 'found' as const : 'empty' as const, historyVariations: item?.variations ?? [], lastPerformance: item,
             sets: exercise.sets.map(set => ({ ...set, baseWeight: item?.lastWeight || undefined, baseReps: item?.lastReps || undefined })) };
         }));
       }).catch(error => {
@@ -878,7 +891,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (templateId) {
       const { data: templateExercises, error: templateError } = await supabase
         .from('workout_template_exercises')
-        .select('exercise_id, target_sets, target_reps, target_rpe, rest_seconds, exercise:exercise_library(name, muscle_group, equipment, variation_type)')
+        .select('*, exercise:exercise_library(name, muscle_group, equipment, variation_type)')
         .eq('template_id', templateId)
         .order('order_index');
 
@@ -894,9 +907,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             reps: Number(templateExercise.target_reps) || 0,
             rpe: templateExercise.target_rpe ?? null,
             rest: Number(templateExercise.rest_seconds) || 0,
+            weight: templateExercise.target_weight ?? null,
+            weightUnit:weightUnitOf(templateExercise.weight_unit),measurementType:measurementTypeOf(templateExercise.measurement_type),durationSeconds:templateExercise.target_duration_seconds??null,
           }, editSession);
           if (row) {
             created.push({
+              ...row,
               id: row.id,
               exercise_id: templateExercise.exercise_id,
               prescribed_reps: Number(templateExercise.target_reps) || 0,
@@ -945,7 +961,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const updateSet = (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
-    if (replacementLockRef.current || finishingRef.current) return Promise.resolve();
+    if (replacementLockRef.current || finishingRef.current || measurementLock.current) return Promise.resolve();
     updateExercisesState(current => updateWorkoutSetState(
       current,
       exerciseId,
@@ -970,8 +986,27 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       });
   };
 
+  const changeMeasurement = async (exerciseId: string, choice: MeasurementChoice, clearSecond: boolean) => {
+    if (measurementLock.current || replacementLockRef.current || finishingRef.current) return;
+    measurementLock.current = true; setMeasurementBusy(true); setAutosaveStatus('saving');
+    const scope = saveScopeRef.current, identity = captureTrainerIdentity();
+    try {
+      await drainWorkoutSaveQueues();
+      await structuralSaveQueueRef.current.enqueue('workout-structure', async () => { await changeWorkoutMeasurement(exerciseId, choice.weightUnit, choice.measurementType, clearSecond, editSession); });
+      if (!saveMountedRef.current || saveScopeRef.current !== scope || !isTrainerIdentityCurrent(identity)) return;
+      const confirmed = editSession.baseline?.workout_exercises.find(row => row.id === exerciseId);
+      if (!confirmed) throw Error('Изменение не подтверждено сервером. Черновик сохранён.');
+      const row = editorExercisesFromDetail([confirmed])[0];
+      updateExercisesState(current => current.map(ex => ex.id === exerciseId ? { ...ex, ...row, historyState: ex.historyState, historyVariations: ex.historyVariations, lastPerformance: ex.lastPerformance,
+        sets: row.sets.map(set => ({ ...ex.sets.find(old => old.id === set.id), ...set })) } : ex));
+      await markRelatedWorkoutQueriesStale();
+      await markSavedIfIdle();
+    } catch (error) { setAutosaveStatus('error'); throw error; }
+    finally { measurementLock.current = false; setMeasurementBusy(false); }
+  };
+
   const updateExerciseNote = (exerciseId: string, notes: string) => {
-    if (replacementLockRef.current || finishingRef.current) return;
+    if (replacementLockRef.current || finishingRef.current || measurementLock.current) return;
     noteSaveQueueRef.current.markDirty(exerciseId, () => persistExerciseNote(exerciseId, notes));
     setAutosaveStatus('saving');
     updateExercisesState(current => updateWorkoutExerciseState(
@@ -1059,6 +1094,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const logicalExerciseId = (exercise: Exercise) => exercise.groupSlotId ?? exercise.id;
+  const progressForSet = (exercise: Exercise, set: ExerciseSet) => {
+    const previous = exercise.lastPerformance;
+    if (!previous || Number(set.weight)<=0 || previous.lastWeight<=0 || !comparableMeasurement(exercise, previous, set.reps, previous.lastReps, set.duration_seconds, previous.lastDurationSeconds)
+      || (set.variation_value ?? null) !== (previous.lastVariation ?? null)) return null;
+    return calculateProgressPercentage(Number(set.weight), set.reps || set.duration_seconds || 0, previous.lastWeight,
+      previous.lastReps || previous.lastDurationSeconds || 0, exercise.equipment);
+  };
 
   const saveAggregateSnapshot = (snapshot: Exercise[], nextName = name) => saveWorkoutPlan({
     workoutId,
@@ -1075,7 +1117,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       reps: exercise.sets[0]?.reps ?? 0,
       rpe: exercise.sets[0]?.rpe ?? null,
       rest: exercise.restSeconds ?? 90,
-      weight: exercise.sets[0]?.weight ?? 0,
+      weight: exercise.sets[0]?.weight ?? null,
+      weightUnit: exercise.weightUnit, measurementType: exercise.measurementType, durationSeconds: exercise.sets[0]?.duration_seconds ?? null,
       groupId: exercise.groupId ?? null,
       groupSlotId: exercise.groupSlotId ?? null,
       groupOrder: exercise.groupOrder ?? null,
@@ -1230,14 +1273,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         const sameIdentity = original?.exerciseId === row.exercise_id;
         return { id: row.id, exerciseId: row.exercise_id, exerciseName: metadata.name, muscleGroup: metadata.muscle_group,
           equipment: metadata.equipment, variationType, notes: original?.notes ?? row.notes ?? '',
-          historyState: sameIdentity ? original.historyState : 'loading', historyVariations: sameIdentity ? original.historyVariations : [],
+          historyState: sameIdentity ? original.historyState : 'loading', historyVariations: sameIdentity ? original.historyVariations : [], lastPerformance:sameIdentity?original.lastPerformance:undefined,
+          weightUnit:weightUnitOf(row.weight_unit),measurementType:measurementTypeOf(row.measurement_type),
           groupId: row.group_slot?.group_id ?? null, groupSlotId: row.group_slot_id,
           groupOrder: row.group_slot?.position ?? null, continuationIndex: row.continuation_index,
           roundOffset: row.round_offset, restSeconds: row.rest_seconds,
           sets: row.workout_exercise_sets.map(saved => {
             const local = bySet.get(saved.id);
             return { ...saved, ...local?.set, id: saved.id, set_number: saved.set_number,
-              weight: local?.set.weight ?? Number(saved.weight), rpe: local ? local.set.rpe : (saved.rpe == null ? null : Number(saved.rpe)),
+              weight: local ? local.set.weight : saved.weight==null?null:Number(saved.weight), rpe: local ? local.set.rpe : (saved.rpe == null ? null : Number(saved.rpe)),
               variation_value: (local?.exercise.variationType === variationType ? local.set.variation_value : saved.variation_value) as ExerciseVariationValue | null,
               baseWeight: sameIdentity ? local?.set.baseWeight : undefined, baseReps: sameIdentity ? local?.set.baseReps : undefined };
           }) };
@@ -1300,6 +1344,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           variationType,
           historyState: latestPerformance.state,
           historyVariations: latestPerformance.item?.variations ?? [],
+          lastPerformance:latestPerformance.item,
           sets: exercise.sets.map(set => ({
             ...set,
             variation_value: variationType === exercise.variationType ? set.variation_value : null,
@@ -1386,6 +1431,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             equipment: replacement.equipment,
             variationType,
             notes: source.notes,
+            weightUnit:source.weightUnit,measurementType:source.measurementType,lastPerformance:latestPerformance.item,
              historyState: latestPerformance.state,
           historyVariations: latestPerformance.item?.variations ?? [],
              groupId: source.groupId,
@@ -1435,7 +1481,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     try {
       let addedExerciseId = '';
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
-        const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length, undefined, editSession);
+        const mode = recommendedMeasurement(exercise.name);
+        const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length, {sets:3,reps:mode==='time'?0:10,rpe:null,rest:90,measurementType:mode}, editSession);
         if (!workoutExercise) throw new Error('Workout exercise was not created');
         const historyScope = saveScopeRef.current;
         const identity = captureTrainerIdentity();
@@ -1450,12 +1497,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             ? 'none'
             : exercise.variation_type ?? 'none',
           notes: '',
+          weightUnit: weightUnitOf(workoutExercise.weight_unit), measurementType: measurementTypeOf(workoutExercise.measurement_type),
           historyState: 'loading',
           historyVariations: [],
           sets: workoutExercise.sets.map(set => ({
             id: set.id,
             set_number: set.set_number,
-            weight: Number(set.weight) || 0,
+            weight: set.weight == null ? null : Number(set.weight), duration_seconds: set.duration_seconds ?? null,
             reps: set.reps,
             rpe: set.rpe,
             variation_value: set.variation_value ?? null,
@@ -1465,7 +1513,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         void loadReplacementLatestPerformance(exercise).then(performance => {
           if (!saveMountedRef.current || saveScopeRef.current !== historyScope || !isTrainerIdentityCurrent(identity)) return;
           replaceExercisesState(exercisesRef.current.map(row => row.id === workoutExercise.id && row.exerciseId === exercise.id
-            ? { ...row, historyState: performance.state, historyVariations: performance.item?.variations ?? [],
+            ? { ...row, historyState: performance.state, historyVariations: performance.item?.variations ?? [], lastPerformance:performance.item,
               sets: row.sets.map(set => ({ ...set, baseWeight: performance.item?.lastWeight || undefined, baseReps: performance.item?.lastReps || undefined })) }
             : row));
         });
@@ -1512,10 +1560,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           entries: workout.exercises.map(item => ({
             exercise: { id: item.exercise.id },
             sets: item.sets,
-            reps: 0,
+            reps: item.reps,
             rpe: null,
             rest: item.rest,
-            weight: 0,
+            weightUnit: item.weightUnit, measurementType: item.measurementType, durationSeconds: item.durationSeconds,
+            weight: item.weight ?? null,
+            initialSets: item.performedSets,
             groupId: item.groupId ? runtimeGroupIds.get(item.groupId) ?? null : null,
             groupSlotId: item.groupSlotId ? runtimeSlotIds.get(item.groupSlotId) ?? null : null,
             groupOrder: item.groupOrder,
@@ -1876,7 +1926,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   return (
-    <fieldset disabled={saving && finishingRef.current} className="min-w-0 border-0 p-0 m-0"><div className="pb-20 min-h-screen bg-gray-50">
+    <fieldset disabled={(saving && finishingRef.current) || measurementBusy} className="min-w-0 border-0 p-0 m-0"><div className="cf-workout-screen min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-3 py-3 flex items-center gap-2">
           <button onClick={goBack} disabled={saving} aria-label="Назад" className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
@@ -2012,13 +2062,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
           <ExerciseComposition rows={exercises} rowKey={ex => ex.id} expandedKey={expandedExercise}
             onMove={(ex, direction) => moveExercise(ex.id, direction)} onDragEnd={saveExerciseOrder} renderRow={ex => {
-            const avgWeight = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.weight, 0) / ex.sets.length : 0;
-            const avgReps = ex.sets.length > 0 ? ex.sets.reduce((s, set) => s + set.reps, 0) / ex.sets.length : 0;
             const baseW = ex.sets[0]?.baseWeight;
             const baseR = ex.sets[0]?.baseReps;
-            const weightPct = baseW
-              ? calculateProgressPercentage(avgWeight, avgReps, baseW, baseR ?? 0, ex.equipment)
-              : null;
+            const firstSet = ex.sets[0];
+            const weightPct = firstSet && ex.sets.every(set => set.weight === firstSet.weight && set.reps === firstSet.reps && set.duration_seconds === firstSet.duration_seconds)
+              ? progressForSet(ex, firstSet) : null;
             const expandedRow = exercises.find(candidate => candidate.id === expandedExercise);
             const isExpanded = expandedExercise === ex.id || Boolean(expandedRow && (
               (ex.groupId && expandedRow.groupId === ex.groupId) ||
@@ -2064,11 +2112,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-1" aria-expanded={selectionMode ? undefined : isExpanded} onClick={selectionMode ? undefined : () => setExpandedExercise(isExpanded ? null : ex.id)}>
                     <p className="text-sm font-semibold text-gray-900">{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
-                    <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}x{ex.sets[0]?.reps ?? 0}</p>
+                    <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}×{measurementTypeOf(ex.measurementType)==='time' ? `${ex.sets[0]?.duration_seconds ?? '—'} сек` : ex.sets[0]?.reps ?? 0}</p>
                     {isExpanded && (ex.historyState === 'found' ? (
                       <>
                       <p className="mt-2 text-xs text-gray-400">
-                        Последний раз: {(baseW ?? 0) > 0 ? `${baseW} кг × ${baseR ?? 0}` : `${baseR ?? 0} повт.`}
+                        Последний раз: {ex.lastPerformance ? formatPerformance(ex.lastPerformance.lastWeight, ex.lastPerformance.lastReps, ex.lastPerformance.lastDurationSeconds, ex.lastPerformance.weightUnit, ex.lastPerformance.measurementType) : formatPerformance(baseW, baseR ?? 0, null)}
                       </p>
                       <ExerciseVariationHistory type={ex.variationType} values={ex.historyVariations} />
                       </>
@@ -2091,7 +2139,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     )}
                   </button>
                 </div>
-                {isExpanded && <div className="p-3 space-y-2" data-form-scope data-input-flow="sequential" data-no-swipe>
+                {isExpanded && <WorkoutInputFlow className="cf-workout-inputs p-3 space-y-2">
                   <div className="flex items-center justify-end gap-1">
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementExerciseId(ex.id)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => void removeExercise(ex.id)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
@@ -2103,9 +2151,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     </div>
                   )}
                   {ex.sets.map(set => {
-                    const pct = set.baseWeight
-                      ? calculateProgressPercentage(set.weight, set.reps, set.baseWeight, set.baseReps ?? 0, ex.equipment)
-                      : null;
+                    const pct = progressForSet(ex, set);
                     return (
                       <div key={set.id} className="cf-set-row" data-completed={set.completed}>
                         <button
@@ -2122,30 +2168,40 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           </span>
                           <span className="min-w-5 text-center text-xs text-gray-500"><span className="hidden sm:inline">Подх </span>{set.set_number}</span>
                         </button>
-                        <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                        <div className="cf-set-values">
+                          <div className="cf-set-numbers">
+                          {set.id === ex.sets[0]?.id && <>
+                            <MeasurementHeading kind="weight" weightUnit={ex.weightUnit} measurementType={ex.measurementType} hasSecondValues={ex.sets.some(s=>s.reps!==0||s.duration_seconds!=null)}
+                              disabled={replacingExercise || measurementBusy} onChange={(choice, clear)=>changeMeasurement(ex.id,choice,clear)} />
+                            <span aria-hidden="true" />
+                            <MeasurementHeading kind="second" weightUnit={ex.weightUnit} measurementType={ex.measurementType} hasSecondValues={ex.sets.some(s=>s.reps!==0||s.duration_seconds!=null)}
+                              disabled={replacingExercise || measurementBusy} onChange={(choice, clear)=>changeMeasurement(ex.id,choice,clear)} />
+                          </>}
                           <ZeroClearingNumberInput
                             disabled={replacingExercise}
-                            value={set.weight}
-                            onValueChange={value => updateSet(ex.id, set.id, 'weight', parseFloat(value) || 0)}
-                            className="input-field w-14 text-center text-xs py-1"
+                            value={displayWeight(set.weight, ex.weightUnit)}
+                            onValueChange={value => updateSet(ex.id, set.id, 'weight', weightInKg(value===''?null:Number(value), ex.weightUnit))}
+                            className="input-field cf-number-input text-center py-1"
                             step="0.5"
                             placeholder={ex.equipment === 'Гравитрон' ? 'Противовес' : 'Вес'}
-                            aria-label={exerciseWeightLabel(ex.equipment)}
-                            title={exerciseWeightLabel(ex.equipment)}
+                            aria-label={exerciseWeightLabel(ex.equipment).replace('кг',weightUnitLabel(ex.weightUnit))}
+                            title={exerciseWeightLabel(ex.equipment).replace('кг',weightUnitLabel(ex.weightUnit))}
                             enterKeyHint="next"
                             data-set-input
                           />
-                          <span className="shrink-0 self-center text-xs text-gray-400"><span className="hidden sm:inline">кг </span>x</span>
+                          <span className="shrink-0 self-center text-xs text-gray-400"><span className="hidden sm:inline">{weightUnitLabel(ex.weightUnit)} </span>x</span>
                           <ZeroClearingNumberInput
                             disabled={replacingExercise}
-                            value={set.reps}
-                            onValueChange={value => updateSet(ex.id, set.id, 'reps', parseInt(value) || 0)}
-                            className="input-field w-12 text-center text-xs py-1"
-                            placeholder="Повт"
+                            value={measurementTypeOf(ex.measurementType)==='time' ? set.duration_seconds ?? null : set.reps}
+                            onValueChange={value => updateSet(ex.id, set.id, measurementTypeOf(ex.measurementType)==='time'?'duration_seconds':'reps', measurementTypeOf(ex.measurementType)==='time'?(value===''?null:Number(value)):parseInt(value)||0)}
+                            className="input-field cf-number-input text-center py-1"
+                            placeholder={measurementTypeOf(ex.measurementType)==='time'?'Сек':'Повт'}
+                            step={measurementTypeOf(ex.measurementType)==='time'?'any':1}
                             enterKeyHint="next"
                             data-set-input
                           />
-                          {pct !== null && <span className={`hidden sm:inline text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
+                          </div>
+                          {pct !== null && <span className={`cf-set-progress hidden sm:inline text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                           {ex.variationType !== 'none' && (
                             <ExerciseVariationPicker type={ex.variationType} value={set.variation_value} disabled={replacingExercise}
                               onChange={value => { void updateSet(ex.id, set.id, 'variation_value', value); }} />
@@ -2183,7 +2239,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       />
                     )}
                   </div>
-                </div>}
+                </WorkoutInputFlow>}
                 {isExpanded && <button
                   onClick={() => void addSetToExercise(ex.id)}
                   className="w-full p-3 flex items-center gap-2 justify-center text-xs text-primary-600 hover:bg-primary-50 border-t border-gray-100 transition-colors"

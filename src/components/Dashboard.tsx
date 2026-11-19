@@ -26,6 +26,11 @@ import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import { workoutDetailQueryKey } from '../lib/workoutDetail';
 import { clientColorValue } from '../lib/personalization';
 import { useTrialActivity } from '../lib/trialActivity';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import CalendarDayPreview from './CalendarDayPreview';
+import { useCalendarDayPreview } from '../lib/useCalendarDayPreview';
+import { calendarWorkoutsForDate } from '../lib/calendarDayPreview';
 
 interface TodayWorkout {
   id: string;
@@ -145,6 +150,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const [dashboardGreeting, setDashboardGreeting] = useState(buildDashboardGreeting);
   const trainerName = trainerProfile?.first_name.trim() ?? '';
   const calendarYearMonth = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`;
+  const {preview:dayPreview,previewId,instructionsId,bindDatePreview,dismissDatePreview}=useCalendarDayPreview(`${trainerId}:${calendarYearMonth}:${showCalendar}`);
 
   const { data: todayWorkouts = [], isLoading: todayLoading, error: todayWorkoutsError } = useQuery({
     queryKey: dashboardDayWorkoutsQueryKey(trainerId, selectedDate),
@@ -163,7 +169,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
     },
   });
 
-  const { data: monthWorkoutDateValues = [], error: monthWorkoutDatesError } = useQuery({
+  const monthWorkoutsQuery = useQuery({
     queryKey: dashboardMonthWorkoutsQueryKey(trainerId, calendarYearMonth),
     enabled: Boolean(trainerId),
     staleTime: 2 * 60_000,
@@ -172,16 +178,55 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       const start = `${calendarYearMonth}-01`;
       const end = toDateValue(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0));
       const { data, error } = await supabase.from('workouts')
-        .select('scheduled_date')
+        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name)')
         .eq('trainer_id', trainerId)
         .gte('scheduled_date', start)
         .lte('scheduled_date', end)
         .in('status', ['draft', 'scheduled', 'completed']);
       if (error) throw error;
-      return (data ?? []).map(workout => workout.scheduled_date).filter((date): date is string => Boolean(date));
+      return (data as unknown as TodayWorkout[] | null) ?? [];
     },
   });
-  const monthWorkoutDates = useMemo(() => new Set(monthWorkoutDateValues), [monthWorkoutDateValues]);
+  const monthWorkouts=monthWorkoutsQuery.data;
+  const monthWorkoutDates = useMemo(() => new Set((monthWorkouts??[]).map(workout=>workout.scheduled_date)), [monthWorkouts]);
+  const monthWorkoutDatesError=monthWorkoutsQuery.error;
+  // Adjacent dates reuse the same day cache as ordinary calendar navigation.
+  const previewDate=dayPreview?.date??selectedDate;
+  const outsideMonth=previewDate.slice(0,7)!==calendarYearMonth;
+  const previewDayQuery=useQuery({
+    queryKey:dashboardDayWorkoutsQueryKey(trainerId,previewDate),
+    enabled:Boolean(trainerId&&showCalendar&&dayPreview&&outsideMonth),staleTime:45_000,retry:false,
+    queryFn:async()=>{
+      const {data,error}=await supabase.from('workouts')
+        .select('id, scheduled_date, scheduled_time, status, name, client_id, client:clients(first_name, last_name), workout_exercises(id)')
+        .eq('trainer_id',trainerId).eq('scheduled_date',previewDate).in('status',['draft','scheduled','completed'])
+        .order('scheduled_time',{ascending:true});
+      if(error)throw error;return(data as unknown as TodayWorkout[]|null)??[];
+    },
+  });
+  const previewQuery=outsideMonth?previewDayQuery:monthWorkoutsQuery;
+  const previewWorkouts=useMemo(()=>calendarWorkoutsForDate(previewQuery.data??[],previewDate),[previewQuery.data,previewDate]);
+
+  useEffect(()=>{
+    let away=false,lastRefresh=-Infinity,disposed=false;
+    const refresh=()=>{
+      if(document.visibilityState!=='visible'||performance.now()-lastRefresh<1000)return;
+      lastRefresh=performance.now();
+      void Promise.all(['day','month'].map(kind=>queryClient.invalidateQueries({queryKey:['workouts',trainerId,kind]},{cancelRefetch:false})));
+    };
+    const visibility=()=>{if(document.visibilityState!=='visible')away=true;else if(away){away=false;refresh();}};
+    const blur=()=>{away=true;};const focus=()=>{if(away){away=false;refresh();}};
+    const pageShow=(event:PageTransitionEvent)=>{if(event.persisted)refresh();};
+    document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',blur);window.addEventListener('focus',focus);
+    window.addEventListener('pageshow',pageShow);window.addEventListener('online',refresh);
+    let removeNative:(()=>void)|undefined;
+    if(Capacitor.isNativePlatform())void App.addListener('appStateChange',({isActive})=>{
+      if(!isActive){away=true;dismissDatePreview();}else if(away){away=false;refresh();}
+    }).then(handle=>{if(disposed)void handle.remove();else removeNative=()=>{void handle.remove();};})
+      .catch(error=>console.warn('Calendar lifecycle listener unavailable:',error));
+    return()=>{disposed=true;removeNative?.();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',blur);
+      window.removeEventListener('focus',focus);window.removeEventListener('pageshow',pageShow);window.removeEventListener('online',refresh);};
+  },[queryClient,trainerId,dismissDatePreview]);
 
   useEffect(() => {
     if (todayWorkoutsError) console.error('Load dashboard workouts error:', todayWorkoutsError);
@@ -447,6 +492,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       <div className="px-4 mt-4">
         <div ref={calendarRef} className="relative mb-3 flex min-h-7 items-center justify-between gap-3">
           <button
+            type="button" data-calendar-toggle aria-expanded={showCalendar} aria-label={language==='en'?'Choose date':'Выбрать дату'}
             onClick={() => setShowCalendar(prev => !prev)}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900 uppercase tracking-widest"
           >
@@ -465,9 +511,11 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
             </button>
           )}
           {showCalendar && (
-            <div className="absolute top-7 left-0 right-0 z-30 rounded-xl border border-gray-100 bg-white p-3 shadow-xl">
+            <div data-dashboard-calendar className="absolute top-7 left-0 right-0 z-30 rounded-xl border border-gray-100 bg-white p-3 shadow-xl">
+              <p id={instructionsId} className="sr-only">{language==='en'?'Hold a date to preview. Keyboard: Alt + Down Arrow, Escape to close; Page Up/Down to read longer lists.':'Удерживайте дату для предпросмотра. Клавиатура: Alt + стрелка вниз, Escape — закрыть; Page Up/Down — прокрутить длинный список.'}</p>
               <div className="flex items-center justify-between mb-3">
                 <button
+                  type="button" aria-label={language==='en'?'Previous month':'Предыдущий месяц'}
                   onClick={() => setCalendarMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))}
                   className="btn-ghost p-1.5"
                 >
@@ -475,6 +523,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                 </button>
                 <p className="text-sm font-semibold text-gray-900 capitalize">{calendarMonth.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>
                 <button
+                  type="button" aria-label={language==='en'?'Next month':'Следующий месяц'}
                   onClick={() => setCalendarMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))}
                   className="btn-ghost p-1.5"
                 >
@@ -493,12 +542,13 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                   return (
                     <button
                       key={value}
-                      onClick={() => {
+                      type="button" aria-label={day.toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'})} aria-current={isToday?'date':undefined}
+                      {...bindDatePreview(value,() => {
                         setSelectedDate(value);
                         setCalendarMonth(day);
                         setShowCalendar(false);
-                      }}
-                      className={`pressable relative h-10 rounded-lg text-sm transition-colors ${
+                      })}
+                      className={`cf-calendar-date pressable relative h-10 rounded-lg text-sm transition-colors ${
                         isSelected
                           ? 'bg-primary-600 text-white font-semibold'
                           : isSameMonth(day, calendarMonth)
@@ -656,6 +706,8 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       )}
 
       <WorkoutHoldPreview preview={workoutPreview} />
+      <CalendarDayPreview preview={showCalendar?dayPreview:null} id={previewId} workouts={previewWorkouts}
+        loading={previewQuery.isPending} error={previewQuery.isError} language={language} />
       <HoldActionMenu menu={workoutActionMenu} onClose={closeWorkoutActions} onChoose={chooseWorkoutAction} />
       <HoldActionMenu menu={clientActionMenu} onClose={closeClientActions} onChoose={chooseClientAction} />
 

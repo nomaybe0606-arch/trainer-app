@@ -3,6 +3,17 @@ export async function additionalM42({db,q,role,admin,check,deny,a,b,client,lib,w
  let cur=await snap();await role(b);await deny(call(cur.edit_revision,'patch_note',{exercise_id:cur.workout_exercises[0].id,notes:'foreign'}),'42501','Foreign trainer mutation denied even with known revision');await role(a);
  const generic=async(id,rev,command,payload,op=randomUUID())=>(await q('SELECT public.mutate_workout_atomic($1,$2,$3,$4,$5::jsonb) data',[id,rev,op,command,JSON.stringify(payload)]))[0].data;
  const plan=(cid,entries=[],date=null,time=null)=>generic(null,null,'plan',{client_id:cid,name:'Synthetic',template_id:null,scheduled_date:date,scheduled_time:time,entries});
+ const quick=await plan(client,[],'2026-11-19',null);
+ check(quick.snapshot.scheduled_date==='2026-11-19'&&quick.snapshot.scheduled_time===null&&quick.snapshot.status==='scheduled'&&!quick.snapshot.completed_at,'Quick create stores a calendar date and SQL NULL time as an unfinished workout');
+ check((await q('SELECT count(*)::int n FROM public.workouts WHERE id=$1 AND client_id=$2 AND scheduled_date=$3::date AND scheduled_time IS NULL',[quick.workout_id,client,'2026-11-19']))[0].n===1,'Same quick workout is readable through client and dashboard date filters');
+ const quickExercise=await generic(quick.workout_id,quick.applied_revision,'append_exercise',{exercise_id:lib,sets:1,reps:8,rest:90});
+ const quickRow=quickExercise.snapshot.workout_exercises[0];
+ const quickWeight=await generic(quick.workout_id,quickExercise.applied_revision,'patch_set',{exercise_id:quickRow.id,set_id:quickRow.workout_exercise_sets[0].id,field:'weight',value:1234.5678});
+ check((await q('SELECT weight::text value FROM public.workout_exercise_sets WHERE id=$1',[quickRow.workout_exercise_sets[0].id]))[0].value==='1234.5678','M43 numeric RPC preserves all decimal digits without rounding');
+ const quickNote=await generic(quick.workout_id,quickWeight.applied_revision,'patch_note',{exercise_id:quickRow.id,notes:'First line\nSecond line'});
+ check(quickNote.snapshot.workout_exercises[0].notes==='First line\nSecond line','M43 note RPC preserves exact comment line breaks');
+ const quickMoved=await generic(quick.workout_id,quickNote.applied_revision,'reschedule',{scheduled_date:'2026-11-20',scheduled_time:null,update_time:false});
+ check(quickMoved.snapshot.scheduled_date==='2026-11-20'&&quickMoved.snapshot.scheduled_time===null&&quickMoved.snapshot.workout_exercises.length===1&&quickMoved.snapshot.workout_exercises[0].workout_exercise_sets.length===1,'Existing reschedule RPC preserves SQL NULL time and saved exercises');
  let r=await generic(workout,cur.edit_revision,'append_exercise',{exercise_id:lib,sets:2,reps:12,rest:60});let added=r.result.exercise_id;check(r.snapshot.workout_exercises.length===2&&r.snapshot.workout_exercises.find(e=>e.id===added).workout_exercise_sets.length===2,'Exercise and its initial sets created atomically');
  const order=r.snapshot.workout_exercises.map(e=>e.id).reverse();r=await generic(workout,r.applied_revision,'reorder',{ids:order});check(r.snapshot.workout_exercises.map(e=>e.id).join()===order.join(),'Reorder retains full graph and deterministic order');
  r=await generic(workout,r.applied_revision,'delete_set',{exercise_id:added,set_id:r.snapshot.workout_exercises.find(e=>e.id===added).workout_exercise_sets[0].id});check(r.snapshot.workout_exercises.find(e=>e.id===added).prescribed_sets===1,'Delete set updates count and numbering atomically');

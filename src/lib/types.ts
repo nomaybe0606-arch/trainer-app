@@ -122,6 +122,9 @@ export interface Workout {
 }
 
 export interface WorkoutExercise {
+  weight_unit?: import('./exerciseMeasurements').WeightUnit;
+  measurement_type?: import('./exerciseMeasurements').MeasurementType;
+  prescribed_duration_seconds?: number | null;
   id: string;
   workout_id: string;
   exercise_id: string;
@@ -137,6 +140,7 @@ export interface WorkoutExercise {
 }
 
 export interface WorkoutSet {
+  duration_seconds?: number | null;
   id: string;
   workout_exercise_id: string;
   set_number: number;

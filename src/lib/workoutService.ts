@@ -4,11 +4,22 @@ import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, i
 import { WorkoutEditSession, WorkoutWriteError, type WorkoutWriteOperation, type WorkoutWriteReceipt } from './workoutEditSession';
 import type { WorkoutDetail } from './workoutDetail';
 import type { Exercise, ExerciseVariationValue } from './types';
-export interface WorkoutPlanEntryInput { workoutExerciseId?:string;exercise:Pick<Exercise,'id'>;sets:number;reps:number;rpe:number|null;rest:number;weight?:number|null;groupId?:string|null;groupSlotId?:string|null;groupOrder?:number|null;continuationIndex?:number;roundOffset?:number }
+import { measurementTypeOf, weightUnitOf, type ExerciseMeasurement, type WeightUnit, type MeasurementType } from './exerciseMeasurements';
+export interface WorkoutPlanEntryInput extends ExerciseMeasurement { workoutExerciseId?:string;exercise:Pick<Exercise,'id'>;sets:number;reps:number;rpe:number|null;rest:number;weight?:number|null;measurementClearConfirmed?:boolean;groupId?:string|null;groupSlotId?:string|null;groupOrder?:number|null;continuationIndex?:number;roundOffset?:number }
 export interface WorkoutPlanInput {workoutId?:string;expectedUpdatedAt?:string|null;expectedRevision?:string|null;editSession:WorkoutEditSession;templateId?:string|null;clientId:string;name:string;scheduledDate:string|null;scheduledTime:string|null;entries:WorkoutPlanEntryInput[]}
-export interface WorkoutSetInput {id:string;weight:number;reps:number;rpe:number|null;variation_value:ExerciseVariationValue|null;completed:boolean}
+export interface WorkoutSetInput {id:string;weight:number|null;reps:number;duration_seconds?:number|null;rpe:number|null;variation_value:ExerciseVariationValue|null;completed:boolean}
 export interface WorkoutSetRecord extends WorkoutSetInput {set_number:number}
-export type WorkoutSetMutableField='weight'|'reps'|'rpe'|'variation_value'|'completed';
+export type WorkoutSetMutableField='weight'|'reps'|'duration_seconds'|'rpe'|'variation_value'|'completed';
+export async function requireMeasurementContract(){
+ const identity=captureTrainerIdentity();
+ const{data,error}=await withWorkoutRequestTimeout(signal=>supabase.rpc('workout_measurement_contract').abortSignal(signal));
+ if(!isTrainerIdentityCurrent(identity))throw Error('Trainer session changed');
+ if(error||data!==44)throw new WorkoutWriteError('Для единиц веса и времени требуется серверное расширение M44. Изменение не отправлено.','CF_M44_REQUIRED');
+}
+export async function changeWorkoutMeasurement(exerciseId:string,weightUnit:WeightUnit,measurementType:MeasurementType,clearSecond:boolean,session:WorkoutEditSession){
+ await requireMeasurementContract();await session.drain();
+ return write(session,'measurement',{exercise_id:exerciseId,weight_unit:weightUnit,measurement_type:measurementType,clear_second:clearSecond,measurement_version:1});
+}
 export interface WorkoutStartResult {server_now:string|null;trial_ends_at:string|null;completion_deadlines:Record<string,string|null>}
 export async function beginWorkouts(workoutIds:string[]):Promise<WorkoutStartResult>{
  if(import.meta.env?.VITE_ENABLE_M35_BRIDGE==='true'&&!(await loadEntitlement())){
@@ -45,7 +56,7 @@ function retainedAction(action:string,id:string|null){
  context.retain=state=>{try{if(state.pending||state.conflict)localStorage.setItem(key,JSON.stringify(state));else localStorage.removeItem(key);return true;}catch{return false;}};
  return context;
 }
-function write(session:WorkoutEditSession,command:string,payload:Record<string,unknown>){return session.execute(command,payload,transportFor(session));}
+function write(session:WorkoutEditSession,command:string,payload:Record<string,unknown>){return session.execute(command,{measurement_version:1,...payload},transportFor(session));}
 export function resolveWorkoutPending(session:WorkoutEditSession){return session.retryPending(transportFor(session));}
 async function scheduleTarget(session:WorkoutEditSession,clientId:string,date:string|null,time:string|null){
  if(!date||!time)return{};const identity=captureTrainerIdentity();
@@ -53,19 +64,20 @@ async function scheduleTarget(session:WorkoutEditSession,clientId:string,date:st
  if(error)throw error;if(!isTrainerIdentityCurrent(identity))throw Error('Trainer session changed');return data?{target_id:data.id,target_revision:data.edit_revision}:{};
 }
 export async function saveWorkoutPlan(input:WorkoutPlanInput){
+ if(input.entries.some(e=>e.weightUnit==='lb'||e.measurementType==='time'||!!e.initialSets?.length))await requireMeasurementContract();
  await ensureTrainerProfile();const session=required(input.editSession);await session.drain().catch(()=>undefined);
  const time=input.scheduledTime?input.scheduledTime.substring(0,5)+':00':null;
- const r=await write(session,'plan',{template_id:input.templateId??null,client_id:input.clientId,name:input.name||'Новая тренировка',scheduled_date:input.scheduledDate,scheduled_time:time,
+ const r=await write(session,'plan',{measurement_version:1,template_id:input.templateId??null,client_id:input.clientId,name:input.name||'Новая тренировка',scheduled_date:input.scheduledDate,scheduled_time:time,
   ...(session.workoutId?await scheduleTarget(session,input.clientId,input.scheduledDate,time):{}),
-  entries:input.entries.map(e=>({workout_exercise_id:e.workoutExerciseId??null,exercise_id:e.exercise.id,sets:e.sets,reps:e.reps,rpe:e.rpe,rest_seconds:e.rest,weight:e.weight??null,group_id:e.groupId??null,group_slot_id:e.groupSlotId??null,group_order:e.groupOrder??null,continuation_index:e.continuationIndex??0,round_offset:e.roundOffset??0,group_rest_between_exercises_seconds:e.groupId?0:null,group_rest_between_rounds_seconds:e.groupId?90:null}))});return r.workout_id;
+  entries:input.entries.map(e=>({workout_exercise_id:e.workoutExerciseId??null,exercise_id:e.exercise.id,sets:e.sets,reps:measurementTypeOf(e.measurementType)==='time'?0:e.reps,rpe:e.rpe,rest_seconds:e.rest,weight:e.weight??null,weight_unit:weightUnitOf(e.weightUnit),measurement_type:measurementTypeOf(e.measurementType),duration_seconds:e.durationSeconds??null,initial_sets:e.initialSets??null,clear_second:e.measurementClearConfirmed??false,group_id:e.groupId??null,group_slot_id:e.groupSlotId??null,group_order:e.groupOrder??null,continuation_index:e.continuationIndex??0,round_offset:e.roundOffset??0,group_rest_between_exercises_seconds:e.groupId?0:null,group_rest_between_rounds_seconds:e.groupId?90:null}))});return r.workout_id;
 }
-export async function saveWorkoutSnapshot(sets:WorkoutSetInput[],notes:{id:string;notes:string}[],finish:boolean,session:WorkoutEditSession){return write(session,'snapshot',{sets:sets.map(({id,weight,reps,rpe,variation_value,completed})=>({id,weight,reps,rpe,variation_value,completed})),notes,finish});}
+export async function saveWorkoutSnapshot(sets:WorkoutSetInput[],notes:{id:string;notes:string}[],finish:boolean,session:WorkoutEditSession){return write(session,'snapshot',{measurement_version:1,sets:sets.map(({id,weight,reps,duration_seconds,rpe,variation_value,completed})=>({id,weight,reps,duration_seconds:duration_seconds??null,rpe,variation_value,completed})),notes,finish});}
 export async function saveWorkoutSets(sets:WorkoutSetInput[],session?:WorkoutEditSession){const s=required(session);await s.drain().catch(()=>undefined);return saveWorkoutSnapshot(sets,(s.baseline?.workout_exercises??[]).map(e=>({id:e.id,notes:e.notes??''})),false,s);}
 export async function updateWorkoutSetValue(setId:string,field:WorkoutSetMutableField,value:number|boolean|ExerciseVariationValue|null,session?:WorkoutEditSession){
  const s=required(session),ex=s.baseline?.workout_exercises.find(e=>e.workout_exercise_sets.some(set=>set.id===setId));if(!ex)throw new WorkoutWriteError('Set baseline missing','CF_BASELINE');
- await write(s,'patch_set',{exercise_id:ex.id,set_id:setId,field,value});
+ await write(s,'patch_set',{exercise_id:ex.id,set_id:setId,field,value,measurement_version:1});
 }
-export async function updateWorkoutExerciseNote(exerciseId:string,notes:string,session:WorkoutEditSession){return write(session,'patch_note',{exercise_id:exerciseId,notes});}
+export async function updateWorkoutExerciseNote(exerciseId:string,notes:string,session:WorkoutEditSession){return write(session,'patch_note',{exercise_id:exerciseId,notes,measurement_version:1});}
 export async function addWorkoutSet(workoutExerciseId:string,_setNumber:number,_nextSetCount?:number,session?:WorkoutEditSession){const r=await write(required(session),'append_set',{exercise_id:workoutExerciseId});return r.result.set as unknown as WorkoutSetRecord;}
 export async function deleteWorkoutSet(setId:string,workoutExerciseId:string,_remainingSetIds:string[],session?:WorkoutEditSession){await write(required(session),'delete_set',{exercise_id:workoutExerciseId,set_id:setId});}
 export async function reorderWorkoutExercises(workoutExerciseIds:string[],session?:WorkoutEditSession){await write(required(session),'reorder',{ids:workoutExerciseIds});}
@@ -73,15 +85,22 @@ interface ReplacementSnapshot {exerciseId:string;setIds:string[];completedSetIds
 async function replaceExerciseAtomic(exerciseId:string,replacementId:string,snapshot:ReplacementSnapshot,remainingOnly:boolean,order:string[],session?:WorkoutEditSession){const r=await write(required(session),'replace',{exercise_id:exerciseId,replacement_id:replacementId,expected_exercise_id:snapshot.exerciseId,remaining_only:remainingOnly,order,set_ids:snapshot.setIds,completed_ids:snapshot.completedSetIds});return r.result.exercise_id as string;}
 export function replaceWorkoutExercise(id:string,replacement:string,snapshot:ReplacementSnapshot,session?:WorkoutEditSession){return replaceExerciseAtomic(id,replacement,snapshot,false,[],session);}
 export function replaceRemainingWorkoutExerciseSets(id:string,replacement:string,order:string[],snapshot:ReplacementSnapshot,session?:WorkoutEditSession){return replaceExerciseAtomic(id,replacement,snapshot,true,order,session);}
-export async function addWorkoutExerciseToPlan(workoutId:string,exerciseId:string,_orderIndex:number,defaults={sets:3,reps:10,rpe:null as number|null,rest:90},session?:WorkoutEditSession){
- const s=required(session);if(s.workoutId!==workoutId)throw Error('Workout identity changed');const r=await write(s,'append_exercise',{exercise_id:exerciseId,...defaults});const ex=r.snapshot!.workout_exercises.find(e=>e.id===r.result.exercise_id)!;return{...ex,sets:ex.workout_exercise_sets.map(set=>({...set,weight:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe),variation_value:set.variation_value as ExerciseVariationValue|null}))};
+export async function addWorkoutExerciseToPlan(workoutId:string,exerciseId:string,_orderIndex:number,defaults:ExerciseMeasurement&{sets:number;reps:number;rpe:number|null;rest:number;weight?:number|null}={sets:3,reps:10,rpe:null,rest:90},session?:WorkoutEditSession){
+ if(defaults.measurementType==='time'||defaults.weightUnit==='lb')await requireMeasurementContract();
+ const s=required(session);if(s.workoutId!==workoutId)throw Error('Workout identity changed');const r=await write(s,'append_exercise',{exercise_id:exerciseId,...defaults,weight_unit:weightUnitOf(defaults.weightUnit),measurement_type:measurementTypeOf(defaults.measurementType),duration_seconds:defaults.durationSeconds??null});const ex=r.snapshot!.workout_exercises.find(e=>e.id===r.result.exercise_id)!;return{...ex,sets:ex.workout_exercise_sets.map(set=>({...set,weight:set.weight==null?null:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe),variation_value:set.variation_value as ExerciseVariationValue|null}))};
 }
 export async function deleteWorkoutExercise(id:string,_remaining:string[],session?:WorkoutEditSession){await write(required(session),'delete_exercise',{exercise_id:id});}
-export async function finishWorkout(workoutId:string,session?:WorkoutEditSession){const s=required(session);await s.drain().catch(()=>undefined);if(s.workoutId!==workoutId||!s.baseline)throw Error('Workout baseline missing');return saveWorkoutSnapshot(s.baseline.workout_exercises.flatMap(e=>e.workout_exercise_sets).map(set=>({...set,weight:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe)})) as WorkoutSetInput[],s.baseline.workout_exercises.map(e=>({id:e.id,notes:e.notes??''})),true,s);}
+export async function finishWorkout(workoutId:string,session?:WorkoutEditSession){const s=required(session);await s.drain().catch(()=>undefined);if(s.workoutId!==workoutId||!s.baseline)throw Error('Workout baseline missing');return saveWorkoutSnapshot(s.baseline.workout_exercises.flatMap(e=>e.workout_exercise_sets).map(set=>({...set,weight:set.weight==null?null:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe)})) as WorkoutSetInput[],s.baseline.workout_exercises.map(e=>({id:e.id,notes:e.notes??''})),true,s);}
 export async function rescheduleWorkout(workoutId:string,date:string,time?:string|null,metadata?:{name?:string},session?:WorkoutEditSession){
  const s=await actionSession(workoutId,session);await s.drain().catch(()=>undefined);const normalized=time===undefined?s.baseline?.scheduled_time??null:time?time.substring(0,5)+':00':null;
  const r=await write(s,'reschedule',{scheduled_date:date||null,scheduled_time:normalized,update_time:time!==undefined,name:metadata?.name??null,...await scheduleTarget(s,s.baseline!.client_id,date||null,normalized)});return r.workout_id;
 }
-export async function scheduleEmptyWorkout(clientId:string,date:string,time:string){const session=retainedAction('schedule:'+clientId+':'+date+':'+time,null);return saveWorkoutPlan({clientId,name:'Тренировка',scheduledDate:date,scheduledTime:time,entries:[],editSession:session});}
+export async function scheduleEmptyWorkout(clientId:string,date:string,time:string|null){
+ // A quick create may be retried after midnight or a lost response. Confirm
+ // that original operation before creating another workout for today's date.
+ const session=retainedAction('schedule:'+clientId+(time===null?':quick':':'+date+':'+time),null);
+ if(time===null&&session.pending&&session.pending.outcome!=='rejected'){const receipt=await resolveWorkoutPending(session);return receipt!.workout_id;}
+ return saveWorkoutPlan({clientId,name:'Тренировка',scheduledDate:date,scheduledTime:time,entries:[],editSession:session});
+}
 export async function unscheduleWorkout(workoutId:string){const s=await actionSession(workoutId);await write(s,'unschedule',{});}
 export async function deleteWorkoutCompletely(workoutId:string){const s=await actionSession(workoutId);await write(s,'delete_workout',{});}

@@ -1,7 +1,9 @@
 import { captureTrainerIdentity, isTrainerIdentityCurrent, supabase } from './supabase';
 import type { Exercise } from './types';
+import { weightUnitOf, measurementTypeOf, type ExerciseMeasurement } from './exerciseMeasurements';
 
-export interface PreviousWorkoutPlanExercise {
+export interface PreviousWorkoutPlanExercise extends ExerciseMeasurement {
+  weight?: number | null;
   workoutExerciseId: string;
   exercise: Exercise;
   prescribedSets: number;
@@ -19,7 +21,8 @@ export interface PreviousWorkoutPlanExercise {
 
 export interface PreviousWorkoutPerformedSet {
   set_number: number;
-  weight: number;
+  weight: number | null;
+  duration_seconds?: number | null;
   reps: number;
   rpe: number | null;
   completed: boolean;
@@ -32,6 +35,10 @@ export interface PreviousWorkoutPlan {
 }
 
 interface WorkoutExerciseRow {
+  weight_unit?: import('./exerciseMeasurements').WeightUnit;
+  measurement_type?: import('./exerciseMeasurements').MeasurementType;
+  prescribed_weight?: number | null;
+  prescribed_duration_seconds?: number | null;
   id: string;
   order_index: number;
   prescribed_sets: number;
@@ -79,11 +86,10 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
     .select(`
       id, name,
       workout_exercises(
-        id, prescribed_sets, prescribed_reps, prescribed_rpe, rest_seconds,
-        group_slot_id, continuation_index, round_offset, order_index,
+        *,
         group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(group_id, position),
         exercise:exercise_library!workout_exercises_exercise_id_fkey(*),
-        workout_exercise_sets(set_number, weight, reps, rpe, completed)
+        workout_exercise_sets(*)
       )
     `)
     .eq('id', workoutId)
@@ -95,7 +101,8 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
 
   const workout = data as unknown as PreviousWorkoutAggregateRow;
   const rows = [...(workout.workout_exercises ?? [])]
-    .sort((left, right) => left.order_index - right.order_index);
+    .sort((left, right) => left.order_index - right.order_index)
+    .map(row=>({...row,workout_exercise_sets:[...(row.workout_exercise_sets??[])].sort((a,b)=>a.set_number-b.set_number)}));
 
   return {
     id: workout.id,
@@ -107,7 +114,10 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
         exercise: row.exercise,
         prescribedSets: Math.max(0, Number(row.prescribed_sets) || 0),
         sets: row.workout_exercise_sets?.length ?? Math.max(0, Number(row.prescribed_sets) || 0),
-        reps: Math.max(0, Number(row.prescribed_reps) || 0),
+        reps: Math.max(0, Number(row.workout_exercise_sets?.[0]?.reps ?? row.prescribed_reps) || 0),
+        weight: row.workout_exercise_sets?.length ? row.workout_exercise_sets[0].weight : row.prescribed_weight ?? null,
+        weightUnit: weightUnitOf(row.weight_unit), measurementType: measurementTypeOf(row.measurement_type),
+        durationSeconds: row.workout_exercise_sets?.length ? row.workout_exercise_sets[0].duration_seconds ?? null : row.prescribed_duration_seconds ?? null,
         rpe: row.prescribed_rpe == null ? null : Number(row.prescribed_rpe),
         rest: Math.max(0, Number(row.rest_seconds) || 0),
         groupId: row.group_slot?.group_id ?? null,
@@ -119,7 +129,7 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
           .sort((left, right) => left.set_number - right.set_number)
           .map(set => ({
             ...set,
-            weight: Number(set.weight) || 0,
+            weight: set.weight==null?null:Number(set.weight), duration_seconds:set.duration_seconds??null,
             reps: Number(set.reps) || 0,
             rpe: set.rpe == null ? null : Number(set.rpe),
           })),

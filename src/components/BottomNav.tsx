@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LayoutDashboard, Users, Dumbbell, Menu } from 'lucide-react';
 import type { Screen } from '../lib/types';
 
@@ -12,13 +12,46 @@ const items: { screen: Screen; icon: typeof LayoutDashboard; label: string; isHo
 ];
 
 export default function BottomNav({ active, onNavigate }: Props) {
+  const navRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
   const lastY = useRef(0);
   const accumulated = useRef(0);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const app = nav?.closest<HTMLElement>('.cf-app');
+    if (!nav || !app) return;
+    const previous = app.style.getPropertyValue('--cf-nav-height');
+    const measure = () => {
+      const height = nav.getBoundingClientRect().height;
+      if (Number.isFinite(height) && height > 0) app.style.setProperty('--cf-nav-height', `${height}px`);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(nav, { box: 'border-box' });
+    window.addEventListener('resize', measure);
+    window.addEventListener('pageshow', measure);
+    document.addEventListener('visibilitychange', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('pageshow', measure);
+      document.removeEventListener('visibilitychange', measure);
+      if (previous) app.style.setProperty('--cf-nav-height', previous);
+      else app.style.removeProperty('--cf-nav-height');
+    };
+  }, []);
   useEffect(() => {
-    lastY.current = window.scrollY;
+    const resetScrollBaseline = () => { lastY.current = Math.max(0, window.scrollY); accumulated.current = 0; };
+    const isEditing = () => document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+    const onViewportScroll = () => { if (isEditing()) resetScrollBaseline(); };
+    resetScrollBaseline();
     const onScroll = () => {
-      const current = window.scrollY;
+      // Keyboard panning and iOS rubber-band scroll are not navigation gestures.
+      if (window.scrollY < 0 || isEditing()) {
+        resetScrollBaseline();
+        return;
+      }
+      const current = Math.max(0, window.scrollY);
       const delta = current - lastY.current;
       lastY.current = current;
       if (current < 24) { accumulated.current = 0; setCompact(false); return; }
@@ -28,10 +61,22 @@ export default function BottomNav({ active, onNavigate }: Props) {
       if (accumulated.current < -36) { setCompact(false); accumulated.current = 0; }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', resetScrollBaseline);
+    window.addEventListener('pageshow', resetScrollBaseline);
+    document.addEventListener('visibilitychange', resetScrollBaseline);
+    window.visualViewport?.addEventListener('resize', resetScrollBaseline);
+    window.visualViewport?.addEventListener('scroll', onViewportScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', resetScrollBaseline);
+      window.removeEventListener('pageshow', resetScrollBaseline);
+      document.removeEventListener('visibilitychange', resetScrollBaseline);
+      window.visualViewport?.removeEventListener('resize', resetScrollBaseline);
+      window.visualViewport?.removeEventListener('scroll', onViewportScroll);
+    };
   }, []);
   return (
-    <nav className="cf-nav" data-compact={compact} aria-label="Основная навигация">
+    <nav ref={navRef} className="cf-nav" data-compact={compact} aria-label="Основная навигация">
       <div className="cf-nav-items">
         {items.map((item, idx) => {
           const isActive = item.isHome ? active === 'dashboard' : active === item.screen;

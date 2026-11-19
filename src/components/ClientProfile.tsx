@@ -11,11 +11,11 @@ import {
   useClientWorkouts,
   useTemplates,
 } from '../lib/hooks';
-import { supabase, getTrainerId } from '../lib/supabase';
+import { supabase, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
 import type { Screen } from '../lib/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteWorkoutTemplate } from '../lib/templateService';
-import { deleteWorkoutCompletely, rescheduleWorkout } from '../lib/workoutService';
+import { deleteWorkoutCompletely, rescheduleWorkout, scheduleEmptyWorkout } from '../lib/workoutService';
 import { reconcileRescheduledWorkouts } from '../lib/workoutCache';
 import {
   clearClientBrowserData,
@@ -42,6 +42,7 @@ import WorkoutMetaEditor from './WorkoutMetaEditor';
 import { CLIENT_COLORS, clientColorValue, normalizeClientColor, type ClientColorId } from '../lib/personalization';
 import { hasProPersonalization } from '../lib/subscriptionConfig';
 import ProFeatureNotice from './ProFeatureNotice';
+import { useTrialActivity } from '../lib/trialActivity';
 
 interface Props { clientId: string; returnTo?: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
 
@@ -150,8 +151,40 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [saving, setSaving] = useState(false);
   const [applying] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [creatingWorkout, setCreatingWorkout] = useState(false);
+  const creatingWorkoutRef = useRef(false);
+  useTrialActivity(creatingWorkout);
   const backScreen = returnTo === 'dashboard' ? 'dashboard' : 'clients';
   const goBack = () => onNavigate(backScreen);
+
+  const createWorkoutToday = async () => {
+    if (creatingWorkoutRef.current) return;
+    if (!navigator.onLine) {
+      alert('Для создания тренировки нужно подключение к интернету. Подключитесь и повторите попытку.');
+      return;
+    }
+    creatingWorkoutRef.current = true;
+    setCreatingWorkout(true);
+    const identity = captureTrainerIdentity();
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    try {
+      const workoutId = await scheduleEmptyWorkout(clientId, date, null);
+      if (!isTrainerIdentityCurrent(identity)) return;
+      await queryClient.invalidateQueries({ queryKey: ['workouts', trainerId] });
+      if (!isTrainerIdentityCurrent(identity)) return;
+      onNavigate('progression', { workoutId, clientId, returnTo: 'client' });
+    } catch (error) {
+      if (!isTrainerIdentityCurrent(identity)) return;
+      const code = (error as { code?: string }).code;
+      alert(code === '42501'
+        ? 'Создание тренировки недоступно. Проверьте текущий тариф и доступ к клиенту.'
+        : 'Не удалось подтвердить создание тренировки. Проверьте подключение и повторите попытку: будет проверен исходный запрос.');
+    } finally {
+      creatingWorkoutRef.current = false;
+      setCreatingWorkout(false);
+    }
+  };
 
   const sb: Record<string, string> = { completed: 'badge-green', scheduled: 'badge-blue', draft: 'badge-gray', skipped: 'badge-red' };
   const statusRu: Record<string, string> = { completed: 'Завершена', scheduled: 'Запланировано', draft: 'Черновик', skipped: 'Пропущена' };
@@ -555,7 +588,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         </section>
 
         <div>
-          <button onClick={() => onNavigate('workout-builder', { clientId: client.id })} className="btn-primary w-full gap-2 py-3 text-sm">
+          <button onClick={createWorkoutToday} disabled={creatingWorkout} aria-busy={creatingWorkout} className="btn-primary w-full gap-2 py-3 text-sm">
             <Plus className="w-4 h-4" />Новая тренировка
           </button>
         </div>

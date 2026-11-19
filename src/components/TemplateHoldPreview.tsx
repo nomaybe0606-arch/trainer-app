@@ -1,6 +1,7 @@
 import { Dumbbell } from 'lucide-react';
 import type { TemplatePreviewState } from '../lib/useTemplateHoldPreview';
 import HoldPreviewShell from './HoldPreviewShell';
+import { formatPerformance } from '../lib/exerciseMeasurements';
 
 export default function TemplateHoldPreview({ preview }: { preview: TemplatePreviewState | null }) {
   if (!preview) return null;
@@ -20,7 +21,7 @@ export default function TemplateHoldPreview({ preview }: { preview: TemplatePrev
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-gray-800">{item.exercise?.name ?? `Упражнение ${index + 1}`}</p>
                   <p className="mt-0.5 text-[11px] text-gray-400">
-                    {item.exercise?.muscle_group ? `${item.exercise.muscle_group} · ` : ''}{item.target_sets}×{item.target_reps}{item.target_rpe ? ` · RPE ${item.target_rpe}` : ''}
+                    {item.exercise?.muscle_group ? `${item.exercise.muscle_group} · ` : ''}{item.target_sets}×{formatPerformance(item.target_weight,item.target_reps,item.target_duration_seconds,item.weight_unit,item.measurement_type)}{item.target_rpe ? ` · RPE ${item.target_rpe}` : ''}
                   </p>
                 </div>
               </div>

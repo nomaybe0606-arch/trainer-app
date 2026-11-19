@@ -1,9 +1,12 @@
 import { supabase, ensureTrainerProfile, getTrainerId } from './supabase';
 import type { Exercise } from './types';
+import { measurementTypeOf, weightUnitOf, type ExerciseMeasurement } from './exerciseMeasurements';
+import { requireMeasurementContract } from './workoutService';
 
 export type TemplateCategory = 'trainer' | 'client';
 
-export interface TemplateEntryInput {
+export interface TemplateEntryInput extends ExerciseMeasurement {
+  weight?: number|null;
   exercise: Pick<Exercise, 'id'>;
   sets: number;
   reps: number;
@@ -50,6 +53,8 @@ export async function createWorkoutTemplate(
   clientId?: string
 ) {
   await ensureTrainerProfile();
+  const extended = entries.some(entry=>entry.measurementType==='time'||entry.weightUnit==='lb'||entry.weight!=null);
+  if (extended) await requireMeasurementContract();
 
   if (category === 'client' && clientId && await clientTemplateNameExists(clientId, name)) {
     return { ok: false as const, reason: 'duplicate-name' as const };
@@ -103,6 +108,7 @@ export async function createWorkoutTemplate(
         order_index: index,
         target_sets: entry.sets,
         target_reps: entry.reps,
+        ...(extended ? {weight_unit:weightUnitOf(entry.weightUnit),measurement_type:measurementTypeOf(entry.measurementType),target_weight:entry.weight??null,target_duration_seconds:entry.durationSeconds??null} : {}),
         target_rpe: entry.rpe,
         rest_seconds: entry.rest,
         group_id: entry.groupId ? templateGroupIds.get(entry.groupId) ?? null : null,

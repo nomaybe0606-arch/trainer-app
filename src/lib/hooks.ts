@@ -316,10 +316,13 @@ export async function getProgressionSuggestions(
   const workoutIds = completedWorkouts.map(w => w.id);
 
   for (const exerciseId of exerciseIds) {
-    const { data: lastExercises } = await supabase.from('workout_exercises').select('id')
+    const { data: lastExercises } = await supabase.from('workout_exercises').select('*')
       .eq('exercise_id', exerciseId).in('workout_id', workoutIds)
       .limit(1);
     if (!lastExercises?.length) continue;
+    // The existing recommendation algorithm is repetition-based. Time records
+    // remain in history but must not enter that algorithm as zero repetitions.
+    if (lastExercises[0].measurement_type === 'time') continue;
 
     const { data: lastSets } = await supabase.from('workout_exercise_sets').select('weight, reps, rpe, variation_value')
       .eq('workout_exercise_id', lastExercises[0]!.id).order('set_number');

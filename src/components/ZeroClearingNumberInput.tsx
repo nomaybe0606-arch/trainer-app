@@ -1,34 +1,44 @@
 import { useEffect, useState, type InputHTMLAttributes } from 'react';
+import { handleEnterNavigation } from '../lib/mobileBehavior';
+import { normalizeWorkoutNumber } from '../lib/workoutNumberInput';
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> & {
   value: number | null;
   onValueChange: (value: string) => void;
 };
 
-export default function ZeroClearingNumberInput({ value, onValueChange, onFocus, onBlur, ...props }: Props) {
+export default function ZeroClearingNumberInput({ value, onValueChange, onFocus, onBlur, onKeyDown, ...props }: Props) {
   const [draft, setDraft] = useState(() => value == null ? '' : String(value));
   const [editing, setEditing] = useState(false);
+  const inputMode = props.inputMode ?? (props.step === 'any' || Number(props.step ?? 1) % 1 ? 'decimal' : 'numeric');
+  const invalidDraft = normalizeWorkoutNumber(draft, inputMode === 'numeric') === null;
 
   useEffect(() => {
-    if (!editing) setDraft(value == null ? '' : String(value));
-  }, [value, editing]);
+    if (!editing && !invalidDraft) setDraft(value == null ? '' : String(value));
+  }, [value, editing, invalidDraft]);
 
   return (
     <input
       {...props}
-      type="number"
-      inputMode={props.inputMode ?? (Number(props.step ?? 1) % 1 ? 'decimal' : 'numeric')}
-      value={editing ? draft : (value == null ? '' : value)}
+      type="text"
+      inputMode={inputMode}
+      data-number-field
+      autoComplete="off"
+      spellCheck={false}
+      aria-invalid={invalidDraft || props['aria-invalid'] || undefined}
+      value={editing || invalidDraft ? draft : (value == null ? '' : value)}
       onFocus={event => {
-        setDraft(value === 0 ? '' : (value == null ? '' : String(value)));
+        if (!invalidDraft) setDraft(value === 0 ? '' : (value == null ? '' : String(value)));
         setEditing(true);
         onFocus?.(event);
       }}
       onChange={event => {
         setDraft(event.target.value);
-        // A partial decimal/exponent is not an intentional clear-to-zero.
-        if (!event.currentTarget.validity.badInput) onValueChange(event.target.value);
+        const normalized = normalizeWorkoutNumber(event.target.value, inputMode === 'numeric');
+        // Partial/invalid numbers stay visible without overwriting saved data.
+        if (normalized !== null) onValueChange(normalized);
       }}
+      onKeyDown={event => { handleEnterNavigation(event.nativeEvent); onKeyDown?.(event); }}
       onBlur={event => {
         if (draft === '') setDraft('0');
         setEditing(false);

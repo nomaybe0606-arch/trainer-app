@@ -122,7 +122,7 @@ export default function ExerciseVariationPicker({ type, value, onChange, disable
       aria-expanded={open} aria-controls={open ? id : undefined} aria-haspopup="menu" title={grip ? 'Хват' : 'Постановка ног'}
       onClick={() => open ? close() : show()}
       onKeyDown={event => { if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); show(); } }}
-      className={`pressable-icon inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg border bg-white px-2 transition-colors disabled:opacity-50 ${value ? 'border-primary-300 text-primary-600' : 'border-gray-200 text-gray-400'}`}>
+      className={`cf-variation-trigger pressable-icon inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg border bg-white px-2 transition-colors disabled:opacity-50 ${value ? 'border-primary-300 text-primary-600' : 'border-gray-200 text-gray-400'}`}>
       {grip ? <MoveHorizontal className="h-4 w-4" aria-hidden="true" /> : <Footprints className="h-4 w-4" aria-hidden="true" />}
       {value && <span className="text-[10px] font-medium">{value === 'narrow' ? 'узк.' : value === 'medium' ? 'ср.' : 'шир.'}</span>}
     </button>

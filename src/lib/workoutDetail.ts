@@ -1,8 +1,13 @@
 import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
 import { supabase } from './supabase';
 import type { Exercise } from './types';
+import type { WeightUnit, MeasurementType } from './exerciseMeasurements';
 
 export interface WorkoutDetailExercise {
+  weight_unit?: WeightUnit;
+  measurement_type?: MeasurementType;
+  prescribed_duration_seconds?: number | null;
+  prescribed_weight?: number | null;
   id: string;
   exercise_id: string;
   order_index: number;
@@ -23,7 +28,8 @@ export interface WorkoutDetailSet {
   id: string;
   workout_exercise_id: string;
   set_number: number;
-  weight: number | string;
+  weight: number | string | null;
+  duration_seconds?: number | null;
   reps: number;
   rpe: number | string | null;
   variation_value: string | null;
@@ -54,9 +60,7 @@ export async function loadWorkoutDetail(trainerId: string, workoutId: string) {
       *,
       scheduled_date, scheduled_time, updated_at,
       workout_exercises(
-        id, exercise_id, order_index, prescribed_sets, prescribed_reps,
-        prescribed_rpe, rest_seconds, notes, group_slot_id,
-        continuation_index, round_offset,
+        *,
         group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id, group_id, position),
         exercise:exercise_library!workout_exercises_exercise_id_fkey(*),
         workout_exercise_sets(*)

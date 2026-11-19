@@ -5,6 +5,7 @@ import BottomSheet from './BottomSheet';
 import PerformanceTrend from './PerformanceTrend';
 import ExerciseVariationHistory from './ExerciseVariationHistory';
 import type { ExerciseVariationType } from '../lib/types';
+import { formatPerformance } from '../lib/exerciseMeasurements';
 
 export default function ExerciseHistorySheet({ clientId, exerciseId, name, workoutId, onClose, variationType }: {
   clientId: string; exerciseId: string; name: string; workoutId: string; variationType: ExerciseVariationType; onClose: () => void;
@@ -21,11 +22,11 @@ export default function ExerciseHistorySheet({ clientId, exerciseId, name, worko
   return <BottomSheet title={name} eyebrow="История упражнения · только завершённые тренировки" onClose={onClose} tall>
     {history.isPending && <p className="py-4 text-sm text-gray-500">Загружаем историю…</p>}
     <PerformanceTrend label="Вес последнего подхода · загруженная история" unit="кг"
-      points={[...items].reverse().map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: `${item.lastReps} повт.` }))} />
+      points={[...items].reverse().filter(item=>item.measurementType!=='time').map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: formatPerformance(item.lastWeight,item.lastReps,item.lastDurationSeconds,item.weightUnit,item.measurementType) }))} />
     <ol className="divide-y divide-gray-100">
       {items.map((item, index) => <li key={`${item.date}-${index}`} className="py-4">
         <p className="flex justify-between gap-2 text-sm font-medium text-gray-900"><span>{item.workoutName}</span><span className="text-xs text-gray-500">{item.date}</span></p>
-        <p className="mt-1 text-sm text-gray-700">{item.lastWeight} кг × {item.lastReps} · {item.setCount} подх.</p>
+        <p className="mt-1 text-sm text-gray-700">{formatPerformance(item.lastWeight,item.lastReps,item.lastDurationSeconds,item.weightUnit,item.measurementType)} · {item.setCount} подх.</p>
         <ExerciseVariationHistory type={variationType} values={item.variations} />
         {item.notes && <p className="mt-1 text-xs text-gray-500" data-no-translate>{item.notes}</p>}
       </li>)}
