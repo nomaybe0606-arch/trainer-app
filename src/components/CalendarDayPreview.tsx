@@ -18,7 +18,7 @@ export default function CalendarDayPreview({preview,id,workouts,loading,error,la
         return <li key={workout.id} data-preview-workout={workout.id}>
           <p className="cf-calendar-preview-client" data-no-translate>{workout.client?[workout.client.first_name,workout.client.last_name].filter(Boolean).join(' '):english?'Client':'Клиент'}</p>
           {workout.name?.trim()&&<p className="cf-calendar-preview-name" data-no-translate>{workout.name}</p>}
-          {(time||status)&&<p className="cf-calendar-preview-meta">{time&&<time>{time}</time>}{time&&status?' · ':''}{status}</p>}
+          {(time||status)&&<p className="cf-calendar-preview-meta">{time&&<time>{time}</time>}{time&&status?' · ':''}{status&&<span className="cf-calendar-preview-status" data-status={workout.status}>{status}</span>}</p>}
         </li>;
       })}</ul>}
     {error&&workouts.length>0&&<p className="cf-calendar-preview-message">{english?'Data may be out of date':'Данные могли устареть'}</p>}

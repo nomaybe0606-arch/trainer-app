@@ -204,7 +204,13 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-calendar-preview-content li:last-child { border-bottom: 0; }
 .cf-calendar-preview-client { font-size: 13px; font-weight: 600; line-height: 1.4; }
 .cf-calendar-preview-name { font-size: 12px; line-height: 1.4; margin-top: 2px; opacity: .85; }
-.cf-calendar-preview-meta { font-size: 11px; margin-top: 3px; opacity: .65; }
+.cf-calendar-preview-meta { font-size: 11px; margin-top: 3px; }
+.cf-calendar-preview-meta time { opacity: .65; }
+.cf-calendar-preview-status { opacity: .65; }
+.cf-calendar-preview-status[data-status=completed] { color: #047857; font-weight: 600; opacity: 1; }
+.cf-calendar-preview-status[data-status=scheduled] { color: #1d4ed8; font-weight: 600; opacity: 1; }
+.dark .cf-calendar-preview-status[data-status=completed] { color: #34d399; }
+.dark .cf-calendar-preview-status[data-status=scheduled] { color: #60a5fa; }
 .cf-calendar-preview-message { padding-block: 12px; font-size: 12px; opacity: .7; }
 .cf-calendar-preview-footer { flex-shrink: 0; border-top: 1px solid var(--cf-divider); padding: 7px 12px; font-size: 10px; opacity: .7; }
 @media (prefers-reduced-motion: reduce) {
