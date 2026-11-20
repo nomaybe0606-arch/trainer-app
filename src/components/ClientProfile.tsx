@@ -38,6 +38,7 @@ import {
 } from '../lib/clientProgressService';
 import { workoutDetailQueryKey } from '../lib/workoutDetail';
 import BottomSheet from './BottomSheet';
+import ClientWorkoutSurface from './ClientWorkoutSurface';
 import WorkoutMetaEditor from './WorkoutMetaEditor';
 import { CLIENT_COLORS, clientColorValue, normalizeClientColor, type ClientColorId } from '../lib/personalization';
 import { hasProPersonalization } from '../lib/subscriptionConfig';
@@ -114,10 +115,14 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const [showHistory, setShowHistory] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
+  const [pendingWorkout, setPendingWorkout] = useState<{ id: string; clientId: string; trainerId: string } | null>(null);
+  const [workoutDeleteBusy, setWorkoutDeleteBusy] = useState(false);
+  const workoutDeleteLock = useRef(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [showDateSearch, setShowDateSearch] = useState(false);
   const [searchDate, setSearchDate] = useState('');
-  const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; name: string; scheduled_date: string; completed_at: string | null; status: string }[]>([]);
+  const [foundWorkouts, setFoundWorkouts] = useState<{ id: string; client_id: string; trainer_id: string; name: string; scheduled_date: string; completed_at: string | null; status: string }[]>([]);
+  const clientFoundWorkouts = foundWorkouts.filter(w => w.client_id === clientId && w.trainer_id === trainerId);
   const [showCompletedModal, setShowCompletedModal] = useState(false);
   const [showMeasurementsModal, setShowMeasurementsModal] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<{ workoutId: string; date: string; time: string } | null>(null);
@@ -412,10 +417,26 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
     }
   };
 
-  const deleteWorkout = async (id: string) => {
-    const workout = workouts.find(item => item.id === id);
-    await deleteWorkoutCompletely(id);
-    setDeleteTemplateId(null);
+  const requestDeleteWorkout = (id: string) => {
+    const workout = workouts.find(w => w.id === id) ?? clientFoundWorkouts.find(w => w.id === id);
+    if (workoutDeleteLock.current || !workout || workout.client_id !== clientId || workout.trainer_id !== trainerId) return;
+    setPendingWorkout({ id, clientId, trainerId });
+  };
+
+  const deleteWorkout = async () => {
+    if (!pendingWorkout || workoutDeleteLock.current || pendingWorkout.clientId !== clientId || pendingWorkout.trainerId !== getTrainerId()) return;
+    const id = pendingWorkout.id;
+    const workout = workouts.find(item => item.id === id) ?? clientFoundWorkouts.find(item => item.id === id);
+    if (!workout || workout.client_id !== clientId || workout.trainer_id !== trainerId) return;
+    const identity = captureTrainerIdentity();
+    workoutDeleteLock.current = true;
+    setWorkoutDeleteBusy(true);
+    try {
+      await deleteWorkoutCompletely(id);
+      if (!isTrainerIdentityCurrent(identity)) return;
+      setPendingWorkout(null);
+      setFoundWorkouts(rows => rows.filter(row => row.id !== id));
+      queryClient.setQueryData(clientWorkoutsQueryKey(trainerId, clientId), (rows: typeof workouts | undefined) => rows?.filter(row => row.id !== id));
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: workoutDetailQueryKey(trainerId, id),
@@ -437,6 +458,12 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         })
         : Promise.resolve(),
     ]);
+    } catch (error) {
+      if (isTrainerIdentityCurrent(identity)) alert((error as Error).message || 'Не удалось удалить тренировку. Проверьте подключение и повторите попытку.');
+    } finally {
+      workoutDeleteLock.current = false;
+      setWorkoutDeleteBusy(false);
+    }
   };
 
   const scheduledWorkouts = workouts.filter(w => w.status === 'scheduled');
@@ -520,7 +547,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   const searchByDate = async () => {
     if (!searchDate) return;
     const { data } = await supabase.from('workouts')
-      .select('id, name, scheduled_date, completed_at, status')
+      .select('id, client_id, trainer_id, name, scheduled_date, completed_at, status')
       .eq('client_id', clientId)
       .eq('trainer_id', getTrainerId())
       .eq('scheduled_date', searchDate);
@@ -543,7 +570,6 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
 
   const lastWorkout = workouts.find(w => w.status === 'completed');
   const historyWorkouts = workouts.filter(w => w.id !== nextWorkout?.id);
-  const pendingDeleteIsWorkout = deleteTemplateId ? workouts.some(w => w.id === deleteTemplateId) : false;
 
   return (
     <div className="pb-20 min-h-screen bg-gray-50">
@@ -598,7 +624,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         {nextWorkout ? (
           <div>
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Следующая тренировка</h3>
-            <div className="card p-4 w-full text-left hover:border-gray-200 transition-colors border-primary-100 bg-primary-50/30">
+            <ClientWorkoutSurface onDelete={() => requestDeleteWorkout(nextWorkout.id)} disabled={workoutDeleteBusy}><div className="card p-4 w-full text-left hover:border-gray-200 transition-colors border-primary-100 bg-primary-50/30">
               <div className="flex items-center justify-between">
                 <button
                   onClick={() => onNavigate('progression', { workoutId: nextWorkout.id, clientId: client.id })}
@@ -630,7 +656,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                     </button>
                 </div>
               </div>
-            </div>
+            </div></ClientWorkoutSurface>
           </div>
         ) : (
           <div>
@@ -649,7 +675,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         {lastWorkout && lastWorkout.id !== nextWorkout?.id && (
           <div>
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Предыдущая тренировка</h3>
-            <button {...bindWorkoutPress(lastWorkout, () => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id }))}
+            <ClientWorkoutSurface onDelete={() => requestDeleteWorkout(lastWorkout.id)} disabled={workoutDeleteBusy}><button {...bindWorkoutPress(lastWorkout, () => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id }))}
               className="card p-4 w-full text-left hover:border-gray-200 data-[pressed=true]:bg-gray-50 transition-colors">
               <div className="flex items-center justify-between">
                 <div className="flex-1 min-w-0">
@@ -664,22 +690,26 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                   </div>
                 </div>
               </div>
-            </button>
+            </button></ClientWorkoutSurface>
           </div>
         )}
 
         {/* History - Collapsible */}
         {workouts.length > 0 && (
           <div>
+            <button type="button" onClick={() => setShowHistory(value => !value)} aria-expanded={showHistory} aria-controls="client-workout-history"
+              className="w-full mb-3 flex items-center justify-between gap-2 py-2 text-left">
+              <span className="text-xs font-semibold text-gray-900 uppercase tracking-widest">История тренировок ({historyWorkouts.length})</span>
+              <span className="flex items-center gap-1 text-xs text-gray-500">{showHistory ? <>Свернуть <ChevronUp className="w-3 h-3" /></> : <>Показать <ChevronDown className="w-3 h-3" /></>}</span>
+            </button>
             {showHistory && (
               <>
-                <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">История тренировок</h3>
-                <div className="card divide-y divide-gray-50">
+                <div id="client-workout-history" className="card divide-y divide-gray-50">
                   {historyWorkouts.map(w => {
                     const openWorkout = () => onNavigate('progression', { workoutId: w.id, clientId: client.id });
                     const pressProps = w.status === 'completed' ? bindWorkoutPress(w, openWorkout) : { onClick: openWorkout };
                     return (
-                      <div key={w.id} className="flex items-center gap-2 p-3.5 hover:bg-gray-50 transition-colors">
+                      <ClientWorkoutSurface key={w.id} onDelete={() => requestDeleteWorkout(w.id)} disabled={workoutDeleteBusy}><div className="flex items-center gap-2 p-3.5 hover:bg-gray-50 transition-colors">
                         <button
                           {...pressProps}
                           className="flex-1 min-w-0 text-left"
@@ -693,31 +723,14 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                             <p className="text-xs text-gray-400">{w.scheduled_date ?? 'Без даты'}</p>
                           </div>
                         </button>
-                        {w.status === 'draft' && (
-                          <button
-                            onClick={() => setDeleteTemplateId(w.id)}
-                            className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
-                            aria-label="Удалить черновик"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
+
+                      </div></ClientWorkoutSurface>
                     );
                   })}
                 </div>
               </>
             )}
-            <button
-              onClick={() => setShowHistory(!showHistory)}
-              className="w-full mt-2 text-xs text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1 py-2"
-            >
-              {showHistory ? (
-                <>Свернуть историю <ChevronUp className="w-3 h-3" /></>
-              ) : (
-                <>Показать историю ({historyWorkouts.length}) <ChevronDown className="w-3 h-3" /></>
-              )}
-            </button>
+
           </div>
         )}
         {/* Client Data */}
@@ -875,24 +888,19 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl p-5 max-w-sm w-full">
             <h3 className="text-base font-bold text-gray-900 mb-2">
-              {pendingDeleteIsWorkout ? 'Удалить тренировку?' : 'Удалить шаблон?'}
+              Удалить шаблон?
             </h3>
             <p className="text-sm text-gray-500 mb-4">
-              {pendingDeleteIsWorkout
-                ? 'Тренировка будет удалена полностью вместе с упражнениями и результатами.'
-                : 'Шаблон будет удален, уже созданные по нему тренировки не изменятся.'}
+              Шаблон будет удален, уже созданные по нему тренировки не изменятся.
             </p>
             <div className="flex gap-2">
               <button onClick={() => setDeleteTemplateId(null)} className="btn-secondary flex-1">Отмена</button>
               <button
-                onClick={() => {
-                  if (pendingDeleteIsWorkout) deleteWorkout(deleteTemplateId);
-                  else deleteTemplate(deleteTemplateId);
-                }}
+                onClick={() => void deleteTemplate(deleteTemplateId)}
                 disabled={deleting}
                 className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 disabled:opacity-50 flex-1"
               >
-                {deleting ? 'Удаляем...' : pendingDeleteIsWorkout ? 'Удалить тренировку' : 'Удалить шаблон'}
+                {deleting ? 'Удаляем...' : 'Удалить шаблон'}
               </button>
             </div>
           </div>
@@ -1028,7 +1036,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 </div>
               ) : (
                 scheduledWorkouts.map(w => (
-                  <div key={w.id} className="card p-3 flex items-center gap-2 group">
+                  <ClientWorkoutSurface key={w.id} onDelete={() => requestDeleteWorkout(w.id)} disabled={workoutDeleteBusy}><div className="card p-3 flex items-center gap-2 group">
                     <button
                       onClick={() => { setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); }}
                       className="flex-1 text-left"
@@ -1045,14 +1053,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                     >
                       <Calendar className="w-4 h-4" />
                     </button>
-                    <button
-                      onClick={() => setDeleteTemplateId(w.id)}
-                      className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
-                      aria-label="Удалить тренировку"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  </div></ClientWorkoutSurface>
                 ))
               )}
             </div>
@@ -1086,12 +1087,11 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                   <Search className="w-4 h-4" />Найти
                 </button>
               </div>
-              {foundWorkouts.length > 0 && (
+              {clientFoundWorkouts.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs text-gray-500">Найдено: {foundWorkouts.length}</p>
-                  {foundWorkouts.map(w => (
-                    <button
-                      key={w.id}
+                  <p className="text-xs text-gray-500">Найдено: {clientFoundWorkouts.length}</p>
+                  {clientFoundWorkouts.map(w => (
+                    <ClientWorkoutSurface key={w.id} onDelete={() => requestDeleteWorkout(w.id)} disabled={workoutDeleteBusy}><button
                       {...(w.status === 'completed'
                         ? bindWorkoutPress(w, () => { setShowDateSearch(false); setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); })
                         : { onClick: () => { setShowDateSearch(false); setShowPlanModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); } })}
@@ -1099,11 +1099,11 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                     >
                       <p className="text-sm font-medium text-gray-900">{w.name}</p>
                       <p className="text-xs text-gray-400">{w.scheduled_date}</p>
-                    </button>
+                    </button></ClientWorkoutSurface>
                   ))}
                 </div>
               )}
-              {foundWorkouts.length === 0 && searchDate && (
+              {clientFoundWorkouts.length === 0 && searchDate && (
                 <p className="text-xs text-gray-400 text-center">Тренировок не найдено</p>
               )}
             </div>
@@ -1150,7 +1150,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 </div>
               ) : (
                 completedWorkouts.map(w => (
-                  <div key={w.id} className="card p-3 flex items-center gap-2 group">
+                  <ClientWorkoutSurface key={w.id} onDelete={() => requestDeleteWorkout(w.id)} disabled={workoutDeleteBusy}><div className="card p-3 flex items-center gap-2 group">
                     <button
                       {...bindWorkoutPress(w, () => { setShowCompletedModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); })}
                       className="flex-1 text-left"
@@ -1158,14 +1158,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                       <p className="text-sm font-medium text-gray-900">{w.name}</p>
                       <p className="text-xs text-gray-400 mt-0.5">{w.scheduled_date ?? 'Без даты'}</p>
                     </button>
-                    <button
-                      onClick={() => setDeleteTemplateId(w.id)}
-                      className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
-                      aria-label="Удалить тренировку"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  </div></ClientWorkoutSurface>
                 ))
               )}
             </div>
@@ -1332,6 +1325,14 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
           </div>
         </div>
       )}
+
+      {pendingWorkout && pendingWorkout.clientId === clientId && pendingWorkout.trainerId === trainerId && <BottomSheet title="Удалить тренировку?" onClose={() => { if (!workoutDeleteLock.current) setPendingWorkout(null); }}>
+        <p className="text-sm text-gray-500">Тренировка будет удалена полностью вместе с упражнениями и результатами.</p>
+        <div className="mt-4 flex gap-2">
+          <button type="button" disabled={workoutDeleteBusy} onClick={() => setPendingWorkout(null)} className="btn-secondary flex-1">Отмена</button>
+          <button type="button" disabled={workoutDeleteBusy} onClick={() => void deleteWorkout()} className="btn-primary flex-1">{workoutDeleteBusy ? 'Удаляем...' : 'Удалить тренировку'}</button>
+        </div>
+      </BottomSheet>}
 
       <TemplateHoldPreview preview={templatePreview} />
       <WorkoutHoldPreview preview={workoutPreview} />

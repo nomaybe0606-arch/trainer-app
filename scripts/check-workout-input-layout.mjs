@@ -56,7 +56,7 @@ try{
    measurements.push({width,height,zoom,builder,type,value,...result});
    if(result.overflow||!result.fields.every(f=>f.text+1<=f.content))console.log(measurements.at(-1));
    check(!result.overflow&&result.fields.every(f=>f.text+1<=f.content),`${builder?'builder':'sets'} ${width} zoom${zoom} ${type} ${value}: full 1234.5678/1234 text and caret fit without horizontal page overflow`);
-   if(!builder)check(result.selectors.every(s=>Math.abs(s.width-80*zoom)<1&&s.height>=44*zoom),`${width} zoom${zoom} ${type} ${value}: symmetric selector dimensions and touch targets`);
+   if(!builder)check(result.selectors.every(s=>Math.abs(s.width-56*zoom)<1&&s.height>=44*zoom),`${width} zoom${zoom} ${type} ${value}: compact symmetric selector dimensions and accessible touch targets`);
   }
  }
  for(const [width,height] of [[320,568],[390,844],[844,390],[390,320]])for(const builder of [false,true]){
@@ -69,8 +69,10 @@ try{
   check(await ev("window.canonicalWeights.w1===1234.5678&&document.getElementById('w1').value===String(Number((1234.5678/0.45359237).toFixed(2)))&&Math.abs(scrollY-window.beforeMeasurementMenu)<1"),'Selecting lb changes only display and does not jump document');
   await ev("document.querySelector('[data-measurement-heading=second]').scrollIntoView({block:'center'});document.querySelector('[data-measurement-heading=second]').click()");await settle();await ev("document.querySelectorAll('.cf-measurement-menu button')[1].click()");await settle();
   check(await ev("!!document.querySelector('[role=dialog]')&&window.measurementMode==='reps'&&window.canonicalWeights.r1===1234"),'Filled mode switch presents confirmation before clearing data');
+  check(await ev("(()=>{const dialog=document.querySelector('[role=dialog]');return dialog.parentElement.parentElement===document.body&&[...dialog.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));});})()"),'Confirmation escapes the exercise card and both actions are visible and hittable above navigation');
   await ev("[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.trim()==='Отмена').click()");await settle();
   check(await ev("window.measurementMode==='reps'&&window.canonicalWeights.r1===1234&&!document.querySelector('[role=dialog]')"),'Cancel keeps mode and values in real browser');
+  check(await ev("!document.querySelector('.cf-sheet-overlay')&&document.body.style.overflow!=='hidden'"),'Cancellation removes the overlay and releases scrolling');
  }
  await metrics(1440,900);await ev("document.documentElement.style.zoom='1';window.renderCase({spacer:true});document.getElementById('w1').focus();document.getElementById('w1').select()");await settle();
  await call('Input.insertText',{text:'1234,5678'});await settle();

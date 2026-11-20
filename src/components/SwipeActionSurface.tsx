@@ -13,6 +13,7 @@ interface Props {
   holdProps?: HoldProps;
   disabled?: boolean;
   selected?: boolean;
+  revealOnly?: boolean;
 }
 
 const ACTION_WIDTH = 88;
@@ -36,7 +37,7 @@ const suppressClickFromCompletedSwipe = () => {
 };
 
 /** Touch follows the finger: a partial release reveals the action, while a full swipe commits it. */
-export default function SwipeActionSurface({ children, onDelete, deleteLabel = 'Удалить', holdProps, disabled, selected }: Props) {
+export default function SwipeActionSurface({ children, onDelete, deleteLabel = 'Удалить', holdProps, disabled, selected, revealOnly = false }: Props) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
@@ -105,7 +106,7 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
     const width = root.current?.clientWidth ?? window.innerWidth;
     const nextOffset = Math.max(-width, Math.min(0, gesture.startOffset + deltaX));
     moveTo(nextOffset);
-    setFullReady(Math.abs(nextOffset) >= fullSwipeThreshold(width));
+    setFullReady(!revealOnly && Math.abs(nextOffset) >= fullSwipeThreshold(width));
     if (event.cancelable) event.preventDefault();
   };
   const finish = (event: PointerEvent<HTMLDivElement>) => {
@@ -115,7 +116,7 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
       suppressClickFromCompletedSwipe();
       const width = root.current?.clientWidth ?? window.innerWidth;
       const result = resolveSwipeRelease(offsetRef.current, width);
-      if (result === 'delete') {
+      if (result === 'delete' && !revealOnly) {
         moveTo(-width);
         setFullReady(true);
         onDelete?.();
@@ -123,7 +124,7 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
           settleTimer.current = null;
           close();
         }, 160);
-      } else if (result === 'open') {
+      } else if (result === 'open' || result === 'delete') {
         moveTo(-ACTION_WIDTH);
         setFullReady(false);
         document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id }));
@@ -144,7 +145,7 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
 
   return <div ref={root} className={`cf-swipe-shell ${selected ? 'cf-selectable-selected' : ''}`}
     data-revealed={offset < 0} data-full-ready={fullReady}>
-    {onDelete && <button type="button" className="cf-swipe-delete" aria-label={deleteLabel}
+    {onDelete && <button type="button" disabled={disabled} className="cf-swipe-delete" aria-label={deleteLabel}
       style={{ width: Math.max(ACTION_WIDTH, Math.abs(offset)) }}
       onFocus={() => { moveTo(-ACTION_WIDTH); document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id })); }}
       onClick={() => { close(); onDelete(); }}>

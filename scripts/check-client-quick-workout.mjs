@@ -61,7 +61,13 @@ const sdk = {
       } else {
         w = rows.get(args.p_workout_id);
         assert.equal(args.p_expected_revision, w.edit_revision);
-        if (args.p_command === 'reschedule') Object.assign(w, { scheduled_date: p.scheduled_date, scheduled_time: p.scheduled_time });
+        if (args.p_command === 'delete_workout') {
+          rows.delete(w.id);
+          const receipt = { workout_id: w.id, operation_id: args.p_operation_id, deleted: true, applied_revision: null, replayed: false, result: {}, snapshot: null };
+          receipts.set(args.p_operation_id, receipt);
+          return { data: receipt, error: null };
+        }
+        else if (args.p_command === 'reschedule') Object.assign(w, { scheduled_date: p.scheduled_date, scheduled_time: p.scheduled_time });
         else if (args.p_command === 'append_exercise') w.workout_exercises.push({ id: 'exercise', exercise_id: p.exercise_id,
           notes: '', workout_exercise_sets: [{ id: 'set', set_number: 1, weight: 0, reps: p.reps, completed: false, rpe: null, variation_value: null }] });
         else if (args.p_command === 'patch_set') w.workout_exercises[0].workout_exercise_sets[0][p.field] = p.value;
@@ -172,6 +178,48 @@ try {
   check(rows.get(routes.at(-1).data.workoutId).scheduled_date === '2026-11-23', 'A definitely rejected request does not force an old date when access is later restored');
   const timedId = await m.scheduleEmptyWorkout(client.id, '2026-11-24', '09:00');
   check(rows.get(timedId).scheduled_time === '09:00:00', 'Existing dashboard scheduling still stores the selected time');
+  // Client-profile regressions: real hooks, confirmation, service, CAS and cache.
+  mode = 'ok';
+  rows.get(timedId).name = 'Scheduled fixture';
+  const completed = { ...clone(created), id: 'completed', name: 'Completed fixture', status: 'completed', completed_at: '2026-11-20T10:00:00Z' };
+  const draft = { ...clone(created), id: 'draft', name: 'Draft fixture', status: 'draft' };
+  rows.set(completed.id, completed); rows.set(draft.id, draft);
+  rows.set('foreign', { ...clone(created), id: 'foreign', client_id: 'other-client', name: 'Foreign client fixture' });
+  await cache.invalidateQueries(); await show();
+  const historyToggle = () => document.querySelector('[aria-controls="client-workout-history"]');
+  check(historyToggle() && historyToggle().getAttribute('aria-expanded') === 'false' && !document.getElementById('client-workout-history'), 'History has a single immediately accessible header toggle and starts collapsed');
+  await click(historyToggle());
+  check(document.getElementById('client-workout-history') && !document.body.textContent.includes('Foreign client fixture'), 'Expanded history includes current client only');
+  const targetRow = name => [...document.querySelectorAll('.cf-swipe-shell')].find(row => row.textContent.includes(name));
+  const requestDelete = name => click(targetRow(name).querySelector('.cf-swipe-foreground button[aria-label="Удалить тренировку"]'));
+  const confirmDelete = () => [...document.querySelector('[role="dialog"]').querySelectorAll('button')].find(b => b.textContent === 'Удалить тренировку');
+  const beforeDelete = calls.length;
+  await requestDelete(completed.name);
+  check(document.querySelector('[role="dialog"]')?.parentElement.parentElement === document.body && calls.length === beforeDelete, 'Completed workout delete opens a body portal and sends no write before confirmation');
+  await click(button('Отмена'));
+  check(rows.has(completed.id) && historyToggle().getAttribute('aria-expanded') === 'true' && calls.length === beforeDelete, 'Cancellation preserves completed workout and expanded history');
+  await requestDelete(completed.name);
+  const alertsBeforeDenial = alerts.length;
+  mode = 'deny'; await click(confirmDelete());
+  check(rows.has(completed.id) && document.querySelector('[role="dialog"]') && alerts.length > alertsBeforeDenial, 'Server denial retains data, leaves retry available, and reports the error');
+  mode = 'hold'; const deletingButton = confirmDelete(); const beforeDouble = calls.length;
+  await act(async () => { deletingButton.click(); deletingButton.click(); }); await settle();
+  check(calls.length === beforeDouble + 1 && deletingButton.disabled, 'Duplicate confirmation produces one existing delete RPC while pending');
+  mode = 'ok'; await act(async () => release()); await settle(); await settle();
+  check(!rows.has(completed.id) && !targetRow(completed.name) && !document.querySelector('[role="dialog"]'), 'Successful confirmed delete removes completed workout from every profile list');
+  check([dayKey, monthKey, slotsKey].every(key => cache.getQueryState(key).isInvalidated), 'Deletion invalidates day, month calendar and schedule slots');
+  await requestDelete(draft.name); await click(confirmDelete());
+  check(!rows.has(draft.id) && rows.has('foreign'), 'Draft deletion shares the same operation without deleting another client workout');
+  await click(historyToggle()); check(!document.getElementById('client-workout-history'), 'Header collapse hides the entire long history');
+  await click(historyToggle()); check(document.getElementById('client-workout-history'), 'Header reopens the remaining history');
+  await click([...document.querySelectorAll('button')].find(b => b.textContent.includes('План')));
+  await requestDelete('Scheduled fixture');
+  check(document.body.textContent.includes('Запланированные тренировки') && document.querySelector('[role="dialog"]')?.parentElement.parentElement === document.body, 'Scheduled-list confirmation is outside the underlying modal');
+  const beforeIdentitySwitch = calls.length; trainer = 'other';
+  await click(confirmDelete());
+  check(calls.length === beforeIdentitySwitch && rows.has(timedId), 'Trainer switch blocks stale confirmation before any delete request');
+  trainer = 'fixture'; await click(confirmDelete());
+  check(!rows.has(timedId) && rows.has('foreign'), 'Scheduled workout deletion updates its open list and leaves foreign data intact');
   console.log('Client quick workout checks PASS:', checks.length);
 } finally {
   writeFileSync(resolve(out, 'results.json'), JSON.stringify({ checks, backend: 'mocked; real React/hooks/service/session', productionTouched: false }, null, 2));

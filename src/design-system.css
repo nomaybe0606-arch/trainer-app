@@ -143,9 +143,9 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-meta-control[data-pressed=true] { background: color-mix(in srgb, var(--cf-muted) 78%, #94a3b8); }
 .dark .cf-meta-control { color: #d1d5db; }
 .cf-workout-inputs { container: workout-fields / inline-size; }
-.cf-set-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; }
-.cf-set-values { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cf-set-numbers { display: grid; grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr); align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.cf-set-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 0; }
+.cf-set-values { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
+.cf-set-numbers { display: grid; grid-template-columns: minmax(0, 5rem) auto minmax(0, 5rem); align-items: center; gap: 4px; flex: 0 1 10rem; min-width: 0; }
 .cf-number-input { width: 100%; min-width: 0; padding-inline: 8px; font-variant-numeric: tabular-nums; }
 .cf-number-input[aria-invalid=true] { outline: 2px solid #d97706; outline-offset: -2px; }
 .cf-builder-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: 8px; }
@@ -154,22 +154,17 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-measurement-heading { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 44px; min-height: 28px; padding: 2px 4px; border: 0; background: transparent; color: #6b7280; font-size: 11px; font-weight: 500; white-space: nowrap; }
 .cf-measurement-heading:hover { color: var(--cf-accent); }
 .cf-set-row:has([data-measurement-heading]), .cf-set-values:has([data-measurement-heading]) { align-items: end; }
-.cf-measurement-menu { position: fixed; z-index: 65; max-width: calc(100vw - 16px); padding: 4px; border: 1px solid var(--cf-divider); border-radius: 12px; background: var(--cf-surface); box-shadow: 0 12px 30px rgb(0 0 0 / 16%); }
+.cf-measurement-menu { position: fixed; z-index: 110; max-width: calc(100vw - 16px); padding: 4px; border: 1px solid var(--cf-divider); border-radius: 12px; background: var(--cf-surface); box-shadow: 0 12px 30px rgb(0 0 0 / 16%); }
 .cf-measurement-menu > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; gap: 8px; padding: 8px; border-radius: 8px; color: inherit; font-size: 12px; text-align: left; }
 .cf-measurement-menu > button:hover, .cf-measurement-menu > button[aria-checked=true] { background: var(--cf-selected); }
 .cf-variation-trigger { width: 5rem; min-width: 5rem; }
-.cf-input-navigation { display: flex; justify-content: flex-end; }
+.cf-input-navigation { position: fixed; left: 0; right: 0; z-index: 89; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; padding: 0 max(12px, calc((100vw - 580px) / 2)) 8px; }
+.cf-input-navigation > button { pointer-events: auto; min-height: 44px; background: var(--cf-surface); box-shadow: 0 2px 12px rgb(0 0 0 / 15%); }
 @media (hover: hover) and (pointer: fine) { .cf-input-navigation { display: none; } }
-@container workout-fields (max-width: 26rem) {
-  .cf-set-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .cf-set-row > button:first-child { justify-self: start; }
-  .cf-set-row > button:last-child { grid-column: 2; grid-row: 1; }
-  .cf-set-values { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
-  .cf-set-numbers { flex-basis: 100%; }
-  .cf-set-values > .cf-variation-trigger { margin-inline-start: auto; }
-}
+.cf-set-values > .cf-variation-trigger { width: 3.5rem; min-width: 3.5rem; padding-inline: 4px; }
 .cf-set-row[data-completed=true] { opacity: .85; }
 .cf-set-row .input-field { background: var(--cf-muted); border-color: transparent; }
+.cf-set-row .cf-number-input { padding-inline: 4px; }
 .cf-set-row > button { min-width: 32px; min-height: 44px; }
 .cf-set-row input { scroll-margin-block: 100px; }
 .cf-swipe-shell { position: relative; overflow: hidden; background: transparent; }
