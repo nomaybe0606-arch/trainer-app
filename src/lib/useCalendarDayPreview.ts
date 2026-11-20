@@ -6,7 +6,7 @@ export const CALENDAR_HOLD_DELAY_MS = 450;
 export const CALENDAR_HOVER_DELAY_MS = 350;
 export interface CalendarDayPreviewState { date: string; anchor: HTMLElement; mode: 'hold' | 'hover' | 'keyboard'; scope: string }
 
-/** Read-only peek: never captures a pointer or cancels native scrolling. */
+/** A pending hold permits scrolling; an activated hold stays open as the finger moves. */
 export function useCalendarDayPreview(scope: string) {
   const [preview, setPreview] = useState<CalendarDayPreviewState | null>(null);
   const current = useRef<CalendarDayPreviewState | null>(null);
@@ -28,6 +28,7 @@ export function useCalendarDayPreview(scope: string) {
     const keyboard = () => beginPointerSequence();
     const move = (event: globalThis.PointerEvent) => {
       const held = press.current; if (!held || held.pointerId !== event.pointerId) return;
+      if (current.current?.mode === 'hold') return;
       const rect = held.anchor.getBoundingClientRect();
       if (Math.hypot(event.clientX-held.x,event.clientY-held.y)>LONG_PRESS_MOVE_TOLERANCE_PX ||
         event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) {
@@ -35,11 +36,23 @@ export function useCalendarDayPreview(scope: string) {
       }
     };
     const end = (event: globalThis.PointerEvent) => { if (press.current?.pointerId === event.pointerId) dismiss(); };
+    const touchMove = (event: TouchEvent) => {
+      if (!press.current || current.current?.mode !== 'hold') return;
+      if (event.touches.length !== 1) { cancel(); return; }
+      // Register before the first move so Safari cannot claim an activated
+      // hold as a native pan while the finger moves away from the date.
+      if (event.cancelable) event.preventDefault();
+    };
+    const touchStart = (event: TouchEvent) => { if (event.touches.length > 1) cancel(); };
+    const touchEnd = () => { if (press.current) dismiss(); };
     const scroll = (event:Event) => {
       if(event.target instanceof Node&&document.getElementById(previewId)?.contains(event.target))return;
       cancel();
     };
     window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('touchmove', touchMove, { passive: false });
+    window.addEventListener('touchstart', touchStart, { passive: true });
+    window.addEventListener('touchend', touchEnd); window.addEventListener('touchcancel', touchEnd);
     window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
     window.addEventListener('pointerdown', cancel, true);
     window.addEventListener('keydown', keyboard, true);
@@ -50,6 +63,8 @@ export function useCalendarDayPreview(scope: string) {
     return () => {
       clearTimer(); press.current = null; current.current = null;
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', end, true);
+      window.removeEventListener('touchmove', touchMove); window.removeEventListener('touchstart', touchStart);
+      window.removeEventListener('touchend', touchEnd); window.removeEventListener('touchcancel', touchEnd);
       window.removeEventListener('pointerdown', cancel, true); window.removeEventListener('scroll', scroll, true); window.removeEventListener('resize', cancel);
       window.removeEventListener('keydown', keyboard, true);
       window.removeEventListener('blur', cancel); window.removeEventListener('pagehide', cancel); document.removeEventListener('visibilitychange', visibility);
@@ -71,6 +86,7 @@ export function useCalendarDayPreview(scope: string) {
       timer.current=setTimeout(()=>{timer.current=null;pendingAnchor.current=null;open(date,anchor,'hover');},CALENDAR_HOVER_DELAY_MS);
     },
     onPointerLeave: (event: PointerEvent<HTMLButtonElement>) => {
+      if (press.current?.anchor === event.currentTarget && current.current?.mode === 'hold') return;
       if (pendingAnchor.current===event.currentTarget || current.current?.anchor===event.currentTarget && current.current.mode!=='keyboard') {
         if(press.current)suppressPressClick();dismiss();
       }

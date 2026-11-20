@@ -89,11 +89,9 @@ try{
  await enter();check(await ev("!document.querySelector('[data-variation-menu]')&&document.activeElement.matches('[data-variation-trigger]')"),'Enter selects variation and restores selector focus');
  await metrics(390,844,true);await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
  await ev("window.renderCase({spacer:true});document.getElementById('w1').focus()");await settle();
- check(await ev("getComputedStyle(document.querySelector('.cf-input-navigation')).display!=='none'"),'Touch keypad fallback is visible while entering a numeric value');
- await ev("document.querySelector('.cf-input-navigation button').scrollIntoView({block:'center'})");await settle();
- const point=await ev("(()=>{const r=document.querySelector('.cf-input-navigation button').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};})()");
- await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await settle();
- check(await ev("document.activeElement.id==='r1'"),'Actual touch Next keeps keyboard focus and advances one field');
+ check(await ev("!document.querySelector('.cf-input-navigation')&&document.activeElement.id==='w1'"),'Touch editing shows no additional Next or Done button');
+ await enter();
+ check(await ev("document.activeElement.id==='r1'&&!document.querySelector('.cf-input-navigation')"),'Native Enter remains available in the mobile viewport without a replacement toolbar');
  await ev("window.scrollBeforeViewport=scrollY;window.fieldBeforeViewport=document.activeElement;visualViewport.dispatchEvent(new Event('resize'));visualViewport.dispatchEvent(new Event('scroll'))");await settle();
  check(await ev('document.activeElement===window.fieldBeforeViewport&&Math.abs(scrollY-window.scrollBeforeViewport)<1'),'Viewport events do not replace focused field or jump page');
  await ev("window.renderCase({value:'wide'});window.scrollTo(0,0)");await settle();

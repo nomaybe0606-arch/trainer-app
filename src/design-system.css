@@ -158,9 +158,6 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-measurement-menu > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; gap: 8px; padding: 8px; border-radius: 8px; color: inherit; font-size: 12px; text-align: left; }
 .cf-measurement-menu > button:hover, .cf-measurement-menu > button[aria-checked=true] { background: var(--cf-selected); }
 .cf-variation-trigger { width: 5rem; min-width: 5rem; }
-.cf-input-navigation { position: fixed; left: 0; right: 0; z-index: 89; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; padding: 0 max(12px, calc((100vw - 580px) / 2)) 8px; }
-.cf-input-navigation > button { pointer-events: auto; min-height: 44px; background: var(--cf-surface); box-shadow: 0 2px 12px rgb(0 0 0 / 15%); }
-@media (hover: hover) and (pointer: fine) { .cf-input-navigation { display: none; } }
 .cf-set-values > .cf-variation-trigger { width: 3.5rem; min-width: 3.5rem; padding-inline: 4px; }
 .cf-set-row[data-completed=true] { opacity: .85; }
 .cf-set-row .input-field { background: var(--cf-muted); border-color: transparent; }
