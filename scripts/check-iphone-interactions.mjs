@@ -10,6 +10,8 @@ const dom = new JSDOM('<button id="origin">Origin</button><div id="root"></div>'
 for (const name of ['window','document','HTMLElement','Element','Node','HTMLInputElement','Event','CustomEvent','KeyboardEvent','MouseEvent']) globalThis[name] = dom.window[name];
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+// JSDOM has no CSS transforms/DOMMatrix; real interpolation is covered in Chromium.
+globalThis.DOMMatrixReadOnly = class { m41 = 0; };
 window.HTMLElement.prototype.getBoundingClientRect = () => ({ top: 100, bottom: 140, left: 20, right: 370, width: 350, height: 40 });
 window.HTMLElement.prototype.getClientRects = () => [1];
 Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get: () => 350 });

@@ -2,6 +2,8 @@
 declare const __COACHFLOW_BUILD_ID__: string;
 
 interface ImportMetaEnv {
+  readonly VITE_ENABLE_ERROR_MONITORING?: string;
+  readonly VITE_SENTRY_DSN?: string;
   readonly VITE_ENABLE_M35_BRIDGE?: string;
   readonly VITE_COACHFLOW_PROFILE?: 'test' | 'production';
   readonly VITE_DATA_PROVIDER?: 'supabase' | 'timeweb-api';

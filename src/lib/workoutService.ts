@@ -1,4 +1,5 @@
 import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
+import { recordSafeError } from './diagnostics';
 import { loadEntitlement } from './entitlementAccess';
 import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from './supabase';
 import { WorkoutEditSession, WorkoutWriteError, type WorkoutWriteOperation, type WorkoutWriteReceipt } from './workoutEditSession';
@@ -56,8 +57,8 @@ function retainedAction(action:string,id:string|null){
  context.retain=state=>{try{if(state.pending||state.conflict)localStorage.setItem(key,JSON.stringify(state));else localStorage.removeItem(key);return true;}catch{return false;}};
  return context;
 }
-function write(session:WorkoutEditSession,command:string,payload:Record<string,unknown>){return session.execute(command,{measurement_version:1,...payload},transportFor(session));}
-export function resolveWorkoutPending(session:WorkoutEditSession){return session.retryPending(transportFor(session));}
+function write(session:WorkoutEditSession,command:string,payload:Record<string,unknown>){return session.execute(command,{measurement_version:1,...payload},transportFor(session)).catch(error=>{recordSafeError('WorkoutEditor',error);throw error;});}
+export function resolveWorkoutPending(session:WorkoutEditSession){return session.retryPending(transportFor(session)).catch(error=>{recordSafeError('WorkoutEditor',error);throw error;});}
 async function scheduleTarget(session:WorkoutEditSession,clientId:string,date:string|null,time:string|null){
  if(!date||!time)return{};const identity=captureTrainerIdentity();
  const{data,error}=await supabase.from('workouts').select('id,edit_revision').eq('trainer_id',identity.trainerId).eq('client_id',clientId).eq('scheduled_date',date).eq('scheduled_time',time).neq('status','completed').neq('id',session.workoutId??'00000000-0000-0000-0000-000000000000').limit(1).maybeSingle();

@@ -40,16 +40,41 @@ const suppressClickFromCompletedSwipe = () => {
 export default function SwipeActionSurface({ children, onDelete, deleteLabel = 'Удалить', holdProps, disabled, selected, revealOnly = false }: Props) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
+  const foregroundRef = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [fullReady, setFullReady] = useState(false);
   const settleTimer = useRef<number | null>(null);
   const tracking = useRef<{
     pointerId: number; startX: number; startY: number; startOffset: number;
-    startedAt: number; axis: SwipeAxis;
+    startedAt: number; axis: SwipeAxis; width: number;
   } | null>(null);
   const offsetRef = useRef(0);
-  const moveTo = useCallback((value: number) => { offsetRef.current = value; setOffset(value); }, []);
+  const moveTo = useCallback((value: number) => {
+    offsetRef.current = value;
+    if (!revealOnly) { setOffset(value); return; }
+    // Client workout gestures update compositor properties directly. Other
+    // swipe surfaces retain their existing rendering and full-swipe behavior.
+    const shell = root.current;
+    if (!shell) return;
+    const progress = Math.min(1, Math.abs(value) / ACTION_WIDTH);
+    shell.style.setProperty('--cf-swipe-offset', `${value}px`);
+    shell.style.setProperty('--cf-swipe-action-x', `${(1 - progress) * 26}px`);
+    shell.style.setProperty('--cf-swipe-action-scale', String(.78 + .22 * progress));
+    shell.style.setProperty('--cf-swipe-action-opacity', String(progress));
+    shell.dataset.revealed = String(value < 0);
+    const foreground = foregroundRef.current;
+    if (foreground) foreground.dataset.swiping = String(value !== 0 || shell.dataset.dragging === 'true');
+  }, [revealOnly]);
+
+  const changeDragging = (value: boolean) => {
+    if (!revealOnly) { setDragging(value); return; }
+    const shell = root.current;
+    if (!shell) return;
+    shell.dataset.dragging = String(value);
+    const foreground = foregroundRef.current;
+    if (foreground) foreground.dataset.swiping = String(value || offsetRef.current !== 0);
+  };
 
   const close = useCallback(() => {
     setFullReady(false);
@@ -75,14 +100,18 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     holdProps?.onPointerDown?.(event);
     if (disabled || !onDelete || event.pointerType === 'mouse' || event.button !== 0) return;
+    if (revealOnly && (event.isPrimary === false || tracking.current)) return;
     if ((event.target as HTMLElement).closest('[data-no-swipe]')) return;
     tracking.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      startOffset: offsetRef.current,
+      startOffset: revealOnly
+        ? new DOMMatrixReadOnly(getComputedStyle(event.currentTarget).transform).m41
+        : offsetRef.current,
       startedAt: performance.now(),
       axis: 'pending',
+      width: root.current?.clientWidth ?? window.innerWidth,
     };
   };
   const pointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -102,11 +131,11 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
     }
     if (gesture.axis !== 'horizontal') return;
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(true);
-    const width = root.current?.clientWidth ?? window.innerWidth;
+    changeDragging(true);
+    const width = revealOnly ? gesture.width : root.current?.clientWidth ?? window.innerWidth;
     const nextOffset = Math.max(-width, Math.min(0, gesture.startOffset + deltaX));
     moveTo(nextOffset);
-    setFullReady(!revealOnly && Math.abs(nextOffset) >= fullSwipeThreshold(width));
+    if (!revealOnly) setFullReady(Math.abs(nextOffset) >= fullSwipeThreshold(width));
     if (event.cancelable) event.preventDefault();
   };
   const finish = (event: PointerEvent<HTMLDivElement>) => {
@@ -133,35 +162,38 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
       }
     }
     tracking.current = null;
-    setDragging(false);
+    changeDragging(false);
   };
   const cancel = (event: PointerEvent<HTMLDivElement>) => {
     holdProps?.onPointerCancel?.(event);
     if (tracking.current?.pointerId !== event.pointerId) return;
+    if (revealOnly && tracking.current.axis === 'horizontal') suppressClickFromCompletedSwipe();
     tracking.current = null;
-    setDragging(false);
+    changeDragging(false);
     close();
   };
 
   return <div ref={root} className={`cf-swipe-shell ${selected ? 'cf-selectable-selected' : ''}`}
-    data-revealed={offset < 0} data-full-ready={fullReady}>
+    data-animated-reveal={revealOnly || undefined}
+    data-revealed={revealOnly ? undefined : offset < 0} data-full-ready={fullReady}>
     {onDelete && <button type="button" disabled={disabled} className="cf-swipe-delete" aria-label={deleteLabel}
-      style={{ width: Math.max(ACTION_WIDTH, Math.abs(offset)) }}
+      style={revealOnly ? undefined : { width: Math.max(ACTION_WIDTH, Math.abs(offset)) }}
       onFocus={() => { moveTo(-ACTION_WIDTH); document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id })); }}
       onClick={() => { close(); onDelete(); }}>
       <span className="cf-swipe-delete-pill"><Trash2 className="h-4 w-4" /><span>{fullReady ? 'Отпустите' : deleteLabel}</span></span>
     </button>}
     <div
       {...holdProps}
+      ref={foregroundRef}
       className="cf-swipe-foreground pressable"
-      data-swiping={dragging || offset !== 0}
-      style={{ transform: `translate3d(${offset}px,0,0)`, transition: dragging ? 'none' : undefined }}
+      data-swiping={revealOnly ? undefined : dragging || offset !== 0}
+      style={revealOnly ? undefined : { transform: `translate3d(${offset}px,0,0)`, transition: dragging ? 'none' : undefined }}
       onPointerDown={pointerDown}
       onPointerMove={pointerMove}
       onPointerUp={event => { finish(event); }}
       onPointerCancel={cancel}
       onClickCapture={event => {
-        if (offset < 0) {
+        if (offsetRef.current < 0) {
           close();
           event.preventDefault();
           event.stopPropagation();

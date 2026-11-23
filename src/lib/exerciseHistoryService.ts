@@ -1,4 +1,5 @@
 import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
+import { recordSafeError } from './diagnostics';
 import { getTrainerId, supabase } from './supabase';
 import type { ExerciseHistoryTarget } from './exerciseHistoryMatching';
 import { buildExerciseHistoryItems, type ClientExerciseHistoryItem, type HistoryWorkoutRow } from './exerciseHistoryModel';
@@ -22,7 +23,7 @@ async function loadHistoryRows(clientId: string, exerciseIds: string[], trainerI
   const { data, error } = await withWorkoutRequestTimeout(signal => query.abortSignal(signal).order('completed_at', { ascending: false, nullsFirst: false })
     .order('scheduled_date', { ascending: false, nullsFirst: false }).order('id', { ascending: false })
     .range(from, from + pageSize));
-  if (error) throw error;
+  if (error) { recordSafeError('History',error); throw error; }
   return (data as unknown as HistoryWorkoutRow[] | null) ?? [];
 }
 

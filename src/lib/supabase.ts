@@ -1,3 +1,4 @@
+import { recordSafeError } from './diagnostics';
 import { protectedFetch } from './updateSafety';
 import { normalizeReferralCode, rememberReferral } from './referralLinks';
 import { createClient, type Session } from '@supabase/supabase-js';
@@ -174,7 +175,7 @@ export async function signInTrainer(email: string, password: string, rememberMe:
     password,
   });
 
-  if (error) throw error;
+  if (error) { recordSafeError('Auth',error); throw error; }
 
   applyAuthSession(data.session);
   await ensureTrainerProfile();
@@ -199,7 +200,7 @@ export async function updateTrainerPassword(password: string) {
   if (!sessionData.session) throw new Error('Recovery session is missing or expired');
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) throw error;
+  if (error) { recordSafeError('Auth',error); throw error; }
 }
 
 export async function changeAccountPassword(password: string) {
@@ -209,7 +210,7 @@ export async function changeAccountPassword(password: string) {
     throw new Error('Trainer session changed');
   }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) throw error;
+  if (error) { recordSafeError('Auth',error); throw error; }
 }
 
 export async function registerTrainer(email: string, password: string, firstName: string, lastName: string, referralCode = '') {
@@ -244,7 +245,7 @@ export async function registerTrainer(email: string, password: string, firstName
     },
   });
 
-  if (error) throw error;
+  if (error) { recordSafeError('Auth',error); throw error; }
 
   applyAuthSession(data.session);
   if (data.session) {
@@ -420,7 +421,7 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
       .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
       .single();
 
-    if (error) throw error;
+    if (error) { recordSafeError('Auth',error); throw error; }
     return normalizeTrainerProfile(data);
   }
 
@@ -439,7 +440,7 @@ export async function ensureTrainerProfile(input: EnsureTrainerProfileInput = {}
     .select('id, email, first_name, last_name, full_name, avatar_url, phone, city, bio')
     .single();
 
-  if (error) throw error;
+  if (error) { recordSafeError('Auth',error); throw error; }
   return normalizeTrainerProfile(data);
 }
 
@@ -458,7 +459,7 @@ export async function getTrainerProfile() {
     .eq('id', user.id)
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) { recordSafeError('Auth',error); throw error; }
   return data ? normalizeTrainerProfile(data) : null;
 }
 
@@ -525,7 +526,7 @@ export async function deleteTrainerAccount() {
   if (!sessionData.session?.user) throw new Error('Trainer is not authenticated');
 
   const { error } = await supabase.rpc('delete_trainer_account');
-  if (error) throw error;
+  if (error) { recordSafeError('Auth',error); throw error; }
 
   trainerIdentityState.transition('', true);
   authStorageController.suspendWrites();

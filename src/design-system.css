@@ -176,6 +176,15 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-swipe-shell[data-full-ready=true] .cf-swipe-delete-pill svg { transform: scale(1.18); }
 .cf-swipe-foreground { position: relative; z-index: 1; background: var(--cf-surface); touch-action: pan-y; transition: transform 180ms cubic-bezier(.2,.8,.2,1), background-color 120ms ease, filter 90ms ease; }
 .cf-swipe-foreground[data-pressed=true]:not([data-swiping=true]) { transform: scale(.985); filter: brightness(.985); }
+/* Only the reveal-only workout action in a client profile uses this motion. */
+.cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-foreground { transform: translate3d(var(--cf-swipe-offset, 0px),0,0); transition: transform 240ms cubic-bezier(.22,.8,.25,1); }
+.cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-delete { visibility: visible; opacity: var(--cf-swipe-action-opacity, 0); transform: translate3d(var(--cf-swipe-action-x, 26px),0,0) scale(var(--cf-swipe-action-scale, .78)); transform-origin: right center; transition: transform 240ms cubic-bezier(.22,.8,.25,1), opacity 240ms ease; }
+.cf-swipe-shell[data-animated-reveal=true][data-dragging=true] > .cf-swipe-foreground,
+.cf-swipe-shell[data-animated-reveal=true][data-dragging=true] > .cf-swipe-delete { transition: none; will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-foreground,
+  .cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-delete { transition: none; }
+}
 .cf-selectable-selected .cf-swipe-foreground { background: color-mix(in srgb, var(--cf-accent) 8%, var(--cf-surface)); }
 .cf-selection-indicator { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 999px; border: 1.5px solid #cbd5e1; color: transparent; transition: 120ms ease; }
 .cf-selection-indicator[data-selected=true] { border-color: var(--cf-accent); background: var(--cf-accent); color: white; transform: scale(1.03); }

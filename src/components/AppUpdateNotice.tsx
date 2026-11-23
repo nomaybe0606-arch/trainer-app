@@ -1,3 +1,4 @@
+import { recordSafeError } from '../lib/diagnostics';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
@@ -44,7 +45,8 @@ export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, o
       try {
         const next = await fetchWebRelease(fetch, controller.signal);
         if (!disposed && next) setRelease(next.buildId === __COACHFLOW_BUILD_ID__ ? null : next.buildId);
-      } catch {
+      } catch (error) {
+        recordSafeError('PwaUpdate',error);
         // Offline/old deployment: keep the current interface and all user state.
       } finally {
         window.clearTimeout(timeout);

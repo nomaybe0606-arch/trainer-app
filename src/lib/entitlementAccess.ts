@@ -1,3 +1,4 @@
+import { recordSafeError } from './diagnostics';
 import * as auth from './supabase';
 import { negotiateServerContract } from './serverCompatibility';
 import { setEntitlementSnapshot } from './entitlementState';
@@ -16,7 +17,7 @@ export async function loadEntitlement(): Promise<EntitlementSnapshot | null> {
       if (verified.error || verified.data.user?.id !== identity.trainerId) return { data: null, error: { code: '42501', message: 'Verified trainer identity required' } };
       return auth.supabase.from('clients').select('id,color_label').eq('trainer_id', identity.trainerId).limit(0);
     },
-  });
+  }).catch(error => { recordSafeError('Entitlements',error); throw error; });
   setEntitlementSnapshot(data);
   return data;
 }

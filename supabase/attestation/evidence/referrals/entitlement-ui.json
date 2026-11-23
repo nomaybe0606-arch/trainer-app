@@ -36,6 +36,18 @@
     {
       "label": "Old M37 Trial contract retains its expiry semantics",
       "status": "PASS"
+    },
+    {
+      "label": "Delayed older Pro response cannot replace newer Free or reset monotonic receipt",
+      "status": "PASS"
+    },
+    {
+      "label": "Changing identity accepts that accounts own older timestamp without leaking prior Pro",
+      "status": "PASS"
+    },
+    {
+      "label": "Logout clears entitlement snapshot",
+      "status": "PASS"
     }
   ],
   "serverClock": true,

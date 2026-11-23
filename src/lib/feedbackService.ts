@@ -1,3 +1,4 @@
+import { getSafeDiagnostics, getDiagnosticStats } from './diagnostics';
 import { supabase, getTrainerId } from './supabase';
 
 export type UserRole = 'user' | 'admin';
@@ -58,6 +59,8 @@ export async function submitFeedback(input: {
     viewport: `${window.innerWidth}x${window.innerHeight}`,
     colorScheme: window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     capturedAt: new Date().toISOString(),
+    diagnostics: getSafeDiagnostics(),
+    diagnosticStats: getDiagnosticStats(),
   };
 
   const { error } = await supabase.from('feedback').insert({

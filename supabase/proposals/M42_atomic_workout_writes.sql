@@ -1,0 +1,2 @@
+-- Superseded by canonical M42: ../migrations/20261029200000_versioned_atomic_workout_writes.sql
+-- No production/Test deployment authorized by this file.

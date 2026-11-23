@@ -1,3 +1,4 @@
+import { recordSafeError } from './diagnostics';
 import { supabase, captureTrainerIdentity, assertTrainerIdentityCurrent } from './supabase';
 export interface ReferralItem {
   id: string; registered_at: string; rewarded: boolean;
@@ -12,7 +13,9 @@ export async function loadReferrals(after: string | null = null): Promise<Referr
   const identity = captureTrainerIdentity();
   const { data, error } = await supabase.rpc('get_my_referrals', { p_after: after });
   assertTrainerIdentityCurrent(identity);
-  if (error) throw error;
-  if (!data || !Array.isArray(data.items) || typeof data.code !== 'string') throw new Error('Invalid referral response');
+  if (error) { recordSafeError('Referrals',error); throw error; }
+  if (!data || !Array.isArray(data.items) || typeof data.code !== 'string') {
+    const failure = new Error('Invalid referral response'); recordSafeError('Referrals',failure); throw failure;
+  }
   return data as ReferralDashboard;
 }
