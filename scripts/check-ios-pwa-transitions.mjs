@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const out = resolve('output/ios-pwa-audit-20261123'); mkdirSync(out, { recursive: true });
+const out = resolve('output/ios-pwa-audit-20261125'); mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const checks = [], errors = [], samples = [];
 const library = Array.from({ length: 65 }, (_, i) => ({ id: 'catalog-' + i, name: 'Тест упражнение ' + String(i).padStart(2, '0'), muscle_group: 'Грудь', category: 'Базовые', equipment: 'Штанга', variation_type: 'none', is_custom: false }));
@@ -38,7 +38,8 @@ const mocks = {
 };
 const source = `import './scripts/lib/workoutEditorAuditFixture';import {installPressFeedback} from './src/lib/pressFeedback';installPressFeedback();import React,{Profiler} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';import Surface from './src/components/ClientWorkoutSurface';import Swipe from './src/components/SwipeActionSurface';import Nav from './src/components/BottomNav';
 window.swipeStats={renders:0,deleted:0,opened:0};let swipeRoot;
-window.showSwipes=()=>{document.querySelectorAll('body > .cf-app').forEach(el=>el.remove());document.getElementById('root').style.display='none';const el=document.createElement('div');el.className='cf-app';document.body.appendChild(el);swipeRoot=createRoot(el);flushSync(()=>swipeRoot.render(<Profiler id="swipe" onRender={()=>window.swipeStats.renders++}><div style={{padding:'80px 16px',height:1800}}><Surface onDelete={()=>window.swipeStats.deleted++}><button style={{height:100,width:'100%'}} onClick={()=>window.swipeStats.opened++}>Тренировка</button></Surface><div style={{marginTop:40}}><Swipe onDelete={()=>{}}><div style={{height:100}}>Другой свайп</div></Swipe></div></div></Profiler>));};
+window.showSwipes=()=>{swipeRoot?.unmount();document.querySelectorAll('body > .cf-app').forEach(el=>el.remove());document.getElementById('root').style.display='none';const el=document.createElement('div');el.className='cf-app';document.body.appendChild(el);swipeRoot=createRoot(el);flushSync(()=>swipeRoot.render(<Profiler id="swipe" onRender={()=>window.swipeStats.renders++}><div style={{padding:'80px 16px',height:1800}}><Surface onDelete={()=>window.swipeStats.deleted++}><button style={{height:100,width:'100%'}} onClick={()=>window.swipeStats.opened++}>Тренировка</button></Surface><div style={{marginTop:40}}><Swipe onDelete={()=>{}}><div style={{height:100}}>Другой свайп</div></Swipe></div></div></Profiler>));};
+window.showGenericSwipe=(label,disabled=false)=>{swipeRoot?.unmount();document.getElementById('root').style.display='none';document.querySelectorAll('body > .cf-app').forEach(el=>el.remove());const el=document.createElement('div');el.className='cf-app';document.body.appendChild(el);swipeRoot=createRoot(el);window.swipeStats={renders:0,deleted:0,opened:0};flushSync(()=>swipeRoot.render(<Profiler id="generic" onRender={()=>window.swipeStats.renders++}><div style={{padding:'80px 16px',height:1800}}><Swipe disabled={disabled} deleteLabel={label==='dashboard'?'Убрать':'Удалить'} onDelete={()=>window.swipeStats.deleted++}><button style={{height:100,width:'100%'}} onClick={()=>window.swipeStats.opened++}>{label}</button></Swipe></div></Profiler>));};
 window.addAuditNav=()=>{const el=document.createElement('div');el.className='cf-app';document.body.appendChild(el);createRoot(el).render(<Nav active="dashboard" onNavigate={()=>{}}/>);};
 window.audit.service.addWorkoutExerciseToPlan=async(w,id)=>{window.audit.calls.push({add:id});await new Promise(r=>setTimeout(r,180));return {id:'added-'+id,sets:[1,2,3].map(n=>({id:'added-'+id+'-'+n,set_number:n,weight:null,reps:10,completed:false}))};};`;
 const bundle = await build({ stdin:{contents:source,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'isolated-backend',setup(b){
@@ -125,9 +126,9 @@ try {
   await ev('window.showSwipes();window.viewport(844)');await settle();
   const touch=async(type,x,y)=>{await call('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x,y}]});await sleep(18);};
   const drag=async(from,to,y=130)=>{await touch('touchStart',from,y);for(let x=from;x>to;x-=8)await touch('touchMove',x,y+1);await touch('touchMove',to,y+1);};
-  const swipeState=()=>ev(`(()=>{const s=document.querySelector('[data-animated-reveal]'),f=s.querySelector('.cf-swipe-foreground'),a=s.querySelector('.cf-swipe-delete');return {x:new DOMMatrixReadOnly(getComputedStyle(f).transform).m41,opacity:Number(getComputedStyle(a).opacity),scale:new DOMMatrixReadOnly(getComputedStyle(a).transform).a,transition:getComputedStyle(f).transitionDuration,revealed:s.dataset.revealed,renders:swipeStats.renders,deleted:swipeStats.deleted,opened:swipeStats.opened};})()`);
+  const swipeState=()=>ev(`(()=>{const s=document.querySelector('body > .cf-app [data-animated-reveal]'),f=s.querySelector('.cf-swipe-foreground'),a=s.querySelector('.cf-swipe-delete');return {x:new DOMMatrixReadOnly(getComputedStyle(f).transform).m41,opacity:Number(getComputedStyle(a).opacity),scale:new DOMMatrixReadOnly(getComputedStyle(a).transform).a,transition:getComputedStyle(f).transitionDuration,revealed:s.dataset.revealed,renders:swipeStats.renders,deleted:swipeStats.deleted,opened:swipeStats.opened};})()`);
   await ev('window.scrollTo(0,0)');await settle();
-  samples.push(await ev(`(()=>{const r=document.querySelector('[data-animated-reveal]').getBoundingClientRect();return {swipeBounds:r.toJSON(),hit:document.elementFromPoint(330,130)?.outerHTML.slice(0,300),overlays:[...document.querySelectorAll('.fixed')].map(x=>x.className)};})()`));
+  samples.push(await ev(`(()=>{const r=document.querySelector('body > .cf-app [data-animated-reveal]').getBoundingClientRect();return {swipeBounds:r.toJSON(),hit:document.elementFromPoint(330,130)?.outerHTML.slice(0,300),overlays:[...document.querySelectorAll('.fixed')].map(x=>x.className)};})()`));
   await drag(300,276);const partial=await swipeState();await touch('touchMove',240,131);const more=await swipeState();samples.push({partial,more});
   check(partial.x<0&&more.x<partial.x&&partial.opacity>0&&more.opacity>partial.opacity&&more.scale>partial.scale,'Workout swipe follows finger; action progressively fades and scales in');
   check(partial.renders>0&&partial.renders===more.renders,'Pointer moves do not cause React commits');
@@ -142,13 +143,35 @@ try {
   await touch('touchStart',200,130);await touch('touchMove',197,50);await touch('touchEnd');await sleep(300);check((await swipeState()).revealed==='false','Native vertical pan does not reveal Delete');
   await ev('window.scrollTo(0,0)');await drag(300,50);await touch('touchEnd');await sleep(300);check((await swipeState()).deleted===0,'Full workout swipe only reveals confirmation action');
   writeFileSync(resolve(out,'swipe-open.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
-  const action=await ev(`(()=>{const r=document.querySelector('[data-animated-reveal] .cf-swipe-delete').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  const action=await ev(`(()=>{const r=document.querySelector('body > .cf-app [data-animated-reveal] .cf-swipe-delete').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};})()`);
   samples.push({beforeDelete:await swipeState(),action});await touch('touchStart',action.x,action.y);await touch('touchEnd');await sleep(300);samples.push({afterDelete:await swipeState()});check((await swipeState()).deleted===1&&(await swipeState()).opened===0,'Separate Delete tap requests existing confirmation once without opening workout');
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});check(['0s','1e-05s'].includes((await swipeState()).transition),'Reduced motion disables settling animation');
+  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  // Raw touch tap in this isolated fixture also fails to emit click with the published baseline.
+  // Check generic action activation with trusted CDP mouse events; gestures stay touch-based.
+  for(const label of ['client','dashboard','exercise']){
+    await call('Page.navigate',{url:pathToFileURL(resolve(out,'fixture.html')).href});await until('!!window.audit');await ev('window.audit.ready');
+    await call('Emulation.setTouchEmulationEnabled',{enabled:false});await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+    await ev(`window.showGenericSwipe('${label}');window.scrollTo(0,0)`);await settle();
+    await drag(300,276);const first=await swipeState();await touch('touchMove',240,131);const second=await swipeState();
+    check(first.x<0&&second.x<first.x&&second.opacity>first.opacity&&second.scale>first.scale,label+': shared action follows finger, fades and scales progressively');
+    check(first.renders>0&&first.renders===second.renders,label+': partial swipe movement causes no React commits');
+    await touch('touchEnd');await sleep(300);
+    check(Math.abs((await swipeState()).x+88)<1&&(await swipeState()).deleted===0,label+': partial release opens action without requesting deletion');
+    const tap=await ev(`(()=>{const r=document.querySelector('body > .cf-app [data-animated-reveal] .cf-swipe-delete').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+    await call('Input.dispatchMouseEvent',{type:'mousePressed',x:tap.x,y:tap.y,button:'left',buttons:1,clickCount:1});await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:tap.x,y:tap.y,button:'left',buttons:0,clickCount:1});await sleep(300);
+    check((await swipeState()).deleted===1&&(await swipeState()).opened===0,label+': button activation requests caller action once, without clicking foreground');
+    await drag(300,50);await touch('touchEnd');await sleep(300);
+    check((await swipeState()).deleted===2&&(await swipeState()).revealed==='false',label+': existing full-swipe callback fires once and settles closed');
+    await touch('touchStart',200,130);await touch('touchMove',197,50);await touch('touchEnd');await sleep(300);
+    check((await swipeState()).deleted===2&&(await swipeState()).revealed==='false',label+': native vertical pan neither reveals action nor requests deletion');
+  }
+  await ev(`window.showGenericSwipe('disabled',true);window.scrollTo(0,0)`);await settle();await drag(300,50);await touch('touchEnd');await sleep(300);
+  check((await swipeState()).x===0&&(await swipeState()).deleted===0,'Disabled shared surfaces cannot reveal or request deletion');
   check(errors.length===0,'No unhandled browser exceptions');
   writeFileSync(resolve(out,'swipe.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
   console.log('iOS PWA transition checks PASS:',checks.length,'catalog requests:',requests,'recovery:',samples.filter(x=>'networkRecoveryButtons'in x||'reopenedAfterFailureButtons'in x));
 } finally {
-  writeFileSync(resolve(out,'results.json'),JSON.stringify({checks,samples,errors,physicalIphone:false,engine:'Chromium with synthetic visualViewport and native CDP touch; actual editors/CSS; isolated delayed HTTP catalog, mocked backend services',productionRequests:0},null,2));
+  writeFileSync(resolve(out,'results.json'),JSON.stringify({checks,samples,errors,physicalIphone:false,engine:'Chromium with synthetic visualViewport and native CDP touch; actual editors/CSS; isolated delayed HTTP catalog, mocked backend services',productionRequests:0,genericActionActivation:'CDP mouse; raw touch tap emits no click on unchanged baseline either'},null,2));
   if(ws?.readyState===1){await Promise.race([call('Browser.close').catch(()=>{}),sleep(500)]);ws.close();}browser.kill();server.closeAllConnections();server.close();
 }

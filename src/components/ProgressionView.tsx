@@ -64,6 +64,7 @@ import { loadLatestExercisePerformance, loadLatestExercisePerformances } from '.
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
+import { copiedWorkoutExercisePlan } from '../lib/workoutCopy';
 import {
   appendWorkoutSetState,
   removeWorkoutSetState,
@@ -1559,13 +1560,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           scheduledTime,
           entries: workout.exercises.map(item => ({
             exercise: { id: item.exercise.id },
-            sets: item.sets,
-            reps: item.reps,
-            rpe: null,
-            rest: item.rest,
-            weightUnit: item.weightUnit, measurementType: item.measurementType, durationSeconds: item.durationSeconds,
-            weight: item.weight ?? null,
-            initialSets: item.performedSets,
+            ...copiedWorkoutExercisePlan(item),
             groupId: item.groupId ? runtimeGroupIds.get(item.groupId) ?? null : null,
             groupSlotId: item.groupSlotId ? runtimeSlotIds.get(item.groupSlotId) ?? null : null,
             groupOrder: item.groupOrder,

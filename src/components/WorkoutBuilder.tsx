@@ -51,6 +51,7 @@ import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workout
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
+import { copiedWorkoutExercisePlan } from '../lib/workoutCopy';
 import { dissolveExerciseGroup, dissolveSingletonGroups, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
 import SwipeActionSurface from './SwipeActionSurface';
 import { orderCatalogForFavorites } from '../lib/personalization';
@@ -669,12 +670,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setEntries(workout.exercises.map(item => ({
       tempId: crypto.randomUUID(),
       exercise: item.exercise,
-      sets: item.sets,
-      reps: item.reps,
-      rpe: null,
-      rest: item.rest,
-      weight: item.weight ?? null, weightUnit:item.weightUnit, measurementType:item.measurementType, durationSeconds:item.durationSeconds,
-      initialSets:item.performedSets,
+      ...copiedWorkoutExercisePlan(item),
     })));
     setWorkoutName(workout.name);
     setSelectedTemplateId('');

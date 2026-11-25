@@ -104,6 +104,14 @@ const replacedPlan = plan.map(entry => entry.tempId === 'a' ? replaceExercisePre
 assert.deepEqual(replacedPlan.map(entry => entry.tempId), ['a', 'b'], 'replacement must preserve exercise order');
 assert.equal(replacedPlan[0].supersetId, 'pair-1', 'replacement must preserve any existing superset membership');
 assert.equal(replacedPlan[0].sets, 4, 'replacement must preserve the plan structure');
+assert.equal(replacedPlan[0].weight, 80, 'replacement must preserve manually entered weight');
+assert.equal(replacedPlan[0].reps, 12, 'replacement must preserve manually entered repetitions');
+const measuredPlan = { exercise: legPress, sets: 3, reps: 0, weight: 45.359237, weightUnit: 'lb', measurementType: 'time', durationSeconds: 90 };
+const measuredReplacement = replaceExercisePreservingPlan(measuredPlan, legCandidates[4]);
+assert.equal(measuredReplacement.weight, 45.359237, 'replacement must not convert or clear canonical manual weight');
+assert.equal(measuredReplacement.weightUnit, 'lb', 'replacement must retain display unit');
+assert.equal(measuredReplacement.durationSeconds, 90, 'replacement must retain manual seconds');
+assert.equal(measuredReplacement.measurementType, 'time', 'replacement must retain measurement choice');
 
 const split = partitionCompletedExerciseSets([
   { id: 'set-1', completed: true, weight: 80 },

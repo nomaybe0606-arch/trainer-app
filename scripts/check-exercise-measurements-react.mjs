@@ -60,7 +60,7 @@ const mocks={
  preferencesContext:"export const usePreferences=()=>({theme:'light',language:'ru'});",
  useAndroidBack:'export const useAndroidBack=()=>{};',nativeRuntime:'export const getNativeRuntime=()=>null;',diagnostics:'export const recordSafeError=()=>{};',entitlementAccess:'export const loadEntitlement=async()=>null;',
 };
-const bundle=await build({stdin:{contents:"export {default as Active} from './src/components/ProgressionView';export {default as Builder} from './src/components/WorkoutBuilder';export * from './src/lib/templateService';export {saveWorkoutPlan} from './src/lib/workoutService';export {WorkoutEditSession} from './src/lib/workoutEditSession';export * from './src/lib/previousWorkoutCopy';export {QueryClient,QueryClientProvider} from '@tanstack/react-query';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',mainFields:['module','main'],jsx:'automatic',plugins:[{name:'fixture',setup(b){b.onResolve({filter:/^react-dom$/},()=>({path:pathToFileURL(resolve('output/pro-trial-runtime/node_modules/react-dom/index.js')).href,external:true}));b.onResolve({filter:/^react(?:\/jsx-runtime)?$/},a=>({path:pathToFileURL(resolve('output/pro-trial-runtime/node_modules/react',a.path==='react'?'index.js':'jsx-runtime.js')).href,external:true}));b.onResolve({filter:/\/(supabase|hooks|preferencesContext|useAndroidBack|nativeRuntime|diagnostics|entitlementAccess)$/},a=>({path:a.path.split('/').at(-1),namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path]}));}}]});
+const bundle=await build({stdin:{contents:"export {default as Active} from './src/components/ProgressionView';export {default as Builder} from './src/components/WorkoutBuilder';export * from './src/lib/templateService';export {saveWorkoutPlan} from './src/lib/workoutService';export {copiedWorkoutExercisePlan} from './src/lib/workoutCopy';export {WorkoutEditSession} from './src/lib/workoutEditSession';export * from './src/lib/previousWorkoutCopy';export {QueryClient,QueryClientProvider} from '@tanstack/react-query';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',mainFields:['module','main'],jsx:'automatic',plugins:[{name:'fixture',setup(b){b.onResolve({filter:/^react-dom$/},()=>({path:pathToFileURL(resolve('output/pro-trial-runtime/node_modules/react-dom/index.js')).href,external:true}));b.onResolve({filter:/^react(?:\/jsx-runtime)?$/},a=>({path:pathToFileURL(resolve('output/pro-trial-runtime/node_modules/react',a.path==='react'?'index.js':'jsx-runtime.js')).href,external:true}));b.onResolve({filter:/\/(supabase|hooks|preferencesContext|useAndroidBack|nativeRuntime|diagnostics|entitlementAccess)$/},a=>({path:a.path.split('/').at(-1),namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path]}));}}]});
 writeFileSync(resolve(out,'editors.mjs'),bundle.outputFiles[0].text);const m=await import(pathToFileURL(resolve(out,'editors.mjs')));
 const React=(await import('../output/pro-trial-runtime/node_modules/react/index.js')).default,{act}=React;
 const{createRoot}=await import('../output/pro-trial-runtime/node_modules/react-dom/client.js');const{Simulate}=await import('../output/pro-trial-runtime/node_modules/react-dom/test-utils.js');
@@ -69,7 +69,7 @@ const checks=[],routes=[];let draft,renderKey=0;
 const check=(v,label)=>{assert(v,label);checks.push(label);};const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,70));});
 const render=async(builder=false,initialDraft)=>{await act(async()=>root.render(React.createElement(m.QueryClientProvider,{client:cache},React.createElement('div',{className:'cf-app'},React.createElement(builder?m.Builder:m.Active,{key:++renderKey,workoutId:builder?undefined:'a',clientId:'client',initialDraft,onDraftChange:d=>{draft=d;},onNavigate:(s,d)=>routes.push({s,d})})))));await settle();await settle();};
 const button=text=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);
-const click=async b=>{assert(b,'Missing button');await act(async()=>b.click());await settle();await settle();};
+const click=async b=>{assert(b,'Missing button; available: '+[...document.querySelectorAll('button')].map(x=>x.getAttribute('aria-label')??x.textContent.trim()).join(' | '));await act(async()=>b.click());await settle();await settle();};
 const heading=kind=>document.querySelector('[data-measurement-heading="'+kind+'"]');
 const choose=async(kind,text)=>{await click(heading(kind));assert(document.querySelector('[role=menu]')?.parentElement===document.body);await click(button(text));};
 const input=(placeholder)=>document.querySelector('input[placeholder="'+placeholder+'"]');
@@ -105,8 +105,14 @@ try{
  check(db.get('a').workout_exercises[0].weight_unit==='lb'&&heading('weight').textContent.includes('lb')&&document.body.textContent.includes('Сохранённая тренировка отличается'),'Other-device revision conflict leaves local measurement and server data intact');
  const copySource=workout('copy-source',exercise('copy-old',45.359237));copySource.status='completed';copySource.workout_exercises[0].weight_unit='lb';copySource.workout_exercises[0].workout_exercise_sets[1].weight=54.4310844;copySource.workout_exercises[0].workout_exercise_sets.forEach(s=>s.completed=true);db.set(copySource.id,copySource);
  const previous=await m.loadPreviousWorkoutPlan(copySource.id),previousExercise=previous.exercises[0];
- const copyId=await m.saveWorkoutPlan({clientId:'client',name:'Copied fixture',scheduledDate:'2026-11-21',scheduledTime:null,editSession:new m.WorkoutEditSession('fixture',null),entries:[{exercise:library,sets:previousExercise.sets,reps:previousExercise.reps,rpe:null,rest:90,weight:previousExercise.weight,weightUnit:previousExercise.weightUnit,measurementType:previousExercise.measurementType,initialSets:previousExercise.performedSets}]});
- check(db.get(copyId).workout_exercises[0].weight_unit==='lb'&&db.get(copyId).workout_exercises[0].workout_exercise_sets.map(s=>s.weight).join()==='45.359237,54.4310844'&&db.get(copyId).workout_exercises[0].workout_exercise_sets.every(s=>!s.completed),'Actual previous-workout loader and plan service retain different set weights without marking new sets complete');
+ const copyId=await m.saveWorkoutPlan({clientId:'client',name:'Copied fixture',scheduledDate:'2026-11-21',scheduledTime:null,editSession:new m.WorkoutEditSession('fixture',null),entries:[{exercise:library,...m.copiedWorkoutExercisePlan(previousExercise)}]});
+ check(db.get(copyId).workout_exercises[0].weight_unit==='lb'&&db.get(copyId).workout_exercises[0].workout_exercise_sets.every(s=>s.weight===null&&s.reps===0&&s.duration_seconds===null&&s.rpe===null&&!s.completed),'Copy preserves lb display while new sets have no past results');
+ check(previousExercise.performedSets[0].weight===45.359237&&previousExercise.performedSets[1].weight===54.4310844,'Copy does not change canonical historical weights');
+ for(const weightUnit of ['kg','lb'])for(const measurementType of ['reps','time']){
+  const seed={...previousExercise,weightUnit,measurementType,durationSeconds:90};
+  const plan=m.copiedWorkoutExercisePlan(seed);
+  check(plan.weightUnit===weightUnit&&plan.measurementType===measurementType&&plan.sets===2&&plan.weight===null&&plan.reps===0&&plan.durationSeconds===null&&plan.rpe===null&&!plan.initialSets,'Copy clears actual results while preserving '+weightUnit+'/'+measurementType);
+ }
  const template=await m.createWorkoutTemplate('Timed fixture','trainer',[{exercise:library,sets:2,reps:0,rpe:null,rest:90,weight:45.359237,weightUnit:'lb',measurementType:'time',durationSeconds:60}]);
  check(template.ok&&templateRows[0].weight_unit==='lb'&&templateRows[0].target_weight===45.359237&&templateRows[0].target_duration_seconds===60,'Actual template service preserves canonical prescriptions and display units');
  contract=43;const beforeUnsupported=templateRows.length;
@@ -126,5 +132,24 @@ try{
  check(!draft.entries[0].measurementClearConfirmed&&!draft.entries[0].initialSets,'Acknowledged plan retires consumed clear/copy intent from the local draft');
  await render(true,emptyDraft);
  check(document.querySelector('input[aria-label="Вес (кг)"]').value===''&&document.querySelector('input[aria-label="Повторы"]').value==='','Unassigned builder numbers remain visibly empty instead of rendering a hidden zero');
+ // Both creation entry points must repeat structure, not actual performances.
+ const emptyCopyDraft={...copy(initial),workoutName:'',entries:[],expanded:null};
+ await render(true,emptyCopyDraft);
+ await click(document.querySelector('button[aria-label="Повторить тренировку Workout copy-source"]'));
+ check(draft.entries[0].weightUnit==='lb'&&draft.entries[0].sets===2&&draft.entries[0].reps===0&&draft.entries[0].weight===null&&draft.entries[0].durationSeconds===null&&!draft.entries[0].initialSets,'Real builder copy leaves values empty and preserves lb and set count');
+ const copiedDraft=copy(draft);await render(true,copiedDraft);
+ check(draft.entries[0].weight===null&&draft.entries[0].reps===0&&!draft.entries[0].initialSets,'Restoring copied builder draft cannot reintroduce performed values');
+ await click(button('Сохранить'));
+ const savedBuilder=[...db.values()].filter(w=>w.id!=='copy-source'&&w.name==='Workout copy-source').at(-1);
+ check(savedBuilder?.workout_exercises[0].workout_exercise_sets.every(s=>s.weight===null&&s.reps===0&&s.duration_seconds===null&&!s.completed),'Real builder persists empty copied sets via actual M44 plan service');
+ const activeCopy=workout('a');activeCopy.workout_exercises=[];db.set('a',activeCopy);
+ await act(async()=>root.render(null));cache.clear();localStorage.clear();sessionStorage.clear();
+ await render();
+ for(let i=0;i<20&&!document.querySelector('button[aria-label="Повторить тренировку Workout copy-source"]');i++)await settle();
+ await click(document.querySelector('button[aria-label="Повторить тренировку Workout copy-source"]'));
+ check(db.get('a').workout_exercises[0].weight_unit==='lb'&&db.get('a').workout_exercises[0].workout_exercise_sets.every(s=>s.weight===null&&s.reps===0&&s.duration_seconds===null&&!s.completed),'Real empty active workout copy persists empty values via actual M44 service');
+ await render();await click([...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Жим лёжа')));
+ check(input('Вес').value===''&&heading('weight').textContent.includes('lb'),'Reopened copied active workout has empty weight with correct lb heading');
+ check(db.get('copy-source').workout_exercises[0].workout_exercise_sets.map(s=>s.weight).join()==='45.359237,54.4310844','Neither copy entry point modifies completed source workout');
  console.log('Measurement editors checks PASS:',checks.length);
 }finally{writeFileSync(resolve(out,'results.json'),JSON.stringify({checks,calls:calls.map(c=>({command:c.p_command,operation:c.p_operation_id})),realEditorsAndServices:true,backend:'in-memory RPC adapter; SQL suite is separate',iphoneHardware:false},null,2));await act(async()=>root.unmount());cache.clear();dom.window.close();}

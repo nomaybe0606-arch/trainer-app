@@ -18,6 +18,11 @@ globalThis.__samsung={service,supabase,clients,libraryList,empty,client:id=>clie
 const previous={id:'previous',name:'Copied workout',exercises:[{workoutExerciseId:'old',exercise:library,sets:1,reps:10,rpe:null,rest:90,groupId:null,groupSlotId:null,groupOrder:null,continuationIndex:0,roundOffset:0,performedSets:[]}]};
 let copyWrites=0,denyCopy=false;service.saveWorkoutPlan=async input=>{if(denyCopy)throw Error('Injected copy rejection');copyWrites++;const w=db.get(input.workoutId);w.name=input.name;w.workout_exercises=clone(db.get('b').workout_exercises).map((e,i)=>({...e,id:'copy-ex-'+input.workoutId+'-'+i,workout_exercise_sets:e.workout_exercise_sets.map((v,j)=>({...v,id:'copy-set-'+input.workoutId+'-'+j,workout_exercise_id:'copy-ex-'+input.workoutId+'-'+i,weight:0,reps:0,completed:false}))}));return input.workoutId;};
 globalThis.__samsung.previous=previous;
+Object.assign(previous.exercises[0], {weight:70,reps:15,weightUnit:'lb',measurementType:'reps',durationSeconds:null,
+ performedSets:[{set_number:1,weight:70,reps:15,rpe:9,variation_value:'wide',completed:true}]});
+let submittedCopy;
+const copyPlan=service.saveWorkoutPlan;
+service.saveWorkoutPlan=async input=>{submittedCopy=clone(input.entries);return copyPlan(input);};
 service.updateWorkoutExerciseNote=async(id,notes)=>{if(noteZeroNext){noteZeroNext=false;throw Error('Injected zero update');}const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);ex.notes=notes;};
 service.saveWorkoutSnapshot=async(sets,notes,finish,session)=>{if(rejectNext){rejectNext=false;throw Error('Rejected snapshot');}const w=db.get(session.workoutId);for(const s of sets)Object.assign(locate(s.id),s);for(const n of notes)w.workout_exercises.find(e=>e.id===n.id).notes=n.notes;if(finish)w.status='completed';w.edit_revision='r'+(++count);session.acceptServer(clone(w));return{workout_id:w.id,operation_id:'fixture',applied_revision:w.edit_revision,replayed:false,result:{},snapshot:clone(w)};};
 service.readWorkoutEditSnapshot=async id=>clone(db.get(id));service.resolveWorkoutPending=async()=>null;
@@ -36,6 +41,8 @@ const results=[],check=(condition,label)=>{results.push({label,status:condition?
 try{
  await show('a');check(!expand(),'Fixture starts with an empty visible workout');await click(button('Copy previous fixture'));await settle();
  check(copyWrites===1&&db.get('a').workout_exercises.length===1,'Copy RPC persists one plan without duplicate writes');
+ check(submittedCopy.every(e=>e.weight===null&&e.reps===0&&e.rpe===null&&e.durationSeconds===null&&!e.initialSets), 'Copy submits empty actual values instead of previous performed sets');
+ check(submittedCopy[0].sets===1&&submittedCopy[0].rest===90&&submittedCopy[0].weightUnit==='lb'&&submittedCopy[0].measurementType==='reps','Copy preserves set count, rest and measurement choices');
  check(Boolean(expand()),'Committed copy appears immediately in the mounted editor');
  check(!document.body.textContent.includes('Не сохранено')&&!document.body.textContent.includes('Сохраняем'),'Saved is shown only after the copied snapshot is read back');
  if(!process.argv.includes('--before')){await click(expand());await change(43);check(db.get('a').workout_exercises[0].workout_exercise_sets[0].weight===43&&!document.body.textContent.includes('Не сохранено'),'Copied set can be edited and confirmed');await show('b');await show('a');check(Boolean(expand())&&!document.body.textContent.includes('Не сохранено'),'Reopening the copied workout preserves confirmed values');}
