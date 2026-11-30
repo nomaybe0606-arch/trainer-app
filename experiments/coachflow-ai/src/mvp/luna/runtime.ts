@@ -17,6 +17,7 @@ export const LUNA_MVP_DIRECTORY=resolve(root,'output/coachflow-ai-luna-mvp');
 // Canonical text hashes survive Git's Windows CRLF / Linux LF checkout normalization.
 export function stableJson(value:unknown):string{return JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);}
 export const hash=(value:unknown)=>createHash('sha256').update((typeof value==='string'?value:stableJson(value)).replace(/\r\n/g,'\n')).digest('hex');
+export function deploymentConfigHash(text:string){const {name,version,...execution}=JSON.parse(text);void name;void version;return hash(execution);}
 export const LUNA_TEST_POLICY={version:'luna-manual-beta/v2',executionTarget:'authenticated-synthetic-closed-beta',model:LUNA_MODEL,budgetRub:50,requestReserveRub:2,maxRequests:25,maxBatch:3,
  plannerMaxCompletionTokens:3072,workoutMaxCompletionTokens:8192,outputMode:'local' as const,maximumInputUtf8Bytes:200000,timeoutMs:180000,
  rates:{currency:'RUB',inputPerMillion:17.5,outputPerMillion:68},automaticRetries:0,syntheticOnly:true,creditsAreTestOnly:true};
@@ -24,7 +25,7 @@ export function manualProposal(){
  const paths=['mvp/service.ts','mvp/luna/command.ts','mvp/luna/runtime.ts','mvp/http.ts','mvp/dev.ts','mvp/store.ts','mvp/credits.ts','mvp/errors.ts','assistant.ts','accounting.ts','context.ts','contracts.ts','fixtures.ts','validation.ts','server/runtime.ts','server/service.ts','server/ports.ts','coachflowBridge.ts','server/programV3.ts','server/program.ts','server/compactProgram.ts','server/prescriptionReview.ts','server/context.ts','server/knowledge.ts','server/complexComparison.ts','timeweb/adapter.ts','timeweb/budget.ts'];
  paths.push('mvp/luna/storage.ts','beta/access.ts','beta/storage.ts','beta/server.ts');
  const files=paths.map(p=>({path:'experiments/coachflow-ai/src/'+p,sha256:hash(readFileSync(resolve(root,'experiments/coachflow-ai/src',p),'utf8'))}));
- const deploymentFiles=['api/coachflow-ai.ts','api/tsconfig.json','vercel.json','src/lib/clientCreation.ts','src/lib/workoutPlanPayload.ts','src/lib/workoutEditSession.ts','src/lib/localCalendarDate.ts'].map(path=>({path,sha256:hash(readFileSync(resolve(root,path),'utf8'))}));
+ const deploymentFiles=['api/coachflow-ai.ts','api/tsconfig.json','vercel.json','src/lib/clientCreation.ts','src/lib/workoutPlanPayload.ts','src/lib/workoutEditSession.ts','src/lib/localCalendarDate.ts'].map(path=>({path,sha256:path==='vercel.json'?deploymentConfigHash(readFileSync(resolve(root,path),'utf8')):hash(readFileSync(resolve(root,path),'utf8'))}));
  const walk=(p:string):string[]=>readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(resolve(p,e.name)):[resolve(p,e.name)]);
  const library=walk(resolve(root,'experiments/coachflow-ai/knowledge')).sort().map(path=>({path:path.slice(root.length).replace(/\\/g,'/'),sha256:hash(readFileSync(path,'utf8'))}));
  const content={policy:LUNA_TEST_POLICY,commandRevision:COMMAND_REVISION,commandPromptSha256:hash(COMMAND_SYSTEM),commandSchemaSha256:hash(COMMAND_SCHEMA),workoutPromptSha256:hash(COMPACT_SYSTEM),workoutSchemaSha256:hash(COMPACT_SCHEMA),files,deploymentFiles,library,
@@ -63,9 +64,11 @@ export class MvpLunaRuntime implements AiProvider {
  async status(){
   let approved=false,reason='Бюджет реального теста ещё не согласован и не активирован.',budget:{ceilingRub:number;heldRub:number;calls:number;blocked:boolean}|null=null;
   const proposal=manualProposal();
-  try{if(this.#env.LOCAL_AI_ENABLE_PAID==='true'&&this.#env.LOCAL_AI_APPROVED_PLAN_SHA256===proposal.planHash){
+  const financialHash=this.#env.LOCAL_AI_APPROVED_PLAN_SHA256,executionHash=this.#env.LOCAL_AI_APPROVED_EXECUTION_SHA256;
+  const executionApproved=executionHash?!!this.#storage&&executionHash===proposal.planHash:financialHash===proposal.planHash;
+  try{if(this.#env.LOCAL_AI_ENABLE_PAID==='true'&&financialHash&&executionApproved){
    const auth=this.#storage?await this.#storage.authorization():JSON.parse(await readFile(resolve(this.directory,'authorization.json'),'utf8'));
-   if(auth?.ownerApproved===true&&auth.planHash===proposal.planHash&&hash(auth.policy)===hash(LUNA_TEST_POLICY)){
+   if(auth?.ownerApproved===true&&auth.planHash===financialHash&&hash(auth.policy)===hash(LUNA_TEST_POLICY)){
     const snapshot=await(this.#storage??new PersistentBudget(resolve(this.directory,'manual-budget-ledger.json'),LUNA_TEST_POLICY.budgetRub,50)).snapshot();
     if(snapshot.ceilingMicros!==LUNA_TEST_POLICY.budgetRub*1e6)throw Error('Unexpected manual ceiling');
     const calls=snapshot.entries.filter(e=>!e.id.endsWith(':overage')).length,blocked=snapshot.entries.some(e=>e.status!=='completed')||calls>=LUNA_TEST_POLICY.maxRequests||snapshot.usedMicros+LUNA_TEST_POLICY.requestReserveRub*1e6>snapshot.ceilingMicros;

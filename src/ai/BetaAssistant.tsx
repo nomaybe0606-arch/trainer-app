@@ -30,7 +30,7 @@ export default function BetaAssistant({trainerId,screen,data,onAvailable,onNavig
  const names=new Map(boot?.catalog.map(e=>[e.id,e.name])),workout=boot?.workouts.find(w=>w.snapshot.id===preview?.workoutId),client=boot?.clients.find(c=>c.id===preview?.clientId),card=boot?.clientCards.find(c=>c.id===preview?.clientId);
  return <div className="cf-ai-beta" key={trainerId}>
   {mode==='hidden'&&<DigitalPet onOpen={()=>setMode('mini')}/>}
-  <Chat mode={mode} context={context} request={request} storagePrefix={'cf-ai-beta-'+trainerId} onMode={changeMode} onData={setBoot} onNavigate={setPreview} notice="Закрытая бета · только вымышленные клиенты. Реальные карточки и результаты не передаются."/>
+  <Chat production mode={mode} context={context} request={request} storagePrefix={'cf-ai-beta-'+trainerId} onMode={changeMode} onData={setBoot} onNavigate={setPreview} notice="Закрытая бета · только вымышленные клиенты. Реальные карточки и результаты не передаются."/>
   {preview&&<dialog ref={previewDialog} className="ai-beta-preview" aria-label="Сохранённые тестовые данные" onCancel={()=>setPreview(null)}><button className="ai-secondary" onClick={()=>setPreview(null)}>Закрыть</button><h3>{client?.alias??'Тестовая программа'}</h3>{workout?<ProgramCard draft={workout.program} name={client?.alias??'Вымышленный клиент'} names={names} current savedId={workout.snapshot.id} busy={false} onSave={()=>undefined} onOpen={()=>undefined}/>:<><p>{card?.goal??'Данные вымышленного клиента'}</p><p>{card?.limitations}</p><p>{card?.notes}</p><p>Сохранено в изолированном пространстве беты, без записи в рабочие карточки CoachFlow.</p></>}</dialog>}
  </div>;
 }

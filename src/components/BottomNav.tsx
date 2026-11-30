@@ -12,7 +12,7 @@ const items: { screen: Screen; icon: typeof LayoutDashboard; label: string; isHo
 ];
 
 export default function BottomNav({ active, onNavigate,aiAvailable=false }: Props) {
-  const visibleItems=aiAvailable?[...items.slice(0,3),{screen:'ai' as Screen,icon:Sparkles,label:'AI'},...items.slice(3)]:items;
+  const visibleItems=aiAvailable?[...items.slice(0,2),{screen:'ai' as Screen,icon:Sparkles,label:'AI'},...items.slice(2)]:items;
   const navRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
   const lastY = useRef(0);

@@ -10,8 +10,9 @@ import {BetaLunaStorage,initialBetaState} from './storage.ts';
 import type {BetaState} from './storage.ts';
 export interface BetaRow {trainer_id:string;revision:number;payload:BetaState|null}
 export interface BetaDatabase {read(owner:string):Promise<BetaRow|null>;acquire(owner:string,token:string):Promise<BetaRow>;commit(owner:string,token:string,revision:number,state:BetaState,release:boolean):Promise<number>}
-export interface BetaDependencies {env:Readonly<Record<string,string|undefined>>;verify(token:string):Promise<VerifiedBetaUser|null>;database:BetaDatabase;fetch?:typeof fetch;onRejected?:(error:unknown)=>void}
+export interface BetaDependencies {env:Readonly<Record<string,string|undefined>>;verify(token:string):Promise<VerifiedBetaUser|null>;database:BetaDatabase;fetch?:typeof fetch;onRejected?:(error:unknown)=>void;allowMockForTests?:boolean}
 const principal={trainerId:'demo-trainer',subject:'authenticated-isolated-synthetic-beta'};
+let executionReported=false;
 function keys(v:object,allowed:string[]){if(!v||Array.isArray(v)||Object.keys(v).some(k=>!allowed.includes(k)))throw Error('Invalid operation fields');}
 async function parse(req:IncomingMessage){let text='';for await(const part of req){text+=part.toString();if(Buffer.byteLength(text)>40000)throw Error('Request too large');}const b=JSON.parse(text||'{}');if(!b||typeof b!=='object'||Array.isArray(b))throw Error('Invalid body');return b;}
 /** Same-origin authenticated server endpoint. Never accepts an owner/principal or provider URL from the browser. */
@@ -24,7 +25,6 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   let owner:string;try{owner=assertBetaOwner(await d.verify(bearer.slice(7)),d.env).userId;}catch{respond(404,{enabled:false});return;}
   const origin=d.env.AI_BETA_ALLOWED_ORIGIN;if(!origin||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'){respond(403,{error:'Доступ запрещён.'});return;}
   const url=new URL(req.url??'/',origin),path=url.searchParams.get('path')??'status';if(!/^[a-zA-Z0-9/-]{1,180}$/.test(path))throw Error('Invalid route');
-  if(path==='status'&&req.method==='GET'){respond(200,{enabled:true,syntheticOnly:true,paidEnabled:false,storageRequired:true,planHash:manualProposal().planHash});return;}
   const writing=req.method==='POST';if(!writing&&req.method!=='GET')throw Error('Method not allowed');
   if(writing&&(req.headers.origin!==origin||!String(req.headers['content-type']).startsWith('application/json')))throw Error('Same-origin JSON required');
   const body=writing?await parse(req):{};
@@ -36,12 +36,14 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   const storage=new BetaLunaStorage(state,()=>flush!());
   // Two independent paid gates: owner approval in durable state + server flags/current plan.
   const paid=d.env.AI_BETA_PAID_ENABLED==='true';
-  const luna=new MvpLunaRuntime({...d.env,LOCAL_AI_ENABLE_PAID:paid?'true':'false',LOCAL_AI_APPROVED_PLAN_SHA256:paid?d.env.AI_BETA_APPROVED_PLAN_SHA256:undefined},{storage,fetch:d.fetch});
+  const luna=new MvpLunaRuntime({...d.env,LOCAL_AI_ENABLE_PAID:paid?'true':'false',LOCAL_AI_APPROVED_PLAN_SHA256:paid?d.env.AI_BETA_APPROVED_PLAN_SHA256:undefined,LOCAL_AI_APPROVED_EXECUTION_SHA256:d.env.AI_BETA_EXECUTION_PLAN_SHA256},{storage,fetch:d.fetch});
   const app=await LocalMvp.create({luna,checkpoint:state.app??undefined,testTopUp:0,recoverInterrupted:writing});
+  if(!d.allowMockForTests)await app.selectProvider(principal,'luna');
   let result:unknown;
-  if(path==='bootstrap'&&!writing)result={...await app.bootstrap(principal),csrf:'bearer-auth',beta:true};
+  if(path==='status'&&!writing)result={enabled:true,syntheticOnly:true,paidEnabled:(await luna.status()).ready,storageRequired:true,planHash:manualProposal().planHash};
+  else if(path==='bootstrap'&&!writing)result={...await app.bootstrap(principal),csrf:'bearer-auth',beta:true};
   else if(path==='conversations'&&writing){keys(body,[]);result=await app.createChat(principal);}
-  else if(path==='provider'&&writing){keys(body,['provider']);if(!['mock','luna'].includes(body.provider))throw Error('Unknown provider');result={...await app.selectProvider(principal,body.provider),csrf:'bearer-auth',beta:true};}
+  else if(path==='provider'&&writing){if(!d.allowMockForTests)throw Error('Unsupported action');keys(body,['provider']);if(!['mock','luna'].includes(body.provider))throw Error('Unknown provider');result={...await app.selectProvider(principal,body.provider),csrf:'bearer-auth',beta:true};}
   else if(path==='quote'&&writing){keys(body,['conversationId','expectedRevision','message','clientId','date','context','planningId','providerRevision']);assertSyntheticScreen(body.context);if(body.clientId&&!/^demo-client-[a-z]+$/.test(body.clientId))throw Error('Real client is not authorized');result=await app.quote(principal,body);}
   else if(path==='execute'&&writing){keys(body,['quoteId','operationId','confirmed']);result=await app.execute(principal,body.quoteId,body.operationId,body.confirmed===true);}
   else if(/^planning\/[-a-zA-Z0-9]+$/.test(path)&&!writing)result=await app.planningStatus(principal,path.split('/')[1]);
@@ -60,6 +62,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
  }
 };}
 export function productionBetaDependencies(env:Readonly<Record<string,string|undefined>>):BetaDependencies{
+ if(env.VERCEL==='1'&&!executionReported){console.info('CoachFlow AI execution fingerprint',manualProposal().planHash);executionReported=true;}
  const options={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
  // Created lazily: disabled deployments need no service-role key and do not query the database.
  const url=env.SUPABASE_URL??env.VITE_SUPABASE_URL,anonKey=env.SUPABASE_ANON_KEY??env.VITE_SUPABASE_ANON_KEY;

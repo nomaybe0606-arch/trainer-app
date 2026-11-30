@@ -27,7 +27,7 @@ try{
  const boot=await call('bootstrap');assert.equal(boot.credits.total,1500);assert.equal(boot.syntheticOnly,true);
  const state=database.rows.get(owner).payload;state.authorization={ownerApproved:true,planHash:plan.planHash,policy:LUNA_TEST_POLICY};
  Object.assign(env,{AI_BETA_PAID_ENABLED:'true',AI_BETA_APPROVED_PLAN_SHA256:plan.planHash,AI_API_KEY:'synthetic-not-a-real-key'});
- const luna=await call('provider',{provider:'luna'});assert.equal(luna.providerInfo.ready,true);assert.equal(paidCalls,0);
+ const luna=await call('bootstrap');assert.equal(luna.providerInfo.ready,true);assert.equal(paidCalls,0);
  console.log(JSON.stringify({status:'PASS',nativeImport:true,packagedPlanHash:plan.planHash,bootstrapCredits:1500,lunaReadiness:true,paidCalls}));
  `);
  const output=execFileSync(process.execPath,['--experimental-strip-types',resolve(directory,'verify.mjs')],{cwd:directory,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:30000});console.log(output.trim());
