@@ -1,0 +1,336 @@
+{
+  "approved": false,
+  "approvedFinancialPlanHash": "788c11dfa0f135618304696497f95c03d1642c4fd76ce355f9688ff9dfc3d7f8",
+  "technicalPlanHash": "79c531ca2ed0255b637fe951d9c0cac370c6f054eaa633da82d38bac0c110103",
+  "financialAndGenerationPolicyUnchanged": true,
+  "promptsCatalogAndLibraryUnchanged": true,
+  "reason": "Fix server packaging and native TypeScript loading; no professional or financial behavior change",
+  "changes": [
+    {
+      "path": "experiments/coachflow-ai/src/mvp/luna/runtime.ts",
+      "previousSha256": "47e67f530adf0f643bbb45bf3a3ef2b17fdd5ffab9df2cb920dde60595a3c6f3",
+      "currentSha256": "8a3a5c36624a88912c2ede91db459a9df6ecdaae2b2dc60f609f0b30be49379d"
+    },
+    {
+      "path": "vercel.json",
+      "previousSha256": "c9137950aff2748f885d4fce263c8ea88310d58f015d4156477e4d146e328d8d",
+      "currentSha256": "660ebc025fe9a0299474d901ef607953983fc5fde0d2e0954f11a3b6d8f2dcdf"
+    },
+    {
+      "path": "src/lib/workoutEditSession.ts",
+      "previousSha256": "0fad9fb9f3b57ced835bb7ff7c27ef096937b0b18055d09eddef3da2e2d73377",
+      "currentSha256": "380719b191b79dce5aa1f8e82cc5cfdda1146643df4794f097bf24cea064668e"
+    },
+    {
+      "path": "src/lib/localCalendarDate.ts",
+      "previousSha256": null,
+      "currentSha256": "689310afb599f1e3b40bb331e2f73b32cb26c73779a8e419cc1b215080a5b3c7"
+    }
+  ],
+  "plan": {
+    "policy": {
+      "version": "luna-manual-beta/v2",
+      "executionTarget": "authenticated-synthetic-closed-beta",
+      "model": "openai/gpt-6-luna",
+      "budgetRub": 50,
+      "requestReserveRub": 2,
+      "maxRequests": 25,
+      "maxBatch": 3,
+      "plannerMaxCompletionTokens": 3072,
+      "workoutMaxCompletionTokens": 8192,
+      "outputMode": "local",
+      "maximumInputUtf8Bytes": 200000,
+      "timeoutMs": 180000,
+      "rates": {
+        "currency": "RUB",
+        "inputPerMillion": 17.5,
+        "outputPerMillion": 68
+      },
+      "automaticRetries": 0,
+      "syntheticOnly": true,
+      "creditsAreTestOnly": true
+    },
+    "commandRevision": "luna-mvp-command/v1",
+    "commandPromptSha256": "df4111fee326fbff0a9d0fe9ff912a36795c9287ff8c07eccb50f915fe95c8c7",
+    "commandSchemaSha256": "a724bcb6a70c09cdbc65d56e84ed8e8fdd398c3ab92e06b783902b0280598735",
+    "workoutPromptSha256": "7238cf0418864b44dd70d0711bdd36f7b53b375d07a9f8dd6a84058e46857d92",
+    "workoutSchemaSha256": "f4c69a3e409c47329b20d138af84b91e51a212d36c04da68f9ea78a8c828c60a",
+    "files": [
+      {
+        "path": "experiments/coachflow-ai/src/mvp/service.ts",
+        "sha256": "a589131e5cd5c82ecf04dd799685fcbc34e2fbd91a372e945134823f05e4847d"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/luna/command.ts",
+        "sha256": "3b563978d0b601e87e3ec7bbfc8bddc03e41cbdc24be15f8f494ba1cec8f0b3e"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/luna/runtime.ts",
+        "sha256": "8a3a5c36624a88912c2ede91db459a9df6ecdaae2b2dc60f609f0b30be49379d"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/http.ts",
+        "sha256": "92f9cef5e142c066e2b37cab5f26bf6c7d4cf6cf96b35c2f41b2601aea6db8d5"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/dev.ts",
+        "sha256": "5281af98730f2d2c18bc4a082b9537201f86c40e084ecf1698db0587fdac95a5"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/store.ts",
+        "sha256": "76daff12984927275be435c3d7b316ed480e897d7bcf0b76fdee3245a7a9a778"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/credits.ts",
+        "sha256": "86e8b6738f49222ed43eaf15e4e71d9ec1b1f938c2f47ce889420056076db540"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/errors.ts",
+        "sha256": "86239dfada6c32ad9bebd8f6bf3df2d26529e08f5b8d5efd7c57930b02ef551e"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/assistant.ts",
+        "sha256": "19abcb0461e82f6dc36850baa69278d9fc1982f68d971d60bdc6a273bb55c4ef"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/accounting.ts",
+        "sha256": "9965d928a930644a0062a96041d4f79152cce7287269130730df98953fafc71e"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/context.ts",
+        "sha256": "f7c8e4cbb2b9669ad82e70ae1129117cf56cb037f6600c59bcb4c11b6741c4f9"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/contracts.ts",
+        "sha256": "b15a9a98a8d44e1f186c099e0e3a6035273a026324ef2743a239fbdcadf4d023"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/fixtures.ts",
+        "sha256": "cd9f9bb75a0352d70fb027eb4fd5e5c55fce2d43a27bce0250a4c3c8e64b079f"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/validation.ts",
+        "sha256": "c41aec3793f9f749e618080d05b6e8cb3f446c324ddef46844bce663efa959c4"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/runtime.ts",
+        "sha256": "e7d9e2976eb13b83fdb8b19c56588fcd2d449247ca194395254e0617cc146024"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/service.ts",
+        "sha256": "3b7f1bb685a846a621400b01923c32f1ceaa5f9933dab0f53297fb5baf143766"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/ports.ts",
+        "sha256": "77db8a01660340ce4256a28a655dbfd16e3370806a35555d8df22ccb4ad81818"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/coachflowBridge.ts",
+        "sha256": "e2af0bae7f86a8c90c2f2285c2b10b009ead0b720ef69f05fe32a0c94210d417"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/programV3.ts",
+        "sha256": "716dbd1e16e37d6221938a3146f9d8498da1feeb8780b9bd690b3a92b936d7b2"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/program.ts",
+        "sha256": "ce2de88e10b865e88268f05be946d633da784c2a6b5f602b66a0df6e5f60c615"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/compactProgram.ts",
+        "sha256": "10db193104dfc66ce1f4517e2dff264258818abf4db0c7585b5ba9b8bf973d6f"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/prescriptionReview.ts",
+        "sha256": "751b2ad7258324499a8f8f0391409a3b890ce3c68c399bb2f0177ab32169c9bd"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/context.ts",
+        "sha256": "efecc75b482d38b628a490e56a5739e79249a937d83f268d03454b8fb28f69f4"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/knowledge.ts",
+        "sha256": "a39d819399abdb2df34d81db0f036a3e42bd8a6ee6093a0758c5fa7fd5d49f2e"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/server/complexComparison.ts",
+        "sha256": "8af8a408bc27604235afc8014e41af42d2639217d51eda0cf9504a37ead4ffc9"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/timeweb/adapter.ts",
+        "sha256": "955b3a8ed5bac5ba59191594215abdcb7e341d00192d45c31e77702fe1beed1f"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/timeweb/budget.ts",
+        "sha256": "fd5d628bb647ee38a734cf76df11f1ae2b25a6d7de9f14cb28aca04fbe861b79"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/mvp/luna/storage.ts",
+        "sha256": "10be4a19852ed3ac15537371a25696c971bb1b5c28da232ca52b2c08282a4bbc"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/beta/access.ts",
+        "sha256": "ef12d005c85ddefebc139c9dd432cd17ea7ede6c7e103445d6c261b3671a2543"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/beta/storage.ts",
+        "sha256": "27d1a848b8de76194f941ab2e4b1f01c5d87ab315d0b6b3c0d28193ab0f8222b"
+      },
+      {
+        "path": "experiments/coachflow-ai/src/beta/server.ts",
+        "sha256": "e42f4f41d3cce92298870f208a5982232520774564a584db7822fd0aadb27cf1"
+      }
+    ],
+    "deploymentFiles": [
+      {
+        "path": "api/coachflow-ai.ts",
+        "sha256": "bcad6087009cd4bdd98eadd21c8d3f5b6439fabd0c0569822740cdcfb43f3a91"
+      },
+      {
+        "path": "api/tsconfig.json",
+        "sha256": "25b8c98bb94f42eaf9abe0ae80934210abbc2a823038264acd6a058943831f44"
+      },
+      {
+        "path": "vercel.json",
+        "sha256": "660ebc025fe9a0299474d901ef607953983fc5fde0d2e0954f11a3b6d8f2dcdf"
+      },
+      {
+        "path": "src/lib/clientCreation.ts",
+        "sha256": "826d41581a7c5f1f9a5471c8281546a46325c8b2983215b07cf68e457c7ea670"
+      },
+      {
+        "path": "src/lib/workoutPlanPayload.ts",
+        "sha256": "f60890110ba07cd04f646bcb37dde6a83b06700c1060a55698d3cb70d168e2bb"
+      },
+      {
+        "path": "src/lib/workoutEditSession.ts",
+        "sha256": "380719b191b79dce5aa1f8e82cc5cfdda1146643df4794f097bf24cea064668e"
+      },
+      {
+        "path": "src/lib/localCalendarDate.ts",
+        "sha256": "689310afb599f1e3b40bb331e2f73b32cb26c73779a8e419cc1b215080a5b3c7"
+      }
+    ],
+    "library": [
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/CODEX-INSTRUCTIONS.md",
+        "sha256": "eb998dac0ec63ff1ea308186539ee283cf4ffdfeeba15b2209134831ded3aca3"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/README.md",
+        "sha256": "d6deb939c4ca7bfd82f44e2b8488b59c85b39d23b297f452be78061324bc0c1b"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/core-policy.md",
+        "sha256": "cc9a469616a0ff0284ae1db72c293aa9a9091e23e91adb7a7144896f9d9502e2"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/01.md",
+        "sha256": "9b158fab0a3e71a8a97f9176a42c9a2ff11e0e88ed752ba881b4636734157800"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/02.md",
+        "sha256": "d8314ca4b98e1848871b1a311f83848db51067d53d55d31c94abc197780e94c3"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/03.md",
+        "sha256": "a32e5b7120fa49b80b8c444cf36d342b5e5577009da461fb9cd6ecc69e8a41d7"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/04.md",
+        "sha256": "932ef9cee06951760ee05a735152f68335ad07e4aa751fc83f8834c6205ac0c4"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/05.md",
+        "sha256": "fe87cba5d58b1205a4d2003aac54e873e187e28caf8176fdac3f57e4daf559b2"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/06.md",
+        "sha256": "bfbfa694bf568b963c2656a377d000e6ac8d937d1e6f97a388701174421b6130"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/07.md",
+        "sha256": "31c58f7922dbdbfb03fd67ee268ce32f704e3712a87c7bba09a6dd450abfe896"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/08.md",
+        "sha256": "5e0537dfe121d60ac02f615f4e87cf9bc41238fa0f371afd328aaafef26c831e"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/09.md",
+        "sha256": "711a4e1ce7fd26421cbeeeb307714c06e7e220f51ba63e74006da0a417ccc981"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/10.md",
+        "sha256": "83134ba6d82eadc619c9c5684807ea20bf24f738eb907ec83b860a8b5c96a241"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/11.md",
+        "sha256": "5301cdfaadd67a4194141cf9850cf6339bbf432b9d9672e6188636715e37bf6a"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/expert-cases/12.md",
+        "sha256": "8cc132ebb29a54bdb3e8e8c899e04d8b1247d1ce65a00bc693d0e3a2330531d3"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/knowledge-index.json",
+        "sha256": "f7c519de3e9bfb1a29b51895a2714275415a415e397672722e37d5c43c94a7ec"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/manifest.json",
+        "sha256": "f50907533c4530fe405405fbb8ea9ee2cc5f088ea3bbe71584a2442f85e3cd9f"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/01-methodology.md",
+        "sha256": "973f19b5abdcffdffc236e44d1c219946ae5807fb76373d5bf8fa699e6ad9e46"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/02-biomechanics.md",
+        "sha256": "a932adbef0646505ca95f369f2614120fde13899c3bcdb19efb154c334812839"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/03-anatomy.md",
+        "sha256": "512fd2b9365d5a41cfbd974b443c55050a1ef14710769b261e563678208aaa88"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/04-muscle-physiology.md",
+        "sha256": "c674aaae97bd531b752bbd8981fecae340e2cfcbc1b62d345435daa3b10419ce"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/05-fatigue.md",
+        "sha256": "4903427a5fb99803c85ce392a4075b63e0e08dbc3fe95f50f0f8173f5be821c9"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/06-periodization.md",
+        "sha256": "57909a0ede0b4a4829a0793eb3fbfbe630fcbf39f2e1e40e66f7c2bfc35d795f"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/07-adaptation.md",
+        "sha256": "7e7b9084e1f0f2e75a902099cd1c4e4ffee1d52a6224499e35df46601da388de"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/professional/08-sport-physiology.md",
+        "sha256": "fc6ff1448f47f26af7242c987b745507865771f30847cd84f98da0fb39cbd8d4"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/sources.json",
+        "sha256": "f06248f5a75174033a38193d56a99e4959d829520a4fde50827c32e39c09898b"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/CoachFlow-AI-Knowledge-v1.0/trainer-onboarding.md",
+        "sha256": "ce3aefe2cf41164624618ee9d63eebf703c89e3a33bfc3aad54b1c8093768809"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/import-provenance.json",
+        "sha256": "1dd6ec4a3d9f3ca2b2186be80ade7fd255c7eb2bd3e03af1c704a9b9aded4533"
+      },
+      {
+        "path": "/experiments/coachflow-ai/knowledge/source-review.json",
+        "sha256": "c9ed31c7a8c9adb48443a4621009ca0d1572fba216c5f294a8ebe5d96c6efe63"
+      }
+    ],
+    "catalogSeedSha256": "2a1696b40cb43d7c5cf80dfbcccfbe7c740e5f908e4606243f50358876a20b2c",
+    "note": "Proposal only. No paid authorization. Reserves are retained allocations, not a guaranteed API invoice ceiling; cache discounts ignored, reasoning included in output.",
+    "planHash": "79c531ca2ed0255b637fe951d9c0cac370c6f054eaa633da82d38bac0c110103"
+  }
+}

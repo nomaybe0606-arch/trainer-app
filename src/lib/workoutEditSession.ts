@@ -13,7 +13,13 @@ export interface WorkoutEditState {
 }
 export type WorkoutTransport = (operation: WorkoutWriteOperation) => Promise<WorkoutWriteReceipt>;
 export class WorkoutWriteError extends Error {
-  constructor(message: string, public code: string, public status = 0) { super(message); }
+  public code: string;
+  public status: number;
+  constructor(message: string, code: string, status = 0) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
 }
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(ordered)
@@ -27,11 +33,13 @@ export class WorkoutEditSession {
   private tail: Promise<unknown> = Promise.resolve();
   private listeners = new Set<() => void>();
   private counter = 0;
+  private storage?: Pick<Storage,'getItem'|'setItem'|'removeItem'>;
   private retained = true;
   get recoveryAvailable() { return this.retained; }
   retain: (state: WorkoutEditState) => boolean = () => true;
   constructor(trainerId: string, workoutId: string | null, restored?: WorkoutEditState | null,
-    private storage?: Pick<Storage,'getItem'|'setItem'|'removeItem'>) {
+    storage?: Pick<Storage,'getItem'|'setItem'|'removeItem'>) {
+    this.storage = storage;
     this.storage ??= typeof localStorage !== 'undefined' ? localStorage : undefined;
     this.state = restored?.trainerId === trainerId && (!workoutId || restored.workoutId === workoutId)
       ? clone(restored) : { trainerId,workoutId,revision:null,baseline:null,pending:null,conflict:false };

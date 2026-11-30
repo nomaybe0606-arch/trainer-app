@@ -3,7 +3,7 @@
   "functions": {
     "api/coachflow-ai.ts": {
       "maxDuration": 300,
-      "includeFiles": "{api/**,vercel.json,src/lib/{clientCreation,workoutPlanPayload,workoutEditSession}.ts,experiments/coachflow-ai/{src/**,knowledge/**,data/timeweb-v01/system.txt},supabase/migrations/20260729120000*.sql}"
+      "includeFiles": "{api/**,vercel.json,src/lib/{clientCreation,workoutPlanPayload,workoutEditSession,localCalendarDate}.ts,experiments/coachflow-ai/{src/**,knowledge/**,data/timeweb-v01/system.txt},supabase/migrations/20260729120000*.sql}"
     }
   },
   "headers": [
