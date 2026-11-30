@@ -163,7 +163,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "a12b1323f2c1426c444180b97bc16332e95da4ce96e7a8cbc37704edd5d84979"
+      "sha256": "c9137950aff2748f885d4fce263c8ea88310d58f015d4156477e4d146e328d8d"
     },
     {
       "path": "src/lib/clientCreation.ts",
@@ -298,5 +298,5 @@
   ],
   "catalogSeedSha256": "2a1696b40cb43d7c5cf80dfbcccfbe7c740e5f908e4606243f50358876a20b2c",
   "note": "Proposal only. No paid authorization. Reserves are retained allocations, not a guaranteed API invoice ceiling; cache discounts ignored, reasoning included in output.",
-  "planHash": "e98646ce5ee7260d51a7cc2e774489fcc8573d1fc939acfc73c612033d7c7968"
+  "planHash": "788c11dfa0f135618304696497f95c03d1642c4fd76ce355f9688ff9dfc3d7f8"
 }
