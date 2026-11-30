@@ -1,0 +1,115 @@
+{
+  "archive": "C:/Dev/CoachFlow-AI-Knowledge-v1.0.zip",
+  "archiveSha256": "d9ceccd2e70c4012b091f1b8cd2f1b2f6912dbcabf71e74287d5f01b726a5ded",
+  "importedAt": "2026-11-29",
+  "files": [
+    {
+      "path": "CODEX-INSTRUCTIONS.md",
+      "sha256": "eb998dac0ec63ff1ea308186539ee283cf4ffdfeeba15b2209134831ded3aca3"
+    },
+    {
+      "path": "core-policy.md",
+      "sha256": "cc9a469616a0ff0284ae1db72c293aa9a9091e23e91adb7a7144896f9d9502e2"
+    },
+    {
+      "path": "knowledge-index.json",
+      "sha256": "f7c519de3e9bfb1a29b51895a2714275415a415e397672722e37d5c43c94a7ec"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "f50907533c4530fe405405fbb8ea9ee2cc5f088ea3bbe71584a2442f85e3cd9f"
+    },
+    {
+      "path": "README.md",
+      "sha256": "d6deb939c4ca7bfd82f44e2b8488b59c85b39d23b297f452be78061324bc0c1b"
+    },
+    {
+      "path": "sources.json",
+      "sha256": "f06248f5a75174033a38193d56a99e4959d829520a4fde50827c32e39c09898b"
+    },
+    {
+      "path": "trainer-onboarding.md",
+      "sha256": "ce3aefe2cf41164624618ee9d63eebf703c89e3a33bfc3aad54b1c8093768809"
+    },
+    {
+      "path": "expert-cases/01.md",
+      "sha256": "9b158fab0a3e71a8a97f9176a42c9a2ff11e0e88ed752ba881b4636734157800"
+    },
+    {
+      "path": "expert-cases/02.md",
+      "sha256": "d8314ca4b98e1848871b1a311f83848db51067d53d55d31c94abc197780e94c3"
+    },
+    {
+      "path": "expert-cases/03.md",
+      "sha256": "a32e5b7120fa49b80b8c444cf36d342b5e5577009da461fb9cd6ecc69e8a41d7"
+    },
+    {
+      "path": "expert-cases/04.md",
+      "sha256": "932ef9cee06951760ee05a735152f68335ad07e4aa751fc83f8834c6205ac0c4"
+    },
+    {
+      "path": "expert-cases/05.md",
+      "sha256": "fe87cba5d58b1205a4d2003aac54e873e187e28caf8176fdac3f57e4daf559b2"
+    },
+    {
+      "path": "expert-cases/06.md",
+      "sha256": "bfbfa694bf568b963c2656a377d000e6ac8d937d1e6f97a388701174421b6130"
+    },
+    {
+      "path": "expert-cases/07.md",
+      "sha256": "31c58f7922dbdbfb03fd67ee268ce32f704e3712a87c7bba09a6dd450abfe896"
+    },
+    {
+      "path": "expert-cases/08.md",
+      "sha256": "5e0537dfe121d60ac02f615f4e87cf9bc41238fa0f371afd328aaafef26c831e"
+    },
+    {
+      "path": "expert-cases/09.md",
+      "sha256": "711a4e1ce7fd26421cbeeeb307714c06e7e220f51ba63e74006da0a417ccc981"
+    },
+    {
+      "path": "expert-cases/10.md",
+      "sha256": "83134ba6d82eadc619c9c5684807ea20bf24f738eb907ec83b860a8b5c96a241"
+    },
+    {
+      "path": "expert-cases/11.md",
+      "sha256": "5301cdfaadd67a4194141cf9850cf6339bbf432b9d9672e6188636715e37bf6a"
+    },
+    {
+      "path": "expert-cases/12.md",
+      "sha256": "8cc132ebb29a54bdb3e8e8c899e04d8b1247d1ce65a00bc693d0e3a2330531d3"
+    },
+    {
+      "path": "professional/01-methodology.md",
+      "sha256": "973f19b5abdcffdffc236e44d1c219946ae5807fb76373d5bf8fa699e6ad9e46"
+    },
+    {
+      "path": "professional/02-biomechanics.md",
+      "sha256": "a932adbef0646505ca95f369f2614120fde13899c3bcdb19efb154c334812839"
+    },
+    {
+      "path": "professional/03-anatomy.md",
+      "sha256": "512fd2b9365d5a41cfbd974b443c55050a1ef14710769b261e563678208aaa88"
+    },
+    {
+      "path": "professional/04-muscle-physiology.md",
+      "sha256": "c674aaae97bd531b752bbd8981fecae340e2cfcbc1b62d345435daa3b10419ce"
+    },
+    {
+      "path": "professional/05-fatigue.md",
+      "sha256": "4903427a5fb99803c85ce392a4075b63e0e08dbc3fe95f50f0f8173f5be821c9"
+    },
+    {
+      "path": "professional/06-periodization.md",
+      "sha256": "57909a0ede0b4a4829a0793eb3fbfbe630fcbf39f2e1e40e66f7c2bfc35d795f"
+    },
+    {
+      "path": "professional/07-adaptation.md",
+      "sha256": "7e7b9084e1f0f2e75a902099cd1c4e4ffee1d52a6224499e35df46601da388de"
+    },
+    {
+      "path": "professional/08-sport-physiology.md",
+      "sha256": "fc6ff1448f47f26af7242c987b745507865771f30847cd84f98da0fb39cbd8d4"
+    }
+  ]
+}

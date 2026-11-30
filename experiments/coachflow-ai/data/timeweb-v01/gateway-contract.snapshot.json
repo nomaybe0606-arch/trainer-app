@@ -1,0 +1,16 @@
+{
+  "source": "https://raw.githubusercontent.com/timeweb-cloud/sdk-go/main/api/openapi.yaml",
+  "officialDocs": "https://timeweb.cloud/api-docs",
+  "sha256": "861fa32a2261b0224f6c5804113cd11327bc6eb0d1abc5698749cca2b04c413b",
+  "schema": "components.schemas.ai-gateway-chat-completion-request",
+  "maxCompletionTokensIncludesReasoning": true,
+  "maxTokensIsLegacyAlias": true,
+  "temperatureRange": [
+    0,
+    2
+  ],
+  "reasoningEffortIsModelDependent": true,
+  "perModelSupportNotConfirmed": true,
+  "accountMetadataEndpoint": "https://api.timeweb.cloud/api/v3/cloud-ai/models",
+  "accountMetadataRequiresDifferentCredential": true
+}

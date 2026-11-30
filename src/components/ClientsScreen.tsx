@@ -1,3 +1,4 @@
+import { createClientWithTransport } from '../lib/clientCreation';
 import { archiveAccessibleClient } from '../lib/clientAccess';
 import { useState } from 'react';
 import { Plus, Search, X, ChevronRight, UserPlus, Weight, Trash2, LockKeyhole } from 'lucide-react';
@@ -54,17 +55,11 @@ export default function ClientsScreen({ onNavigate }: Props) {
     }
     setAdding(true);
     try {
-      await ensureTrainerProfile();
-      const { error } = await supabase.from('clients').insert({
-        trainer_id: getTrainerId(),
-        first_name: newFirst.trim(),
-        last_name: newLast.trim(),
-        goal: newGoal.trim(),
-        weight: newWeight ? parseFloat(newWeight) : null,
-        limitations: newLimitations.trim(),
-        is_active: true,
+      const trainerId = getTrainerId();
+      await createClientWithTransport({first_name:newFirst,last_name:newLast,goal:newGoal,weight:newWeight?parseFloat(newWeight):null,limitations:newLimitations}, {
+        trainerId,authorize:async()=>{await ensureTrainerProfile();if(getTrainerId()!==trainerId)throw Error('Сессия тренера изменилась. Повторите создание.');},
+        async insert(row){const {error}=await supabase.from('clients').insert(row);if(error)throw error;},
       });
-      if (error) throw error;
 
       setNewFirst(''); setNewLast(''); setNewGoal(''); setNewWeight(''); setNewLimitations('');
       setShowAdd(false);

@@ -1,3 +1,4 @@
+import {toLocalDateValue as toDateValue} from '../lib/localCalendarDate';
 import { Users, Calendar, TrendingUp, Zap, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check, Plus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
@@ -48,12 +49,7 @@ const hasWorkoutContent = (workout: TodayWorkout) =>
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; adminModeControl?: ReactNode; }
 
-const toDateValue = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
+
 
 const fromDateValue = (value: string) => new Date(`${value}T00:00:00`);
 

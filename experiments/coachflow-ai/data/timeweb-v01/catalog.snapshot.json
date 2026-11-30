@@ -1,0 +1,205 @@
+{
+  "source": "https://api.timeweb.ai/v1/models",
+  "checkedAt": "2026-11-26T13:33:26.380Z",
+  "facts": [
+    {
+      "name": "Claude 5.5 Haiku",
+      "apiModelId": "anthropic/claude-haiku-5-5",
+      "candidateApiModelId": "anthropic/claude-haiku-5-5",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "raw": {
+        "id": "anthropic/claude-haiku-5-5",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai",
+        "mode": "chat",
+        "max_input_tokens": 1000000,
+        "max_output_tokens": 128000
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "GPT-6 Luna",
+      "apiModelId": "openai/gpt-6-luna",
+      "candidateApiModelId": "openai/gpt-6-luna",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": 922000,
+      "maxOutputTokens": 128000,
+      "raw": {
+        "id": "openai/gpt-6-luna",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai",
+        "mode": "chat",
+        "max_input_tokens": 922000,
+        "max_output_tokens": 128000
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "MiMo V2.6 Flash",
+      "apiModelId": "xiaomi/mimo-v2.6-flash",
+      "candidateApiModelId": "xiaomi/mimo-v2.6-flash",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": null,
+      "maxOutputTokens": null,
+      "raw": {
+        "id": "xiaomi/mimo-v2.6-flash",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai"
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "Qwen 3.8 Flash",
+      "apiModelId": "dashscope/qwen3.8-flash",
+      "candidateApiModelId": "dashscope/qwen3.8-flash",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": 991808,
+      "maxOutputTokens": 131072,
+      "raw": {
+        "id": "dashscope/qwen3.8-flash",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai",
+        "mode": "chat",
+        "max_input_tokens": 991808,
+        "max_output_tokens": 131072
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "GLM 5.3 Flash",
+      "apiModelId": "zai/glm-5.3-flash",
+      "candidateApiModelId": "zai/glm-5.3-flash",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": 1048576,
+      "maxOutputTokens": 128000,
+      "raw": {
+        "id": "zai/glm-5.3-flash",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai",
+        "mode": "chat",
+        "max_input_tokens": 1048576,
+        "max_output_tokens": 128000
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "DeepSeek V4.1 Flash",
+      "apiModelId": null,
+      "candidateApiModelId": "deepseek/deepseek-flash",
+      "identityConfirmed": false,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": 1000000,
+      "maxOutputTokens": 393216,
+      "raw": {
+        "id": "deepseek/deepseek-flash",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai",
+        "mode": "chat",
+        "max_input_tokens": 1000000,
+        "max_output_tokens": 393216
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "Gemini 3.1 Flash Lite",
+      "apiModelId": "gemini/gemini-3.1-flash-lite",
+      "candidateApiModelId": "gemini/gemini-3.1-flash-lite",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": 1048576,
+      "maxOutputTokens": 65536,
+      "raw": {
+        "id": "gemini/gemini-3.1-flash-lite",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai",
+        "mode": "chat",
+        "max_input_tokens": 1048576,
+        "max_output_tokens": 65536
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "Qwen 3.7 Plus",
+      "apiModelId": "dashscope/qwen3.7-plus",
+      "candidateApiModelId": "dashscope/qwen3.7-plus",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": 991808,
+      "maxOutputTokens": 65536,
+      "raw": {
+        "id": "dashscope/qwen3.7-plus",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai",
+        "mode": "chat",
+        "max_input_tokens": 991808,
+        "max_output_tokens": 65536
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    },
+    {
+      "name": "MiMo V2.6 Pro",
+      "apiModelId": "xiaomi/mimo-v2.6-pro",
+      "candidateApiModelId": "xiaomi/mimo-v2.6-pro",
+      "identityConfirmed": true,
+      "source": "https://api.timeweb.ai/v1/models",
+      "checkedAt": "2026-11-26T13:33:26.380Z",
+      "maxInputTokens": null,
+      "maxOutputTokens": null,
+      "raw": {
+        "id": "xiaomi/mimo-v2.6-pro",
+        "object": "model",
+        "created": 1677610602,
+        "owned_by": "openai"
+      },
+      "temperature": null,
+      "reasoning": null,
+      "prices": null
+    }
+  ],
+  "unresolved": [
+    "DeepSeek alias version",
+    "MiMo token limits",
+    "Per-model generation parameters",
+    "Reasoning mode",
+    "Maximum cache/tier tariffs"
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "note": "Кандидаты из предыдущего обсуждения. В текущей сборке независимая проверка метаданных и соответствия утверждениям не выполнена. Не разрешать цитирование до проверки. Полные тексты не включены.",
+  "sources": [
+    {
+      "id": "S01",
+      "label": "ACSM 2026",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41843416/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S02",
+      "label": "Pelland 2026",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41343037/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S03",
+      "label": "Robinson 2024",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38970765/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S04",
+      "label": "Pelland 2022",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35247203/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S05",
+      "label": "Refalo 2023",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36334240/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S06",
+      "label": "Moesgaard 2022",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35044672/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S07",
+      "label": "Varela-Olalla 2025",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40644670/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S08",
+      "label": "Maeo 2021",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33009197/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S09",
+      "label": "Lopez 2021",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33433148/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S10",
+      "label": "Maeo 2023",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35819335/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S11",
+      "label": "Wackerhage 2019",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30335577/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S12",
+      "label": "Singer 2024",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39205815/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S13",
+      "label": "Neal 2024",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39401870/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S14",
+      "label": "Desmeules 2025",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S15",
+      "label": "Murphy Koehler 2022",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/34623696/",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S16",
+      "label": "IUSCA 2021",
+      "url": "https://doi.org/10.47206/ijsc.v1i1.81",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S17",
+      "label": "Enoka Duchateau 2016",
+      "url": "https://doi.org/10.1249/MSS.0000000000000929",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S18",
+      "label": "Craven 2022",
+      "url": "https://doi.org/10.1007/s40279-022-01706-y",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S19",
+      "label": "Bell 2023",
+      "url": "https://doi.org/10.1186/s40798-023-00633-0",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S20",
+      "label": "George 2021",
+      "url": "https://doi.org/10.2519/jospt.2021.0304",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S21",
+      "label": "Gastin 2001",
+      "url": "https://doi.org/10.2165/00007256-200131100-00003",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S22",
+      "label": "Schumann 2022",
+      "url": "https://doi.org/10.1007/s40279-021-01587-7",
+      "status": "pending_verification",
+      "citation_allowed": false
+    },
+    {
+      "id": "S23",
+      "label": "Morton 2018",
+      "url": "https://doi.org/10.1136/bjsports-2017-097608",
+      "status": "reserve",
+      "citation_allowed": false
+    },
+    {
+      "id": "S24",
+      "label": "Neumann 4th edition",
+      "isbn": "9780323718592",
+      "status": "bibliographic_only",
+      "citation_allowed": false
+    }
+  ]
+}

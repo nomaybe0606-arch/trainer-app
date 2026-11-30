@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LayoutDashboard, Users, Dumbbell, Menu } from 'lucide-react';
+import { LayoutDashboard, Users, Dumbbell, Menu, Sparkles } from 'lucide-react';
 import type { Screen } from '../lib/types';
 
-interface Props { active: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
+interface Props { active: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; aiAvailable?:boolean }
 
 const items: { screen: Screen; icon: typeof LayoutDashboard; label: string; isHome?: boolean }[] = [
   { screen: 'dashboard', icon: LayoutDashboard, label: 'Сегодня', isHome: true },
@@ -11,7 +11,8 @@ const items: { screen: Screen; icon: typeof LayoutDashboard; label: string; isHo
   { screen: 'settings', icon: Menu, label: 'Настройки' },
 ];
 
-export default function BottomNav({ active, onNavigate }: Props) {
+export default function BottomNav({ active, onNavigate,aiAvailable=false }: Props) {
+  const visibleItems=aiAvailable?[...items.slice(0,3),{screen:'ai' as Screen,icon:Sparkles,label:'AI'},...items.slice(3)]:items;
   const navRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
   const lastY = useRef(0);
@@ -77,8 +78,8 @@ export default function BottomNav({ active, onNavigate }: Props) {
   }, []);
   return (
     <nav ref={navRef} className="cf-nav" data-compact={compact} aria-label="Основная навигация">
-      <div className="cf-nav-items">
-        {items.map((item, idx) => {
+      <div className="cf-nav-items" style={aiAvailable?{gridTemplateColumns:'repeat(5,minmax(0,1fr))'}:undefined}>
+        {visibleItems.map((item, idx) => {
           const isActive = item.isHome ? active === 'dashboard' : active === item.screen;
           return (
             <button key={`${item.screen}-${idx}`} onClick={() => onNavigate(item.screen)}

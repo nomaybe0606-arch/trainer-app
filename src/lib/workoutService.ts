@@ -1,3 +1,4 @@
+import { workoutPlanPayload } from './workoutPlanPayload';
 import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
 import { recordSafeError } from './diagnostics';
 import { loadEntitlement } from './entitlementAccess';
@@ -68,9 +69,7 @@ export async function saveWorkoutPlan(input:WorkoutPlanInput){
  if(input.entries.some(e=>e.weightUnit==='lb'||e.measurementType==='time'||!!e.initialSets?.length))await requireMeasurementContract();
  await ensureTrainerProfile();const session=required(input.editSession);await session.drain().catch(()=>undefined);
  const time=input.scheduledTime?input.scheduledTime.substring(0,5)+':00':null;
- const r=await write(session,'plan',{measurement_version:1,template_id:input.templateId??null,client_id:input.clientId,name:input.name||'Новая тренировка',scheduled_date:input.scheduledDate,scheduled_time:time,
-  ...(session.workoutId?await scheduleTarget(session,input.clientId,input.scheduledDate,time):{}),
-  entries:input.entries.map(e=>({workout_exercise_id:e.workoutExerciseId??null,exercise_id:e.exercise.id,sets:e.sets,reps:measurementTypeOf(e.measurementType)==='time'?0:e.reps,rpe:e.rpe,rest_seconds:e.rest,weight:e.weight??null,weight_unit:weightUnitOf(e.weightUnit),measurement_type:measurementTypeOf(e.measurementType),duration_seconds:e.durationSeconds??null,initial_sets:e.initialSets??null,clear_second:e.measurementClearConfirmed??false,group_id:e.groupId??null,group_slot_id:e.groupSlotId??null,group_order:e.groupOrder??null,continuation_index:e.continuationIndex??0,round_offset:e.roundOffset??0,group_rest_between_exercises_seconds:e.groupId?0:null,group_rest_between_rounds_seconds:e.groupId?90:null}))});return r.workout_id;
+ const r=await write(session,'plan',{...workoutPlanPayload(input),...(session.workoutId?await scheduleTarget(session,input.clientId,input.scheduledDate,time):{})});return r.workout_id;
 }
 export async function saveWorkoutSnapshot(sets:WorkoutSetInput[],notes:{id:string;notes:string}[],finish:boolean,session:WorkoutEditSession){return write(session,'snapshot',{measurement_version:1,sets:sets.map(({id,weight,reps,duration_seconds,rpe,variation_value,completed})=>({id,weight,reps,duration_seconds:duration_seconds??null,rpe,variation_value,completed})),notes,finish});}
 export async function saveWorkoutSets(sets:WorkoutSetInput[],session?:WorkoutEditSession){const s=required(session);await s.drain().catch(()=>undefined);return saveWorkoutSnapshot(sets,(s.baseline?.workout_exercises??[]).map(e=>({id:e.id,notes:e.notes??''})),false,s);}

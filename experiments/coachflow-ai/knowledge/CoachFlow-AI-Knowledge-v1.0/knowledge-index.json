@@ -1,0 +1,32 @@
+{
+  "CREATE": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    7
+  ],
+  "EDIT": [
+    1,
+    2,
+    3,
+    6,
+    7
+  ],
+  "ANALYZE": [
+    4,
+    5,
+    6
+  ],
+  "PLAN": [
+    1,
+    4,
+    5,
+    6,
+    7
+  ],
+  "LOG": [],
+  "Q&A": "select relevant sections",
+  "case_selection": "select relevant cases only; no mandatory templates"
+}

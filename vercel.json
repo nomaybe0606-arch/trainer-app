@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/coachflow-ai.ts": {
+      "maxDuration": 300,
+      "includeFiles": "{api/**/*.ts,api/tsconfig.json,vercel.json,src/lib/clientCreation.ts,src/lib/workoutPlanPayload.ts,src/lib/workoutEditSession.ts,experiments/coachflow-ai/src/**/*.ts,experiments/coachflow-ai/knowledge/**,experiments/coachflow-ai/data/timeweb-v01/system.txt,supabase/migrations/20260729120000_expand_standard_exercise_library_to_200.sql}"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -30,6 +36,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/coachflow-ai",
+      "destination": "/api/coachflow-ai"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"

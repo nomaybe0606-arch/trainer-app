@@ -1,0 +1,29 @@
+{
+  "name": "coachflow-ai-local-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "node --experimental-strip-types src/cli.ts demo",
+    "chat": "node --experimental-strip-types src/cli.ts chat",
+    "test": "node --experimental-strip-types --test src/prototype.test.ts src/timeweb/timeweb.test.ts src/server/server.test.ts src/server/knowledge.test.ts src/server/programV3.test.ts src/diagnostics/diagnostics.test.ts",
+    "knowledge:prepare-control": "node --experimental-strip-types src/server/cli.ts prepare-knowledge-control",
+    "v3:demo": "node --experimental-strip-types src/server/cli.ts v3-demo",
+    "v3:prepare-comparison": "node --experimental-strip-types src/server/cli.ts prepare-v3-comparison",
+    "v3:diagnose-json": "node --experimental-strip-types src/diagnostics/runJsonAudit.ts",
+    "v3:prepare-complex": "node --experimental-strip-types src/server/cli.ts prepare-v3-complex",
+    "v3:server": "node --env-file-if-exists=.env.timeweb.local --env-file-if-exists=.env.server.local --experimental-strip-types src/server/cli.ts serve-v3",
+    "server:mock-demo": "node --experimental-strip-types src/server/cli.ts mock-demo",
+    "server:start": "node --env-file-if-exists=.env.timeweb.local --env-file-if-exists=.env.server.local --experimental-strip-types src/server/cli.ts serve",
+    "server:prepare-control": "node --env-file-if-exists=.env.timeweb.local --env-file-if-exists=.env.server.local --experimental-strip-types src/server/cli.ts prepare-control",
+    "server:control": "node --env-file-if-exists=.env.timeweb.local --env-file-if-exists=.env.server.local --experimental-strip-types src/server/cli.ts control",
+    "timeweb:prepare": "node --env-file-if-exists=.env.timeweb.local --experimental-strip-types src/timeweb/benchmark.ts prepare",
+    "timeweb:catalog": "node --env-file=.env.timeweb.local --experimental-strip-types src/timeweb/benchmark.ts catalog",
+    "timeweb:metadata": "node --experimental-strip-types src/timeweb/benchmark.ts metadata",
+    "timeweb:assess": "node --env-file=.env.timeweb.local --experimental-strip-types src/timeweb/benchmark.ts assess",
+    "timeweb:run": "node --env-file=.env.timeweb.local --experimental-strip-types src/timeweb/benchmark.ts run",
+    "timeweb:init-ledger": "node --env-file=.env.timeweb.local --experimental-strip-types src/timeweb/benchmark.ts init-ledger --new-experiment-approved",
+    "typecheck": "node ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.json"
+  },
+  "engines": { "node": ">=22.13.0" }
+}

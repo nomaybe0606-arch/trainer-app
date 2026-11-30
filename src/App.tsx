@@ -1,6 +1,7 @@
 import { getUpdateSafety } from './lib/updateSafety';
 import NativeOtaNotice from './components/NativeOtaNotice';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
+const BetaAssistant=lazy(()=>import('./ai/BetaAssistant'));
 import type { NavData, Screen } from './lib/types';
 import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
@@ -40,11 +41,11 @@ import TrialNotice from './components/TrialNotice';
 import { useEntitlement } from './lib/entitlements';
 import { workoutDetailQueryKey, type WorkoutDetail } from './lib/workoutDetail';
 
-type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings';
+type TabScreen = 'dashboard' | 'clients' | 'workout-builder' | 'settings' | 'ai';
 type RouteState = { screen: Screen; data: NavData };
 type TabMemory = Record<TabScreen, RouteState>;
 
-const tabScreens: TabScreen[] = ['dashboard', 'clients', 'workout-builder', 'settings'];
+const tabScreens: TabScreen[] = ['dashboard', 'clients', 'workout-builder', 'settings', 'ai'];
 const authScreens: Screen[] = ['landing', 'login', 'register', 'forgot-password', 'reset-password', 'privacy'];
 
 const rootRouteForTab = (tab: TabScreen): RouteState => ({ screen: tab, data: {} });
@@ -67,6 +68,7 @@ const createInitialTabMemory = (): TabMemory => ({
   clients: rootRouteForTab('clients'),
   'workout-builder': rootRouteForTab('workout-builder'),
   settings: rootRouteForTab('settings'),
+  ai: rootRouteForTab('ai'),
 });
 
 const isTabScreen = (screen: Screen): screen is TabScreen =>
@@ -152,6 +154,7 @@ function AuthenticatedApp() {
   const [workoutDrafts, setWorkoutDrafts] = useState<Record<string, WorkoutBuilderDraft>>({});
   const [authReady, setAuthReady] = useState(false);
   const [activeTrainerId, setActiveTrainerId] = useState('');
+  const [aiAvailable,setAiAvailable]=useState(false);
   useEntitlement(activeTrainerId);
   const [appMode, setAppMode] = useState<'user' | 'admin'>('user');
   const [userRouteBeforeAdmin, setUserRouteBeforeAdmin] = useState<RouteState | null>(null);
@@ -197,6 +200,7 @@ function AuthenticatedApp() {
       }
 
       setActiveTrainerId(nextTrainerId);
+      if(trainerChanged)setAiAvailable(false);
       // INITIAL_SESSION may repeat while an anonymous registration form is open.
       if (!trainerChanged) return;
 
@@ -354,6 +358,7 @@ function AuthenticatedApp() {
       );
       case 'progression': return <ProgressionView key={routeKey} workoutId={navData.workoutId ?? ''} clientId={navData.clientId ?? ''} returnTo={navData.returnTo} onNavigate={navigate} />;
       case 'settings': return <SettingsScreen onNavigate={navigate} />;
+      case 'ai': return <div className="p-6 pb-24"><p>Закрытая AI-бета{aiAvailable?'':' сейчас недоступна'}.</p><button onClick={()=>navigate('dashboard')}>Вернуться к тренировкам</button></div>;
       case 'referrals': return <ReferralScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'trainer-profile': return <TrainerProfile returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'subscription': return <SubscriptionScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
@@ -414,7 +419,8 @@ function AuthenticatedApp() {
       {showPrivacy && <PrivacyOverlay origin={screen} onClose={() => setShowPrivacy(false)} />}
       <AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} />
       <TrialNotice trainerId={activeTrainerId} blocked={showPrivacy || trialBlocked || appMode === 'admin' || !['dashboard','clients','settings','subscription'].includes(screen)} />
-      {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} />}
+      {showBottomNav && <BottomNav active={activeTab} onNavigate={handleBottomNavigate} aiAvailable={aiAvailable} />}
+      {activeTrainerId&&appMode==='user'&&!isAuthScreen(screen)&&!Capacitor.isNativePlatform()&&!showPrivacy&&<Suspense fallback={null}><BetaAssistant key={activeTrainerId} trainerId={activeTrainerId} screen={screen} data={navData} onAvailable={setAiAvailable} onNavigate={navigate}/></Suspense>}
     </div>
   );
 }
