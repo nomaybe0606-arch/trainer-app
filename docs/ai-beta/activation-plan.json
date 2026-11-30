@@ -1,32 +1,35 @@
 {
-  "approved": false,
-  "approvedFinancialPlanHash": "788c11dfa0f135618304696497f95c03d1642c4fd76ce355f9688ff9dfc3d7f8",
-  "technicalPlanHash": "79c531ca2ed0255b637fe951d9c0cac370c6f054eaa633da82d38bac0c110103",
-  "financialAndGenerationPolicyUnchanged": true,
-  "promptsCatalogAndLibraryUnchanged": true,
-  "reason": "Fix server packaging and native TypeScript loading; no professional or financial behavior change",
-  "changes": [
-    {
-      "path": "experiments/coachflow-ai/src/mvp/luna/runtime.ts",
-      "previousSha256": "47e67f530adf0f643bbb45bf3a3ef2b17fdd5ffab9df2cb920dde60595a3c6f3",
-      "currentSha256": "8a3a5c36624a88912c2ede91db459a9df6ecdaae2b2dc60f609f0b30be49379d"
-    },
-    {
-      "path": "vercel.json",
-      "previousSha256": "c9137950aff2748f885d4fce263c8ea88310d58f015d4156477e4d146e328d8d",
-      "currentSha256": "660ebc025fe9a0299474d901ef607953983fc5fde0d2e0954f11a3b6d8f2dcdf"
-    },
-    {
-      "path": "src/lib/workoutEditSession.ts",
-      "previousSha256": "0fad9fb9f3b57ced835bb7ff7c27ef096937b0b18055d09eddef3da2e2d73377",
-      "currentSha256": "380719b191b79dce5aa1f8e82cc5cfdda1146643df4794f097bf24cea064668e"
-    },
-    {
-      "path": "src/lib/localCalendarDate.ts",
-      "previousSha256": null,
-      "currentSha256": "689310afb599f1e3b40bb331e2f73b32cb26c73779a8e419cc1b215080a5b3c7"
-    }
-  ],
+  "amendment": {
+    "at": "2026-11-30T20:50:03.012Z",
+    "approvedFinancialPlanHash": "788c11dfa0f135618304696497f95c03d1642c4fd76ce355f9688ff9dfc3d7f8",
+    "technicalPlanHash": "79c531ca2ed0255b637fe951d9c0cac370c6f054eaa633da82d38bac0c110103",
+    "authorization": "Owner explicitly approved technical SHA 79c531ca2ed0255b637fe951d9c0cac370c6f054eaa633da82d38bac0c110103 with reply да to the exact-hash confirmation",
+    "reason": "Include missing calendar helper; register it in fingerprint; express two existing constructors without non-erasable parameter properties",
+    "financialAndGenerationPolicyUnchanged": true,
+    "changes": [
+      {
+        "path": "experiments/coachflow-ai/src/mvp/luna/runtime.ts",
+        "previousSha256": "47e67f530adf0f643bbb45bf3a3ef2b17fdd5ffab9df2cb920dde60595a3c6f3",
+        "currentSha256": "8a3a5c36624a88912c2ede91db459a9df6ecdaae2b2dc60f609f0b30be49379d"
+      },
+      {
+        "path": "vercel.json",
+        "previousSha256": "c9137950aff2748f885d4fce263c8ea88310d58f015d4156477e4d146e328d8d",
+        "currentSha256": "660ebc025fe9a0299474d901ef607953983fc5fde0d2e0954f11a3b6d8f2dcdf"
+      },
+      {
+        "path": "src/lib/workoutEditSession.ts",
+        "previousSha256": "0fad9fb9f3b57ced835bb7ff7c27ef096937b0b18055d09eddef3da2e2d73377",
+        "currentSha256": "380719b191b79dce5aa1f8e82cc5cfdda1146643df4794f097bf24cea064668e"
+      },
+      {
+        "path": "src/lib/localCalendarDate.ts",
+        "previousSha256": null,
+        "currentSha256": "689310afb599f1e3b40bb331e2f73b32cb26c73779a8e419cc1b215080a5b3c7"
+      }
+    ],
+    "paidCalls": 0
+  },
   "plan": {
     "policy": {
       "version": "luna-manual-beta/v2",
