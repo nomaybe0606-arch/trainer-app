@@ -27,8 +27,11 @@ export function snapshotDraft(w:WorkoutDetail):ExplainedDraft{return{schemaVersi
 
 /** Uses the caller's bearer client (RLS + existing entitlement triggers/RPC), never service_role. */
 export class HostedDomain extends LocalMvpStore {
+ includeHistory=true;
  localDay=toLocalDateValue(new Date());
  readonly owner:string;readonly db:SupabaseClient;readonly journal:DomainState;readonly durable:()=>Promise<void>;
+
+ metric?: (stage:string,ms:number)=>void;private catalogRows:any[]=[];private templateRows:any[]=[];
  repository!:SyntheticTrainingRepository;clients:Client[]=[];snapshots:WorkoutDetail[]=[];fixture!:FixtureData;
  constructor(db:SupabaseClient,owner:string,journal:DomainState,durable:()=>Promise<void>){super(null);this.db=db;this.owner=owner;this.journal=journal;this.durable=durable;}
  private check(p:Principal){if(p.trainerId!==this.owner)throw new AccessDenied();}
@@ -36,18 +39,23 @@ export class HostedDomain extends LocalMvpStore {
   const signature=createHash('sha256').update(JSON.stringify(input)).digest('hex'),prior=this.journal.operations[key];
   if(prior){if(prior.signature!==signature)throw new AccessDenied();if(prior.status==='completed')return structuredClone(prior.result) as T;throw Error('Требуется проверка результата предыдущей операции. Повторная запись остановлена.');}
   this.journal.operations[key]={signature,status:'pending'};await this.durable();
-  try{const result=await run(domainId(this.owner,key));this.journal.operations[key]={signature,status:'completed',result:structuredClone(result)};await this.durable();return result;}
+  try{const started=performance.now(),result=await run(domainId(this.owner,key));this.metric?.('supabase_mutation',performance.now()-started);this.journal.operations[key]={signature,status:'completed',result:structuredClone(result)};await this.durable();return result;}
   catch(e){this.journal.operations[key].status='uncertain';this.journal.operations[key].error={name:e instanceof Error?e.name:'Error',message:e instanceof Error?e.message:'Unknown domain error',...(e instanceof Error&&e.cause?{cause:e.cause}:{})};await this.durable();throw e;}
  }
  async refresh(date=this.localDay){
-  const clients=await this.db.rpc('list_my_clients',{}, {count:'exact'});
-  if(clients.error||!clients.data||clients.data.length>1000||(clients.count??0)>1000||clients.data.some((c:Client)=>c.trainer_id!==this.owner))throw Error('Клиент недоступен или превышен размер контекста.');this.clients=(clients.data as Client[]).filter(c=>!c.access_locked);
-  const [catalog,workouts,templates]=await Promise.all([
+  const started=performance.now();
+  const [clients,catalog,workouts,templates]=await Promise.all([
+   this.db.rpc('list_my_clients',{}, {count:'exact'}),
    this.db.from('exercise_library').select('*',{count:'exact'}).eq('is_archived',false).order('id').limit(1000),
-   this.db.from('workouts').select('*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))',{count:'exact'}).eq('trainer_id',this.owner).order('scheduled_date',{ascending:false}).limit(1000),
-   this.db.from('workout_templates').select('id,name,workout_template_exercises(*),workout_template_exercise_groups(*)').or(`trainer_id.eq.${this.owner},is_global.eq.true`).limit(501),
+   this.db.from('workouts').select(this.includeHistory?'*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))':'id,trainer_id,client_id,name,status,scheduled_date,scheduled_time,edit_revision',{count:'exact'}).eq('trainer_id',this.owner).order('scheduled_date',{ascending:false}).limit(1000),
+   this.includeHistory?this.db.from('workout_templates').select('id,name,workout_template_exercises(*),workout_template_exercise_groups(*)').or(`trainer_id.eq.${this.owner},is_global.eq.true`).limit(501):Promise.resolve({data:[],error:null}),
   ]);
+  if(clients.error||!clients.data||clients.data.length>1000||(clients.count??0)>1000||clients.data.some((c:Client)=>c.trainer_id!==this.owner))throw Error('Клиент недоступен или превышен размер контекста.');
   if(catalog.error||workouts.error||templates.error||catalog.data!.length>1000||(catalog.count??0)>1000||(workouts.count??0)>1000||workouts.data!.length>1000||templates.data!.length>500)throw Error('Не удалось получить полный доступный контекст. Ничего не отправлено.');
+  this.clients=(clients.data as Client[]).filter(c=>!c.access_locked);this.catalogRows=catalog.data!;this.templateRows=templates.data!;this.snapshots=(workouts.data as unknown as WorkoutDetail[]).map(w=>({...w,workout_exercises:this.includeHistory?w.workout_exercises??[]:[]}));this.rebuild(date);this.metric?.('domain_initial_read',performance.now()-started);
+ }
+ async refreshClients(){const started=performance.now(),r=await this.db.rpc('list_my_clients',{}, {count:'exact'});if(r.error||!r.data||r.data.length>1000||(r.count??0)>1000||r.data.some((c:Client)=>c.trainer_id!==this.owner))throw new AccessDenied();this.clients=(r.data as Client[]).filter(c=>!c.access_locked);this.rebuild();this.metric?.('domain_clients_read',performance.now()-started);}
+ private rebuild(date=this.localDay){const catalog={data:this.catalogRows},templates={data:this.templateRows},workouts={data:this.snapshots};
   const allowed=new Set(this.clients.map(c=>c.id));this.snapshots=(workouts.data as unknown as WorkoutDetail[]).filter(w=>allowed.has(w.client_id)).map(w=>({...w,workout_exercises:w.workout_exercises.sort((a,b)=>a.order_index-b.order_index).map(e=>({...e,workout_exercise_sets:e.workout_exercise_sets.sort((a,b)=>a.set_number-b.set_number)}))}));
   const data:FixtureData={source:'authorized',asOf:date,trainerId:this.owner,catalogSource:{file:'public.exercise_library',sha256:createHash('sha256').update(JSON.stringify(catalog.data)).digest('hex'),identity:'authenticated-database'},
    catalog:catalog.data!.map(e=>({id:e.id,name:e.name,muscleGroup:e.muscle_group??'',equipment:e.equipment??'',pattern:e.pattern??'',goal:e.goal??'',safetyTags:[],variationType:e.variation_type??'none',measurement:recommendedMeasurement(e.name),seedNumber:0,loadProfile:{kind:e.equipment==='Гравитрон'?'assisted' as const:e.equipment==='Без оборудования'?'bodyweight' as const:'unknown' as const,source:'explicit-catalog-equipment',version:'v1'}})),
@@ -68,12 +76,13 @@ export class HostedDomain extends LocalMvpStore {
  }
  private clientContext(c:Client):DemoClient{return{id:c.id,alias:[c.first_name,c.last_name].filter(Boolean).join(' '),goal:/сил/iu.test(c.goal)?'strength':/масс|мышц/iu.test(c.goal)?'hypertrophy':'fitness',experience:'Не указан; не выводить из истории',preferredUnit:'kg',preferredExerciseIds:[],availableEquipment:[],equipmentAvailability:'unknown',excludedExerciseIds:[],notes:`Цель со слов тренера: ${c.goal||'не указана'}.\nОграничения со слов тренера: ${c.limitations||'не указаны'}.\n${trainingNotes(c.notes??'')}\nОборудование не подтверждено.`};}
  override async createClient(p:Principal,key:string,input:Parameters<typeof createClientWithTransport>[0]):Promise<SavedClient>{this.check(p);
-  const result=await this.once(key,input,id=>createClientWithTransport(input,{trainerId:this.owner,authorize:async()=>this.check(p),insert:async row=>{const r=await this.db.from('clients').insert({id,...row}).select('id').single();if(r.error)throw new Error('Клиент не создан: '+r.error.code,{cause:r.error});return{key,id:r.data.id,row};}}));await this.refresh();return result;
+  const result=await this.once(key,input,id=>createClientWithTransport(input,{trainerId:this.owner,authorize:async()=>this.check(p),insert:async row=>{const r=await this.db.from('clients').insert({id,...row}).select('id').single();if(r.error)throw new Error('Клиент не создан: '+r.error.code,{cause:r.error});return{key,id:r.data.id,row};}}));await this.refreshClients();return result;
  }
- async snapshot(id:string){const r=await this.db.rpc('get_workout_edit_snapshot',{p_workout_id:id});if(r.error||!r.data||r.data.trainer_id!==this.owner)throw new AccessDenied();return r.data as WorkoutDetail;}
+ async snapshot(id:string){const started=performance.now(),r=await this.db.rpc('get_workout_edit_snapshot',{p_workout_id:id});if(r.error||!r.data||r.data.trainer_id!==this.owner)throw new AccessDenied();this.metric?.('supabase_snapshot',performance.now()-started);return r.data as WorkoutDetail;}
  async mutate(key:string,id:string|null,revision:string|null,command:string,payload:Record<string,unknown>){
   if(id){const w=await this.snapshot(id);if(w.edit_revision!==revision)throw Error('Тренировка изменилась. Уточните команду по актуальной версии.');}
-  return this.once(key,{id,revision,command,payload},async operationId=>{const r=await this.db.rpc('mutate_workout_atomic',{p_workout_id:id,p_expected_revision:revision,p_operation_id:operationId,p_command:command,p_payload:{measurement_version:1,...payload}});if(r.error||!r.data?.snapshot&&command!=='delete_workout')throw new Error('Не удалось сохранить тренировку: '+(r.error?.code??'unknown'),{cause:r.error??'Missing receipt'});if(r.data.operation_id!==operationId||r.data.snapshot&&(r.data.snapshot.trainer_id!==this.owner||r.data.snapshot.id!==r.data.workout_id||r.data.snapshot.edit_revision!==r.data.applied_revision))throw Error('Domain receipt does not confirm owner/revision');return r.data;});
+  const receipt=await this.once(key,{id,revision,command,payload},async operationId=>{const r=await this.db.rpc('mutate_workout_atomic',{p_workout_id:id,p_expected_revision:revision,p_operation_id:operationId,p_command:command,p_payload:{measurement_version:1,...payload}});if(r.error||!r.data?.snapshot&&command!=='delete_workout')throw new Error('Не удалось сохранить тренировку: '+(r.error?.code??'unknown'),{cause:r.error??'Missing receipt'});if(r.data.operation_id!==operationId||r.data.snapshot&&(r.data.snapshot.trainer_id!==this.owner||r.data.snapshot.id!==r.data.workout_id||r.data.snapshot.edit_revision!==r.data.applied_revision))throw Error('Domain receipt does not confirm owner/revision');return r.data;});
+  if(receipt.snapshot){this.snapshots=this.snapshots.filter(w=>w.id!==receipt.workout_id).concat(receipt.snapshot as WorkoutDetail);this.rebuild();}else if(command==='delete_workout'){this.snapshots=this.snapshots.filter(w=>w.id!==id);this.rebuild();}return receipt;
  }
  override async saveWorkout(p:Principal,key:string,draft:ExplainedDraft,options:{time?:string|null;confirmedWarnings?:boolean;remainingOnly?:boolean}={}):Promise<SavedWorkout>{this.check(p);
   const review=this.journal.reviews?.[draft.id];if(review?.revision===draft.revision)options={...options,remainingOnly:review.remainingOnly};
@@ -105,6 +114,6 @@ export class HostedDomain extends LocalMvpStore {
   if(prior){const w=receipt.snapshot as WorkoutDetail;const sets=w.workout_exercises.flatMap((e,i)=>e.workout_exercise_sets.map((s,j)=>{const proposed=preview.plan.entries[i].initialSets?.[j];if(!proposed)throw Error('Incomplete saved prescription');return{id:s.id,weight:s.completed?(s.weight==null?null:Number(s.weight)):proposed.weight,reps:s.completed?s.reps:proposed.reps,duration_seconds:s.completed?s.duration_seconds??null:proposed.duration_seconds??null,rpe:s.rpe==null?null:Number(s.rpe),variation_value:s.completed?s.variation_value:proposed.variation_value??s.variation_value,completed:s.completed};}));
    receipt=await this.mutate(key+':prescriptions',w.id,w.edit_revision??null,'snapshot',{sets,notes:w.workout_exercises.map(e=>({id:e.id,notes:e.notes??''})),finish:false});
   }
-  const saved={key,draftId:draft.id,draftRevision:draft.revision,snapshot:receipt.snapshot as WorkoutDetail,aiMetadata:structuredClone(draft)};this.state.workouts=this.state.workouts.filter(w=>w.snapshot.id!==saved.snapshot.id).concat(saved);await this.refresh();return saved;
+  const saved={key,draftId:draft.id,draftRevision:draft.revision,snapshot:receipt.snapshot as WorkoutDetail,aiMetadata:structuredClone(draft)};this.state.workouts=this.state.workouts.filter(w=>w.snapshot.id!==saved.snapshot.id).concat(saved);return saved;
  }
 }

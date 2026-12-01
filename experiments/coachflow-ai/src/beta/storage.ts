@@ -15,5 +15,6 @@ export class BetaLunaStorage implements LunaStorage {
  async mark(id:string,status:'completed'|'uncertain'){const entry=this.state.budget.entries.find(e=>e.id===id);if(!entry)throw Error('Unknown reservation');entry.status=status;await this.flush();}
  async save(name:string,value:unknown){this.state.artifacts[name]=structuredClone(value);await this.flush();}
  async append(receipt:LunaReceipt){this.state.receipts.push(structuredClone(receipt));await this.flush();}
+ async batch(artifacts:Record<string,unknown>,receipt:LunaReceipt){for(const [k,v]of Object.entries(artifacts))this.state.artifacts[k]=structuredClone(v);this.state.receipts.push(structuredClone(receipt));await this.flush();}
  async receipts(){return structuredClone(this.state.receipts);}
 }

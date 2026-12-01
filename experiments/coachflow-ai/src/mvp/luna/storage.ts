@@ -7,5 +7,6 @@ export interface LunaStorage {
  mark(id:string,status:'completed'|'uncertain'):Promise<void>;
  save(name:string,value:unknown):Promise<void>;
  append(receipt:LunaReceipt):Promise<void>;
+ batch?(artifacts:Record<string,unknown>,receipt:LunaReceipt):Promise<void>;
  receipts():Promise<LunaReceipt[]>;
 }

@@ -9,6 +9,7 @@ import type {VerifiedBetaUser} from './access.ts';
 import {BetaLunaStorage,initialBetaState} from './storage.ts';
 import type {BetaState} from './storage.ts';
 import {HostedDomain,initialDomainState} from './domain.ts';
+import {administrativeCommand} from '../mvp/luna/command.ts';
 import {privateProviderBoundary} from './privacy.ts';
 export interface BetaRow {trainer_id:string;revision:number;payload:BetaState|null;lease_until?:string|null}
 export interface BetaDatabase {read(owner:string):Promise<BetaRow|null>;acquire(owner:string,token:string):Promise<BetaRow>;commit(owner:string,token:string,revision:number,state:BetaState,release:boolean):Promise<number>}
@@ -27,12 +28,14 @@ async function parse(req:IncomingMessage){let text='';for await(const part of re
 /** Same-origin authenticated server endpoint. Never accepts an owner/principal or provider URL from the browser. */
 export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage,res:ServerResponse)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');const respond=(status:number,value:unknown)=>{res.statusCode=status;res.end(JSON.stringify(value));};
+ const started=performance.now(),timings:Record<string,{ms:number;count:number}>={};const metric=(stage:string,ms:number)=>{const v=timings[stage]??{ms:0,count:0};v.ms+=Math.round(ms*100)/100;v.count++;timings[stage]=v;};let mark=performance.now();
  let flush:((release?:boolean)=>Promise<void>)|undefined;
  try{
   if(!betaEnabled(d.env)){respond(200,{enabled:false});return;}
   const bearer=req.headers.authorization;if(!bearer?.startsWith('Bearer ')||bearer.length>12000){respond(401,{code:'AUTH_REQUIRED',error:'Войдите в CoachFlow.'});return;}
   const verified=await d.verify(bearer.slice(7));
   if(!verified){respond(401,{code:'AUTH_REQUIRED',error:'Сессия истекла. Обновите вход.'});return;}
+  metric('authorization',performance.now()-mark);mark=performance.now();
   let owner:string;try{owner=assertBetaOwner(verified,d.env).userId;}catch{respond(404,{enabled:false});return;}
   const origin=d.env.AI_BETA_ALLOWED_ORIGIN;if(!origin||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'){respond(403,{error:'Доступ запрещён.'});return;}
   const url=new URL(req.url??'/',origin),path=url.searchParams.get('path')??'status';if(!/^[a-zA-Z0-9/-]{1,180}$/.test(path))throw Error('Invalid route');
@@ -40,6 +43,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   if(writing&&(req.headers.origin!==origin||!String(req.headers['content-type']).startsWith('application/json')))throw Error('Same-origin JSON required');
   const body=writing?await parse(req):{};
   const token=randomUUID();let row=writing?await d.database.acquire(owner,token):await d.database.read(owner),initializing=false;
+  metric('state_read_or_acquire',performance.now()-mark);mark=performance.now();
   const field=d.env.AI_BETA_DOMAIN_ENABLED==='true';
   if(!writing&&path==='bootstrap'&&(!row?.payload||field&&!row.payload.fieldApp)){row=await d.database.acquire(owner,token);initializing=true;}
   if(row&&row.trainer_id!==owner)throw Error('Stored owner mismatch');
@@ -55,12 +59,15 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
    respond(200,{status:interrupted?'failed':record.status,error:interrupted?'Запрос был прерван на сервере. Ниже указаны подтверждённые действия; остальные действия не подтверждены. Автоматического повтора не было.':record.error,
     ...('quote'in record?{quote:record.quote}:{}),...('result'in record?{result:record.result}:{}),...('phase'in record?{phase:record.phase}:{}),...('progress'in record?{progress:record.progress}:{})});return;
   }
+
   let app:LocalMvp|null=null;
-  flush=async(release=false)=>{if(!writing&&!initializing)throw Error('Read-only request');if(app){state.wallet=app.wallet.exportState();if(field)state.fieldApp=await app.checkpoint();else state.app=await app.checkpoint();}revision=await d.database.commit(owner,token,revision,state,release);};
+  flush=async(release=false)=>{if(!writing&&!initializing)throw Error('Read-only request');if(app){state.wallet=app.wallet.exportState();if(field)state.fieldApp=await app.checkpoint();else state.app=await app.checkpoint();}const t=performance.now();revision=await d.database.commit(owner,token,revision,state,release);metric('durable_checkpoint',performance.now()-t);};
+  if(writing&&path==='performance'){keys(body,['operationId','totalMs','quoteMs','executeMs','renderMs','refreshMs']);const op=state.fieldApp?.operations.find(([id])=>id===body.operationId)?.[1];if(!op||op.owner!==owner||op.status!=='completed')throw Error('Unknown completed operation');for(const k of ['totalMs','quoteMs','executeMs','renderMs','refreshMs'])if(!(k==='refreshMs'&&body[k]===null)&&(typeof body[k]!=='number'||!Number.isFinite(body[k])||body[k]<0||body[k]>86400000))throw Error('Invalid duration');state.artifacts['performance/client-'+body.operationId+'.json']??={source:'browser-reported-not-server-trusted',at:new Date().toISOString(),...body};await d.database.commit(owner,token,revision,state,true);respond(200,{received:true});return;}
   if(field&&!d.domain)throw Error('Domain transport unavailable');
   if(field&&!state.domain)state.domain=initialDomainState();
   const domain=field&&!(path==='status'&&!writing)?d.domain!(bearer.slice(7),owner,state.domain!,()=>flush!()):undefined;
-  if(domain){const priorQuote=state.fieldApp?.quotes.find(([id])=>id===body.quoteId)?.[1];const zone=body.context?.timezone??priorQuote?.intent.context?.timezone??d.env.AI_BETA_TIME_ZONE??'Europe/Moscow';if(typeof zone!=='string'||zone.length>100)throw Error('Invalid timezone');domain.localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+  if(domain)domain.metric=metric;
+  if(domain){const priorQuote=state.fieldApp?.quotes.find(([id])=>id===body.quoteId)?.[1];const zone=body.context?.timezone??priorQuote?.intent.context?.timezone??d.env.AI_BETA_TIME_ZONE??'Europe/Moscow';if(typeof zone!=='string'||zone.length>100)throw Error('Invalid timezone');const message=path==='quote'?body.message:priorQuote?.sourceMessage??priorQuote?.intent.message;domain.includeHistory=!(typeof message==='string'&&administrativeCommand(message)&&!body.context?.workoutId&&!priorQuote?.intent.context?.workoutId);domain.localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
   const principal=field?{trainerId:owner,subject:'authenticated-coachflow-beta'}:{trainerId:'demo-trainer',subject:'authenticated-isolated-synthetic-beta'};
   const storage=new BetaLunaStorage(state,()=>flush!());
   // Two independent paid gates: owner approval in durable state + server flags/current plan.
@@ -69,6 +76,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   if(path==='status'&&!writing){respond(200,{enabled:true,syntheticOnly:!field,paidEnabled:(await luna.status()).ready,storageRequired:true,planHash:manualProposal().planHash});return;}
   const checkpoint=field?state.fieldApp:state.app??undefined,sharedWallet=state.wallet??checkpoint?.wallet??state.app?.wallet;
   app=await LocalMvp.create({luna,domain,checkpoint:checkpoint&&sharedWallet?{...checkpoint,wallet:sharedWallet}:checkpoint,testTopUp:0,recoverInterrupted:writing});
+  metric('hydrate_and_domain_context',performance.now()-mark);mark=performance.now();
   if(!checkpoint&&sharedWallet)app.wallet.importState(sharedWallet);
   if(!d.allowMockForTests)await app.selectProvider(principal,'luna');
   let result:unknown;
@@ -85,7 +93,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
    else if(writing&&m[2]==='confirm-workouts'){keys(body,['revision','items','confirmWarnings']);if(!Array.isArray(body.items))throw Error('Invalid confirmation');result=await app.confirmWorkouts(principal,m[1],body.revision,body.items,body.confirmWarnings===true);}
    else throw Error('Unsupported action');
   }
-  if(writing||initializing){await flush(true);flush=undefined;}respond(200,result);
+  metric('handle',performance.now()-mark);if(writing||initializing){state.artifacts['performance/server-'+token+'.json']={at:new Date().toISOString(),path,planningId:body.planningId??null,quoteId:body.quoteId??null,operationId:body.operationId??null,preCommitMs:performance.now()-started,timings:structuredClone(timings)};await flush(true);flush=undefined;}console.info('CoachFlow AI timing',JSON.stringify({path,planningId:body.planningId??null,operationId:body.operationId??null,serverTotalMs:Math.round(performance.now()-started),timings}));respond(200,result);
  }catch(e){if(flush)try{await flush(true);}catch{/* Fenced lease/reservations remain; do not retry the provider or silently reset state. */}
   d.onRejected?.(e);
   // Do not print request bodies, bearer tokens, identities or provider errors to platform logs.
