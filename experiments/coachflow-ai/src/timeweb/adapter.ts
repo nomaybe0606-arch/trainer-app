@@ -50,6 +50,8 @@ export interface AdapterOptions {
   beforeRequest: (body: Readonly<Generation>) => Promise<void>;
   fetch?: typeof fetch; timeoutMs?: number;
   generation?: StructuredGeneration;
+  /** Server-only grant after ownership checks and the privacy projection. Default remains synthetic-only. */
+  authorizeContext?: (request:Readonly<ProviderRequest>)=>void|Promise<void>;
 }
 export function structuredChatRequest(request:Readonly<ProviderRequest>,model:string,g:StructuredGeneration):Generation {
   const payload=request.contextBlocks ? {requestId:request.requestId,kind:request.kind,message:request.message,targets:request.targets,
@@ -95,7 +97,7 @@ export class TimewebProvider implements AiProvider {
     } catch (e) { if (e instanceof GatewayError) throw e; throw new GatewayError('transport_timeout_or_invalid_json'); }
   }
   async generate(request: Readonly<ProviderRequest>, options: { signal?: AbortSignal }): Promise<ProviderResult> {
-    if (request.context.source !== 'synthetic') throw Error('Only synthetic context allowed');
+    if(request.context.source!=='synthetic'){if(request.context.source!=='authorized'||!this.#options.authorizeContext)throw Error('Only synthetic context allowed');await this.#options.authorizeContext(request);}
     const g=this.#options.generation??{maxCompletionTokens:2400,outputMode:'local' as const};
     const result = await this.chat(structuredChatRequest(request,this.model,g), options.signal);
     // Model JSON is deliberately NOT parsed here. The caller journals usage first.

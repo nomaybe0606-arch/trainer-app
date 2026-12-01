@@ -9,7 +9,7 @@ import type { ProgramCandidate } from './program.ts';
 import { EXPLAINED_SCHEMA, EXPLAINED_SYSTEM, materializeExplainedProgram, mockExplainedCandidate } from './programV3.ts';
 import { AccessDenied, EmptyClientPreferences, MemoryProgramHistory } from './ports.ts';
 import type { Authenticator,ClientPreferenceRepository,Principal,ProgramHistoryRepository,SyntheticRepository,UsageReceiptRepository } from './ports.ts';
-import { COMPACT_SCHEMA, COMPACT_SYSTEM, materializeCompact } from './compactProgram.ts';
+import { COMPACT_SCHEMA, COMPACT_SYSTEM, materializeCompact, programContext } from './compactProgram.ts';
 import type {Conversation} from '../assistant.ts';
 import type {ProgramVersion} from './ports.ts';
 
@@ -68,7 +68,8 @@ export class SecureAssistantService {
           ||JSON.stringify(history)!==JSON.stringify(data.history.filter(w=>ids.includes(w.clientId)))||JSON.stringify(catalog)!==JSON.stringify(data.catalog))throw Error('Synthetic snapshot changed; reopen conversation');
         const blocks=await context.build({trainerId:p.trainerId,clientIds:ids},request);
         const client=blocks.find(b=>b.kind==='client')!;
-        client.content={context:client.content,preferences};
+        client.content={context:this.dependencies.contractVersion==='compact'&&request.context.source==='authorized'?programContext(request):client.content,preferences};
+        if(this.dependencies.contractVersion==='compact'&&request.context.source==='authorized')client.version+='+provider-view/v1';
         client.sha256=createHash('sha256').update(JSON.stringify({kind:client.kind,version:client.version,source:client.source,
           available:client.available,content:client.content,references:client.references})).digest('hex');
         return blocks;

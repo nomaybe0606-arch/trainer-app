@@ -27,6 +27,11 @@ reasonCode, упражнения, варианты, подходы, вес, по
 trainerPreferenceIds используй только из разрешённого methodology. Научное цитирование заблокировано.
 Отсутствие исторического RIR не запрещает обоснованную условную прогрессию. Исторические факты — только evidenceIds.
 Неизвестные данные не выдумывай. Упражнения без подтверждённого внешнего веса не получают выдуманное отягощение.`;
+/** Keep clinical/training facts in the wire view; validators retain the full original context. */
+export function programContext(request:Readonly<ProviderRequest>):unknown{
+ const c=request.context;return{...c,catalog:c.catalog.map(({seedNumber,safetyTags,loadProfile,...e})=>{void seedNumber;return{...e,...(safetyTags.length?{safetyTags}:{}),...(loadProfile?{loadProfile:{kind:loadProfile.kind,...(loadProfile.limits?{limits:loadProfile.limits}:{})}}:{})};}),
+  templates:c.templates.map(t=>({id:t.id,name:t.name,exerciseIds:t.exerciseIds,...(request.message.text.includes(t.id)||request.message.text.toLocaleLowerCase().includes(t.name.toLocaleLowerCase())?{entries:t.entries,groups:t.groups}:{})}))};
+}
 export function compactCandidate(v:ExplainedCandidate){return{schemaVersion:'coachflow.ai/v3-compact',drafts:v.drafts.map(d=>({targetId:d.draftId,
  explanation:pick(d.modelExplanation as unknown as Record<string,unknown>,proseFields),exercises:d.exercises.map(e=>({...pick(e as unknown as Record<string,unknown>,fields.filter(k=>k!=='explanation')),explanation:pick(e.modelExplanation as unknown as Record<string,unknown>,proseFields)}))}))};}
 export function materializeCompact(raw:unknown,request:ProviderRequest){

@@ -98,10 +98,12 @@ export class MvpLunaRuntime implements AiProvider {
   const stage=(request.responseContract.properties as any)?.version?.const===COMMAND_REVISION?'interpret':'workout';
   const cap=stage==='interpret'?LUNA_TEST_POLICY.plannerMaxCompletionTokens:LUNA_TEST_POLICY.workoutMaxCompletionTokens;
   const generation={maxCompletionTokens:cap,outputMode:LUNA_TEST_POLICY.outputMode};const expected=structuredChatRequest(outbound,LUNA_MODEL,generation);
-  if(Buffer.byteLength(JSON.stringify(expected),'utf8')>LUNA_TEST_POLICY.maximumInputUtf8Bytes)throw new LunaLocked('Запрос слишком большой для ограниченного ручного теста.');
+  const inputBytes=Buffer.byteLength(JSON.stringify(expected),'utf8');
+  if(inputBytes>LUNA_TEST_POLICY.maximumInputUtf8Bytes){await this.save('preflight/'+hash(request.requestId)+'.json',{inputBytes,maximumInputUtf8Bytes:LUNA_TEST_POLICY.maximumInputUtf8Bytes,stage,sent:false,reserved:false,blocks:outbound.contextBlocks?.map(b=>({kind:b.kind,bytes:Buffer.byteLength(JSON.stringify(b),'utf8')}))});throw new LunaLocked('Контекст запроса превышает технический размер. Обращений к модели и изменений данных не было.');}
   const diagnosticId=hash(request.requestId),folder='requests/'+diagnosticId,plan=manualProposal(),budget=this.#storage??new PersistentBudget(resolve(this.directory,'manual-budget-ledger.json'),LUNA_TEST_POLICY.budgetRub,50),reservation=`luna-mvp:${plan.planHash}:${request.requestId}`,userRequestId=this.#userRequestId??request.requestId;
   await this.save(folder+'/request.json',{operation:stage,request:expected,planHash:plan.planHash,...(protectedRequest?{privacyProjection:'server-pseudonyms/v1',sourceContextVersions:request.contextBlocks?.map(({kind,version,source,sha256})=>({kind,version,source,sha256}))}: {})});let sent=false,result:ProviderResult|undefined;
   const adapter=new TimewebProvider({apiKey:this.#key,model:LUNA_MODEL,generation,timeoutMs:LUNA_TEST_POLICY.timeoutMs,
+   authorizeContext:async r=>{if(!protectedRequest||this.#env.AI_BETA_EXTERNAL_DATA_APPROVED!=='true'||stableJson(r)!==stableJson(outbound))throw Error('Authorized privacy projection required');await this.assertReady();},
    beforeRequest:async body=>{await this.assertReady();if(JSON.stringify(body)!==JSON.stringify(expected))throw Error('Request changed after preflight');await budget.reserve(reservation,LUNA_TEST_POLICY.requestReserveRub*1e6);},
    fetch:async(url,init)=>{if(sent)throw Error('Automatic retry forbidden');sent=true;const response=await(this.#transport??globalThis.fetch)(url,init);const text=await response.clone().text();await this.save(folder+'/http-response.json',{status:response.status,body:text});return response;},
   } satisfies AdapterOptions);

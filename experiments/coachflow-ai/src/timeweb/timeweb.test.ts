@@ -11,6 +11,7 @@ import { MODELS, blockers, unverifiedModels } from './models.ts';
 import { checkAnswer, loadScenarios } from './scenarios.ts';
 import { downloadCatalog, executeComparison, makePlan, runPaid, writeReports } from './benchmark.ts';
 import { mergeCatalogEvidence, selectedCatalogEvidence } from './catalogMetadata.ts';
+import type {ProviderRequest} from '../contracts.ts';
 
 // Test process must never reach the network. All HTTP tests inject a fake fetch.
 globalThis.fetch = async () => { throw Error('NETWORK FORBIDDEN IN OFFLINE TESTS'); };
@@ -20,6 +21,13 @@ const request = (): Generation => ({ model, stream: false, max_tokens: 1200,
 const jsonResponse = (extra: Record<string, unknown> = {}) => new Response(JSON.stringify({ id: 'test-response', model,
   choices: [{ message: { content: 'Тестовый ответ, RIR 2, отдых 90 секунд' }, finish_reason: 'stop' }],
   usage: { prompt_tokens: 100, completion_tokens: 50, completion_tokens_details: { reasoning_tokens: 20 } }, ...extra }));
+test('authorized context requires an explicit server authorization callback before any reservation or HTTP call',async()=>{
+ const r:ProviderRequest={requestId:'offline-authorized',system:'policy',kind:'generate',message:{source:'text',text:'Synthetic fixture'},dialogue:[],targets:[],responseContract:{},context:{source:'authorized',asOf:'2026-12-02',catalog:[],clients:[],templates:[],evidence:[],historyCounts:{}}};let reservations=0,calls=0,authorizations=0;
+ const options={apiKey:'offline-fixture',model,beforeRequest:async()=>{reservations++;},fetch:async()=>{calls++;return jsonResponse();}};
+ await assert.rejects(new TimewebProvider(options).generate(r,{}),/Only synthetic/);assert.equal(calls+reservations,0);
+ await assert.rejects(new TimewebProvider({...options,authorizeContext:()=>{throw Error('No external approval');}}).generate(r,{}),/No external approval/);assert.equal(calls+reservations,0);
+ const result=await new TimewebProvider({...options,authorizeContext:value=>{assert.equal(value.context.source,'authorized');authorizations++;}}).generate(r,{});assert.equal(result.finishReason,'stop');assert.equal(authorizations,1);assert.equal(calls,1);assert.equal(reservations,1);
+});
 async function temporary(fn: (dir: string) => Promise<void>) {
   const dir = await mkdtemp(join(tmpdir(), 'coachflow-timeweb-'));
   try { await fn(dir); } finally { await rm(dir, { recursive: true, force: true }); }

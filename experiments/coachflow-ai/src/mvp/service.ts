@@ -1,5 +1,5 @@
 import {MvpLunaRuntime,LunaLocked,hash} from './luna/runtime.ts';
-import {validateLunaCommand,makeCommandRequest,commandPayload} from './luna/command.ts';
+import {validateLunaCommand,makeCommandRequest,commandPayload,commandContext} from './luna/command.ts';
 import type {CommandScope,ValidatedCommand} from './luna/command.ts';
 import {buildContext} from '../context.ts';
 import {localUserError} from './errors.ts';
@@ -35,7 +35,7 @@ export interface Message {id:string;role:'user'|'assistant';text:string;draft?:E
 interface Chat {id:string;owner:string;title:string;revision:number;clientId:string;date:string;messages:Message[];clientPreview:ClientPreview|null;createdClientId:string|null;clientMode:'create'|'preview';lastClientIds:string[]}
 export interface Intent {conversationId:string;expectedRevision:number;message:string;clientId:string;date:string;context?:ScreenContext;planningId?:string;providerRevision?:number}
 interface Quote {id:string;owner:string;intent:Intent;operation:AiOperation;credits:number;confirmationRequired:boolean;expiresAt:number;plan:InteractionPlan;providerMode:'mock'|'luna';providerRevision:number;planningRequestId?:string;clientPreview?:ClientPreview;realOperation?:AiOperation;domainRevisions?:Record<string,string>}
-interface OperationRecord {owner:string;signature:string;status:'pending'|'completed'|'failed';promise:Promise<unknown>;result?:unknown;error?:string}
+interface OperationRecord {owner:string;signature:string;status:'pending'|'completed'|'failed';phase?:string;progress?:ActionResult[];promise:Promise<unknown>;result?:unknown;error?:string}
 function clientDemo(record:LocalMvpStore['state']['clients'][number]):DemoClient{
  const r=record.row,text=r.goal.toLowerCase();
  return{id:record.id,alias:[r.first_name,r.last_name].filter(Boolean).join(' '),goal:/сил/.test(text)?'strength':/мышц|масс|гипертроф/.test(text)?'hypertrophy':'fitness',experience:r.notes.match(/Опыт: (.+)/)?.[1]??'Не указан',preferredUnit:'kg',
@@ -123,7 +123,7 @@ export class LocalMvp {
    const data=await this.repository.fixture(p),namedClients=this.domain?new Set(mentionedClientIds(scope)):null,selected=this.domain?clients.filter(client=>client.id===(context?.clientId??scope.fallbackClientId)||namedClients!.has(client.id)).map(c=>c.id):clients.map(c=>c.id),providerContext=buildContext(data,selected,{fullHistory:!!this.domain&&/всю\s+историю|все\s+прошлые\s+тренировки|за\s+весь\s+период/iu.test(intent.message)});if(!this.domain){providerContext.evidence=[];providerContext.historyCounts={};}
    scope.catalog=providerContext.catalog;scope.evidence=providerContext.evidence;const request=makeCommandRequest(scope,providerContext,planningRequestId);
    request.contextBlocks=await this.assistant.dependencies.context!.build({trainerId:p.trainerId,clientIds:selected},request);
-   const block=request.contextBlocks.find(b=>b.kind==='client')!;block.version='luna-command-scope/v2';block.source=this.domain?'authenticated-database':'authorized-local-synthetic-scope';block.content={...commandPayload(scope),...(this.domain?{selectedContext:providerContext,selectedWorkouts:this.domain.snapshots.filter(w=>selected.includes(w.client_id))}: {})};block.sha256=digest(block.content);
+   const block=request.contextBlocks.find(b=>b.kind==='client')!;block.version='luna-command-scope/v3';block.source=this.domain?'authenticated-database':'authorized-local-synthetic-scope';block.content={...commandPayload(scope),...(this.domain?{selectedContext:commandContext(providerContext),selectedWorkouts:this.domain.snapshots.filter(w=>selected.includes(w.client_id)&&(w.id===context?.workoutId||intent.message.includes(w.id)))}: {})};block.sha256=digest(block.content);
    const system=request.contextBlocks.find(b=>b.kind==='system')!;system.version=this.domain?'luna-command/v2+field':'luna-command/v2';system.sha256=digest(system.content);
    try{
     const result=await this.luna.generate(request,{});const receipt=this.luna.getReceipt(planningRequestId);if(receipt)this.usage.push(receipt);
@@ -186,17 +186,20 @@ export class LocalMvp {
      else{chat.clientPreview=preview;reply.text='Черновик карточки. Ничего не сохранено.';}
      charged=quote.credits;
     }else if(plan.kind==='workflow'){
-     if(!this.domain)throw new AccessDenied();reply.results=[];reply.drafts=[];const results=new Map<string,Record<string,any>>();
+     if(!this.domain)throw new AccessDenied();reply.results=[];record.progress=reply.results;reply.drafts=[];const results=new Map<string,Record<string,any>>();
      for(const [index,raw]of plan.steps!.entries()){
       if(raw.dependsOn.some(dep=>!results.has(dep))){reply.results.push({action:raw.tool,success:false,message:'Действие пропущено: необходимый предыдущий шаг не завершён.'});continue;}
       const key=`${chat.id}:${id}:step:${index}`,step=structuredClone(raw);try{for(const [k,v]of Object.entries(step.args)){if(typeof v==='string'&&v.startsWith('$')){const m=/^\$([a-z][a-z0-9_-]*)\.(clientId|workoutId|draftId)$/.exec(v);if(!m||!step.dependsOn.includes(m[1])||!results.get(m[1])?.[m[2]])throw new AccessDenied();step.args[k]=results.get(m[1])![m[2]];}}
+       record.phase=({create_client:'Создаю клиента',record_workout:'Записываю тренировку',record_sets:'Записываю подходы',finish_workout:'Завершаю тренировку',generate_training:'Составляю тренировку',revise_training:'Изменяю программу'} as Record<string,string>)[step.tool]??'Выполняю действие';
+       await this.domain.durable();
        let result:Record<string,any>;
        if(step.tool==='generate_training'||step.tool==='revise_training'){
         const generated=await this.workflowTraining(p,chat,step,key,quote.intent.message);result=generated.result;reply.drafts.push(generated.draft);if(!result.requiresConfirmation&&!result.partial)results.set(step.id,result);charged+=this.wallet.prices[step.tool==='generate_training'?'generate':'revise']??0;
-       }else{result=await executeDomainTool(this.domain,p,key,step);if(!result.partial)results.set(step.id,result);charged+=this.wallet.prices.client_capture??0;}
+       }else{result=await executeDomainTool(this.domain,p,key,step,async phase=>{record.phase=phase;await this.domain!.durable();});if(!result.partial)results.set(step.id,result);charged+=this.wallet.prices.client_capture??0;}
        reply.results.push({action:step.tool,success:!result.partial,clientId:result.clientId,savedId:result.workoutId??(step.tool==='create_client'?result.clientId:undefined),message:result.message,...(result.details?{details:result.details}:{}),requiresConfirmation:result.requiresConfirmation});
        if(step.tool==='create_client'&&result.clientId){const row=this.domain.state.clients.find(r=>r.id===result.clientId)!.row;reply.clientPreview={...row,extras:row.notes.match(/Возраст:\s*(\d+)/u)?{age:row.notes.match(/Возраст:\s*(\d+)/u)![1]+' лет'}:{},sourceMessages:[step.quote]};reply.clientCreatedId=result.clientId;}if(result.clientIds)reply.foundClientIds=[...(reply.foundClientIds??[]),...result.clientIds];if(result.clientId){chat.clientId=result.clientId;chat.lastClientIds=[result.clientId];await this.assistant.includeCreatedClient(p,chat.id,result.clientId);}
       }catch(e){const record=this.domain.journal.operations[key]??this.domain.journal.operations[key+':plan'],saved=record?.status==='completed'?(record.result as {workout_id?:string}|undefined)?.workout_id:undefined;reply.results.push({action:step.tool,success:false,...(saved?{savedId:saved}:{}),message:saved?'Часть изменений сохранена. Откройте тренировку и проверьте результат; автоматического повтора не было.':localUserError(e)});}
+      await this.domain.durable();
      }
      reply.text=reply.results.every(r=>r.success)?'Результаты команды:':'Команда выполнена частично или требует уточнения. Результат каждого действия указан ниже.';
     }else if(plan.kind==='training'){
