@@ -21,11 +21,11 @@ export interface ExplainedCandidate {
   drafts: Array<{draftId: string; clientId: string; date: string; modelExplanation: ModelExplanation; exercises: ExplainedExercise[]}>;
 }
 export interface ExplainedDraftExercise extends ProgramDraftExercise {
-  modelExplanation: ModelExplanation; explanationOrigin: 'model';
+  modelExplanation: ModelExplanation; explanationOrigin: 'model' | 'stored';
   loadMode: ExplainedExercise['loadMode']; trainingFormat: ExplainedExercise['trainingFormat'];
 }
 export interface ExplainedDraft extends Omit<ProgramDraft, 'schemaVersion' | 'exercises'> {
-  schemaVersion: 'coachflow.ai/v3'; modelExplanation: ModelExplanation; explanationOrigin: 'model'; exercises: ExplainedDraftExercise[];
+  schemaVersion: 'coachflow.ai/v3'; modelExplanation: ModelExplanation; explanationOrigin: 'model' | 'stored'; exercises: ExplainedDraftExercise[];
 }
 const text = {type: 'string', minLength: 1, maxLength: 1000} as const;
 const ids = {type: 'array', maxItems: 24, uniqueItems: true, items: {type: 'string'}} as const;
@@ -81,14 +81,17 @@ function exact(value: unknown, keys: readonly string[]): asserts value is Record
 function stringList(value: unknown, limit = 24): asserts value is string[] {
   if (!Array.isArray(value) || value.length > limit || new Set(value).size !== value.length || value.some(v => typeof v !== 'string' || !v.trim())) throw Error('Invalid explanation list');
 }
-export function validateV3Narrative(value: unknown, numbers: Set<number>, maximum: number): asserts value is string {
-  if (typeof value !== 'string' || !value.trim() || value.length > maximum || [...value].some(c => c.charCodeAt(0) < 32 && !['\n', '\r', '\t'].includes(c))) throw Error('Invalid model narrative');
+export function assertNarrativeProvenance(value:string){
   if (/https?:|www\.|doi\b|pmid\b|10\.\d{4,9}\/|\[\d+\]|(?:согласно|исследовани[ея].*показ|et\s+al\b)/iu.test(value)) throw Error('Scientific citations blocked in narrative');
   // Conservative lexical guard, not a semantic proof. Facts are never accepted as narrative evidence.
   // "Прекратить подход раньше, если ..." describes the new prescription, not past history.
   // Exempt only this bounded instruction; historical assertions elsewhere still run through the guard.
   const historicalText = value.replace(/(?<!\p{L})(?:прекрати(?:ть|те)|останови(?:ть|те)|заверши(?:ть|те))\s+подход\s+раньше(?=\s*[,;:]?\s*(?:если|при)(?!\p{L}))/giu, 'условно завершить подход');
   if (/(?<!\p{L})(?:раньше|ранее)(?!\p{L})|в\s+прошл|прошл(?:ой|ом|ую)\s+трен|выполн(?:ял|ил|ено|ены)|поднимал|достиг|(?:клиент|он|она)\s+(?:был|была|спал|спала|чувств)|\b(?:previously|performed|completed|lifted|achieved|slept)\b|\d{4}-\d{2}-\d{2}/iu.test(historicalText)) throw Error('Historical claims must use evidenceIds, not narrative');
+}
+export function validateV3Narrative(value: unknown, numbers: Set<number>, maximum: number): asserts value is string {
+  if (typeof value !== 'string' || !value.trim() || value.length > maximum || [...value].some(c => c.charCodeAt(0) < 32 && !['\n', '\r', '\t'].includes(c))) throw Error('Invalid model narrative');
+  assertNarrativeProvenance(value);
   for (const match of value.matchAll(/\d+(?:[.,]\d+)?/g)) if (!numbers.has(Number(match[0].replace(',', '.')))) throw Error('Ungrounded numeric narrative claim');
 }
 export function validateModelExplanation(value: unknown, request: ProviderRequest, evidenceIds: string[], exercises: ProgramExercise[], exerciseLevel: boolean, clientId?:string): asserts value is ModelExplanation {

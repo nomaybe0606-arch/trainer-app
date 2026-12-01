@@ -1,3 +1,5 @@
+import {readWorkoutEditSnapshot} from '../lib/workoutService';
+import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
 import {draftSlots} from '../lib/draftSlots';
 import DraftArchiveButton from './DraftArchiveButton';
 import WorkoutConflictNotice from './WorkoutConflictNotice';
@@ -369,6 +371,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const { menu: exerciseMenu, bindHoldActions: bindExerciseActions, closeMenu: closeExerciseMenu, chooseAction: chooseExerciseAction } = useHoldActionMenu();
   const { menu: groupMenu, bindHoldActions: bindGroupActions, closeMenu: closeGroupMenu, chooseAction: chooseGroupAction } = useHoldActionMenu();
   const { client } = useClient(activeClientId);
+  usePublishAiContext(trainerId,{screen:'active',clientId:activeClientId,workoutId,date:scheduledDate??undefined,time:scheduledTime??undefined,editorDirty:autosaveStatus!=='saved'||saving});
 
   const groupCandidateDate = scheduledDate ?? (() => {
     const today = new Date();
@@ -643,6 +646,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     if (confirmed) ack();
     return confirmed;
   };
+
+  useAiDomainUpdates(trainerId,async()=>{if(autosaveStatus!=='saved'||saving||editSession.pending||editSession.conflict)return;const revision=editSession.revision,detail=await readWorkoutEditSnapshot(workoutId);if(detail.edit_revision===revision||editSession.revision!==revision)return;await adoptAcknowledged(detail);});
 
   const reviewSavedEmptyWorkout = async () => {
     if (hasPendingWorkoutSaves() || exercisesRef.current.length) return;

@@ -12,9 +12,10 @@ export interface CatalogRepository { catalog(principal:Principal):Promise<Catalo
 export interface SyntheticRepository extends ClientRepository,HistoryRepository,CatalogRepository { fixture(principal:Principal):Promise<FixtureData> }
 export class AccessDenied extends Error { constructor(){super('Access denied');} }
 export class SyntheticTrainingRepository implements SyntheticRepository {
-  private readonly data:FixtureData;
+  private data:FixtureData;
   readonly revoked = new Set<string>();
   constructor(data=createFixtures()){this.data=structuredClone(data);}
+  replaceAuthorized(data:FixtureData){if(data.source!=='authorized'||data.trainerId!==this.data.trainerId)throw new AccessDenied();validateFixture(data);this.data=structuredClone(data);}
   async assertOwned(principal:Principal,ids:readonly string[]) {
     if(principal.trainerId!==this.data.trainerId||ids.some(id=>this.revoked.has(id)||!this.data.clients.some(c=>c.id===id)))throw new AccessDenied();
   }

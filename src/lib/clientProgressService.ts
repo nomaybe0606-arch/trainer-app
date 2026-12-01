@@ -6,6 +6,7 @@ import {
   writeTrainerIdentityScopedStorage,
 } from './supabase';
 import type { TrainerIdentitySnapshot } from './sessionIsolation';
+import {clientMeasurementSummary} from './clientMeasurementSummary';
 
 export interface ClientMeasurement {
   id: string;
@@ -214,10 +215,7 @@ async function updateClientMeasurementSummary(
   latest: ClientMeasurement | undefined,
 ) {
   assertTrainerIdentityCurrent(identity);
-  const { data: updatedClient, error } = await supabase.from('clients').update({
-    weight: latest?.weight ?? null,
-    measurement_notes: latest?.notes ?? '',
-  }).eq('id', clientId).eq('trainer_id', identity.trainerId).select('id').maybeSingle();
+  const { data: updatedClient, error } = await supabase.from('clients').update(clientMeasurementSummary(latest)).eq('id', clientId).eq('trainer_id', identity.trainerId).select('id').maybeSingle();
 
   assertTrainerIdentityCurrent(identity);
   if (error) throw error;

@@ -2,12 +2,12 @@ import type {DemoClient} from '../contracts.ts';
 import {validDate} from '../context.ts';
 import {toLocalDateValue} from '../../../../src/lib/localCalendarDate.ts';
 export type WorkScreen='ai'|'dashboard'|'builder'|'active'|'client'|'calendar'|'clients';
-export interface ScreenContext {screen:WorkScreen;clientId?:string;workoutId?:string;date?:string;time?:string}
+export interface ScreenContext {screen:WorkScreen;clientId?:string;workoutId?:string;date?:string;time?:string;timezone?:string;editorDirty?:boolean}
 /** Future input boundary. An observation must come from explicit coach data, never from planned sets. */
 export interface ActualSetObservation {workoutId:string;exerciseInstanceId:string;weightKg:number|null;reps:number|null;seconds:number|null;source:'coach_explicit';completed:true}
 export type FutureVoiceAction='record_actual_sets'|'revise_remaining'|'finish_workout'|'describe_completed_workout';
 export interface PlannedTarget {clientId:string;date:string;time:string|null;message:string;workoutId?:string}
-export interface InteractionPlan {kind:'client'|'training'|'clarify'|'unsupported'|'find';save:boolean;targets:PlannedTarget[];message?:string;unsupported:string[];findIds?:string[]}
+export interface InteractionPlan {kind:'client'|'training'|'clarify'|'unsupported'|'find'|'workflow'|'conversation';save:boolean;targets:PlannedTarget[];message?:string;unsupported:string[];findIds?:string[];steps?:import('../beta/tools.ts').ToolStep[]}
 const normalize=(s:string)=>s.trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
 export function clientCreationMode(text:string):'create'|'preview'|null{
  if(/(?:подготовь|покажи|предложи|черновик|набросай)\s+(?:(?:черновик|предварительную)\s+)?(?:карточк[ау]|клиента)(?!\p{L})/iu.test(text))return'preview';

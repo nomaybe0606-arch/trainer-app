@@ -62,13 +62,13 @@ export function materializeProgram(raw:unknown, request:ProviderRequest):Program
       for(const[kind,code]of [['knowledge','professional_source'],['methodology','coach_methodology'],['examples','expert_example']] as const)
         if(e.recommendationReasons.includes(code)&&!sourceBlocks.some(b=>b.kind===kind&&b.available&&b.references.some(r=>sourceIds.includes(r.id))))throw Error('Rationale lacks a source');
       for(const id of e.evidenceIds)if(!request.context.evidence.some(v=>v.setId===id&&v.clientId===d.clientId&&v.exerciseId===e.exerciseId
-        &&v.date<(d.date as string)&&(v.variationValue??null)===e.variationValue))throw Error('Invented or mismatched historical evidence');
+        &&v.measurement===e.measurement&&v.date<(d.date as string)&&(v.variationValue??null)===e.variationValue))throw Error('Invented or mismatched historical evidence');
     }
   }
   const candidate=structuredClone(raw) as unknown as ProgramCandidate;
   const entries=new Map(candidate.drafts.flatMap(d=>d.exercises.map(e=>[`${d.clientId}:${e.exerciseId}`,e] as const)));
   const filtered:ProviderRequest={...request,context:{...request.context,evidence:request.context.evidence.filter(v=>{
-    const entry=entries.get(`${v.clientId}:${v.exerciseId}`);return entry&&(v.variationValue??null)===entry.variationValue;
+    const entry=entries.get(`${v.clientId}:${v.exerciseId}`);return entry&&v.measurement===entry.measurement&&(v.variationValue??null)===entry.variationValue;
   })}};
   // Reuse the existing identity, catalog, equipment, units, kg, sets and evidence validators.
   const projection:CandidateResponse={schemaVersion:'coachflow.ai/v1',drafts:candidate.drafts.map(d=>({...d,exercises:d.exercises.map(e=>{

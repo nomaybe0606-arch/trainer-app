@@ -55,7 +55,7 @@ export function knowledgeMode(request: Readonly<ProviderRequest>): KnowledgeMode
 /** Deterministic topic routing, not an LLM classifier. Only the current authorized clients are inspected. */
 export function selectProfessionalKnowledge(request: Readonly<ProviderRequest>, mode = knowledgeMode(request)) {
   if (mode === 'LOG') return {mode, sectionIds: [] as number[], caseIds: [] as number[], topics: [] as string[]};
-  const requestedIds = new Set(request.targets.map(t => t.clientId));
+  const requestedIds = new Set(request.targets.length?request.targets.map(t=>t.clientId):request.context.source==='authorized'?request.context.clients.map(c=>c.id):[]);
   const clients = request.context.clients.filter(c => requestedIds.has(c.id));
   const text = [request.message.text, ...clients.flatMap(c => [c.goal, c.experience, c.notes])].join('\n');
   const matched: number[] = [], cases: number[] = [], topics: string[] = [];

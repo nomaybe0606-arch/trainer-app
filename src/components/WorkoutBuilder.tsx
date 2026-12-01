@@ -1,3 +1,4 @@
+import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
 import {draftSlots} from '../lib/draftSlots';
 import DraftArchiveButton from './DraftArchiveButton';
 import {WorkoutEditSession,type WorkoutEditState} from '../lib/workoutEditSession';
@@ -275,6 +276,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     entriesRef.current = entries;
   }, [entries]);
 
+  usePublishAiContext(trainerId,{screen:'builder',clientId:activeClientId,workoutId:workoutId??undefined,date:workoutDate||undefined,time:workoutTime||undefined,editorDirty:dirty||saving});
   const replacementEntry = entries.find(entry => entry.tempId === replacementEntryId) ?? null;
   const replacementCandidates = useMemo(() => {
     const usedExerciseIds = new Set(entries.filter(entry => entry.tempId !== replacementEntryId).map(entry => entry.exercise.id));
@@ -942,7 +944,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
   const downloadBuilderDraft=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(draftNow(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CoachFlow-builder-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  const reviewBuilderServer=async(retry=false)=>{
+  const reviewBuilderServer=async(retry=false,fromAi=false)=>{
+    if(fromAi&&(dirtyRef.current||editSession.pending||editSession.conflict))return;
     if(savingRef.current)return;savingRef.current=true;setSaving(true);
     try{
       localStorage.setItem('coachflowBuilderDraftArchive:'+trainerId+':'+crypto.randomUUID(),JSON.stringify(draftNow()));
@@ -950,6 +953,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       const id=result?.workout_id??editSession.workoutId;if(!id)throw Error('Unknown workout');
       const detail=result?.snapshot??await readWorkoutEditSnapshot(id);
       if(!detail||detail.trainer_id!==trainerId||getTrainerId()!==trainerId)throw Error('Identity changed');
+      if(fromAi&&dirtyRef.current)return;
       editSession.acceptServer(detail);
       restoredDraft.current=true;workoutUpdatedAtRef.current=detail.updated_at;
       const loaded=detail.workout_exercises.map(e=>({tempId:crypto.randomUUID(),workoutExerciseId:e.id,exercise:e.exercise!,sets:e.prescribed_sets,reps:e.prescribed_reps,rpe:e.prescribed_rpe,rest:e.rest_seconds,weight:e.prescribed_weight??null,weightUnit:weightUnitOf(e.weight_unit),measurementType:measurementTypeOf(e.measurement_type),durationSeconds:e.prescribed_duration_seconds??null,groupId:e.group_slot?.group_id??null,groupSlotId:e.group_slot_id,groupOrder:e.group_slot?.position??null,continuationIndex:e.continuation_index,roundOffset:e.round_offset}));
@@ -958,6 +962,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     }catch{alert('Сверка не завершена. Текущие правки остаются на экране; не закрывайте его до сохранения или скачивания копии.');}
     finally{savingRef.current=false;setSaving(false);}
   };
+
+  useAiDomainUpdates(trainerId,async()=>{if(!workoutId||dirtyRef.current||savingRef.current||editSession.pending||editSession.conflict)return;const detail=await readWorkoutEditSnapshot(workoutId);if(detail.edit_revision!==editSession.revision)await reviewBuilderServer(false,true);});
 
   const saveTemplateEntries = async (
     name: string,

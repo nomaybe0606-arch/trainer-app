@@ -25,7 +25,7 @@ Return only the supplied JSON Schema. No tools, persistence, billing decisions o
 This prototype does not authorize clinical decisions; all plans require trainer review.`;
 
 export class LocalAssistant {
-  private readonly data:FixtureData;
+  private data:FixtureData;
   private readonly conversations=new Map<string,Conversation>();
   private readonly provider:AiProvider;
   readonly ledger:UsageLedger;
@@ -50,6 +50,7 @@ export class LocalAssistant {
     const next={...this.data,clients:[...this.data.clients,structuredClone(client)]};validateFixture(next);
     this.data.clients.push(structuredClone(client));
   }
+  refreshAuthorized(data:FixtureData){if(data.source!=='authorized'||data.trainerId!==this.data.trainerId)throw Error('Context owner changed');validateFixture(data);this.data=structuredClone(data);}
   snapshot(id:string) {
     const value=this.conversations.get(id);if(!value)throw Error('Unknown local conversation');
     return structuredClone(value);
@@ -77,7 +78,7 @@ export class LocalAssistant {
       });
     } else throw Error('Unknown turn kind');
     const request:ProviderRequest={requestId:randomUUID(),system:this.options.systemPolicy??SYSTEM_POLICY,kind:turn.kind,message:structuredClone(turn.message),
-      dialogue:before.dialogue,targets,context:buildContext(this.data,targets.map(t=>t.clientId)),responseContract:structuredClone(this.options.responseSchema??RESPONSE_SCHEMA)};
+      dialogue:before.dialogue,targets,context:buildContext(this.data,targets.map(t=>t.clientId),{fullHistory:this.data.source==='authorized'&&/всю\s+историю|все\s+прошлые\s+тренировки|за\s+весь\s+период/iu.test(turn.message.text)}),responseContract:structuredClone(this.options.responseSchema??RESPONSE_SCHEMA)};
     if(this.options.contextBlocks)request.contextBlocks=await this.options.contextBlocks(structuredClone(request));
     const started=performance.now();let usage:TokenUsage={inputTokens:null,outputTokens:null,source:'unknown'};
     let providerReturned=false,received=false;

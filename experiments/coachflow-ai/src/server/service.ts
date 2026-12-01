@@ -102,6 +102,8 @@ export class SecureAssistantService {
         const draft=snapshot.drafts.find(v=>v.id===d);if(!draft)throw new AccessDenied();return draft.clientId;
       });
       await this.dependencies.data.assertOwned(p,ids);
+      const current=await this.dependencies.data.fixture(p);
+      if(current.source==='authorized'){s.assistant.refreshAuthorized(current);s.data.clients=current.clients;s.data.history=current.history;s.data.catalog=current.catalog;s.data.templates=current.templates;s.data.asOf=current.asOf;}
       return s.assistant.turn(id,turn);
     });
     this.queues.set(id,next);try{return await next;}finally{if(this.queues.get(id)===next)this.queues.delete(id);}

@@ -29,8 +29,9 @@ export function validateResponse(raw: unknown, request: ProviderRequest, options
       object(entry, ['exerciseId','measurement','weightUnit','sets','restSeconds','reasonCode','evidenceIds']);
       const exercise = request.context.catalog.find(e => e.id === entry.exerciseId);
       requireValue(exercise && !used.has(exercise.id), 'unknown/duplicate exercise'); used.add(exercise.id);
-      requireValue(!client.excludedExerciseIds.includes(exercise.id) && client.availableEquipment.includes(exercise.equipment), 'exercise conflicts with explicit client constraints');
-      requireValue(entry.measurement === exercise.measurement && entry.weightUnit === client.preferredUnit, 'measurement/unit mismatch');
+      requireValue(!client.excludedExerciseIds.includes(exercise.id) && (client.availableEquipment.includes(exercise.equipment)||request.context.source==='authorized'&&client.equipmentAvailability==='unknown'), 'exercise conflicts with explicit client constraints');
+      const current=target.current?.exercises.find(e=>e.exerciseId===entry.exerciseId);
+      requireValue((request.context.source==='authorized'?(entry.measurement==='reps'||entry.measurement==='time'):entry.measurement===exercise.measurement) && entry.weightUnit === (current?.weightUnit??client.preferredUnit), 'measurement/unit mismatch');
       requireValue(finite(entry.restSeconds,0,3600) && Number.isInteger(entry.restSeconds), 'rest');
       requireValue(typeof entry.reasonCode === 'string' && reasons.includes(entry.reasonCode as ReasonCode), 'unsupported rationale');
       requireValue(array(entry.evidenceIds,0,1) && entry.evidenceIds.every(id => typeof id === 'string'), 'evidence identifiers');
@@ -79,6 +80,7 @@ export function materializeDrafts(candidate: CandidateResponse, request: Provide
     const exercises: DraftExercise[] = draft.exercises.map(entry => {
       const last = latestEvidence(request.context, draft.clientId, entry.exerciseId, draft.date);
       const entryWarnings: DraftWarning[] = [];
+      if(request.context.source==='authorized'&&request.context.clients.find(c=>c.id===draft.clientId)?.equipmentAvailability==='unknown')entryWarnings.push({code:'equipment_unknown',message:'Доступность оборудования не подтверждена; проверьте её перед занятием.'});
       if (!last) entryWarnings.push({code:'no_exercise_history',message:'Для этого упражнения нет подтверждённых выполненных подходов. Вес выбирает тренер.'});
       if (last && daysBetween(last.date, draft.date) > 21) entryWarnings.push({code:'stale_history',message:'Последний результат старше 21 дня; актуальную нагрузку нужно перепроверить.'});
       const descriptions: Record<ReasonCode,string> = {

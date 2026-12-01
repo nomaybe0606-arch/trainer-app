@@ -9,8 +9,8 @@ import type {ClientInsert} from '../../../../src/lib/clientCreation.ts';
 import {toCoachFlowPreview,toCoachFlowReviewedPreview} from '../coachflowBridge.ts';
 import type {ExplainedDraft} from '../server/programV3.ts';
 import type {Principal} from '../server/ports.ts';
-interface SavedWorkout {key:string;draftId:string;draftRevision:number;snapshot:WorkoutDetail;aiMetadata:ExplainedDraft}
-interface SavedClient {key:string;id:string;row:ClientInsert}
+export interface SavedWorkout {key:string;draftId:string;draftRevision:number;snapshot:WorkoutDetail;aiMetadata:ExplainedDraft}
+export interface SavedClient {key:string;id:string;row:ClientInsert}
 interface State {version:1;clients:SavedClient[];workouts:SavedWorkout[]}
 /** Local synthetic storage; same client creation command and WorkoutEditSession/M44 payload as the app. */
 export class LocalMvpStore {

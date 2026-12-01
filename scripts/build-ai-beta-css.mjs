@@ -62,5 +62,5 @@ html[data-cf-ai-keyboard=true] .cf-ai-beta .ai-composer{padding-bottom:8px}
 .cf-ai-beta .ai-log{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;flex:1}
 .cf-ai-beta .ai-composer textarea{font-size:16px;min-height:36px;max-height:120px}
 `;
-const css='/* Generated scoped styles. npm run ai:beta:css; never import global prototype CSS in production. */\n'+root.toString()+overrides;
-const path='src/ai/assistant.css';if(process.argv.includes('--check')){if(fs.readFileSync(path,'utf8')!==css)throw Error('Regenerate scoped AI beta CSS');}else{fs.mkdirSync('src/ai',{recursive:true});fs.writeFileSync(path,css);}
+const css=('/* Generated scoped styles. npm run ai:beta:css; never import global prototype CSS in production. */\n'+root.toString()+overrides).replace(/\r\n/g,'\n');
+const path='src/ai/assistant.css';if(process.argv.includes('--check')){if(fs.readFileSync(path,'utf8').replace(/\r\n/g,'\n')!==css)throw Error('Regenerate scoped AI beta CSS');}else{fs.mkdirSync('src/ai',{recursive:true});fs.writeFileSync(path,css);}

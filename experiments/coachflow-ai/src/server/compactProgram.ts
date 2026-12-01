@@ -42,9 +42,12 @@ export function materializeCompact(raw:unknown,request:ProviderRequest){
    const catalog=request.context.catalog.find(c=>c.id===e.exerciseId);const client=request.context.clients.find(c=>c.id===t.clientId);if(!catalog||!client)throw Error('Unknown exercise/client');
    if(!Array.isArray(e.evidenceIds))throw Error('Evidence required');
    const modelExplanation=explain(e.explanation,e.evidenceIds),sourceIds=modelExplanation.trainerPreferenceIds;
-   const last=latestEvidence({...request.context,evidence:request.context.evidence.filter(f=>(f.variationValue??null)===e.variationValue)},t.clientId,e.exerciseId,t.date);
+   const current=t.current?.exercises.find(v=>v.exerciseId===e.exerciseId);
+   const measurement=request.context.source==='authorized'?(e.sets.every(s=>s.reps===null&&s.seconds!==null)?'time':e.sets.every(s=>s.seconds===null&&s.reps!==null)?'reps':null):catalog.measurement;
+   if(measurement===null)throw Error('Ambiguous workout measurement');
+   const last=latestEvidence({...request.context,evidence:request.context.evidence.filter(f=>(f.variationValue??null)===e.variationValue&&f.measurement===measurement)},t.clientId,e.exerciseId,t.date);
    const reasons=[last?'history_baseline':'load_selection_by_rir',...(e.reasonCode==='small_progression'?['progression_proposal']:[]),...(sourceIds.length?['coach_methodology']:[])];
-   return{...pick(e as unknown as Record<string,unknown>,fields.filter(k=>k!=='explanation')),measurement:catalog.measurement,weightUnit:client.preferredUnit,
+   return{...pick(e as unknown as Record<string,unknown>,fields.filter(k=>k!=='explanation')),measurement,weightUnit:current?.weightUnit??client.preferredUnit,
     modelExplanation,sourceIds:[...sourceIds],recommendationReasons:[...new Set(reasons)],warnings:['coach_review_required'],missingData:[],
     loadMode:catalog.loadProfile?.kind??'unknown'} as unknown as ExplainedCandidate['drafts'][number]['exercises'][number];
   });

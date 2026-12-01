@@ -17,6 +17,7 @@ export interface CatalogExercise {
 export interface DemoClient {
   id: string; alias: string; goal: Goal; experience: string;
   preferredUnit: Unit; preferredExerciseIds: string[]; availableEquipment: string[];
+  equipmentAvailability?: 'known' | 'unknown';
   excludedExerciseIds: string[]; notes: string;
 }
 export interface ObservedSet {
@@ -26,10 +27,10 @@ export interface ObservedSet {
   rir?: number | null;
 }
 export interface HistoryWorkout { id: string; clientId: string; date: string; sets: ObservedSet[] }
-export interface LocalTemplate { id: string; name: string; exerciseIds: string[] }
+export interface LocalTemplate { id: string; name: string; exerciseIds: string[]; entries?:unknown[];groups?:unknown[] }
 export interface FixtureData {
-  source: 'synthetic'; asOf: string; trainerId: 'demo-trainer';
-  catalogSource: { file: string; sha256: string; identity: 'repository-seed-not-live-verified' };
+  source: 'synthetic' | 'authorized'; asOf: string; trainerId: string;
+  catalogSource: { file: string; sha256: string; identity: 'repository-seed-not-live-verified' | 'authenticated-database' };
   catalog: CatalogExercise[]; clients: DemoClient[]; history: HistoryWorkout[]; templates: LocalTemplate[];
 }
 export type ReasonCode = 'repeat_last_load' | 'small_progression' | 'reduce_load' | 'first_exposure';
@@ -59,8 +60,9 @@ export type CoachTurn = {
   | { kind: 'revise'; draftIds: string[] });
 export interface Target { draftId: string; clientId: string; date: string; current: WorkoutDraft | null }
 export interface ProviderContext {
-  source: 'synthetic'; asOf: string; catalog: CatalogExercise[]; clients: DemoClient[];
+  source: 'synthetic' | 'authorized'; asOf: string; catalog: CatalogExercise[]; clients: DemoClient[];
   evidence: Evidence[]; templates: LocalTemplate[]; historyCounts: Record<string, number>;
+  historyWindow?: number | null;
   sessionConstraints?:Array<{clientId:string;timeBudgetMinutes:number;warmupMinutes:number;source:string;version:string}>;
 }
 export interface ProviderRequest {

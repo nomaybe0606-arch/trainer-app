@@ -1,3 +1,4 @@
+import {usePublishAiContext} from '../lib/aiWorkspaceContext';
 import {toLocalDateValue as toDateValue} from '../lib/localCalendarDate';
 import { Users, Calendar, TrendingUp, Zap, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check, Plus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
@@ -125,6 +126,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const [selectedDate, setSelectedDate] = useState(initialDashboardDate);
   const [calendarMonth, setCalendarMonth] = useState(() => fromDateValue(initialDashboardDate()));
   const [showCalendar, setShowCalendar] = useState(false);
+  usePublishAiContext(trainerId,{screen:showCalendar?'calendar':'dashboard',date:selectedDate});
   const calendarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

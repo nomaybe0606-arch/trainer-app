@@ -47,7 +47,7 @@ export class LayeredContextBuilder {
     this.sources=[...sources];
   }
   async build(scope: ContextScope, request: Readonly<ProviderRequest>): Promise<ContextBlock[]> {
-    if(request.context.source!=='synthetic'||request.context.clients.some(c=>!scope.clientIds.includes(c.id)))throw Error('Client context scope mismatch');
+    if(!['synthetic','authorized'].includes(request.context.source)||request.context.clients.some(c=>!scope.clientIds.includes(c.id)))throw Error('Client context scope mismatch');
     const external: ContextBlock[]=[];
     for(const source of this.sources) {
       const data=structuredClone(await source.load(structuredClone(scope),structuredClone(request)));
@@ -67,7 +67,7 @@ export class LayeredContextBuilder {
     const framing=request.system.includes('УТОЧНЕНИЯ ТЕХНИЧЕСКОГО КОНТРАКТА v3 (framing-r2):')?'+framing-r2':'';
     return [block('system',isV3?`coachflow-v0.1+server-v3+explanations-v1${framing}${protocol}+knowledge-1.0-draft`:'coachflow-v0.1+server-v2+knowledge-1.0-draft','repository/system-policy',true,request.system),
       ...['knowledge','examples','methodology'].map(k=>external.find(b=>b.kind===k)!),
-      block('client','synthetic-context/v1',`synthetic-repository/${request.context.asOf}`,true,request.context),
+      block('client',`${request.context.source}-context/v1`,`${request.context.source}-repository/${request.context.asOf}`,true,request.context),
       block('dialogue','conversation/v1','authorized-conversation',request.dialogue.length>0,request.dialogue)];
   }
 }

@@ -2,7 +2,8 @@ import type {LunaStorage} from '../mvp/luna/storage.ts';
 import {LUNA_TEST_POLICY} from '../mvp/luna/runtime.ts';
 import type {LunaReceipt} from '../mvp/luna/runtime.ts';
 import type {MvpCheckpoint} from '../mvp/service.ts';
-export interface BetaState {version:1;app:MvpCheckpoint|null;authorization:{ownerApproved:boolean;planHash:string;policy:unknown}|null;budget:{ceilingMicros:number;entries:Array<{id:string;reservedMicros:number;status:'reserved'|'completed'|'uncertain';at:string}>};artifacts:Record<string,unknown>;receipts:LunaReceipt[]}
+import type {DomainState} from './domain.ts';
+export interface BetaState {version:1;featureDisabled?:boolean;app:MvpCheckpoint|null;wallet?:MvpCheckpoint['wallet'];fieldApp?:MvpCheckpoint;domain?:DomainState;authorization:{ownerApproved:boolean;planHash:string;policy:unknown}|null;budget:{ceilingMicros:number;entries:Array<{id:string;reservedMicros:number;status:'reserved'|'completed'|'uncertain';at:string}>};artifacts:Record<string,unknown>;receipts:LunaReceipt[]}
 export const initialBetaState=():BetaState=>({version:1,app:null,authorization:null,budget:{ceilingMicros:50e6,entries:[]},artifacts:{},receipts:[]});
 /** The supplied flush must be a fenced, durable database commit; never a filesystem write. */
 export class BetaLunaStorage implements LunaStorage {
