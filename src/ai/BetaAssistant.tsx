@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState,useRef} from 'react';
+import {useCallback,useEffect,useState,useRef,useMemo} from 'react';
 import {Capacitor} from '@capacitor/core';
 import {useQueryClient} from '@tanstack/react-query';
 import {supabase} from '../lib/supabase';
@@ -12,25 +12,27 @@ import type {ScreenContext} from '../../experiments/coachflow-ai/src/mvp/interac
 import {toLocalDateValue} from '../lib/localCalendarDate';
 import './assistant.css';
 import {useAiWorkspaceContext} from '../lib/aiWorkspaceContext';
+import {AiRequestError,createAiTransport} from '../lib/aiTransport';
 const safeFetch=protectedFetch(fetch);
+const contexts:Partial<Record<Screen,ScreenContext['screen']>>={dashboard:'dashboard',clients:'clients',client:'client','workout-builder':'builder',progression:'active',ai:'ai'};
 /** Domain reads/writes stay server-side; the browser passes only its current screen context. */
 export default function BetaAssistant({trainerId,screen,data,onAvailable,onNavigate}:{trainerId:string;screen:Screen;data:NavData;onAvailable:(value:boolean)=>void;onNavigate:(screen:Screen,data?:Record<string,string>)=>void}){
  const queryClient=useQueryClient(),workspace=useAiWorkspaceContext(trainerId);const [domain,setDomain]=useState(false);
  const [available,setAvailable]=useState(false),[mode,setMode]=useState<ChatMode>('hidden'),[boot,setBoot]=useState<Bootstrap|null>(null),[preview,setPreview]=useState<ScreenContext|null>(null);
  const previewDialog=useRef<HTMLDialogElement>(null),retainedContext=useRef<ScreenContext|null>(null);
  useEffect(()=>{if(preview&&!previewDialog.current?.open)previewDialog.current?.showModal();},[preview]);
- const request=useCallback(async(path:string,body?:unknown)=>{const {data:{session}}=await Promise.race([supabase.auth.getSession(),new Promise<never>((_,reject)=>setTimeout(()=>reject(Error('Сервис авторизации не отвечает. Проверьте соединение.')),20000))]);if(!session||session.user.id!==trainerId)throw Error('Войдите в CoachFlow повторно.');
-  const r=await safeFetch('/api/coachflow-ai?path='+encodeURIComponent(path),{method:body===undefined?'GET':'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(body===undefined?20000:270000),headers:{Authorization:'Bearer '+session.access_token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
-  const result=await r.json();if(result.enabled===false||r.status===401){setAvailable(false);onAvailable(false);throw Error('Закрытая AI-бета сейчас недоступна.');}if(!r.ok)throw Error(typeof result.error==='string'?result.error:'Не удалось выполнить AI-запрос. Проверьте его состояние.');
+ const transport=useMemo(()=>createAiTransport(supabase.auth,trainerId,safeFetch),[trainerId]);
+ const request=useCallback(async(path:string,body?:unknown)=>{let result;try{result=await transport(path,body);}catch(e){if(e instanceof AiRequestError&&e.kind==='access'){setAvailable(false);onAvailable(false);}throw e;}
   if(typeof result.syntheticOnly==='boolean')setDomain(!result.syntheticOnly);
   if(body!==undefined&&path!=='quote'&&path!=='conversations'){void queryClient.invalidateQueries({predicate:q=>q.queryKey[1]===trainerId&&['clients','workouts','measurements','schedule-slots'].includes(String(q.queryKey[0]))}).catch(()=>undefined);window.dispatchEvent(new CustomEvent('cf-ai-domain-updated',{detail:{trainerId}}));}return result;
- },[trainerId,onAvailable,queryClient]);
+ },[trainerId,onAvailable,queryClient,transport]);
  useEffect(()=>{if(Capacitor.isNativePlatform()){onAvailable(false);return;}let active=true;const check=async()=>{try{const status=await request('status');if(active){setAvailable(status.enabled===true);onAvailable(status.enabled===true);}}catch{/* A transport failure does not revoke a previously verified beta grant. */}};void check();const timer=setInterval(()=>void check(),30000);window.addEventListener('focus',check);window.addEventListener('online',check);return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',check);window.removeEventListener('online',check);};},[request,onAvailable]);
  useEffect(()=>{if(screen==='ai')setMode('full');else setMode(m=>m==='full'?'hidden':m);},[screen]);
+ const today=toLocalDateValue(new Date());
+ const context=useMemo<ScreenContext>(()=>({screen:contexts[screen]??'ai',date:data.scheduledDate??today,...(domain?{clientId:data.clientId,workoutId:data.workoutId,time:data.scheduledTime,...(screen==='ai'?retainedContext.current??{}:workspace??{}),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone}: {})}),[screen,data,today,domain,workspace]);
+ useEffect(()=>{if(screen!=='ai')retainedContext.current=context;},[screen,context]);
  if(!available)return null;
- const contexts:Partial<Record<Screen,ScreenContext['screen']>>={dashboard:'dashboard',clients:'clients',client:'client','workout-builder':'builder',progression:'active',ai:'ai'};
  if(!contexts[screen]&&mode==='hidden')return null;
- const context:ScreenContext={screen:contexts[screen]??'ai',date:data.scheduledDate??toLocalDateValue(new Date()),...(domain?{clientId:data.clientId,workoutId:data.workoutId,time:data.scheduledTime,...(screen==='ai'?retainedContext.current??{}:workspace??{}),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone}: {})};
  const changeMode=(next:ChatMode)=>{if(next==='full'){retainedContext.current=context;onNavigate('ai');setMode('full');}else{setMode(next);if(screen==='ai')onNavigate('dashboard');}};
  const names=new Map(boot?.catalog.map(e=>[e.id,e.name])),workout=boot?.workouts.find(w=>w.snapshot.id===preview?.workoutId),client=boot?.clients.find(c=>c.id===preview?.clientId),card=boot?.clientCards.find(c=>c.id===preview?.clientId);
  return <div className="cf-ai-beta" key={trainerId}>

@@ -2,7 +2,7 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 import {LocalMvp} from '../mvp/service.ts';
-import {MvpLunaRuntime,manualProposal} from '../mvp/luna/runtime.ts';
+import {MvpLunaRuntime,manualProposal,hash} from '../mvp/luna/runtime.ts';
 import {localUserError} from '../mvp/errors.ts';
 import {assertBetaOwner,betaEnabled,assertSyntheticScreen} from './access.ts';
 import type {VerifiedBetaUser} from './access.ts';
@@ -14,6 +14,14 @@ export interface BetaRow {trainer_id:string;revision:number;payload:BetaState|nu
 export interface BetaDatabase {read(owner:string):Promise<BetaRow|null>;acquire(owner:string,token:string):Promise<BetaRow>;commit(owner:string,token:string,revision:number,state:BetaState,release:boolean):Promise<number>}
 export interface BetaDependencies {env:Readonly<Record<string,string|undefined>>;verify(token:string):Promise<VerifiedBetaUser|null>;database:BetaDatabase;domain?:(token:string,owner:string,state:import('./domain.ts').DomainState,flush:()=>Promise<void>)=>HostedDomain;fetch?:typeof fetch;onRejected?:(error:unknown)=>void;allowMockForTests?:boolean}
 let executionReported=false;
+/** Restore only a known unexecuted input in a single empty dialogue; never reconstruct pseudonyms. */
+export function recoverableInput(state:BetaState,field:boolean){
+ const cp=field?state.fieldApp:state.app;if(!cp||cp.chats.length!==1||cp.chats[0][1].messages.length||cp.operations.length||Object.keys(state.domain?.operations??{}).length)return undefined;
+ const failed=cp.planning.filter(([,r])=>r.status==='failed').at(-1);if(!failed)return undefined;
+ try{const saved=state.artifacts['requests/'+hash('planning-'+failed[0])+'/request.json'] as {request?:{messages?:Array<{role:string;content:string}>}}|undefined,body=JSON.parse(saved?.request?.messages?.find(m=>m.role==='user')?.content??'{}'),message=body.contextBlocks?.find((b:{kind:string})=>b.kind==='client')?.content?.message;
+  if(typeof message==='string'&&message.trim()&&message.length<=10000&&!message.includes('CF_PRIVATE_'))return{message,planningId:failed[0]};
+ }catch{/* Absent or malformed diagnostics are never repaired. */}return undefined;
+}
 function keys(v:object,allowed:string[]){if(!v||Array.isArray(v)||Object.keys(v).some(k=>!allowed.includes(k)))throw Error('Invalid operation fields');}
 async function parse(req:IncomingMessage){let text='';for await(const part of req){text+=part.toString();if(Buffer.byteLength(text)>40000)throw Error('Request too large');}const b=JSON.parse(text||'{}');if(!b||typeof b!=='object'||Array.isArray(b))throw Error('Invalid body');return b;}
 /** Same-origin authenticated server endpoint. Never accepts an owner/principal or provider URL from the browser. */
@@ -22,8 +30,9 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
  let flush:((release?:boolean)=>Promise<void>)|undefined;
  try{
   if(!betaEnabled(d.env)){respond(200,{enabled:false});return;}
-  const bearer=req.headers.authorization;if(!bearer?.startsWith('Bearer ')||bearer.length>12000){respond(401,{error:'Войдите в CoachFlow.'});return;}
+  const bearer=req.headers.authorization;if(!bearer?.startsWith('Bearer ')||bearer.length>12000){respond(401,{code:'AUTH_REQUIRED',error:'Войдите в CoachFlow.'});return;}
   const verified=await d.verify(bearer.slice(7));
+  if(!verified){respond(401,{code:'AUTH_REQUIRED',error:'Сессия истекла. Обновите вход.'});return;}
   let owner:string;try{owner=assertBetaOwner(verified,d.env).userId;}catch{respond(404,{enabled:false});return;}
   const origin=d.env.AI_BETA_ALLOWED_ORIGIN;if(!origin||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'){respond(403,{error:'Доступ запрещён.'});return;}
   const url=new URL(req.url??'/',origin),path=url.searchParams.get('path')??'status';if(!/^[a-zA-Z0-9/-]{1,180}$/.test(path))throw Error('Invalid route');
@@ -63,7 +72,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   if(!checkpoint&&sharedWallet)app.wallet.importState(sharedWallet);
   if(!d.allowMockForTests)await app.selectProvider(principal,'luna');
   let result:unknown;
-  if(path==='bootstrap'&&!writing)result={...await app.bootstrap(principal),csrf:'bearer-auth',beta:true};
+  if(path==='bootstrap'&&!writing)result={...await app.bootstrap(principal),csrf:'bearer-auth',beta:true,recoveredInput:recoverableInput(state,field)};
   else if(path==='conversations'&&writing){keys(body,[]);result=await app.createChat(principal);}
   else if(path==='provider'&&writing){if(!d.allowMockForTests)throw Error('Unsupported action');keys(body,['provider']);if(!['mock','luna'].includes(body.provider))throw Error('Unknown provider');result={...await app.selectProvider(principal,body.provider),csrf:'bearer-auth',beta:true};}
   else if(path==='quote'&&writing){keys(body,['conversationId','expectedRevision','message','clientId','date','context','planningId','providerRevision']);if(!field){assertSyntheticScreen(body.context);if(body.clientId&&!/^demo-client-[a-z]+$/.test(body.clientId))throw Error('Real client is not authorized');}result=await app.quote(principal,body);}

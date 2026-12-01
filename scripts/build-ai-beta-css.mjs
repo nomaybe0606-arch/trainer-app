@@ -61,6 +61,15 @@ html[data-cf-ai-keyboard=true] .cf-ai-beta .ai-composer{padding-bottom:8px}
 .cf-ai-beta .ai-composer{padding:8px 12px calc(8px + var(--cf-safe-bottom,0px));flex-shrink:0}
 .cf-ai-beta .ai-log{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;flex:1}
 .cf-ai-beta .ai-composer textarea{font-size:16px;min-height:36px;max-height:120px}
+.cf-ai-beta .ai-welcome{max-width:380px;margin:32px auto;padding:16px;text-align:center}
+.cf-ai-beta .ai-welcome-icon{width:42px;height:42px;margin:0 auto 14px;border-radius:13px;background:var(--cf-selected);color:var(--cf-accent)}
+.cf-ai-beta .ai-welcome p{font-size:14px;line-height:1.6;color:var(--ai-beta-text)}
+.cf-ai-beta .ai-composer-help{font-size:12px;max-height:min(220px,calc(var(--ai-viewport-height,100dvh) * .32));overflow:auto}
+.cf-ai-beta .ai-composer-help summary{cursor:pointer;color:var(--ai-beta-text)}
+.cf-ai-beta .ai-composer-help :is(p,li){font-size:12px;line-height:1.5}
+.cf-ai-beta .ai-composer-box{align-items:flex-end}
+.cf-ai-beta .ai-credit-pill{font-size:12px;color:var(--cf-accent-strong)}
+.dark .cf-ai-beta .ai-credit-pill{color:rgb(var(--cf-primary-200))}
 `;
 const css=('/* Generated scoped styles. npm run ai:beta:css; never import global prototype CSS in production. */\n'+root.toString()+overrides).replace(/\r\n/g,'\n');
 const path='src/ai/assistant.css';if(process.argv.includes('--check')){if(fs.readFileSync(path,'utf8').replace(/\r\n/g,'\n')!==css)throw Error('Regenerate scoped AI beta CSS');}else{fs.mkdirSync('src/ai',{recursive:true});fs.writeFileSync(path,css);}

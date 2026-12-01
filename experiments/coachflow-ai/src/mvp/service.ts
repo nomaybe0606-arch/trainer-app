@@ -28,13 +28,13 @@ import {toLocalDateValue} from '../../../../src/lib/localCalendarDate.ts';
 import {trainingNotes} from '../beta/domain.ts';
 import type {HostedDomain} from '../beta/domain.ts';
 import {mentionedClientIds} from '../beta/scope.ts';
-import {executeDomainTool} from '../beta/tools.ts';
+import {executeDomainTool,ToolClarification} from '../beta/tools.ts';
 import type {ToolStep} from '../beta/tools.ts';
 export interface ActionResult {action:string;clientId?:string;draftId?:string;savedId?:string;success:boolean;message:string;details?:string;requiresConfirmation?:boolean}
 export interface Message {id:string;role:'user'|'assistant';text:string;draft?:ExplainedDraft;drafts?:ExplainedDraft[];clientPreview?:ClientPreview;clientCreatedId?:string;foundClientIds?:string[];results?:ActionResult[];duplicateIds?:string[]}
-interface Chat {id:string;owner:string;title:string;revision:number;clientId:string;date:string;messages:Message[];clientPreview:ClientPreview|null;createdClientId:string|null;clientMode:'create'|'preview';lastClientIds:string[]}
+interface Chat {id:string;owner:string;title:string;revision:number;clientId:string;date:string;messages:Message[];clientPreview:ClientPreview|null;createdClientId:string|null;clientMode:'create'|'preview';lastClientIds:string[];pendingMessage?:string}
 export interface Intent {conversationId:string;expectedRevision:number;message:string;clientId:string;date:string;context?:ScreenContext;planningId?:string;providerRevision?:number}
-interface Quote {id:string;owner:string;intent:Intent;operation:AiOperation;credits:number;confirmationRequired:boolean;expiresAt:number;plan:InteractionPlan;providerMode:'mock'|'luna';providerRevision:number;planningRequestId?:string;clientPreview?:ClientPreview;realOperation?:AiOperation;domainRevisions?:Record<string,string>}
+interface Quote {id:string;owner:string;intent:Intent;sourceMessage?:string;operation:AiOperation;credits:number;confirmationRequired:boolean;expiresAt:number;plan:InteractionPlan;providerMode:'mock'|'luna';providerRevision:number;planningRequestId?:string;clientPreview?:ClientPreview;realOperation?:AiOperation;domainRevisions?:Record<string,string>}
 interface OperationRecord {owner:string;signature:string;status:'pending'|'completed'|'failed';phase?:string;progress?:ActionResult[];promise:Promise<unknown>;result?:unknown;error?:string}
 function clientDemo(record:LocalMvpStore['state']['clients'][number]):DemoClient{
  const r=record.row,text=r.goal.toLowerCase();
@@ -116,10 +116,12 @@ export class LocalMvp {
   if(!intent||required.some(k=>!Object.hasOwn(intent,k))||Object.keys(intent).some(k=>![...required,'context','planningId','providerRevision'].includes(k))||c.revision!==intent.expectedRevision||typeof intent.message!=='string'||!intent.message.trim()||intent.message.length>10000)throw Error('Диалог изменился или сообщение недопустимо. Обновите диалог.');
   if(intent.clientId)await this.repository.assertOwned(p,[intent.clientId]);const context=await this.context(p,intent.context),clients=(await this.repository.fixture(p)).clients;
   const snapshot=await this.assistant.snapshot(p,c.id);let interpreted:ValidatedCommand|undefined,planningRequestId:string|undefined;
-  if(this.mode==='luna'){
+  const cancelled=!!c.pendingMessage&&/^(?:отмена|отмени|не надо|не нужно)(?:\s|[.!?]|$)/iu.test(intent.message),sourceMessage=cancelled?'':c.pendingMessage?c.pendingMessage+'\nУточнение тренера: '+intent.message:intent.message;
+  if(cancelled)interpreted={plan:{kind:'clarify',save:false,targets:[],unsupported:[],message:'Запрос отменён. Ничего не сохранено.'},operation:'client_capture',duplicateConfirmed:false};
+  if(this.mode==='luna'&&!cancelled){
    if(!this.luna)throw new LunaLocked();await this.luna.assertReady();planningRequestId='planning-'+intent.planningId;this.luna.setUserRequest(planningRequestId);
    const scope:CommandScope={field:!!this.domain,clients,workouts:this.store.state.workouts.filter(w=>w.snapshot.trainer_id===p.trainerId).map(w=>({id:w.snapshot.id,clientId:w.snapshot.client_id,date:w.snapshot.scheduled_date,time:w.snapshot.scheduled_time})),drafts:snapshot.drafts.map(d=>({id:d.id,clientId:d.clientId,date:d.date})),context,
-    fallbackWorkoutId:[...c.messages].reverse().flatMap(m=>m.results??[]).find(r=>r.success&&r.savedId&&this.store.state.workouts.some(w=>w.snapshot.id===r.savedId))?.savedId,fallbackClientId:intent.clientId||(c.lastClientIds.length===1?c.lastClientIds[0]:undefined),fallbackDate:intent.date||undefined,dialogue:c.messages.slice(-12).map(m=>({role:m.role,source:'text' as const,text:m.text.slice(0,2000)})),preview:c.clientPreview,message:intent.message,currentLocalDay:context?.timezone?new Intl.DateTimeFormat('sv-SE',{timeZone:context.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()):toLocalDateValue(new Date())};
+    fallbackWorkoutId:[...c.messages].reverse().flatMap(m=>m.results??[]).find(r=>r.success&&r.savedId&&this.store.state.workouts.some(w=>w.snapshot.id===r.savedId))?.savedId,fallbackClientId:intent.clientId||(c.lastClientIds.length===1?c.lastClientIds[0]:undefined),fallbackDate:intent.date||undefined,dialogue:c.messages.slice(-12).map(m=>({role:m.role,source:'text' as const,text:m.text.slice(0,2000)})),preview:c.clientPreview,message:sourceMessage,currentLocalDay:context?.timezone?new Intl.DateTimeFormat('sv-SE',{timeZone:context.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()):toLocalDateValue(new Date())};
    const data=await this.repository.fixture(p),namedClients=this.domain?new Set(mentionedClientIds(scope)):null,selected=this.domain?clients.filter(client=>client.id===(context?.clientId??scope.fallbackClientId)||namedClients!.has(client.id)).map(c=>c.id):clients.map(c=>c.id),providerContext=buildContext(data,selected,{fullHistory:!!this.domain&&/всю\s+историю|все\s+прошлые\s+тренировки|за\s+весь\s+период/iu.test(intent.message)});if(!this.domain){providerContext.evidence=[];providerContext.historyCounts={};}
    scope.catalog=providerContext.catalog;scope.evidence=providerContext.evidence;const request=makeCommandRequest(scope,providerContext,planningRequestId);
    request.contextBlocks=await this.assistant.dependencies.context!.build({trainerId:p.trainerId,clientIds:selected},request);
@@ -132,7 +134,7 @@ export class LocalMvp {
     await this.repository.assertOwned(p,interpreted.plan.targets.map(t=>t.clientId));await this.luna.validate(planningRequestId,true,undefined,interpreted.plan.kind==='workflow'?'workflow:'+interpreted.plan.steps!.map(s=>s.tool).join('+'):interpreted.operation);
     if(interpreted.plan.kind==='training')await this.luna.assertCapacity(interpreted.plan.targets.length);
     if(interpreted.plan.kind==='workflow'){const count=interpreted.plan.steps!.filter(s=>['generate_training','revise_training'].includes(s.tool)).length;if(count)await this.luna.assertCapacity(count);}
-   }catch(e){await this.luna.validate(planningRequestId,false,e);throw e;}
+   }catch(e){await this.luna.validate(planningRequestId,false,e);if(e instanceof ToolClarification){const name=providerContext.catalog.find(c=>c.id===e.exerciseId)?.name;interpreted={plan:{kind:'clarify',save:false,targets:[],unsupported:[],message:(name?name+'. ':'')+e.question},operation:'client_capture',duplicateConfirmed:false};}else throw e;}
   }
   let plan=interpreted?.plan??planInteraction(intent.message,clients,{clientId:intent.clientId||(c.lastClientIds.length===1?c.lastClientIds[0]:undefined),date:intent.date||undefined},context);
   if(!interpreted&&c.clientPreview&&!clientCreationMode(intent.message)&&!/трениров|программ|найди/iu.test(intent.message))plan={kind:'client',save:c.clientMode==='create',targets:[],unsupported:[]};
@@ -144,7 +146,7 @@ export class LocalMvp {
   if(credits>this.wallet.snapshot().total)throw Error('Недостаточно тестовых AI-кредитов.');
   const referenced=new Set([...(plan.steps??[]).map(s=>s.args.workoutId),...plan.targets.map(t=>t.workoutId)].filter((id):id is string=>typeof id==='string'&&!id.startsWith('$')));
   const domainRevisions=this.domain?Object.fromEntries(this.store.state.workouts.filter(w=>referenced.has(w.snapshot.id)).map(w=>[w.snapshot.id,w.snapshot.edit_revision??''])):undefined;
-  const quote:Quote={id:randomUUID(),owner:p.trainerId,intent:structuredClone(intent),operation,credits,confirmationRequired:credits>=(this.domain?50:10),expiresAt:Date.now()+5*60e3,plan,providerMode:this.mode,providerRevision:this.providerRevision,...(domainRevisions?{domainRevisions}:{}),...(planningRequestId?{planningRequestId}:{}),...(interpreted?.clientPreview?{clientPreview:interpreted.clientPreview}:{}),...(interpreted?{realOperation:interpreted.operation}:{})};this.quotes.set(quote.id,quote);
+  const quote:Quote={id:randomUUID(),owner:p.trainerId,intent:structuredClone(intent),sourceMessage,operation,credits,confirmationRequired:credits>=(this.domain?50:10),expiresAt:Date.now()+5*60e3,plan,providerMode:this.mode,providerRevision:this.providerRevision,...(domainRevisions?{domainRevisions}:{}),...(planningRequestId?{planningRequestId}:{}),...(interpreted?.clientPreview?{clientPreview:interpreted.clientPreview}:{}),...(interpreted?{realOperation:interpreted.operation}:{})};this.quotes.set(quote.id,quote);
   return{...quote,priceConfigured:this.wallet.prices[operation]!==null};
  }
  private attention(draft:ExplainedDraft):ExplainedDraft{
@@ -194,7 +196,7 @@ export class LocalMvp {
        await this.domain.durable();
        let result:Record<string,any>;
        if(step.tool==='generate_training'||step.tool==='revise_training'){
-        const generated=await this.workflowTraining(p,chat,step,key,quote.intent.message);result=generated.result;reply.drafts.push(generated.draft);if(!result.requiresConfirmation&&!result.partial)results.set(step.id,result);charged+=this.wallet.prices[step.tool==='generate_training'?'generate':'revise']??0;
+        const generated=await this.workflowTraining(p,chat,step,key,quote.sourceMessage??quote.intent.message);result=generated.result;reply.drafts.push(generated.draft);if(!result.requiresConfirmation&&!result.partial)results.set(step.id,result);charged+=this.wallet.prices[step.tool==='generate_training'?'generate':'revise']??0;
        }else{result=await executeDomainTool(this.domain,p,key,step,async phase=>{record.phase=phase;await this.domain!.durable();});if(!result.partial)results.set(step.id,result);charged+=this.wallet.prices.client_capture??0;}
        reply.results.push({action:step.tool,success:!result.partial,clientId:result.clientId,savedId:result.workoutId??(step.tool==='create_client'?result.clientId:undefined),message:result.message,...(result.details?{details:result.details}:{}),requiresConfirmation:result.requiresConfirmation});
        if(step.tool==='create_client'&&result.clientId){const row=this.domain.state.clients.find(r=>r.id===result.clientId)!.row;reply.clientPreview={...row,extras:row.notes.match(/Возраст:\s*(\d+)/u)?{age:row.notes.match(/Возраст:\s*(\d+)/u)![1]+' лет'}:{},sourceMessages:[step.quote]};reply.clientCreatedId=result.clientId;}if(result.clientIds)reply.foundClientIds=[...(reply.foundClientIds??[]),...result.clientIds];if(result.clientId){chat.clientId=result.clientId;chat.lastClientIds=[result.clientId];await this.assistant.includeCreatedClient(p,chat.id,result.clientId);}
@@ -227,6 +229,7 @@ export class LocalMvp {
     }else if(plan.kind==='find'){reply.text=plan.message??'Уточните имя клиента.';reply.foundClientIds=plan.findIds;if(plan.findIds?.length===1){chat.clientId=plan.findIds[0];chat.lastClientIds=plan.findIds;}}
     else{reply.text=plan.message??plan.unsupported.join(' ');if(plan.kind==='conversation')charged=quote.credits;}
     if(plan.unsupported.length){reply.results=[...(reply.results??[]),...plan.unsupported.map(message=>({action:'unsupported',success:false,message}))];if(plan.kind==='training')reply.text+=' Часть действий пока не поддерживается — см. результаты.';}
+    chat.pendingMessage=plan.kind==='clarify'?quote.sourceMessage||undefined:undefined;
     chat.revision++;chat.title=chat.title==='Новый диалог'?quote.intent.message.slice(0,45):chat.title;chat.messages.push({id:randomUUID(),role:'user',text:quote.intent.message},reply);
     const result=await this.view(p,chat.id),event={id,operation:quote.operation,credits:charged,outcome:reply.results?.some(r=>!r.success)?reply.results.some(r=>r.success)?'partial':'failed':'accepted',testOnly:true,usageRequestIds:this.usage.slice(usageStart).map(r=>r.requestId)};
     await this.log({type:'credits',...event});if(quote.planningRequestId){const attributed=this.usage.slice(usageStart).reduce((n,r)=>n+(this.luna?.getReceipt(r.requestId)?.testCredits??0),0);await this.luna?.credits(quote.planningRequestId,Math.max(0,charged-attributed));};this.wallet.finish(id,charged);this.creditEvents.push(event);result.credits=this.wallet.snapshot();this.activeOperation=null;

@@ -4,6 +4,11 @@ import type {Principal} from '../server/ports.ts';
 import {validDate} from '../context.ts';
 import {clientMeasurementSummary} from '../../../../src/lib/clientMeasurementSummary.ts';
 import {workoutPlanPayload} from '../../../../src/lib/workoutPlanPayload.ts';
+import {speechNumbers,kgUnits} from './speech.ts';
+export class ToolClarification extends Error {
+ readonly question:string;readonly exerciseId:string;
+ constructor(reason:string,question:string,exerciseId:string){super(reason);this.name='ToolClarification';this.question=question;this.exerciseId=exerciseId;}
+}
 
 const text={type:'string',minLength:1,maxLength:4000},ref={type:'string',minLength:1,maxLength:150};
 const nullableNumber={type:['number','null']};
@@ -11,7 +16,7 @@ export const TOOL_NAMES=['create_client','update_client','measure_client','find_
 export type ToolName=typeof TOOL_NAMES[number];
 export interface ToolStep {id:string;tool:ToolName;dependsOn:string[];quote:string;args:Record<string,any>}
 const object=(properties:Record<string,unknown>,required=Object.keys(properties))=>({type:'object',additionalProperties:false,required,properties});
-const set=object({exerciseId:ref,setNumber:{type:'integer',minimum:1,maximum:100},weight:nullableNumber,unit:{enum:['kg','lb']},reps:{type:['integer','null'],minimum:1,maximum:1000},seconds:nullableNumber,rpe:nullableNumber,quote:text});
+const set=object({exerciseId:ref,setNumber:{type:'integer',minimum:1,maximum:100},weight:nullableNumber,unit:{enum:['kg','lb']},reps:{type:['integer','null'],minimum:1,maximum:1000},seconds:nullableNumber,rpe:nullableNumber,quote:text,sourceQuotes:{type:'array',minItems:1,maxItems:8,items:text}},['exerciseId','setNumber','weight','unit','reps','seconds','rpe','quote']);
 const schemas:Record<ToolName,object>={
  create_client:object({first_name:text,last_name:{type:'string',maxLength:200},goal:{type:'string',maxLength:2000},weight:nullableNumber,ageYears:{type:'integer',minimum:0,maximum:120},heightCm:{type:'number',minimum:30,maximum:250},limitations:{type:'string',maxLength:4000},notes:{type:'string',maxLength:4000}},['first_name']),
  update_client:object({clientId:ref,notesMode:{enum:['replace','append']},changes:object({first_name:text,last_name:{type:'string'},goal:text,weight:nullableNumber,limitations:text,notes:text,measurement_notes:text},[]) },['clientId','changes']),
@@ -29,44 +34,50 @@ const schemas:Record<ToolName,object>={
 };
 export const TOOL_STEP_SCHEMA=object({id:{type:'string',pattern:'^[a-z][a-z0-9_-]{0,39}$'},tool:{enum:TOOL_NAMES},dependsOn:{type:'array',uniqueItems:true,items:ref},quote:text,args:{type:'object'}});
 const ajv=new Ajv({allErrors:true,coerceTypes:false,useDefaults:false,removeAdditional:false});const checks=Object.fromEntries(Object.entries(schemas).map(([k,v])=>[k,ajv.compile(v)]));
-const numeric=(s:string)=>[...s.matchAll(/-?\d+(?:[.,]\d+)?/g)].map(m=>Number(m[0].replace(',','.')));
+const numeric=(s:string)=>[...speechNumbers(s).matchAll(/-?\d+(?:[.,]\d+)?/g)].map(m=>Number(m[0].replace(',','.')));
 function quoted(value:unknown,quote:string){if(typeof value==='number'&&!numeric(quote).includes(value))throw Error('Invented observed number');if(typeof value==='string'&&value&&!quote.toLocaleLowerCase().includes(value.toLocaleLowerCase()))throw Error('Invented client fact');}
 const firstNameCases:Record<string,string>={никиту:'Никита',андрея:'Андрей',сергея:'Сергей',дмитрия:'Дмитрий',илью:'Илья',сашу:'Саша',анну:'Анна',марину:'Марина',алину:'Алина',ирину:'Ирина',ольгу:'Ольга',елену:'Елена'};
 const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function nameInQuote(value:string,quote:string){if(new RegExp(`(?<!\\p{L})${escape(value)}(?!\\p{L})`,'iu').test(quote))return true;return Object.entries(firstNameCases).some(([form,name])=>name===value&&new RegExp(`(?<!\\p{L})${form}(?!\\p{L})`,'iu').test(quote));}
 const number='(-?\\d+(?:[.,]\\d+)?)';
-function labeledNumber(quote:string,label:string,value:number){return [...quote.matchAll(new RegExp(`(?:${label})\\s*[:=—-]?\\s*${number}`,'giu'))].some(m=>Number(m[1].replace(',','.'))===value);}
-function weightNumber(quote:string,value:number,unit:string){return [...quote.matchAll(new RegExp(`${number}\\s*(?:${unit==='lb'?'lb|фунт[а-я]*':'кг|kg'})(?!\\p{L})`,'giu'))].some(m=>Number(m[1].replace(',','.'))===value);}
+function labeledNumber(quote:string,label:string,value:number){return [...speechNumbers(quote).matchAll(new RegExp(`(?:${label})\\s*[:=—-]?\\s*${number}`,'giu'))].some(m=>Number(m[1].replace(',','.'))===value);}
+function weightNumber(quote:string,value:number,unit:string){return [...speechNumbers(quote).matchAll(new RegExp(`${number}\\s*(?:${unit==='lb'?'lb|фунт[а-я]*':kgUnits})(?!\\p{L})`,'giu'))].some(m=>Number(m[1].replace(',','.'))===value);}
 export function validateTools(raw:ToolStep[],messages:string[],ruleSources:readonly string[]=[]){
  if(!Array.isArray(raw)||!raw.length||raw.length>100)throw Error('Invalid workflow size');const seen=new Set<string>();
+ const original=raw;raw=structuredClone(raw);for(const s of raw)for(const [k,v]of Object.entries(s.args??{})){if(k==='clientId'&&typeof v==='string')for(const dep of s.dependsOn??[])if(v==='$id'+dep+'.clientId'&&original.find(p=>p.id===dep)?.tool==='create_client')s.args[k]='$'+dep+'.clientId';}
  for(const s of raw){if(!ajv.validate(TOOL_STEP_SCHEMA,s)||seen.has(s.id)||s.dependsOn.some(id=>!seen.has(id))||!messages.some(m=>m.includes(s.quote)))throw Error('Invalid workflow scope/evidence');
   if(!checks[s.tool]?.(s.args))throw Error('Invalid controlled tool arguments: '+s.tool);seen.add(s.id);if(s.tool==='revise_training'&&!!s.args.workoutId===!!s.args.draftId)throw Error('Exactly one workout or draft reference required');
   for(const [k,v]of Object.entries(s.args))if(k.endsWith('Id')&&typeof v==='string'&&v.startsWith('$')){const m=/^\$([a-z][a-z0-9_-]*)\.(clientId|workoutId|draftId)$/.exec(v);if(!m||!s.dependsOn.includes(m[1]))throw Error('Unscoped dependency');}
   if(s.tool==='create_client'||s.tool==='update_client'){const values=s.tool==='create_client'?s.args:s.args.changes;if(!Object.keys(values).length)throw Error('Empty client change');for(const [k,v]of Object.entries(values)){
-   if(k==='ageYears'&&typeof v==='number'){if(![...s.quote.matchAll(/(\d+)\s*(?:лет|год[а-я]*)(?!\p{L})/giu)].some(m=>Number(m[1])===v))throw Error('Invented age');continue;}if(k==='heightCm'&&typeof v==='number'){if(![...s.quote.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:см|cm)(?!\p{L})/giu)].some(m=>Number(m[1].replace(',','.'))===v))throw Error('Invented height');continue;}if(k==='first_name'){if(typeof v!=='string'||!nameInQuote(v,s.quote))throw Error('Invented client identity');continue;}
+   if(k==='ageYears'&&typeof v==='number'){if(![...speechNumbers(s.quote).matchAll(/(\d+)\s*(?:лет|год[а-я]*)(?!\p{L})/giu)].some(m=>Number(m[1])===v))throw Error('Invented age');continue;}if(k==='heightCm'&&typeof v==='number'){if(![...speechNumbers(s.quote).matchAll(/(\d+(?:[.,]\d+)?)\s*(?:см|cm)(?!\p{L})/giu)].some(m=>Number(m[1].replace(',','.'))===v))throw Error('Invented height');continue;}if(k==='first_name'){if(typeof v!=='string'||!nameInQuote(v,s.quote))throw Error('Invented client identity');continue;}
    if(k==='goal'&&v==='снижение веса'&&/похуд|снизить вес/iu.test(s.quote))continue;
    if(k==='weight'&&v!==null){if(typeof v!=='number'||v<0||v>500||!weightNumber(s.quote,v,'kg')||/жим|тяга|присед|повтор|подход/iu.test(s.quote)&&!labeledNumber(s.quote,'(?:вес(?:ит)?|масса(?: тела)?)',v))throw Error('Body mass must come from explicit kg, not age or exercise load');}
    if(k==='limitations'&&typeof v==='string'&&/(?<!\p{L})(?:нет|не|без|подозрение|возможно)(?!\p{L})/iu.test(s.quote)&&!/(?<!\p{L})(?:нет|не|без|подозрение|возможно)(?!\p{L})/iu.test(v))throw Error('Client limitation qualifier lost');
    quoted(v,s.quote);
   }}
   if(s.tool==='measure_client')for(const v of Object.values(s.args.values)){if(v!==null&&(typeof v!=='number'||v<=0||v>1000))throw Error('Invalid measurement');quoted(v,s.quote);}
-  if(['record_sets','record_workout'].includes(s.tool))for(const set of s.args.sets){if(!messages.some(m=>m.includes(set.quote))||!s.quote.includes(set.quote))throw Error('Ungrounded actual observation');
-   for(const k of ['weight','reps','seconds','rpe']){const v=set[k];if(v!==null){if(!Number.isFinite(v)||v<0||k==='rpe'&&v>10||k==='weight'&&v>2000||k==='seconds'&&(v<=0||v>36000))throw Error('Invalid actual result');quoted(v,set.quote);}}
+  if(['record_sets','record_workout'].includes(s.tool))for(const set of s.args.sets){
+   const clarify=(reason:string)=>new ToolClarification(reason,`Подход ${set.setNumber}: ${set.weight===null?'внешний вес не указан':set.weight+' '+(set.unit==='lb'?'фунтов':'кг')}, ${set.reps===null?set.seconds+' секунд':set.reps+' повторений'} — верно? Подтвердите или исправьте только этот результат. Исходное сообщение сохранено.`,set.exerciseId);
+   const sources=set.sourceQuotes??[set.quote];if(!sources.every((q:string)=>messages.some(m=>m.includes(q))&&s.quote.includes(q)))throw clarify('Ungrounded actual observation');
+   const quote=speechNumbers(sources.join(' '));
+   try{
+   for(const k of ['weight','reps','seconds','rpe']){const v=set[k];if(v!==null){if(!Number.isFinite(v)||v<0||k==='rpe'&&v>10||k==='weight'&&v>2000||k==='seconds'&&(v<=0||v>36000))throw Error('Invalid actual result');if(k!=='seconds')quoted(v,quote);}}
    if((set.reps===null)===(set.seconds===null))throw Error('Actual repetitions XOR duration required');
-   if(set.weight!==null&&!/(?:кг|kg|lb|фунт|[xх×*])/iu.test(set.quote))throw Error('Actual weight units must be explicit');
-   if(set.unit==='lb'&&!/(?:lb|фунт)/iu.test(set.quote))throw Error('Actual lb units missing');
-   const pairs=[...set.quote.matchAll(/(-?\d+(?:[.,]\d+)?)\s*(?:кг|kg|lb|фунт[а-я]*)?\s*[xх×*]\s*(\d+)/giu)].map(m=>[Number(m[1].replace(',','.')),Number(m[2])]);
-   if(set.weight!==null&&!weightNumber(set.quote,set.weight,set.unit)&&!pairs.some(p=>p[0]===set.weight))throw Error('Actual weight does not match the stated load');
-   if(set.reps!==null&&!pairs.some(p=>p[1]===set.reps)&&![...set.quote.matchAll(/(\d+)\s*(?:повтор[а-я]*|раз)(?!\p{L})/giu)].some(m=>Number(m[1])===set.reps))throw Error('Actual repetitions do not match the stated result');
-   if(set.seconds!==null&&![...set.quote.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:сек[а-я]*|с|seconds?)(?!\p{L})/giu)].some(m=>Number(m[1].replace(',','.'))===set.seconds))throw Error('Actual duration requires explicit seconds');
-   if(set.rpe!==null&&!labeledNumber(set.quote,'RPE',set.rpe))throw Error('Actual RPE was not supplied');
+   if(set.weight!==null&&!/(?:кг|kg|килограмм|lb|фунт|[xх×*])/iu.test(quote))throw Error('Actual weight units must be explicit');
+   if(set.unit==='lb'&&!/(?:lb|фунт)/iu.test(quote))throw Error('Actual lb units missing');
+   const pairs=[...quote.matchAll(/(-?\d+(?:[.,]\d+)?)\s*(?:кг|kg|килограмм[а-я]*|lb|фунт[а-я]*)?\s*[xх×*]\s*(\d+)/giu)].map(m=>[Number(m[1].replace(',','.')),Number(m[2])]);
+   if(set.weight!==null&&!weightNumber(quote,set.weight,set.unit)&&!pairs.some(p=>p[0]===set.weight))throw Error('Actual weight does not match the stated load');
+   if(set.reps!==null&&!pairs.some(p=>p[1]===set.reps)&&![...quote.matchAll(/(\d+)\s*(?:повтор[а-я]*|раз)(?!\p{L})/giu)].some(m=>Number(m[1])===set.reps))throw Error('Actual repetitions do not match the stated result');
+   if(set.seconds!==null&&![...quote.matchAll(/(\d+(?:[.,]\d+)?)\s*(сек[а-я]*|с|seconds?|мин[а-я]*)(?!\p{L})/giu)].some(m=>Number(m[1].replace(',','.'))*(m[2].startsWith('мин')?60:1)===set.seconds))throw Error('Actual duration requires explicit seconds');
+   if(set.rpe!==null&&!labeledNumber(quote,'RPE',set.rpe))throw Error('Actual RPE was not supplied');
+   }catch(e){if(e instanceof Error&&/^(?:Invented observed number|Actual )/.test(e.message))throw clarify(e.message);throw e;}
   }
   if(s.tool==='free_slots'&&s.args.busyDurationMinutes!==undefined){const n=s.args.busyDurationMinutes;if(![...s.quote.matchAll(/(\d+)\s*мин[а-я]*/giu)].some(m=>Number(m[1])===n))throw Error('Unknown appointment duration');}if(s.tool==='remember_rule'){if(!/запомни|сохрани.*правил|подтверждаю.*правил|подтверждаю.*предпочт/iu.test(s.quote))throw Error('Methodology requires explicit coach confirmation');if(!ruleSources.some(source=>source.includes(s.args.text)))quoted(s.args.text,s.quote);}
  }
  return structuredClone(raw).map(s=>{if(s.tool==='create_client'&&typeof s.args.first_name==='string'){const name=firstNameCases[s.args.first_name.toLocaleLowerCase()];if(name&&/создай|добавь|заведи/iu.test(s.quote))s.args.first_name=name;}return s;});
 }
 export const TOOLS_INSTRUCTIONS=`
-РЕЖИМ РАБОЧЕГО COACHFLOW: kind=workflow, steps — последовательность разрешённых инструментов. Одна команда может включать несколько зависимых действий. Ничего не выполняй самостоятельно. Успех сообщит сервер после записи. Идентификаторы только из разрешённого контекста или $idПредыдущегоШага.clientId/workoutId с dependsOn. Для каждого шага quote дословно из сообщения тренера. args строго соответствует опубликованной схеме toolContracts. Не выдумывай фактические веса, подходы, RPE, замеры, диагнозы или оборудование.
+РЕЖИМ РАБОЧЕГО COACHFLOW: kind=workflow, steps — последовательность разрешённых инструментов. Одна команда может включать несколько зависимых действий. Ничего не выполняй самостоятельно. Успех сообщит сервер после записи. Идентификаторы только из разрешённого контекста или точная ссылка на id предыдущего шага. Пример: шаг id="create", затем clientId="$create.clientId" и dependsOn=["create"]. Не добавляй префикс id к имени шага. Для каждого шага quote дословно из сообщения тренера. Понимай разговорную диктовку без пунктуации и специальных командных слов; «мы сделали», «первый подход был», «потом поставили», «запиши это ему и закончи» означают фактические результаты в контексте. Последнее явное исправление тренера имеет приоритет. Числительные могут быть словами; килограммы, фунты, секунды и минуты — полными словами. Не заставляй повторять всё сообщение. Для set.quote бери точный фрагмент, покрывающий все его значения; если факты в разных местах, передай sourceQuotes — массив точных фрагментов из того же шага. Не склеивай несуществующую цитату. При неясном результате уточняй только его. args строго соответствует опубликованной схеме toolContracts. Не выдумывай фактические веса, подходы, RPE, замеры, диагнозы или оборудование.
 generate_training создаёт/предлагает программу по контракту v3 отдельным вызовом. Для нескольких клиентов/дней перечисли независимые шаги. revise_training меняет программу; remainingOnly=true защищает выполненные подходы. Прямые команды save=true; просьба предложить/черновик save=false. Возможные значимые предупреждения сервер покажет до записи. Для шаблона укажи разрешённый templateId.
 record_workout — уже проведённая тренировка, НЕ генерация плана; sets только явно описанные результаты, разные значения каждого подхода. Неизвестный вес/RPE=null, reps XOR seconds. record_sets изменяет только указанные подходы. setNumber — номер внутри упражнения. finish_workout меняет только статус: НЕ заполняет результаты. skip_exercise не превращает план в факт. Перенос/отмена записи не удаляет тренировку. free_slots ищет интервалы по известному расписанию. busyDurationMinutes допустим только при явно сообщённой тренером одинаковой длительности существующих занятий; если её нет, нужно уточнение. Продолжительность неизвестных занятий не выдумывать.
 create_client требует только имя. update_client меняет лишь названные поля. Для дополнения заметок notesMode=append, для явной замены notesMode=replace. Не повторяй старые сведения в новом дополнении. Ограничения со слов тренера, без постановки диагноза. remember_rule только после явного «запомни»/подтверждения, clientId=null — правило тренера, иначе только данного клиента. Молчание не согласие.
