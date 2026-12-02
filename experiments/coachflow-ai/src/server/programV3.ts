@@ -86,7 +86,7 @@ export function assertNarrativeProvenance(value:string){
   // Conservative lexical guard, not a semantic proof. Facts are never accepted as narrative evidence.
   // "Прекратить подход раньше, если ..." describes the new prescription, not past history.
   // Exempt only this bounded instruction; historical assertions elsewhere still run through the guard.
-  const historicalText = value.replace(/(?<!\p{L})(?:прекрати(?:ть|те)|останови(?:ть|те)|заверши(?:ть|те))\s+подход\s+раньше(?=\s*[,;:]?\s*(?:если|при)(?!\p{L}))/giu, 'условно завершить подход');
+  const historicalText = value.replace(/(?<!\p{L})(?:прекрати(?:ть|те)|останови(?:ть|те)|заверши(?:ть|те))\s+подход\s+раньше(?=\s*[,;:]?\s*(?:если|при)(?!\p{L}))/giu, 'условно завершить подход').replace(/(?<!\p{L})(?:рассматривать|рассматривайте|выбрать|выберите)\s+(?:только\s+)?ранее\s+переносимые\s+движения(?!\p{L})/giu,'рассматривать переносимые движения');
   if (/(?<!\p{L})(?:раньше|ранее)(?!\p{L})|в\s+прошл|прошл(?:ой|ом|ую)\s+трен|выполн(?:ял|ил|ено|ены)|поднимал|достиг|(?:клиент|он|она)\s+(?:был|была|спал|спала|чувств)|\b(?:previously|performed|completed|lifted|achieved|slept)\b|\d{4}-\d{2}-\d{2}/iu.test(historicalText)) throw Error('Historical claims must use evidenceIds, not narrative');
 }
 export function validateV3Narrative(value: unknown, numbers: Set<number>, maximum: number): asserts value is string {

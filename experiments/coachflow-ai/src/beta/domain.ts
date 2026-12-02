@@ -17,7 +17,7 @@ import {recommendedMeasurement} from '../../../../src/lib/exerciseMeasurements.t
 /** Stable domain operation IDs survive HTTP retries/cold starts; never derived by the model. */
 export function domainId(owner:string,key:string){const s=createHash('sha256').update(owner+'\0'+key).digest('hex');return `${s.slice(0,8)}-${s.slice(8,12)}-4${s.slice(13,16)}-a${s.slice(17,20)}-${s.slice(20,32)}`;}
 export interface DomainOperation {signature:string;status:'pending'|'completed'|'uncertain';result?:unknown;error?:{name:string;message:string;cause?:unknown}}
-export interface DomainState {operations:Record<string,DomainOperation>;rules:Array<{id:string;clientId:string|null;text:string;quote:string;at:string}>;syntheticClientIds:string[];reviews?:Record<string,{revision:number;remainingOnly:boolean}>}
+export interface DomainState {operations:Record<string,DomainOperation>;rules:Array<{id:string;clientId:string|null;text:string;quote:string;at:string}>;syntheticClientIds:string[];reviews?:Record<string,{revision:number;remainingOnly:boolean;time?:string|null;scheduledWorkoutId?:string;scheduledRevision?:string}>}
 export const initialDomainState=():DomainState=>({operations:{},rules:[],syntheticClientIds:[]});
 /** Unrelated free notes are not copied wholesale into external model context. */
 export const trainingNotes=(value:string)=>value.split(/\r?\n/).filter(line=>/возраст|рост|опыт|предпочт|тренир|огранич|цел[ьи]|самочувств|сон|восстанов/iu.test(line)).join('\n').slice(0,4000);
@@ -85,8 +85,11 @@ export class HostedDomain extends LocalMvpStore {
   if(receipt.snapshot){this.snapshots=this.snapshots.filter(w=>w.id!==receipt.workout_id).concat(receipt.snapshot as WorkoutDetail);this.rebuild();}else if(command==='delete_workout'){this.snapshots=this.snapshots.filter(w=>w.id!==id);this.rebuild();}return receipt;
  }
  override async saveWorkout(p:Principal,key:string,draft:ExplainedDraft,options:{time?:string|null;confirmedWarnings?:boolean;remainingOnly?:boolean}={}):Promise<SavedWorkout>{this.check(p);
-  const review=this.journal.reviews?.[draft.id];if(review?.revision===draft.revision)options={...options,remainingOnly:review.remainingOnly};
-  const prior=this.state.workouts.find(w=>w.draftId===draft.id),preview=options.confirmedWarnings?toCoachFlowReviewedPreview(draft,{draftId:draft.id,revision:draft.revision}):toCoachFlowPreview(draft);preview.plan.scheduledTime=options.time??prior?.snapshot.scheduled_time??null;
+  const review=this.journal.reviews?.[draft.id];if(review?.revision===draft.revision)options={...options,remainingOnly:review.remainingOnly,...(options.time===undefined&&review.time!==undefined?{time:review.time}:{})};
+  const reviewedSlot=review?.revision===draft.revision?review.scheduledWorkoutId:undefined;
+  const prior=this.state.workouts.find(w=>reviewedSlot?w.snapshot.id===reviewedSlot:w.draftId===draft.id);
+  if(reviewedSlot&&(!prior||prior.snapshot.client_id!==draft.clientId||prior.snapshot.scheduled_date!==draft.date||prior.snapshot.edit_revision!==review?.scheduledRevision||prior.snapshot.workout_exercises.length))throw Error('Запись в расписании изменилась после подготовки программы. Уточните занятие; программа не перезаписывалась.');
+  const preview=options.confirmedWarnings?toCoachFlowReviewedPreview(draft,{draftId:draft.id,revision:draft.revision}):toCoachFlowPreview(draft);preview.plan.scheduledTime=options.time??prior?.snapshot.scheduled_time??null;
   if(prior?.snapshot.status==='completed')throw Error('Требуется явная команда исправления результатов завершённой тренировки.');
   if(prior?.snapshot.workout_exercises.some(e=>e.workout_exercise_sets.some(s=>s.completed))&&!options.remainingOnly)throw Error('Требуется изменение только оставшейся части тренировки; выполненные подходы защищены.');
   if(prior&&new Set(prior.snapshot.workout_exercises.map(e=>e.exercise_id)).size!==prior.snapshot.workout_exercises.length)throw Error('Уточните позицию повторяющегося упражнения.');

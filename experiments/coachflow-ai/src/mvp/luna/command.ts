@@ -6,7 +6,7 @@ import type {ClientPreview} from '../clientCapture.ts';
 import type {InteractionPlan,ScreenContext} from '../interaction.ts';
 import {validDate} from '../../context.ts';
 import {toLocalDateValue} from '../../../../../src/lib/localCalendarDate.ts';
-import {TOOL_STEP_SCHEMA,TOOLS_INSTRUCTIONS,toolContracts,validateTools} from '../../beta/tools.ts';
+import {TOOL_STEP_SCHEMA,TOOLS_INSTRUCTIONS,toolContracts,validateTools,ToolClarification} from '../../beta/tools.ts';
 import {assertNarrativeProvenance} from '../../server/programV3.ts';
 import type {ToolStep} from '../../beta/tools.ts';
 import {assertWorkflowScope,clientReferences,mentionedClientIds} from '../../beta/scope.ts';
@@ -69,11 +69,11 @@ function groundedTime(value:string,quote:string|null,scope:CommandScope){
  if(!times.includes(value))throw Error('Time does not match supplied evidence; clarify time');
 }
 export function validateLunaCommand(raw:unknown,scope:CommandScope):ValidatedCommand{
- const before=JSON.stringify(raw);if(!schema(raw))throw Error('Invalid Luna command schema: '+ajv.errorsText(schema.errors));const c=raw as LunaCommand;
+ raw=structuredClone(raw);if(raw&&typeof raw==='object'&&!Array.isArray(raw)){const e=raw as Record<string,unknown>,kind=e.kind;if(typeof kind==='string'&&['workflow','conversation','clarify','client','find','unsupported','training'].includes(kind)){e.version??=COMMAND_REVISION;if(kind!=='training')e.targets??=[];if(kind!=='client')e.client??=null;if(kind!=='clarify')e.question??=null;e.unsupported??=[];if(kind!=='find')e.findIds??=[];}}const before=JSON.stringify(raw);if(!schema(raw))throw Error('Invalid Luna command schema: '+ajv.errorsText(schema.errors));const c=raw as LunaCommand;
  const plan:InteractionPlan={kind:c.kind,save:c.mode==='create'||c.mode==='revise',targets:[],unsupported:c.unsupported.map(()=> 'Часть запроса относится к пока неподключённым действиям. Она не выполнена.')};
  if(c.kind==='workflow'||c.kind==='conversation'){
   if(!scope.field||c.targets.length||c.client!==null||c.findIds.length)throw Error('Workflow outside authorized domain');
-  if(c.kind==='workflow'){plan.steps=validateTools(c.steps??[],[scope.message],scope.dialogue.filter(m=>m.role==='user').map(m=>m.text).concat(scope.dialogue.filter(m=>m.role==='assistant').slice(-1).map(m=>m.text)));assertWorkflowScope(plan.steps,scope);for(const step of plan.steps){if(step.args.date!==undefined&&!(step.tool==='generate_training'&&programDateAllowed(step.args.date,step.quote,scope.currentLocalDay)))assertToolDate(step.args.date,step.quote,scope.currentLocalDay,scope.context?.date??scope.fallbackDate);if(step.args.time!==undefined&&step.args.time!==null)groundedTime(step.args.time,step.quote,scope);}}
+  if(c.kind==='workflow'){plan.steps=validateTools(c.steps??[],[scope.message],scope.dialogue.filter(m=>m.role==='user').map(m=>m.text).concat(scope.dialogue.filter(m=>m.role==='assistant').slice(-1).map(m=>m.text)),c.steps?.filter(s=>s.tool==='create_client').length===1&&mentionedClientIds(scope).length===0?scope.message:undefined);assertWorkflowScope(plan.steps,scope);for(const step of plan.steps){const creation=c.steps?.filter(s=>s.tool==='create_client'),newClient=creation?.length===1&&step.args.clientId==='$'+creation[0].id+'.clientId'&&mentionedClientIds(scope).length===0,dateQuote=newClient?scope.message:step.quote;try{if(step.args.date!==undefined&&!(step.tool==='generate_training'&&programDateAllowed(step.args.date,dateQuote,scope.currentLocalDay)))assertToolDate(step.args.date,dateQuote,scope.currentLocalDay,scope.context?.date??scope.fallbackDate);if(step.args.time!==undefined&&step.args.time!==null)groundedTime(step.args.time,dateQuote,scope);}catch(e){throw new ToolClarification(e instanceof Error?e.message:'Date needs clarification','Уточните только дату и время занятия. Исходный запрос сохранён; действия по нему пока не выполнены.','');}}}
   if(plan.steps){
    const steps=plan.steps,readOnly=new Set(['find_clients','client_history','schedule_list','free_slots']);
    if(['draft','discuss'].includes(c.mode)&&steps.some(s=>!readOnly.has(s.tool)&&!(['generate_training','revise_training'].includes(s.tool)&&s.args.save===false)))throw Error('Discussion/draft cannot authorize persistence');

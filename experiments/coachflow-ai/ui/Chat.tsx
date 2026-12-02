@@ -53,12 +53,12 @@ export default function Chat({mode,context,onMode,onData,onNavigate,request,stor
   try{const q=await api<Quote>('quote',{planningId,providerRevision:boot?.providerInfo?.revision,conversationId:view.chat.id,expectedRevision:view.chat.revision,message:text.trim(),clientId:chosen,date:date||context.date||toLocalDateValue(new Date()),context:ctx});await acceptQuote(q,id);}catch(e){if(!resolvedRequests.current.has(id))setError(aiErrorMessage(e));}finally{if(activeRequest.current===id){activeRequest.current=null;setBusy(false);}}
  }catch(e){setError(aiErrorMessage(e));setBusy(false);}}
  async function recover(){if(!pending||recovering.current||resolvedRequests.current.has(pending))return;recovering.current=true;const id=pending;try{
-  const r=await api<{status:string;phase?:string;quote?:Quote;result?:View;error?:string;progress?:Array<{message:string}>}>(id.startsWith('plan:')?'planning/'+id.slice(5):'operations/'+id);
+  const r=await api<{status:string;phase?:string;quote?:Quote;result?:View;error?:string;failureSummary?:string;progress?:Array<{message:string}>}>(id.startsWith('plan:')?'planning/'+id.slice(5):'operations/'+id);
   if(resolvedRequests.current.has(id))return;
   if(r.status==='pending'){setPhase(r.phase??(id.startsWith('plan:')?'Анализирую запрос':'Выполняю команду'));return;}
   if(r.status==='completed'&&r.quote){void acceptQuote(r.quote,id);return;}
   if(r.status==='completed'&&r.result){await acceptResult(r.result,id);return;}
-  completePending(id);setPhase('');setError([r.error??'Не удалось выполнить команду.',...(r.progress??[]).map(s=>s.message)].join('\n'));
+  completePending(id);setPhase('');setError(r.failureSummary??[r.error??'Не удалось выполнить команду.',...(r.progress??[]).map(s=>s.message)].join('\n'));
  }catch{if(!resolvedRequests.current.has(id))setError('Соединение прервано. Восстанавливаю результат без повторного обращения к модели.');}finally{recovering.current=false;}}
  useEffect(()=>{if(!pending||!boot)return;let stopped=false,timer:number;const poll=async()=>{await recover();if(!stopped)timer=window.setTimeout(()=>void poll(),3000);};timer=window.setTimeout(()=>void poll(),1000);const restore=()=>void recover();window.addEventListener('online',restore);return()=>{stopped=true;clearTimeout(timer);window.removeEventListener('online',restore);};
  // Only GET status is repeated. The original model request and write operation are never retried.

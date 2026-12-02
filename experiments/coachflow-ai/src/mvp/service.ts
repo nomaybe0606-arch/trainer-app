@@ -197,7 +197,9 @@ export class LocalMvp {
        // The next durable side-effect fence persists this phase together with the pending operation.
        let result:Record<string,any>;
        if(step.tool==='generate_training'||step.tool==='revise_training'){
-        const generated=await this.workflowTraining(p,chat,step,key,quote.sourceMessage??quote.intent.message);result=generated.result;reply.drafts.push(generated.draft);if(!result.requiresConfirmation&&!result.partial)results.set(step.id,result);charged+=this.wallet.prices[step.tool==='generate_training'?'generate':'revise']??0;
+        const scheduled=step.tool==='generate_training'&&step.args.save?plan.steps!.filter(s=>s.tool==='schedule'&&results.has(s.id)).map(s=>results.get(s.id)!).filter(r=>r.clientId===step.args.clientId).map(r=>this.domain!.state.workouts.find(w=>w.snapshot.id===r.workoutId)?.snapshot).filter(w=>w&&w.scheduled_date===step.args.date&&(step.args.time==null||w.scheduled_time?.slice(0,5)===step.args.time)&&w.status==='scheduled'&&!w.workout_exercises.length):[];
+        if(scheduled.length>1)throw Error('Уточните занятие: найдено несколько только что созданных записей для этой программы.');
+        const slot=scheduled[0];const generated=await this.workflowTraining(p,chat,step,key,quote.sourceMessage??quote.intent.message,slot?{id:slot.id,revision:slot.edit_revision??'',time:slot.scheduled_time?.slice(0,5)??null}:undefined);result=generated.result;reply.drafts.push(generated.draft);if(!result.requiresConfirmation&&!result.partial)results.set(step.id,result);charged+=this.wallet.prices[step.tool==='generate_training'?'generate':'revise']??0;
        }else{result=await executeDomainTool(this.domain,p,key,step,async phase=>{record.phase=phase;});if(!result.partial)results.set(step.id,result);charged+=this.wallet.prices.client_capture??0;}
        reply.results.push({action:step.tool,success:!result.partial,clientId:result.clientId,savedId:result.workoutId??(step.tool==='create_client'?result.clientId:undefined),message:result.message,...(result.details?{details:result.details}:{}),requiresConfirmation:result.requiresConfirmation});
        if(step.tool==='create_client'&&result.clientId){const row=this.domain.state.clients.find(r=>r.id===result.clientId)!.row;reply.clientPreview={...row,extras:row.notes.match(/Возраст:\s*(\d+)/u)?{age:row.notes.match(/Возраст:\s*(\d+)/u)![1]+' лет'}:{},sourceMessages:[step.quote]};reply.clientCreatedId=result.clientId;}if(result.clientIds)reply.foundClientIds=[...(reply.foundClientIds??[]),...result.clientIds];if(result.clientId){chat.clientId=result.clientId;chat.lastClientIds=[result.clientId];await this.assistant.includeCreatedClient(p,chat.id,result.clientId);}
@@ -255,7 +257,7 @@ export class LocalMvp {
   c.revision++;c.messages.push({id:randomUUID(),role:'assistant',text:'Результаты сохранения:',results});return this.view(p,id);
  });}
  async confirmWorkout(p:Principal,id:string,revision:number,draftId:string,draftRevision:number){return this.confirmWorkouts(p,id,revision,[{draftId,draftRevision}]);}
- private async workflowTraining(p:Principal,c:Chat,step:ToolStep,key:string,sourceMessage:string){
+ private async workflowTraining(p:Principal,c:Chat,step:ToolStep,key:string,sourceMessage:string,slot?:{id:string;revision:string;time:string|null}){
   const a=step.args,stored=a.workoutId?this.store.state.workouts.find(w=>w.snapshot.id===a.workoutId):undefined,existingDraft=a.draftId?(await this.assistant.snapshot(p,c.id)).drafts.find(d=>d.id===a.draftId):undefined,clientId=stored?.snapshot.client_id??existingDraft?.clientId??a.clientId;
   if(a.draftId&&!existingDraft)throw new AccessDenied();
   if(a.workoutId&&!stored)throw new AccessDenied();await this.repository.assertOwned(p,[clientId]);await this.assistant.includeCreatedClient(p,c.id,clientId);
@@ -267,8 +269,8 @@ export class LocalMvp {
   const start=this.usage.length;
   try{
    const next=await this.assistant.turn(p,c.id,current?{kind:'revise',expectedRevision:before.revision,draftIds:[current.id],message:{source:'text',text:instruction}}:{kind:'generate',expectedRevision:before.revision,targets:[{clientId,date}],message:{source:'text',text:instruction}});
-   const d=this.attention(next.drafts.find(d=>d.id===next.changedDraftIds[0]) as ExplainedDraft);this.domain!.journal.reviews??={};this.domain!.journal.reviews[d.id]={revision:d.revision,remainingOnly:a.remainingOnly===true};for(const r of this.usage.slice(start))await this.luna?.validate(r.requestId,true,undefined,step.tool);
-   if(a.save&&!d.prescriptionReview?.confirmationRequired){const saved=await this.store.saveWorkout(p,key,d,{time:a.time});for(const r of this.usage.slice(start))await this.luna?.credits(r.requestId,this.wallet.prices[stored?'revise':'generate']??0);return{draft:d,result:{clientId,draftId:d.id,workoutId:saved.snapshot.id,message:stored?'Программа обновлена.':'Тренировка создана.'}};}
+   const d=this.attention(next.drafts.find(d=>d.id===next.changedDraftIds[0]) as ExplainedDraft);this.domain!.journal.reviews??={};this.domain!.journal.reviews[d.id]={revision:d.revision,remainingOnly:a.remainingOnly===true,time:a.time??slot?.time??null,...(slot?{scheduledWorkoutId:slot.id,scheduledRevision:slot.revision}:{})};for(const r of this.usage.slice(start))await this.luna?.validate(r.requestId,true,undefined,step.tool);
+   if(a.save&&!d.prescriptionReview?.confirmationRequired){const saved=await this.store.saveWorkout(p,key,d,{time:a.time??slot?.time});for(const r of this.usage.slice(start))await this.luna?.credits(r.requestId,this.wallet.prices[stored?'revise':'generate']??0);return{draft:d,result:{clientId,draftId:d.id,workoutId:saved.snapshot.id,message:stored?'Программа обновлена.':'Тренировка создана.'}};}
    return{draft:d,result:{clientId,draftId:d.id,message:a.save?'Программа подготовлена; проверьте значимые предупреждения.':'Программа предложена без сохранения.',requiresConfirmation:!!a.save}};
   }catch(e){for(const r of this.usage.slice(start))await this.luna?.validate(r.requestId,false,e,step.tool);throw e;}
  }

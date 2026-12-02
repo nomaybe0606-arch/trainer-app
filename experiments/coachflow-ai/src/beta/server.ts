@@ -2,8 +2,8 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 import {LocalMvp} from '../mvp/service.ts';
-import {MvpLunaRuntime,manualProposal,hash} from '../mvp/luna/runtime.ts';
-import {localUserError} from '../mvp/errors.ts';
+import {MvpLunaRuntime,manualProposal,hash,LUNA_TEST_POLICY} from '../mvp/luna/runtime.ts';
+import {localUserError,recoveredFailure} from '../mvp/errors.ts';
 import {assertBetaOwner,betaEnabled,assertSyntheticScreen} from './access.ts';
 import type {VerifiedBetaUser} from './access.ts';
 import {BetaLunaStorage,initialBetaState} from './storage.ts';
@@ -56,7 +56,8 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
    if(!record){respond(200,leased?{status:'pending',phase:'Проверяю состояние запроса'}:{status:'not_received',error:'Сервер не принял запрос: изменений и обращений к модели не было.'});return;}
    if(record.owner!==(field?owner:'demo-trainer'))throw Error('Stored operation owner mismatch');
    const interrupted=record.status==='pending'&&!leased;
-   respond(200,{status:interrupted?'failed':record.status,error:interrupted?'Запрос был прерван на сервере. Ниже указаны подтверждённые действия; остальные действия не подтверждены. Автоматического повтора не было.':record.error,
+   const failure=(interrupted||record.status==='failed')?recoveredFailure(statusMatch[1] as 'planning'|'operations',interrupted?'Запрос прерван на сервере.':record.error,'progress'in record?record.progress??[]:[],state.budget.entries.some(e=>e.status!=='completed')||statusMatch[1]==='operations'&&Object.entries(state.domain?.operations??{}).some(([id,r])=>id.includes(statusMatch[2])&&r.status!=='completed'),state.budget.entries.reduce((n,e)=>n+e.reservedMicros,0)+LUNA_TEST_POLICY.requestReserveRub*1e6<=state.budget.ceilingMicros&&state.budget.entries.filter(e=>!e.id.endsWith(':overage')).length<LUNA_TEST_POLICY.maxRequests):undefined;
+   respond(200,{...failure,status:interrupted?'failed':record.status,error:interrupted?'Запрос был прерван на сервере. Ниже указаны подтверждённые действия; остальные действия не подтверждены. Автоматического повтора не было.':record.error,
     ...('quote'in record?{quote:record.quote}:{}),...('result'in record?{result:record.result}:{}),...('phase'in record?{phase:record.phase}:{}),...('progress'in record?{progress:record.progress}:{})});return;
   }
 
