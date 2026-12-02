@@ -2,6 +2,7 @@ import type {ProviderContext,ProviderRequest,CatalogExercise} from '../contracts
 
 export type RequestProfile='program'|'administration'|'analysis'|'dialogue';
 export function requestProfile(text:string):RequestProfile{
+ if(/^(?:как|почему|зачем|можно ли|какие|какой|в ч[её]м)\b|^(?:как|почему|зачем|можно ли|какие|какой|в ч[её]м)\s/iu.test(text.trim())&&!/созда[йть]+|запиши|зафиксируй|внеси|заверши|перенеси|отмени|обнови|измени|сохрани/iu.test(text))return /истори|прогресс/iu.test(text)?'analysis':'dialogue';
  if(/(?:созда[йть]+|состав[ьи]|сделай|подготовь|измени|скорректируй|замени|добавь).{0,90}(?:трениров|программ|упражнен)/iu.test(text)&&!/фактически|мы\s+сделали|выполненн|провед[её]нн/iu.test(text))return 'program';
  if(/созда[йть]+.*клиент|добав.*клиент|запиши|записать|зафиксир|внеси|мы.*сделали|заверши|перенеси|отмени|найди.*клиент|обнови.*клиент|замер|расписани|запомни|называй|зови|удали|поменяй|уменьши|увеличь|сократи|убери|переставь|скорректируй|измени|замени|сохрани|сохранить|подтверждаю/iu.test(text))return 'administration';
  if(/проанализ|анализ.*(?:истори|прогресс)|истори.*(?:трениров|клиент)|последн.{0,30}трениров|предыдущ.{0,30}трениров/iu.test(text))return 'analysis';
@@ -9,9 +10,9 @@ export function requestProfile(text:string):RequestProfile{
 }
 /** Limits evidence only when the coach explicitly requests a recent window. Never invents a workout. */
 export function requestedHistoryLimit(text:string):number|undefined{
- const words:Record<string,number>={одной:1,одну:1,двух:2,две:2,трех:3,'трёх':3,три:3,четырех:4,'четырёх':4,четыре:4};
- const m=text.match(/(?:последн|предыдущ)[а-яё]*\s+(\d+|одной|одну|двух|две|тр[её]х|три|четыр[её]х|четыре)\s+трениров/iu)??text.match(/(\d+|двух|две|тр[её]х|три|четыр[её]х|четыре)\s+(?:последн|предыдущ)[а-яё]*\s+трениров/iu);
- const n=m?(words[m[1].toLowerCase()]??Number(m[1])):undefined;return n&&Number.isInteger(n)&&n<=30?n:undefined;
+ const words:Record<string,number>={одной:1,одну:1,двух:2,двум:2,двумя:2,две:2,трех:3,'трёх':3,три:3,четырех:4,'четырёх':4,четыре:4};
+ const m=text.match(/(?:последн|предыдущ)[а-яё]*\s+(\d+|одной|одну|двух|двумя?|две|тр[её]х|три|четыр[её]х|четыре)\s+трениров/iu)??text.match(/(\d+|двух|двумя?|две|тр[её]х|три|четыр[её]х|четыре)\s+(?:последн|предыдущ)[а-яё]*\s+трениров/iu);
+ const n=m?(words[m[1].toLowerCase()]??Number(m[1])):undefined;return n&&Number.isSafeInteger(n)&&n>0?n:undefined;
 }
 /** Structured programs, history analysis and factual logging use separate evidence paths. */
 export function interpreterContext(c:ProviderContext,profile:RequestProfile,historyRequested:boolean):ProviderContext{

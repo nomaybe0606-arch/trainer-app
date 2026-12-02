@@ -1,3 +1,4 @@
+import {scopedDialogue,preferenceView} from '../beta/contextPlan.ts';
 import { timingSafeEqual,createHash } from 'node:crypto';
 import type { AiProvider, CoachTurn, FixtureData, UsageRecord, WorkoutDraft, ProviderRequest } from '../contracts.ts';
 import { LocalAssistant } from '../assistant.ts';
@@ -66,9 +67,9 @@ export class SecureAssistantService {
           ||!preferences.available&&preferences.preferences.length)throw new AccessDenied();
         if(JSON.stringify(clients)!==JSON.stringify(data.clients.filter(c=>ids.includes(c.id)))
           ||JSON.stringify(history)!==JSON.stringify(data.history.filter(w=>ids.includes(w.clientId)))||JSON.stringify(catalog)!==JSON.stringify(data.catalog))throw Error('Synthetic snapshot changed; reopen conversation');
-        const blocks=await context.build({trainerId:p.trainerId,clientIds:ids},request);
+        const view=request.context.source==='authorized'?{...request,dialogue:scopedDialogue(request.dialogue,request.message.text,request.targets)}:request;const blocks=await context.build({trainerId:p.trainerId,clientIds:ids},view);
         const client=blocks.find(b=>b.kind==='client')!;
-        client.content={context:this.dependencies.contractVersion==='compact'&&request.context.source==='authorized'?programContext(request):client.content,preferences};
+        client.content={context:this.dependencies.contractVersion==='compact'&&request.context.source==='authorized'?programContext(request):client.content,preferences:request.context.source==='authorized'?preferenceView(preferences,request.context):preferences};
         if(this.dependencies.contractVersion==='compact'&&request.context.source==='authorized')client.version+='+provider-view/v1';
         client.sha256=createHash('sha256').update(JSON.stringify({kind:client.kind,version:client.version,source:client.source,
           available:client.available,content:client.content,references:client.references})).digest('hex');

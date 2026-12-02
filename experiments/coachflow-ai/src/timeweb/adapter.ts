@@ -1,3 +1,4 @@
+import {targetView} from '../beta/contextPlan.ts';
 import type { AiProvider, ProviderRequest, ProviderResult } from '../contracts.ts';
 import { ProviderFailure } from '../providerFailure.ts';
 
@@ -54,7 +55,7 @@ export interface AdapterOptions {
   authorizeContext?: (request:Readonly<ProviderRequest>)=>void|Promise<void>;
 }
 export function structuredChatRequest(request:Readonly<ProviderRequest>,model:string,g:StructuredGeneration):Generation {
-  const payload=request.contextBlocks ? {requestId:request.requestId,kind:request.kind,message:request.message,targets:request.targets,
+  const payload=request.contextBlocks ? {requestId:request.requestId,kind:request.kind,message:request.message,targets:request.context.source==='authorized'?targetView(request.targets):request.targets,
     contextBlocks:request.contextBlocks.filter(b=>b.kind!=='system'),responseContract:request.responseContract} : request;
   return {model,stream:false,...(model.startsWith('openai/')?{max_completion_tokens:g.maxCompletionTokens}:{max_tokens:g.maxCompletionTokens}),
     ...(g.temperature===undefined?{}:{temperature:g.temperature}),...(g.reasoningEffort===undefined?{}:{reasoning_effort:g.reasoningEffort}),
