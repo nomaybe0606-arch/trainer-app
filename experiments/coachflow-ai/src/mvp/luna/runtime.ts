@@ -18,7 +18,7 @@ export const LUNA_MVP_DIRECTORY=resolve(root,'output/coachflow-ai-luna-mvp');
 export function stableJson(value:unknown):string{return JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);}
 export const hash=(value:unknown)=>createHash('sha256').update((typeof value==='string'?value:stableJson(value)).replace(/\r\n/g,'\n')).digest('hex');
 export function deploymentConfigHash(text:string){const {name,version,...execution}=JSON.parse(text);void name;void version;return hash(execution);}
-export const LUNA_TEST_POLICY={version:'luna-manual-beta/v3',executionTarget:'authenticated-pseudonymized-closed-beta',model:LUNA_MODEL,budgetRub:50,requestReserveRub:2,maxRequests:25,
+export const LUNA_TEST_POLICY={version:'luna-manual-beta/v4',executionTarget:'authenticated-pseudonymized-closed-beta',model:LUNA_MODEL,budgetRub:100,requestReserveRub:2,maxRequests:75,
  plannerMaxCompletionTokens:3072,workoutMaxCompletionTokens:8192,outputMode:'local' as const,maximumInputUtf8Bytes:200000,timeoutMs:180000,
  rates:{currency:'RUB',inputPerMillion:17.5,outputPerMillion:68},automaticRetries:0,syntheticOnly:false,pseudonymizationRequired:true,creditsAreTestOnly:true};
 export function manualProposal(){
@@ -43,7 +43,7 @@ export async function activateManualBudget(approvedHash:string,env:Readonly<Reco
  if(existsSync(ledger)||existsSync(authorization))throw Error('Manual experiment already initialized; no reset/overwrite allowed');
  const guard=await open(resolve(directory,'activation.lock'),'wx');
  try{if(existsSync(ledger)||existsSync(authorization))throw Error('Existing manual budget must be preserved');
-  const budget=new PersistentBudget(ledger,LUNA_TEST_POLICY.budgetRub,50);await budget.initialize();
+  const budget=new PersistentBudget(ledger,LUNA_TEST_POLICY.budgetRub,100);await budget.initialize();
   const f=await open(authorization,'wx');try{await f.writeFile(JSON.stringify({version:1,planHash:approvedHash,ownerApproved:true,at:new Date().toISOString(),policy:LUNA_TEST_POLICY},null,2));}finally{await f.close();}
  }finally{await guard.close();await unlink(resolve(directory,'activation.lock'));}
  return{planHash:approvedHash,budgetRub:LUNA_TEST_POLICY.budgetRub,activated:true,paidCalls:0};
@@ -70,7 +70,7 @@ export class MvpLunaRuntime implements AiProvider {
   try{if(this.#env.LOCAL_AI_ENABLE_PAID==='true'&&financialHash&&executionApproved){
    const auth=this.#storage?await this.#storage.authorization():JSON.parse(await readFile(resolve(this.directory,'authorization.json'),'utf8'));
    if(auth?.ownerApproved===true&&auth.planHash===financialHash&&hash(auth.policy)===hash(LUNA_TEST_POLICY)){
-    const snapshot=await(this.#storage??new PersistentBudget(resolve(this.directory,'manual-budget-ledger.json'),LUNA_TEST_POLICY.budgetRub,50)).snapshot();
+    const snapshot=await(this.#storage??new PersistentBudget(resolve(this.directory,'manual-budget-ledger.json'),LUNA_TEST_POLICY.budgetRub,100)).snapshot();
     if(snapshot.ceilingMicros!==LUNA_TEST_POLICY.budgetRub*1e6)throw Error('Unexpected manual ceiling');
     const calls=snapshot.entries.filter(e=>!e.id.endsWith(':overage')).length,blocked=snapshot.entries.some(e=>e.status!=='completed')||calls>=LUNA_TEST_POLICY.maxRequests||snapshot.usedMicros+LUNA_TEST_POLICY.requestReserveRub*1e6>snapshot.ceilingMicros;
     budget={ceilingRub:snapshot.ceilingMicros/1e6,heldRub:snapshot.usedMicros/1e6,calls,blocked};approved=!blocked&&!this.#blocked;reason=approved?'Отдельный ручной бюджет активирован.':'Достигнут лимит или есть неопределённость расходов. Новые вызовы остановлены.';
@@ -100,7 +100,7 @@ export class MvpLunaRuntime implements AiProvider {
   const generation={maxCompletionTokens:cap,outputMode:LUNA_TEST_POLICY.outputMode};const expected=structuredChatRequest(outbound,LUNA_MODEL,generation);
   const inputBytes=Buffer.byteLength(JSON.stringify(expected),'utf8');
   if(inputBytes>LUNA_TEST_POLICY.maximumInputUtf8Bytes){await this.save('preflight/'+hash(request.requestId)+'.json',{inputBytes,maximumInputUtf8Bytes:LUNA_TEST_POLICY.maximumInputUtf8Bytes,stage,sent:false,reserved:false,blocks:outbound.contextBlocks?.map(b=>({kind:b.kind,bytes:Buffer.byteLength(JSON.stringify(b),'utf8')}))});throw new LunaLocked('Контекст запроса превышает технический размер. Обращений к модели и изменений данных не было.');}
-  const diagnosticId=hash(request.requestId),folder='requests/'+diagnosticId,plan=manualProposal(),budget=this.#storage??new PersistentBudget(resolve(this.directory,'manual-budget-ledger.json'),LUNA_TEST_POLICY.budgetRub,50),reservation=`luna-mvp:${plan.planHash}:${request.requestId}`,userRequestId=this.#userRequestId??request.requestId;
+  const diagnosticId=hash(request.requestId),folder='requests/'+diagnosticId,plan=manualProposal(),budget=this.#storage??new PersistentBudget(resolve(this.directory,'manual-budget-ledger.json'),LUNA_TEST_POLICY.budgetRub,100),reservation=`luna-mvp:${plan.planHash}:${request.requestId}`,userRequestId=this.#userRequestId??request.requestId;
   await this.save(folder+'/request.json',{operation:stage,request:expected,planHash:plan.planHash,...(protectedRequest?{privacyProjection:'server-pseudonyms/v1',sourceContextVersions:request.contextBlocks?.map(({kind,version,source,sha256})=>({kind,version,source,sha256}))}: {})});let sent=false,result:ProviderResult|undefined,httpResponse:{status:number;body:string}|undefined;
   const adapter=new TimewebProvider({apiKey:this.#key,model:LUNA_MODEL,generation,timeoutMs:LUNA_TEST_POLICY.timeoutMs,
    authorizeContext:async r=>{if(!protectedRequest||this.#env.AI_BETA_EXTERNAL_DATA_APPROVED!=='true'||stableJson(r)!==stableJson(outbound))throw Error('Authorized privacy projection required');await this.assertReady();},

@@ -18,7 +18,7 @@ export const MAX_EXPERIMENT_BUDGET_RUB = 30;
 export class PersistentBudget {
   readonly file: string; readonly ceiling: number; readonly authorizedMaximum:number;
   constructor(file: string, rub = 18, authorizedMaximum=MAX_EXPERIMENT_BUDGET_RUB) {
-    if (![MAX_EXPERIMENT_BUDGET_RUB,50].includes(authorizedMaximum)||!(rub > 0 && rub <= authorizedMaximum)) throw Error('Only primary budget up to '+authorizedMaximum+' RUB is available');
+    if (![MAX_EXPERIMENT_BUDGET_RUB,50,100].includes(authorizedMaximum)||!(rub > 0 && rub <= authorizedMaximum)) throw Error('Only primary budget up to '+authorizedMaximum+' RUB is available');
     this.authorizedMaximum=authorizedMaximum;
     this.file = file; this.ceiling = micros(rub);
   }

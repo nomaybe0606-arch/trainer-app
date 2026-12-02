@@ -1,0 +1,30 @@
+{
+  "version": "coachflow-financial-amendment/v1",
+  "parentApprovalSha256": "f217c23a985a6d12aadfa9bc2d95239fce80ff393027f3397fb4cf75980af22f",
+  "authorization": "Owner explicitly requested a total reserve of 100 RUB, at most 75 API calls and 2 RUB reservation per call for the existing session; preserve all 19 previous calls, 38 RUB held, financial logs and uncertain entries. No paid calls by the agent.",
+  "retainsExistingSession": true,
+  "resetHistory": false,
+  "retainsOldQwenUncertainAndReservations": true,
+  "policy": {
+    "version": "luna-manual-beta/v4",
+    "executionTarget": "authenticated-pseudonymized-closed-beta",
+    "model": "openai/gpt-6-luna",
+    "budgetRub": 100,
+    "requestReserveRub": 2,
+    "maxRequests": 75,
+    "plannerMaxCompletionTokens": 3072,
+    "workoutMaxCompletionTokens": 8192,
+    "outputMode": "local",
+    "maximumInputUtf8Bytes": 200000,
+    "timeoutMs": 180000,
+    "rates": {
+      "currency": "RUB",
+      "inputPerMillion": 17.5,
+      "outputPerMillion": 68
+    },
+    "automaticRetries": 0,
+    "syntheticOnly": false,
+    "pseudonymizationRequired": true,
+    "creditsAreTestOnly": true
+  }
+}
