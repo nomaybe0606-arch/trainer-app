@@ -1,13 +1,10 @@
 import type {CommandScope} from '../mvp/luna/command.ts';
 import type {ToolStep} from './tools.ts';
 import {mentionedDates} from './dates.ts';
-const fold=(s:string)=>s.toLocaleLowerCase().replace(/ё/g,'е');
-const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-function nameForms(word:string){const w=fold(word),forms=[w];if(/ей$/.test(w))forms.push(...['я','ю','ем','е'].map(e=>w.slice(0,-1)+e));else if(/ий$/.test(w))forms.push(...['я','ю','ем','и'].map(e=>w.slice(0,-1)+e));else if(/[ая]$/.test(w))forms.push(...['ы','и','е','у','ю','ой','ей'].map(e=>w.slice(0,-1)+e));else if(/ь$/.test(w))forms.push(...['я','ю','ем','е','и','ью'].map(e=>w.slice(0,-1)+e));else if(/[бвгджзклмнпрстфхцчшщ]$/.test(w))forms.push(...['а','у','ом','е'].map(e=>w+e));return forms;}
-const matches=(text:string,forms:string[])=>forms.some(s=>new RegExp(`(?<![\\p{L}\\p{N}])${escape(s)}(?![\\p{L}\\p{N}])`,'iu').test(fold(text)));
-export function clientReferences(scope:Pick<CommandScope,'clients'|'message'>){return scope.clients.flatMap(c=>{const first=c.alias.split(/\s+/)[0],unique=scope.clients.filter(v=>fold(v.alias.split(/\s+/)[0])===fold(first)).length===1,forms=[fold(c.alias),...(unique?nameForms(first):[])];return [...scope.message.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:${forms.sort((a,b)=>b.length-a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`,'giu'))].map(m=>({clientId:c.id,quote:m[0],name:c.alias}));});}
-export function mentionedClientIds(scope:Pick<CommandScope,'clients'|'message'>){
- const named=(text:string)=>scope.clients.filter(c=>{if(text.includes(c.id)||matches(text,[fold(c.alias)]))return true;const first=c.alias.split(/\s+/)[0];return scope.clients.filter(v=>fold(v.alias.split(/\s+/)[0])===fold(first)).length===1&&matches(text,nameForms(first));}).map(c=>c.id);
+import {resolveClientMentions} from './clientNames.ts';
+export function clientReferences(scope:Pick<CommandScope,'clients'|'message'|'aliases'>){return resolveClientMentions(scope.clients,scope.message,scope.aliases).map(({clientId,quote,name})=>({clientId,quote,name}));}
+export function mentionedClientIds(scope:Pick<CommandScope,'clients'|'message'|'aliases'>){
+ const named=(text:string)=>[...new Set(resolveClientMentions(scope.clients,text,scope.aliases).map(r=>r.clientId))];
  if(/(?<!\p{L})(?:всем|всех|все)(?!\p{L})(?:\s+[\p{L}\d]+){0,3}\s+клиент/iu.test(scope.message)){
   const clause=scope.message.split(/кроме|за исключением/iu)[1],excluded=clause?named(clause):[];
   if(clause&&!excluded.length)throw Error('Уточните, кого исключить из списка клиентов.');

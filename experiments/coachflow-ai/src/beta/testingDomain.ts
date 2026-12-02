@@ -6,7 +6,7 @@ export class Database {
  rows:Record<string,any[]>={clients:[{id:clientId,trainer_id:owner,first_name:'Андрей',last_name:'Тестовый',goal:'Сила',notes:'',limitations:'',weight:80,is_active:true}],exercise_library:createComplexScenario().data.catalog.map(e=>({id:e.id,name:e.name,muscle_group:e.muscleGroup,equipment:e.equipment,pattern:e.pattern,goal:e.goal,variation_type:e.variationType,is_archived:false})),workouts:[],workout_templates:[],client_measurements:[]};
  writes=0;failNext=false;
  from(table:string){let rows=this.rows[table]??[],write:(()=>void)|undefined,single=false;const filters:Array<(r:any)=>boolean>=[];
-  const q:any={select:()=>q,eq:(k:string,v:unknown)=>{filters.push(r=>r[k]===v);return q;},order:()=>q,limit:()=>q,or:()=>q,
+  const q:any={select:()=>q,in:(k:string,v:unknown[])=>{filters.push(r=>v.includes(r[k]));return q;},eq:(k:string,v:unknown)=>{filters.push(r=>r[k]===v);return q;},order:()=>q,limit:()=>q,or:()=>q,
    insert:(value:any)=>{write=()=>{this.writes++;this.rows[table].push({...value,workout_template_exercises:[]});rows=[value];};return q;},
    update:(value:any)=>{write=()=>{this.writes++;rows=rows.filter(r=>filters.every(fn=>fn(r)));rows.forEach(r=>Object.assign(r,value));};return q;},single:()=>{single=true;return q;},maybeSingle:()=>{single=true;return q;},
    then:(resolve:(r:unknown)=>void)=>{if(write)write();const data=rows.filter(r=>filters.every(fn=>fn(r)));resolve({data:structuredClone(single?data[0]:data),error:null});},

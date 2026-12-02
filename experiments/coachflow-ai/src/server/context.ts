@@ -49,7 +49,7 @@ export class LayeredContextBuilder {
   async build(scope: ContextScope, request: Readonly<ProviderRequest>): Promise<ContextBlock[]> {
     if(!['synthetic','authorized'].includes(request.context.source)||request.context.clients.some(c=>!scope.clientIds.includes(c.id)))throw Error('Client context scope mismatch');
     const external: ContextBlock[]=[];
-    for(const source of this.sources) {
+    const loaded=await Promise.all(this.sources.map(async source=> {
       const data=structuredClone(await source.load(structuredClone(scope),structuredClone(request)));
       if(!data.version||!data.source)throw Error('Context provenance required');
       if(data.available) {
@@ -57,8 +57,8 @@ export class LayeredContextBuilder {
         const shared=source.kind!=='methodology'&&data.ownerTrainerId===null&&data.published;
         if(!own&&!shared||data.clientIds.some(id=>!scope.clientIds.includes(id)))throw Error('Context source access denied');
       }else if(data.references.length||JSON.stringify(data.content)!=='[]')throw Error('Empty source must explicitly contain no data');
-      external.push(block(source.kind,data.version,data.source,data.available,data.content,data.references));
-    }
+      return block(source.kind,data.version,data.source,data.available,data.content,data.references);
+    }));external.push(...loaded);
     const refs=external.flatMap(b=>b.references);
     if(refs.some(r=>!r.id||!r.version||!r.source)||new Set(refs.map(r=>r.id)).size!==refs.length)throw Error('Ambiguous source identities');
     const contract=(request.responseContract.properties as {schemaVersion?:{const?:string}})?.schemaVersion?.const;

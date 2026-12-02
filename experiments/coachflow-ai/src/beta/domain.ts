@@ -17,7 +17,7 @@ import {recommendedMeasurement} from '../../../../src/lib/exerciseMeasurements.t
 /** Stable domain operation IDs survive HTTP retries/cold starts; never derived by the model. */
 export function domainId(owner:string,key:string){const s=createHash('sha256').update(owner+'\0'+key).digest('hex');return `${s.slice(0,8)}-${s.slice(8,12)}-4${s.slice(13,16)}-a${s.slice(17,20)}-${s.slice(20,32)}`;}
 export interface DomainOperation {signature:string;status:'pending'|'completed'|'uncertain';result?:unknown;error?:{name:string;message:string;cause?:unknown}}
-export interface DomainState {operations:Record<string,DomainOperation>;rules:Array<{id:string;clientId:string|null;text:string;quote:string;at:string}>;syntheticClientIds:string[];reviews?:Record<string,{revision:number;remainingOnly:boolean;time?:string|null;scheduledWorkoutId?:string;scheduledRevision?:string}>}
+export interface DomainState {clientAliases?:import('./clientNames.ts').ConfirmedClientAlias[];operations:Record<string,DomainOperation>;rules:Array<{id:string;clientId:string|null;text:string;quote:string;at:string}>;syntheticClientIds:string[];reviews?:Record<string,{revision:number;remainingOnly:boolean;time?:string|null;scheduledWorkoutId?:string;scheduledRevision?:string}>}
 export const initialDomainState=():DomainState=>({operations:{},rules:[],syntheticClientIds:[]});
 /** Unrelated free notes are not copied wholesale into external model context. */
 export const trainingNotes=(value:string)=>value.split(/\r?\n/).filter(line=>/возраст|рост|опыт|предпочт|тренир|огранич|цел[ьи]|самочувств|сон|восстанов/iu.test(line)).join('\n').slice(0,4000);
@@ -27,7 +27,7 @@ export function snapshotDraft(w:WorkoutDetail):ExplainedDraft{return{schemaVersi
 
 /** Uses the caller's bearer client (RLS + existing entitlement triggers/RPC), never service_role. */
 export class HostedDomain extends LocalMvpStore {
- includeHistory=true;
+ includeHistory=true;includeTemplates=true;historyClientIds?:string[];
  localDay=toLocalDateValue(new Date());
  readonly owner:string;readonly db:SupabaseClient;readonly journal:DomainState;readonly durable:()=>Promise<void>;
 
@@ -44,15 +44,17 @@ export class HostedDomain extends LocalMvpStore {
  }
  async refresh(date=this.localDay){
   const started=performance.now();
-  const [clients,catalog,workouts,templates]=await Promise.all([
+  const scoped=this.historyClientIds!==undefined,full=this.includeHistory&&!scoped;
+  const [clients,catalog,workouts,templates,history]=await Promise.all([
    this.db.rpc('list_my_clients',{}, {count:'exact'}),
    this.db.from('exercise_library').select('*',{count:'exact'}).eq('is_archived',false).order('id').limit(1000),
-   this.db.from('workouts').select(this.includeHistory?'*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))':'id,trainer_id,client_id,name,status,scheduled_date,scheduled_time,edit_revision',{count:'exact'}).eq('trainer_id',this.owner).order('scheduled_date',{ascending:false}).limit(1000),
-   this.includeHistory?this.db.from('workout_templates').select('id,name,workout_template_exercises(*),workout_template_exercise_groups(*)').or(`trainer_id.eq.${this.owner},is_global.eq.true`).limit(501):Promise.resolve({data:[],error:null}),
+   this.db.from('workouts').select(full?'*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))':'id,trainer_id,client_id,name,status,scheduled_date,scheduled_time,edit_revision',{count:'exact'}).eq('trainer_id',this.owner).order('scheduled_date',{ascending:false}).limit(1000),
+   this.includeHistory&&this.includeTemplates?this.db.from('workout_templates').select('id,name,workout_template_exercises(*),workout_template_exercise_groups(*)').or(`trainer_id.eq.${this.owner},is_global.eq.true`).limit(501):Promise.resolve({data:[],error:null}),
+   this.includeHistory&&scoped&&this.historyClientIds!.length?this.db.from('workouts').select('*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))',{count:'exact'}).eq('trainer_id',this.owner).in('client_id',this.historyClientIds!).order('scheduled_date',{ascending:false}).limit(1000):Promise.resolve({data:[],error:null,count:0}),
   ]);
   if(clients.error||!clients.data||clients.data.length>1000||(clients.count??0)>1000||clients.data.some((c:Client)=>c.trainer_id!==this.owner))throw Error('Клиент недоступен или превышен размер контекста.');
-  if(catalog.error||workouts.error||templates.error||catalog.data!.length>1000||(catalog.count??0)>1000||(workouts.count??0)>1000||workouts.data!.length>1000||templates.data!.length>500)throw Error('Не удалось получить полный доступный контекст. Ничего не отправлено.');
-  this.clients=(clients.data as Client[]).filter(c=>!c.access_locked);this.catalogRows=catalog.data!;this.templateRows=templates.data!;this.snapshots=(workouts.data as unknown as WorkoutDetail[]).map(w=>({...w,workout_exercises:this.includeHistory?w.workout_exercises??[]:[]}));this.rebuild(date);this.metric?.('domain_initial_read',performance.now()-started);
+  if(history.error||(history.count??0)>1000||catalog.error||workouts.error||templates.error||catalog.data!.length>1000||(catalog.count??0)>1000||(workouts.count??0)>1000||workouts.data!.length>1000||templates.data!.length>500)throw Error('Не удалось получить полный доступный контекст. Ничего не отправлено.');
+  this.clients=(clients.data as Client[]).filter(c=>!c.access_locked);this.catalogRows=catalog.data!;this.templateRows=templates.data!;const detailed=new Map((history.data as unknown as WorkoutDetail[]).map(w=>[w.id,w]));this.snapshots=(workouts.data as unknown as WorkoutDetail[]).map(w=>detailed.get(w.id)??({...w,workout_exercises:full?w.workout_exercises??[]:[]}));this.rebuild(date);this.metric?.('domain_initial_read',performance.now()-started);
  }
  async refreshClients(){const started=performance.now(),r=await this.db.rpc('list_my_clients',{}, {count:'exact'});if(r.error||!r.data||r.data.length>1000||(r.count??0)>1000||r.data.some((c:Client)=>c.trainer_id!==this.owner))throw new AccessDenied();this.clients=(r.data as Client[]).filter(c=>!c.access_locked);this.rebuild();this.metric?.('domain_clients_read',performance.now()-started);}
  private rebuild(date=this.localDay){const catalog={data:this.catalogRows},templates={data:this.templateRows},workouts={data:this.snapshots};

@@ -1,3 +1,4 @@
+import {requestedHistoryLimit} from './beta/requestContext.ts';
 import { randomUUID } from 'node:crypto';
 import type { AiProvider, CoachMessage, CoachTurn, ContextBlock, DemoClient, FixtureData, ProviderRequest, Target, TokenUsage, UsageRecord, WorkoutDraft } from './contracts.ts';
 import { ProviderFailure } from './providerFailure.ts';
@@ -78,7 +79,7 @@ export class LocalAssistant {
       });
     } else throw Error('Unknown turn kind');
     const request:ProviderRequest={requestId:randomUUID(),system:this.options.systemPolicy??SYSTEM_POLICY,kind:turn.kind,message:structuredClone(turn.message),
-      dialogue:before.dialogue,targets,context:buildContext(this.data,targets.map(t=>t.clientId),{fullHistory:this.data.source==='authorized'&&/всю\s+историю|все\s+прошлые\s+тренировки|за\s+весь\s+период/iu.test(turn.message.text)}),responseContract:structuredClone(this.options.responseSchema??RESPONSE_SCHEMA)};
+      dialogue:before.dialogue,targets,context:buildContext(this.data,targets.map(t=>t.clientId),{historyLimit:this.data.source==='authorized'?requestedHistoryLimit(turn.message.text):undefined,fullHistory:this.data.source==='authorized'&&/всю\s+историю|все\s+прошлые\s+тренировки|за\s+весь\s+период/iu.test(turn.message.text)}),responseContract:structuredClone(this.options.responseSchema??RESPONSE_SCHEMA)};
     if(this.options.contextBlocks)request.contextBlocks=await this.options.contextBlocks(structuredClone(request));
     const started=performance.now();let usage:TokenUsage={inputTokens:null,outputTokens:null,source:'unknown'};
     let providerReturned=false,received=false;

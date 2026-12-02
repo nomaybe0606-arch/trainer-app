@@ -28,21 +28,21 @@ export function validateFixture(data: FixtureData) {
 }
 
 /** Only the selected clients, last six sessions each, and completed observations reach the provider. */
-export function buildContext(data: FixtureData, clientIds: string[],options:{fullHistory?:boolean}={}): ProviderContext {
+export function buildContext(data: FixtureData, clientIds: string[],options:{fullHistory?:boolean;historyLimit?:number}={}): ProviderContext {
   const selected = new Set(clientIds);
   const historyCounts: Record<string, number> = {};
   const evidence: Evidence[] = [];
   for (const clientId of selected) {
     const workouts = data.history.filter(w => w.clientId === clientId).sort((a,b) => a.date.localeCompare(b.date));
     historyCounts[clientId] = workouts.length;
-    for (const workout of (options.fullHistory?workouts:workouts.slice(-6))) for (const set of workout.sets.filter(s => s.completed)) {
+    for (const workout of (options.fullHistory?workouts:workouts.slice(-(options.historyLimit??6)))) for (const set of workout.sets.filter(s => s.completed)) {
       evidence.push({ setId: set.id, workoutId: workout.id, clientId, date: workout.date,
         exerciseId: set.exerciseId, measurement: set.measurement, weightKg: set.weightKg, reps: set.reps, seconds: set.seconds, rpe: set.rpe,
         variationValue: set.variationValue ?? null, ...(set.rir === undefined ? {} : {rir: set.rir}) });
     }
   }
   return structuredClone({ source: data.source, asOf: data.asOf, catalog: data.catalog,
-    clients: data.clients.filter(c => selected.has(c.id)), evidence, templates: data.templates, historyCounts,...(options.fullHistory?{historyWindow:null}: {}) });
+    clients: data.clients.filter(c => selected.has(c.id)), evidence, templates: data.templates, historyCounts,...(options.fullHistory?{historyWindow:null}:options.historyLimit?{historyWindow:options.historyLimit}: {}) });
 }
 
 export const latestEvidence = (context: ProviderContext, clientId: string, exerciseId: string, date: string) =>

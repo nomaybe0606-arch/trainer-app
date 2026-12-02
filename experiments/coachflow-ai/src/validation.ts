@@ -76,7 +76,8 @@ export function materializeDrafts(candidate: CandidateResponse, request: Provide
     const warnings: DraftWarning[] = [{ code:'coach_review_required', message:'Экспериментальный черновик: проверить технику, переносимость и нагрузку до назначения.' }];
     if (!total) warnings.push({code:'no_history',message:'Истории нет. Рабочие веса не измерены и оставлены пустыми.'});
     else if (total < 3) warnings.push({code:'sparse_history',message:'Мало тренировок для устойчивого вывода о нагрузке.'});
-    if (total > 6) warnings.push({code:'history_window',message:'Использованы последние шесть занятий; это не полная история.'});
+    const historyWindow=request.context.historyWindow===null?null:request.context.historyWindow??6;
+    if (historyWindow!==null&&total>historyWindow) warnings.push({code:'history_window',message:`Использованы последние ${historyWindow} занятий; это не полная история.`});
     const exercises: DraftExercise[] = draft.exercises.map(entry => {
       const last = latestEvidence(request.context, draft.clientId, entry.exerciseId, draft.date);
       const entryWarnings: DraftWarning[] = [];

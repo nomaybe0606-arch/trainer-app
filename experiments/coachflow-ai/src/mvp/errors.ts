@@ -3,6 +3,8 @@ export function localUserError(error:unknown):string{
  const message=error instanceof Error?error.message:'';
  if(error instanceof Error&&error.name==='LunaLocked')return message;
  if(/^(?:Тестовая техническая ошибка|Mock поддерживает|Luna |Провайдер |Укажите |Уточните |Проверьте |Диалог |Карточка |Требуется |Недостаточно |Для |Сохранение |Сообщение |Оценка |Метод |Клиент )/u.test(message))return message;
+ if(/Unknown exercise\/client/.test(message))return 'В ответе модели есть упражнение, которого нет в разрешённом каталоге. Эта программа не сохранена. Уточните доступные упражнения или попросите другой вариант; исходная задача сохранена.';
+ if(/Compact target outside scope/.test(message))return 'Ответ модели относится к неподтверждённой цели. Программа не применена; уточните клиента, исходная задача сохранена.';
  if(/Historical claims|Invented conversation history/.test(message))return 'В ответе есть неподтверждённое утверждение об истории клиента. Ответ не применён, записи не изменены и AI-кредиты не списаны. Можно уточнить вопрос вручную; обращения к модели автоматически не повторяются.';
  if(/Invalid Luna command schema|Unexpected workflow|Invalid controlled tool|Incomplete command|JSON/.test(message))return 'Не удалось проверить формат ответа помощника. Новые записи по этому ответу не созданы, AI-кредиты не списаны. Повтор возможен только вручную и потребует нового обращения к модели.';
  if(error instanceof Error&&(/Abort|Timeout/.test(error.name)||/Timeweb request failed|Unknown real request charge/.test(message)))return 'Ответ модели не подтверждён. Автоматического повторного обращения не было; финансовый резерв сохранён до проверки стоимости.';

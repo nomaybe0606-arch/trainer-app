@@ -1,3 +1,4 @@
+import {requestProfile} from './requestContext.ts';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
@@ -68,7 +69,15 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   if(field&&!state.domain)state.domain=initialDomainState();
   const domain=field&&!(path==='status'&&!writing)?d.domain!(bearer.slice(7),owner,state.domain!,()=>flush!()):undefined;
   if(domain)domain.metric=metric;
-  if(domain){const priorQuote=state.fieldApp?.quotes.find(([id])=>id===body.quoteId)?.[1];const zone=body.context?.timezone??priorQuote?.intent.context?.timezone??d.env.AI_BETA_TIME_ZONE??'Europe/Moscow';if(typeof zone!=='string'||zone.length>100)throw Error('Invalid timezone');const message=path==='quote'?body.message:priorQuote?.sourceMessage??priorQuote?.intent.message;domain.includeHistory=!(typeof message==='string'&&administrativeCommand(message)&&!body.context?.workoutId&&!priorQuote?.intent.context?.workoutId);domain.localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+  if(domain){
+   const priorQuote=state.fieldApp?.quotes.find(([id])=>id===body.quoteId)?.[1],zone=body.context?.timezone??priorQuote?.intent.context?.timezone??d.env.AI_BETA_TIME_ZONE??'Europe/Moscow';if(typeof zone!=='string'||zone.length>100)throw Error('Invalid timezone');
+   const pending=state.fieldApp?.chats.find(([id])=>id===body.conversationId)?.[1]?.pendingMessage,message=path==='quote'?[pending,body.message].filter(Boolean).join('\n'):priorQuote?.sourceMessage??priorQuote?.intent.message;
+   domain.includeHistory=path==='quote'?requestProfile(message??'')==='analysis'||!!body.context?.workoutId:path==='execute'?priorQuote?.plan.kind==='training'||!!priorQuote?.plan.steps?.some(s=>['generate_training','revise_training','client_history'].includes(s.tool))||!!priorQuote?.intent.context?.workoutId:!(typeof message==='string'&&administrativeCommand(message));
+   domain.includeTemplates=/шаблон|template/iu.test(message??'');
+   if(path==='quote'&&body.context?.clientId)domain.historyClientIds=[body.context.clientId];
+   if(path==='execute'&&priorQuote){const ids=[...priorQuote.plan.targets.map(t=>t.clientId),...(priorQuote.plan.steps??[]).map(s=>s.args.clientId).filter((id):id is string=>typeof id==='string'&&!id.startsWith('$'))];if(!priorQuote.intent.context?.workoutId)domain.historyClientIds=[...new Set(ids)];}
+   domain.localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  }
   const principal=field?{trainerId:owner,subject:'authenticated-coachflow-beta'}:{trainerId:'demo-trainer',subject:'authenticated-isolated-synthetic-beta'};
   const storage=new BetaLunaStorage(state,()=>flush!());
   // Two independent paid gates: owner approval in durable state + server flags/current plan.

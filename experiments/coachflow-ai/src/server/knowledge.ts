@@ -1,3 +1,4 @@
+import {requestProfile} from '../beta/requestContext.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { ProviderRequest } from '../contracts.ts';
@@ -45,6 +46,7 @@ const examples = Array.from({length: 12}, (_, i) => document(`CF-CASE-${String(i
 const unique = (values: number[]) => [...new Set(values)];
 
 export function knowledgeMode(request: Readonly<ProviderRequest>): KnowledgeMode {
+  if(request.context.source==='authorized'&&request.system.includes('ПРОФЕССИОНАЛЬНЫЙ ДИАЛОГ'))return requestProfile(request.message.text)==='analysis'?'ANALYZE':'Q&A';
   // LOG has no implementation in the workout-draft contract. Recognized log intents fail closed.
   if (/^\s*(?:запиши|записать|зафиксируй|зафиксировать|сохрани\s+результат|заверши\s+тренировку|завершить\s+тренировку|log\b|record\s+results)/iu.test(request.message.text)) return 'LOG';
   if (request.kind === 'revise') return 'EDIT';
@@ -57,7 +59,7 @@ export function selectProfessionalKnowledge(request: Readonly<ProviderRequest>, 
   if (mode === 'LOG') return {mode, sectionIds: [] as number[], caseIds: [] as number[], topics: [] as string[]};
   const requestedIds = new Set(request.targets.length?request.targets.map(t=>t.clientId):request.context.source==='authorized'?request.context.clients.map(c=>c.id):[]);
   const clients = request.context.clients.filter(c => requestedIds.has(c.id));
-  const text = [request.message.text, ...clients.flatMap(c => [c.goal, c.experience, c.notes])].join('\n');
+  const text = mode==='Q&A'?request.message.text:[request.message.text, ...clients.flatMap(c => [c.goal, c.experience, c.notes])].join('\n');
   const matched: number[] = [], cases: number[] = [], topics: string[] = [];
   const match = (pattern: RegExp, topic: string, ids: number[], caseIds: number[]) => {
     if (pattern.test(text)) { topics.push(topic); matched.push(...ids); cases.push(...caseIds); }
@@ -67,7 +69,7 @@ export function selectProfessionalKnowledge(request: Readonly<ProviderRequest>, 
   match(/нович|первое занятие|начинающ|beginner|first.session/iu, 'beginner', [1, 7], [5]);
   match(/прогресс|шаг веса|повыс|progress/iu, 'progression', [6, 4], [8]);
   match(/приоритет|плечи и руки|priority/iu, 'priorities', [1, 2], [1]);
-  match(/анатом|биомех|длин[аыеу]|сгибани.*ног|разгибани.*рук|anatom|biomech/iu, 'mechanics', [2, 3], [12]);
+  match(/квадрицеп|бедр|изометр|амплитуд|анатом|биомех|длин[аыеу]|сгибани.*ног|разгибани.*рук|anatom|biomech/iu, 'mechanics', [2, 3], [12]);
   match(/периодизац|долгосроч|микроцикл|мезоцикл|periodiz/iu, 'periodization', [6, 5], [6]);
   match(/энерг|лактат|аэроб|кардио|бел[ок]|дефицит|гликоген|energy|aerobic|protein/iu, 'physiology', [8, 4], []);
   match(/методолог|стиль тренера|предпочтени.*тренер|methodology/iu, 'methodology', [1], [7]);
