@@ -8,7 +8,7 @@ import ProgramCard from './ProgramCard.tsx';
 import VoiceInput from './VoiceInput.tsx';
 import {aiErrorMessage,readAiResponse} from '../../../src/lib/aiTransport.ts';
 import type {AiStreamOptions} from '../../../src/lib/aiTransport.ts';
-export type Bootstrap=Awaited<ReturnType<LocalMvp['bootstrap']>>&{csrf:string;recoveredInput?:{message:string;planningId:string}};
+export type Bootstrap=Awaited<ReturnType<LocalMvp['bootstrap']>>&{csrf:string;initialView?:View;recoveredInput?:{message:string;planningId:string}};
 type View=Awaited<ReturnType<LocalMvp['view']>>;type Quote=Awaited<ReturnType<LocalMvp['quote']>>;
 export type ChatMode='hidden'|'mini'|'full';
 const screenNames={ai:'AI-чат',dashboard:'Дашборд',builder:'Конструктор',active:'Активная тренировка',client:'Карточка клиента',calendar:'Календарь',clients:'Клиенты'};
@@ -30,10 +30,10 @@ export default function Chat({mode,context,onMode,onData,onNavigate,request,stor
  useLayoutEffect(()=>{const resize=()=>{const el=input.current;if(!el)return;const cap=Math.min(180,Math.max(72,(visualViewport?.height??innerHeight)*.3));el.style.height='auto';el.style.maxHeight=cap+'px';el.style.height=Math.max(36,Math.min(el.scrollHeight+2,cap))+'px';el.style.overflowY=el.scrollHeight+2>cap?'auto':'hidden';if(el.selectionEnd===text.length)el.scrollTop=el.scrollHeight;};resize();visualViewport?.addEventListener('resize',resize);return()=>visualViewport?.removeEventListener('resize',resize);},[text,mode]);
  const api=async<T,>(path:string,body?:unknown,options?:AiStreamOptions):Promise<T>=>{if(request)return await request(path,body,options) as T;const r=await fetch('/api/local-ai/'+path,{credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json','X-CF-CSRF':csrf.current,...(options?{Accept:'text/event-stream'}:{})},...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})});const v=await readAiResponse(r,options);if(!r.ok)throw Error(v.error??'Не удалось выполнить запрос.');return v as T;};
  function accept(v:View){if(view?.chat.id!==v.chat.id)followStream.current=true;setView(v);localStorage.setItem(lastChatKey,v.chat.id);}
- async function refresh(){const b=await api<Bootstrap>('bootstrap');csrf.current=b.csrf;setBoot(b);onData(b);return b;}
+ async function refresh(){const b=await api<Bootstrap>('bootstrap',undefined,{conversationId:localStorage.getItem(lastChatKey)??undefined});csrf.current=b.csrf;setBoot(b);onData(b);return b;}
  useEffect(()=>{let active=true,running=false,timer:number;const load=async()=>{if(running)return;running=true;try{const b=await refresh();if(!active)return;
   if(pending&&sessionStorage.getItem(pendingInstanceKey)!==b.serverSessionId){setPending(null);sessionStorage.removeItem(pendingKey);}
-  const last=localStorage.getItem(lastChatKey),id=b.conversations.find(c=>c.id===last)?.id??b.conversations[0]?.id;accept(id?await api<View>('conversations/'+id):await api<View>('conversations',{}));
+  const last=localStorage.getItem(lastChatKey),id=b.conversations.find(c=>c.id===last)?.id??b.conversations[0]?.id;accept(b.initialView&&b.initialView.chat.id===id?b.initialView:id?await api<View>('conversations/'+id):await api<View>('conversations',{}));
   if(b.recoveredInput){const old='plan:'+b.recoveredInput.planningId;if(pending===old){resolvedRequests.current.add(old);setPending(null);sessionStorage.removeItem(pendingKey);}setText(b.recoveredInput.message);setError('Сохранён текст предыдущего запроса. Проверьте его и отправьте, когда будете готовы. Автоматического обращения к модели не было.');}
  }catch(e){if(active){setError(aiErrorMessage(e));timer=window.setTimeout(()=>void load(),5000);}}finally{running=false;}};void load();const online=()=>{clearTimeout(timer);void load();};window.addEventListener('online',online);return()=>{active=false;clearTimeout(timer);window.removeEventListener('online',online);};
  // One persistent component owns both mini and full chat; navigation never creates another assistant.

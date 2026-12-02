@@ -8,5 +8,9 @@ export interface LunaStorage {
  save(name:string,value:unknown):Promise<void>;
  append(receipt:LunaReceipt):Promise<void>;
  batch?(artifacts:Record<string,unknown>,receipt:LunaReceipt):Promise<void>;
+ /** Each hard fence is awaited; only validation/credit metadata may join the next hard fence. */
+ begin?(id:string,micros:number,artifacts:Record<string,unknown>):Promise<void>;
+ settle?(id:string,receipt:LunaReceipt,artifacts:Record<string,unknown>):Promise<void>;
+ deferBatch?(artifacts:Record<string,unknown>,receipt:LunaReceipt):Promise<void>;
  receipts():Promise<LunaReceipt[]>;
 }

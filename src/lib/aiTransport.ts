@@ -16,7 +16,7 @@ export function createAiTransport(auth:AiAuth,trainerId:string,fetcher:typeof fe
   let current;try{current=await bounded(auth.getSession());}catch(e){if(e instanceof AiRequestError)throw e;throw new AiRequestError('network','Не удалось проверить сессию. Проверьте соединение.');}if(current.error){const e=current.error as {name?:string;status?:number};if(e.name==='AuthSessionMissingError'||e.status===400||e.status===401)throw new AiRequestError('auth','Войдите в CoachFlow повторно.');throw new AiRequestError('network','Не удалось проверить сессию. Проверьте соединение.');}let session=owned(current.data.session);
   if(session.expires_at!==undefined&&session.expires_at<=Date.now()/1000+(body===undefined?30:360))session=await renew();
   for(let attempt=0;attempt<2;attempt++){
-   let r:Response;try{r=await fetcher('/api/coachflow-ai?path='+encodeURIComponent(path),{method:body===undefined?'GET':'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(body===undefined?20000:270000),headers:{Authorization:'Bearer '+session.access_token,...(body===undefined?{}:{'Content-Type':'application/json'}),...(options&&path==='quote'?{Accept:'text/event-stream'}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});}catch{throw new AiRequestError('network','Соединение прервано. Проверяю результат без повторного обращения к модели.');}
+   let r:Response;try{r=await fetcher('/api/coachflow-ai?path='+encodeURIComponent(path),{method:body===undefined?'GET':'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(body===undefined?20000:270000),headers:{Authorization:'Bearer '+session.access_token,...(body===undefined?{}:{'Content-Type':'application/json'}),...(options?.onPreview&&path==='quote'?{Accept:'text/event-stream'}:{}),...(options?.conversationId&&path==='bootstrap'?{'X-CF-Conversation':options.conversationId}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});}catch{throw new AiRequestError('network','Соединение прервано. Проверяю результат без повторного обращения к модели.');}
    let result:any;try{result=await readAiResponse(r,options);}catch(e){if(e instanceof AiRequestError)throw e;throw new AiRequestError('server','Сервер временно не отвечает. Проверяю состояние запроса.',r.status);}
    if(r.status===401&&result.code==='AUTH_REQUIRED'&&attempt===0){const newer=owned((await bounded(auth.getSession())).data.session);session=newer.access_token!==session.access_token?newer:await renew();continue;}
    if(r.status===401)throw new AiRequestError('auth','Войдите в CoachFlow повторно.',401);
@@ -28,14 +28,14 @@ export function createAiTransport(auth:AiAuth,trainerId:string,fetcher:typeof fe
  };
 }
 export function aiErrorMessage(error:unknown){return error instanceof Error?error.message:'Не удалось получить ответ. Проверьте соединение.';}
-export interface AiStreamOptions {onPreview:(text:string)=>void}
+export interface AiStreamOptions {onPreview?:(text:string)=>void;conversationId?:string}
 /** A missing final event is a disconnected subscription, never permission to replay the POST. */
 export async function readAiResponse(response:Response,options?:AiStreamOptions):Promise<any>{
  if(!response.headers.get('content-type')?.includes('text/event-stream'))return response.json();
  if(!response.ok||!response.body)throw new AiRequestError('server','Не удалось получить ответ сервера.',response.status);
  let result:unknown,completed=false,error:string|undefined,previous='';
  try{await readSse(response.body,data=>{const event=JSON.parse(data);if(completed||error)throw Error('Event after completion');
-  if(event.type==='delta'||event.type==='preview'){if(typeof event.text!=='string')throw Error('Invalid text fragment');const next=event.type==='delta'?previous+event.text:event.text;if(next.length>12000||!next.startsWith(previous))throw Error('Invalid text fragment');previous=next;options?.onPreview(previous);}
+  if(event.type==='delta'||event.type==='preview'){if(typeof event.text!=='string')throw Error('Invalid text fragment');const next=event.type==='delta'?previous+event.text:event.text;if(next.length>12000||!next.startsWith(previous))throw Error('Invalid text fragment');previous=next;options?.onPreview?.(previous);}
   else if(event.type==='result'){completed=true;result=event.value;}
   else if(event.type==='error')error=typeof event.message==='string'?event.message:'Ответ не прошёл проверку.';
   else if(!['start','heartbeat'].includes(event.type))throw Error('Unknown stream event');

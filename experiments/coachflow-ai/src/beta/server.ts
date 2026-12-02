@@ -14,7 +14,7 @@ import {administrativeCommand} from '../mvp/luna/command.ts';
 import {privateProviderBoundary} from './privacy.ts';
 import {streamResponse} from '../mvp/streamResponse.ts';
 export interface BetaRow {trainer_id:string;revision:number;payload:BetaState|null;lease_until?:string|null}
-export interface BetaDatabase {read(owner:string):Promise<BetaRow|null>;acquire(owner:string,token:string):Promise<BetaRow>;commit(owner:string,token:string,revision:number,state:BetaState,release:boolean):Promise<number>}
+export interface BetaDatabase {read(owner:string,projection?:'status'|'interactive'):Promise<BetaRow|null>;acquire(owner:string,token:string):Promise<BetaRow>;commit(owner:string,token:string,revision:number,state:BetaState,release:boolean):Promise<number>}
 export interface BetaDependencies {env:Readonly<Record<string,string|undefined>>;verify(token:string):Promise<VerifiedBetaUser|null>;database:BetaDatabase;domain?:(token:string,owner:string,state:import('./domain.ts').DomainState,flush:()=>Promise<void>)=>HostedDomain;fetch?:typeof fetch;onRejected?:(error:unknown)=>void;allowMockForTests?:boolean}
 let executionReported=false;
 /** Restore only a known unexecuted input in a single empty dialogue; never reconstruct pseudonyms. */
@@ -29,8 +29,8 @@ function keys(v:object,allowed:string[]){if(!v||Array.isArray(v)||Object.keys(v)
 async function parse(req:IncomingMessage){let text='';for await(const part of req){text+=part.toString();if(Buffer.byteLength(text)>40000)throw Error('Request too large');}const b=JSON.parse(text||'{}');if(!b||typeof b!=='object'||Array.isArray(b))throw Error('Invalid body');return b;}
 /** Same-origin authenticated server endpoint. Never accepts an owner/principal or provider URL from the browser. */
 export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage,res:ServerResponse)=>{
- let stream:ReturnType<typeof streamResponse>|undefined;
- res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');const respond=(status:number,value:unknown)=>{if(stream){if(status===200)stream.finish(value);else stream.fail((value as {error?:string}).error??'Не удалось получить полный ответ. Проверяю сохранённое состояние.');return;}res.statusCode=status;res.end(JSON.stringify(value));};
+ let stream:ReturnType<typeof streamResponse>|undefined,route='unresolved',requestRefs:Record<string,string>={};
+ res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');const respond=(status:number,value:unknown)=>{console.info('CoachFlow AI timing',JSON.stringify({path:route,...requestRefs,status,serverTotalMs:Math.round(performance.now()-started),timings}));if(stream){if(status===200)stream.finish(value);else stream.fail((value as {error?:string}).error??'Не удалось получить полный ответ. Проверяю сохранённое состояние.');return;}res.statusCode=status;res.end(JSON.stringify(value));};
  const started=performance.now(),timings:Record<string,{ms:number;count:number}>={};const metric=(stage:string,ms:number)=>{const v=timings[stage]??{ms:0,count:0};v.ms+=Math.round(ms*100)/100;v.count++;timings[stage]=v;};let mark=performance.now();
  let flush:((release?:boolean)=>Promise<void>)|undefined;
  try{
@@ -41,14 +41,15 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   metric('authorization',performance.now()-mark);mark=performance.now();
   let owner:string;try{owner=assertBetaOwner(verified,d.env).userId;}catch{respond(404,{enabled:false});return;}
   const origin=d.env.AI_BETA_ALLOWED_ORIGIN;if(!origin||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'){respond(403,{error:'Доступ запрещён.'});return;}
-  const url=new URL(req.url??'/',origin),path=url.searchParams.get('path')??'status';if(!/^[a-zA-Z0-9/-]{1,180}$/.test(path))throw Error('Invalid route');
+  const url=new URL(req.url??'/',origin),path=url.searchParams.get('path')??'status';if(!/^[a-zA-Z0-9/-]{1,180}$/.test(path))throw Error('Invalid route');route=path;
   const writing=req.method==='POST';if(!writing&&req.method!=='GET')throw Error('Method not allowed');
   if(writing&&(req.headers.origin!==origin||!String(req.headers['content-type']).startsWith('application/json')))throw Error('Same-origin JSON required');
-  const body=writing?await parse(req):{};
-  const token=randomUUID();let row=writing?await d.database.acquire(owner,token):await d.database.read(owner),initializing=false;
+  const body=writing?await parse(req):{};requestRefs=Object.fromEntries(['planningId','operationId','quoteId'].filter(k=>typeof body[k]==='string'&&/^[-a-zA-Z0-9]{10,100}$/.test(body[k])).map(k=>[k,body[k]]));
+  const token=randomUUID();let row=writing?await d.database.acquire(owner,token):await d.database.read(owner,path==='status'?'status':'interactive'),initializing=false;
   metric('state_read_or_acquire',performance.now()-mark);mark=performance.now();
   const field=d.env.AI_BETA_DOMAIN_ENABLED==='true';
   if(!writing&&path==='bootstrap'&&(!row?.payload||field&&!row.payload.fieldApp)){row=await d.database.acquire(owner,token);initializing=true;}
+  if(!writing&&path==='bootstrap'&&row?.payload){const cp=field?row.payload.fieldApp:row.payload.app;if(cp?.chats.length===1&&!cp.chats[0][1].messages.length&&cp.planning.some(([,p])=>p.status==='failed')&&!Object.keys(row.payload.artifacts).length)row=await d.database.read(owner);}
   if(row&&row.trainer_id!==owner)throw Error('Stored owner mismatch');
   const state=row?.payload??initialBetaState();if(state.version!==1||state.featureDisabled!==undefined&&typeof state.featureDisabled!=='boolean')throw Error('Unsupported state');let revision=row?.revision??0;
   if(state.featureDisabled===true){if(writing||initializing)await d.database.commit(owner,token,revision,state,true);respond(200,{enabled:false});return;}
@@ -65,23 +66,24 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   }
 
   let app:LocalMvp|null=null;
-  flush=async(release=false)=>{if(!writing&&!initializing)throw Error('Read-only request');if(app){state.wallet=app.wallet.exportState();if(field)state.fieldApp=await app.checkpoint();else state.app=await app.checkpoint();}const t=performance.now();revision=await d.database.commit(owner,token,revision,state,release);metric('durable_checkpoint',performance.now()-t);};
+  flush=async(release=false)=>{if(!writing&&!initializing)throw Error('Read-only request');const checkpointStarted=performance.now();if(app){state.wallet=app.wallet.exportState();if(field)state.fieldApp=await app.checkpoint();else state.app=await app.checkpoint();}metric('checkpoint_build',performance.now()-checkpointStarted);const t=performance.now();revision=await d.database.commit(owner,token,revision,state,release);metric('durable_checkpoint',performance.now()-t);};
   if(writing&&path==='performance'){keys(body,['operationId','totalMs','quoteMs','executeMs','renderMs','refreshMs','firstVisibleTokenMs']);const op=state.fieldApp?.operations.find(([id])=>id===body.operationId)?.[1];if(!op||op.owner!==owner||op.status!=='completed')throw Error('Unknown completed operation');for(const k of ['totalMs','quoteMs','executeMs','renderMs','refreshMs','firstVisibleTokenMs'])if(!((k==='refreshMs'||k==='firstVisibleTokenMs')&&(body[k]===null||k==='firstVisibleTokenMs'&&body[k]===undefined))&&(typeof body[k]!=='number'||!Number.isFinite(body[k])||body[k]<0||body[k]>86400000))throw Error('Invalid duration');state.artifacts['performance/client-'+body.operationId+'.json']??={source:'browser-reported-not-server-trusted',at:new Date().toISOString(),...body};await d.database.commit(owner,token,revision,state,true);respond(200,{received:true});return;}
   if(field&&!d.domain)throw Error('Domain transport unavailable');
   if(field&&!state.domain)state.domain=initialDomainState();
   const domain=field&&!(path==='status'&&!writing)?d.domain!(bearer.slice(7),owner,state.domain!,()=>flush!()):undefined;
-  if(domain)domain.metric=metric;
+  if(domain){domain.metric=metric;domain.deferCompleted=true;}
   if(domain){
    const priorQuote=state.fieldApp?.quotes.find(([id])=>id===body.quoteId)?.[1],zone=body.context?.timezone??priorQuote?.intent.context?.timezone??d.env.AI_BETA_TIME_ZONE??'Europe/Moscow';if(typeof zone!=='string'||zone.length>100)throw Error('Invalid timezone');
    const pending=state.fieldApp?.chats.find(([id])=>id===body.conversationId)?.[1]?.pendingMessage,message=path==='quote'?[pending,body.message].filter(Boolean).join('\n'):priorQuote?.sourceMessage??priorQuote?.intent.message;
    domain.includeHistory=path==='quote'?requestProfile(message??'')==='analysis'||!!body.context?.workoutId:path==='execute'?priorQuote?.plan.kind==='training'||!!priorQuote?.plan.steps?.some(s=>['generate_training','revise_training','client_history'].includes(s.tool))||!!priorQuote?.intent.context?.workoutId:!(typeof message==='string'&&administrativeCommand(message));
-   domain.includeTemplates=/шаблон|template/iu.test(message??'');
+   if(!writing){domain.includeHistory=false;domain.historyClientIds=[];}
+   domain.includeTemplates=writing&&/шаблон|template/iu.test(message??'');
    if(path==='quote'&&body.context?.clientId)domain.historyClientIds=[body.context.clientId];
    if(path==='execute'&&priorQuote){const ids=[...priorQuote.plan.targets.map(t=>t.clientId),...(priorQuote.plan.steps??[]).map(s=>s.args.clientId).filter((id):id is string=>typeof id==='string'&&!id.startsWith('$'))];if(!priorQuote.intent.context?.workoutId)domain.historyClientIds=[...new Set(ids)];}
    domain.localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   }
   const principal=field?{trainerId:owner,subject:'authenticated-coachflow-beta'}:{trainerId:'demo-trainer',subject:'authenticated-isolated-synthetic-beta'};
-  const storage=new BetaLunaStorage(state,()=>flush!());
+  const storage=new BetaLunaStorage(state,()=>flush!(),{deferNonCritical:true});
   // Two independent paid gates: owner approval in durable state + server flags/current plan.
   const paid=d.env.AI_BETA_PAID_ENABLED==='true'&&(!field||d.env.AI_BETA_EXTERNAL_DATA_APPROVED==='true');
   const luna=new MvpLunaRuntime({...d.env,LOCAL_AI_ENABLE_PAID:paid?'true':'false',LOCAL_AI_APPROVED_PLAN_SHA256:paid?d.env.AI_BETA_APPROVED_PLAN_SHA256:undefined,LOCAL_AI_APPROVED_EXECUTION_SHA256:d.env.AI_BETA_EXECUTION_PLAN_SHA256},{storage,fetch:d.fetch,prepare:domain?request=>privateProviderBoundary(request,domain.clients.flatMap(c=>[c.first_name,c.last_name,c.phone??'',c.email??''])):undefined});
@@ -90,9 +92,9 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   app=await LocalMvp.create({luna,domain,checkpoint:checkpoint&&sharedWallet?{...checkpoint,wallet:sharedWallet}:checkpoint,testTopUp:0,recoverInterrupted:writing});
   metric('hydrate_and_domain_context',performance.now()-mark);mark=performance.now();
   if(!checkpoint&&sharedWallet)app.wallet.importState(sharedWallet);
-  if(!d.allowMockForTests)await app.selectProvider(principal,'luna');
+  if(!d.allowMockForTests)await app.useProvider(principal,'luna');
   let result:unknown;
-  if(path==='bootstrap'&&!writing)result={...await app.bootstrap(principal),csrf:'bearer-auth',beta:true,recoveredInput:recoverableInput(state,field)};
+  if(path==='bootstrap'&&!writing){const b=await app.bootstrap(principal,field),preferred=String(req.headers['x-cf-conversation']??''),selected=b.conversations.find(c=>c.id===preferred)??b.conversations[0];result={...b,initialView:selected?await app.view(principal,selected.id):undefined,csrf:'bearer-auth',beta:true,recoveredInput:recoverableInput(state,field)};}
   else if(path==='conversations'&&writing){keys(body,[]);result=await app.createChat(principal);}
   else if(path==='provider'&&writing){if(!d.allowMockForTests)throw Error('Unsupported action');keys(body,['provider']);if(!['mock','luna'].includes(body.provider))throw Error('Unknown provider');result={...await app.selectProvider(principal,body.provider),csrf:'bearer-auth',beta:true};}
   else if(path==='quote'&&writing){keys(body,['conversationId','expectedRevision','message','clientId','date','context','planningId','providerRevision']);if(!field){assertSyntheticScreen(body.context);if(body.clientId&&!/^demo-client-[a-z]+$/.test(body.clientId))throw Error('Real client is not authorized');}if(req.headers.accept==='text/event-stream')stream=streamResponse(res);result=await app.quote(principal,body,stream);}
@@ -105,7 +107,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
    else if(writing&&m[2]==='confirm-workouts'){keys(body,['revision','items','confirmWarnings']);if(!Array.isArray(body.items))throw Error('Invalid confirmation');result=await app.confirmWorkouts(principal,m[1],body.revision,body.items,body.confirmWarnings===true);}
    else throw Error('Unsupported action');
   }
-  metric('handle',performance.now()-mark);if(writing||initializing){state.artifacts['performance/server-'+token+'.json']={at:new Date().toISOString(),path,planningId:body.planningId??null,quoteId:body.quoteId??null,operationId:body.operationId??null,preCommitMs:performance.now()-started,timings:structuredClone(timings)};await flush(true);flush=undefined;}console.info('CoachFlow AI timing',JSON.stringify({path,planningId:body.planningId??null,operationId:body.operationId??null,serverTotalMs:Math.round(performance.now()-started),timings}));respond(200,result);
+  metric('handle',performance.now()-mark);if(writing||initializing){state.artifacts['performance/server-'+token+'.json']={at:new Date().toISOString(),path,planningId:body.planningId??null,quoteId:body.quoteId??null,operationId:body.operationId??null,preCommitMs:performance.now()-started,finalCheckpointNotIncluded:true,timings:structuredClone(timings)};await flush(true);flush=undefined;}respond(200,result);
  }catch(e){if(flush)try{await flush(true);}catch{/* Fenced lease/reservations remain; do not retry the provider or silently reset state. */}
   d.onRejected?.(e);
   // Do not print request bodies, bearer tokens, identities or provider errors to platform logs.
@@ -119,7 +121,7 @@ export function productionBetaDependencies(env:Readonly<Record<string,string|und
  const url=env.SUPABASE_URL??env.VITE_SUPABASE_URL,anonKey=env.SUPABASE_ANON_KEY??env.VITE_SUPABASE_ANON_KEY;
  const admin=()=>{if(!url||!env.SUPABASE_SERVICE_ROLE_KEY)throw Error('Beta database not configured');return createClient(url,env.SUPABASE_SERVICE_ROLE_KEY,options);};
  return{env,domain:(token,owner,state,flush)=>{if(!url||!anonKey)throw Error('Database not configured');return new HostedDomain(createClient(url,anonKey,{...options,global:{headers:{Authorization:'Bearer '+token}}}),owner,state,flush);},verify:async token=>{if(!url||!anonKey)return null;const {data,error}=await createClient(url,anonKey,options).auth.getUser(token);if(error&&(error.status===0||(error.status??0)>=500||error.name==='AuthRetryableFetchError'))throw Error('Сервис авторизации временно недоступен.');return error?null:data.user;},database:{
-  read:async owner=>{const {data,error}=await admin().from('coachflow_ai_beta_state').select('trainer_id,revision,payload,lease_until').eq('trainer_id',owner).maybeSingle();if(error)throw Error('Beta storage unavailable');return data as BetaRow|null;},
+  read:async(owner,projection)=>{const columns=projection?'trainer_id,revision,lease_until,stateVersion:payload->version,featureDisabled:payload->featureDisabled,authorization:payload->authorization,budget:payload->budget'+(projection==='interactive'?',app:payload->app,fieldApp:payload->fieldApp,wallet:payload->wallet,domain:payload->domain':''):'trainer_id,revision,payload,lease_until';const {data,error}=await admin().from('coachflow_ai_beta_state').select(columns).eq('trainer_id',owner).maybeSingle();if(error)throw Error('Beta storage unavailable');if(!data||!projection)return data as BetaRow|null;const r=data as any;return{trainer_id:r.trainer_id,revision:r.revision,lease_until:r.lease_until,payload:r.stateVersion==null?null:{version:r.stateVersion,featureDisabled:r.featureDisabled??undefined,authorization:r.authorization,budget:r.budget,app:r.app??null,fieldApp:r.fieldApp??undefined,wallet:r.wallet??undefined,domain:r.domain??undefined,artifacts:{},receipts:[]}};},
   acquire:async(owner,token)=>{const {data,error}=await admin().rpc('coachflow_ai_beta_acquire',{p_trainer_id:owner,p_token:token});if(error)throw Error('Beta storage locked or unavailable');return data as BetaRow;},
   commit:async(owner,token,revision,state,release)=>{const {data,error}=await admin().rpc('coachflow_ai_beta_checkpoint',{p_trainer_id:owner,p_token:token,p_revision:revision,p_payload:state,p_release:release});if(error||typeof data!=='number')throw Error('Durable beta checkpoint failed');return data;},
  }};

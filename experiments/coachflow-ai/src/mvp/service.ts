@@ -61,7 +61,7 @@ export class LocalMvp {
   this.repository=domain?.repository??new SyntheticTrainingRepository(data);this.store=store;this.wallet=new TestCreditWallet(prices);this.usageFile=usageFile;
   const defaults=new LayeredContextBuilder(),method=syntheticMethodology();
   const professional=defaults.sources.filter(s=>s.kind!=='methodology').map(s=>({kind:s.kind,load:async(scope:Parameters<typeof s.load>[0],r?:Parameters<typeof s.load>[1])=>this.domain&&r&&knowledgeMode(r)==='LOG'?new EmptyContextSource(s.kind).load():s.load(scope,r)}));
-  this.assistant=new SecureAssistantService({data:this.repository,provider:routed,contractVersion:'compact',
+  this.assistant=new SecureAssistantService({data:this.repository,provider:routed,metric:(stage,ms)=>this.domain?.metric?.(stage,ms),contractVersion:'compact',
    validateProgram:(drafts,request)=>{if(this.mode!=='luna')return;for(const d of drafts){const current=request.targets.find(t=>t.draftId===d.id)?.current;if(!current)continue;
     if(!this.domain&&d.exercises.map(e=>e.exerciseId).join(',')!==current.exercises.map(e=>e.exerciseId).join(','))throw Error('Exercise replacement/reordering is not a supported local operation');
     if(this.activeOperation?.operation==='discuss'){const prescription=(e:typeof d.exercises[number])=>({exerciseId:e.exerciseId,sets:e.sets,restSeconds:e.restSeconds,variationValue:(e as any).variationValue,targetRir:(e as any).targetRir,loadMode:(e as any).loadMode,trainingFormat:(e as any).trainingFormat});
@@ -78,14 +78,15 @@ export class LocalMvp {
   const store=options.domain??new LocalMvpStore(options.file??null);await store.load();if(options.checkpoint)store.state=structuredClone(options.checkpoint.store);if(options.domain)await options.domain.refresh();
   const app=new LocalMvp(store,options.prices??TEST_PRICES,options.provider??new MvpMockProvider(),options.usageFile??null,options.luna,options.domain);
   if(options.testTopUp!==undefined)app.wallet.setInitialTopUp(options.testTopUp);
-  if(options.checkpoint)await app.hydrate(options.checkpoint,options.recoverInterrupted!==false);return app;
+  const restoreStarted=performance.now();if(options.checkpoint)await app.hydrate(options.checkpoint,options.recoverInterrupted!==false);options.domain?.metric?.('dialogue_restore',performance.now()-restoreStarted);return app;
  }
  private async log(value:unknown){if(this.usageFile){await mkdir(dirname(this.usageFile),{recursive:true});await appendFile(this.usageFile,JSON.stringify({at:new Date().toISOString(),...value as object})+'\n',{mode:0o600});}}
  private chat(p:Principal,id:string){const c=this.chats.get(id);if(!c||c.owner!==p.trainerId)throw new AccessDenied();return c;}
  private async owned(p:Principal,c:Chat){await this.repository.assertOwned(p,c.clientId?[c.clientId]:[]);await this.assistant.snapshot(p,c.id);}
  private serial<T>(fn:()=>Promise<T>):Promise<T>{const next=this.queue.catch(()=>undefined).then(fn);this.queue=next;return next;}
  async providerStatus(){const luna=this.luna?await this.luna.status():null;return{mode:this.mode,revision:this.providerRevision,label:this.mode==='mock'?'Mock':'Luna · Timeweb',ready:this.mode==='mock'||!!luna?.ready,luna,diagnostics:this.luna?await this.luna.diagnostics():[],requestTotals:this.luna?await this.luna.requestTotals():[]};}
- async selectProvider(p:Principal,mode:'mock'|'luna'){return this.serial(async()=>{await this.repository.assertOwned(p,[]);if(!['mock','luna'].includes(mode))throw new AccessDenied();if(mode==='luna'&&!this.luna)throw new LunaLocked();if(mode!==this.mode){this.mode=mode;this.providerRevision++;}return this.bootstrap(p);});}
+ async useProvider(p:Principal,mode:'mock'|'luna'){return this.serial(async()=>{await this.repository.assertOwned(p,[]);if(!['mock','luna'].includes(mode))throw new AccessDenied();if(mode==='luna'&&!this.luna)throw new LunaLocked();if(mode!==this.mode){this.mode=mode;this.providerRevision++;}});}
+ async selectProvider(p:Principal,mode:'mock'|'luna'){await this.useProvider(p,mode);return this.bootstrap(p);}
  async planningStatus(p:Principal,id:string){const record=this.planning.get(id);if(!record||record.owner!==p.trainerId)throw new AccessDenied();return{status:record.status,quote:record.quote,error:record.error,phase:record.phase};}
  async quote(p:Principal,intent:Intent,stream?:{onPreview:(text:string)=>void}){
   if(this.mode!=='luna'){const revision=this.providerRevision;return this.serial(()=>{if(this.mode!=='mock'||this.providerRevision!==revision)throw Error('Провайдер изменился. Повторите оценку операции.');return this.prepareQuote(p,intent);});}
@@ -97,10 +98,10 @@ export class LocalMvp {
   record.promise=this.serial(async()=>{if(this.mode!=='luna'||this.providerRevision!==revision)throw Error('Провайдер изменился. Отправьте запрос заново вручную.');const q=await this.prepareQuote(p,intent,stream);record.status='completed';record.quote=q;return q;}).catch(e=>{record.status='failed';record.error=localUserError(e);throw e;});
   this.planning.set(key,record);return record.promise;
  }
- async bootstrap(p:Principal){await this.repository.assertOwned(p,[]);return{serverSessionId:this.instanceId,clients:await this.repository.clients(p,(await this.repository.fixture(p)).clients.map(c=>c.id)),clientCards:this.store.state.clients.filter(r=>r.row.trainer_id===p.trainerId).map(r=>({id:r.id,...r.row})),
+ async bootstrap(p:Principal,summary=false){await this.repository.assertOwned(p,[]);return{serverSessionId:this.instanceId,clients:await this.repository.clients(p,(await this.repository.fixture(p)).clients.map(c=>c.id)),clientCards:summary?[]:this.store.state.clients.filter(r=>r.row.trainer_id===p.trainerId).map(r=>({id:r.id,...r.row})),
   catalog:await this.repository.catalog(p),conversations:[...this.chats.values()].filter(c=>c.owner===p.trainerId).map(c=>({id:c.id,title:c.title})),credits:this.wallet.snapshot(),model:'openai/gpt-6-luna',provider:this.mode,providerInfo:await this.providerStatus(),syntheticOnly:!this.domain,snapshotDate:this.domain?.fixture.asOf??'2026-11-30',
   savedWorkouts:this.store.state.workouts.filter(w=>w.snapshot.trainer_id===p.trainerId).map(w=>({id:w.snapshot.id,name:w.snapshot.name,date:w.snapshot.scheduled_date,time:w.snapshot.scheduled_time,clientId:w.snapshot.client_id})),
-  workouts:this.store.state.workouts.filter(w=>w.snapshot.trainer_id===p.trainerId).map(w=>({snapshot:w.snapshot,program:w.aiMetadata})),capabilities:{createClient:true,createTraining:true,batchTraining:true,revisePlan:true,voice:false,actualSets:!!this.domain,finish:!!this.domain,reschedule:!!this.domain}};}
+  workouts:summary?[]:this.store.state.workouts.filter(w=>w.snapshot.trainer_id===p.trainerId).map(w=>({snapshot:w.snapshot,program:w.aiMetadata})),capabilities:{createClient:true,createTraining:true,batchTraining:true,revisePlan:true,voice:false,actualSets:!!this.domain,finish:!!this.domain,reschedule:!!this.domain}};}
  async createChat(p:Principal){const snapshot=await this.assistant.create(p);const chat:Chat={id:snapshot.id,owner:p.trainerId,title:'Новый диалог',revision:0,clientId:this.domain?'':'demo-client-f',date:toLocalDateValue(new Date()),messages:[],clientPreview:null,createdClientId:null,clientMode:'preview',lastClientIds:[]};this.chats.set(chat.id,chat);return this.view(p,chat.id);}
  async view(p:Principal,id:string){const c=this.chat(p,id);await this.owned(p,c);return{chat:structuredClone(c),conversation:await this.assistant.snapshot(p,id),credits:this.wallet.snapshot(),saved:this.store.state.workouts.filter(w=>w.snapshot.trainer_id===p.trainerId).map(w=>({draftId:w.draftId,draftRevision:w.draftRevision,id:w.snapshot.id}))};}
  private async context(p:Principal,value:ScreenContext|undefined){
@@ -221,7 +222,7 @@ export class LocalMvp {
      if(!this.domain)throw new AccessDenied();reply.results=[];record.progress=reply.results;reply.drafts=[];const results=new Map<string,Record<string,any>>();
      for(const [index,raw]of plan.steps!.entries()){
       if(raw.dependsOn.some(dep=>!results.has(dep))){reply.results.push({action:raw.tool,success:false,message:'Действие пропущено: необходимый предыдущий шаг не завершён.'});continue;}
-      const key=`${chat.id}:${id}:step:${index}`,step=structuredClone(raw);try{for(const [k,v]of Object.entries(step.args)){if(typeof v==='string'&&v.startsWith('$')){const m=/^\$([a-z][a-z0-9_-]*)\.(clientId|workoutId|draftId)$/.exec(v);if(!m||!step.dependsOn.includes(m[1])||!results.get(m[1])?.[m[2]])throw new AccessDenied();step.args[k]=results.get(m[1])![m[2]];}}
+      const stepStarted=performance.now(),key=`${chat.id}:${id}:step:${index}`,step=structuredClone(raw);try{for(const [k,v]of Object.entries(step.args)){if(typeof v==='string'&&v.startsWith('$')){const m=/^\$([a-z][a-z0-9_-]*)\.(clientId|workoutId|draftId)$/.exec(v);if(!m||!step.dependsOn.includes(m[1])||!results.get(m[1])?.[m[2]])throw new AccessDenied();step.args[k]=results.get(m[1])![m[2]];}}
        record.phase=({create_client:'Создаю клиента',record_workout:'Записываю тренировку',record_sets:'Записываю подходы',finish_workout:'Завершаю тренировку',generate_training:'Составляю тренировку',revise_training:'Изменяю программу'} as Record<string,string>)[step.tool]??'Выполняю действие';
        // The next durable side-effect fence persists this phase together with the pending operation.
        let result:Record<string,any>;
@@ -233,7 +234,9 @@ export class LocalMvp {
        reply.results.push({action:step.tool,success:!result.partial,clientId:result.clientId,savedId:result.workoutId??(step.tool==='create_client'?result.clientId:undefined),message:result.message,...(result.details?{details:result.details}:{}),requiresConfirmation:result.requiresConfirmation});
        if(step.tool==='create_client'&&result.clientId){const row=this.domain.state.clients.find(r=>r.id===result.clientId)!.row;reply.clientPreview={...row,extras:row.notes.match(/Возраст:\s*(\d+)/u)?{age:row.notes.match(/Возраст:\s*(\d+)/u)![1]+' лет'}:{},sourceMessages:[step.quote]};reply.clientCreatedId=result.clientId;}if(result.clientIds)reply.foundClientIds=[...(reply.foundClientIds??[]),...result.clientIds];if(result.clientId){chat.clientId=result.clientId;chat.lastClientIds=[result.clientId];await this.assistant.includeCreatedClient(p,chat.id,result.clientId);}
       }catch(e){if(e instanceof Error&&/Unknown exercise\/client|Compact target outside scope/.test(e.message))needsClarification=true;const record=this.domain.journal.operations[key]??this.domain.journal.operations[key+':plan'],saved=record?.status==='completed'?(record.result as {workout_id?:string}|undefined)?.workout_id:undefined;reply.results.push({action:step.tool,success:false,...(saved?{savedId:saved}:{}),message:saved?'Часть изменений сохранена. Откройте тренировку и проверьте результат; автоматического повтора не было.':localUserError(e)});}
-      await this.domain.durable();
+      this.domain.metric?.('command_execution:'+raw.tool,performance.now()-stepStarted);
+      // The next side-effect fence or final endpoint checkpoint persists completed steps and progress together.
+      if(!this.domain.deferCompleted)await this.domain.durable();
      }
      reply.text=reply.results.every(r=>r.success)?'Результаты команды:':'Команда выполнена частично или требует уточнения. Результат каждого действия указан ниже.';
     }else if(plan.kind==='training'){

@@ -27,7 +27,7 @@ export function snapshotDraft(w:WorkoutDetail):ExplainedDraft{return{schemaVersi
 
 /** Uses the caller's bearer client (RLS + existing entitlement triggers/RPC), never service_role. */
 export class HostedDomain extends LocalMvpStore {
- includeHistory=true;includeTemplates=true;historyClientIds?:string[];
+ includeHistory=true;includeTemplates=true;historyClientIds?:string[];deferCompleted=false;
  localDay=toLocalDateValue(new Date());
  readonly owner:string;readonly db:SupabaseClient;readonly journal:DomainState;readonly durable:()=>Promise<void>;
 
@@ -39,18 +39,19 @@ export class HostedDomain extends LocalMvpStore {
   const signature=createHash('sha256').update(JSON.stringify(input)).digest('hex'),prior=this.journal.operations[key];
   if(prior){if(prior.signature!==signature)throw new AccessDenied();if(prior.status==='completed')return structuredClone(prior.result) as T;throw Error('Требуется проверка результата предыдущей операции. Повторная запись остановлена.');}
   this.journal.operations[key]={signature,status:'pending'};await this.durable();
-  try{const started=performance.now(),result=await run(domainId(this.owner,key));this.metric?.('supabase_mutation',performance.now()-started);this.journal.operations[key]={signature,status:'completed',result:structuredClone(result)};await this.durable();return result;}
+  try{const started=performance.now(),result=await run(domainId(this.owner,key));this.metric?.('supabase_mutation',performance.now()-started);this.journal.operations[key]={signature,status:'completed',result:structuredClone(result)};if(!this.deferCompleted)await this.durable();return result;}
   catch(e){this.journal.operations[key].status='uncertain';this.journal.operations[key].error={name:e instanceof Error?e.name:'Error',message:e instanceof Error?e.message:'Unknown domain error',...(e instanceof Error&&e.cause?{cause:e.cause}:{})};await this.durable();throw e;}
  }
  async refresh(date=this.localDay){
   const started=performance.now();
   const scoped=this.historyClientIds!==undefined,full=this.includeHistory&&!scoped;
+  const timed=async<T>(label:string,query:T)=>{const t=performance.now();try{return await query;}finally{this.metric?.(label,performance.now()-t);}};
   const [clients,catalog,workouts,templates,history]=await Promise.all([
-   this.db.rpc('list_my_clients',{}, {count:'exact'}),
-   this.db.from('exercise_library').select('*',{count:'exact'}).eq('is_archived',false).order('id').limit(1000),
-   this.db.from('workouts').select(full?'*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))':'id,trainer_id,client_id,name,status,scheduled_date,scheduled_time,edit_revision',{count:'exact'}).eq('trainer_id',this.owner).order('scheduled_date',{ascending:false}).limit(1000),
-   this.includeHistory&&this.includeTemplates?this.db.from('workout_templates').select('id,name,workout_template_exercises(*),workout_template_exercise_groups(*)').or(`trainer_id.eq.${this.owner},is_global.eq.true`).limit(501):Promise.resolve({data:[],error:null}),
-   this.includeHistory&&scoped&&this.historyClientIds!.length?this.db.from('workouts').select('*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))',{count:'exact'}).eq('trainer_id',this.owner).in('client_id',this.historyClientIds!).order('scheduled_date',{ascending:false}).limit(1000):Promise.resolve({data:[],error:null,count:0}),
+   timed('domain_clients_query',this.db.rpc('list_my_clients',{}, {count:'exact'})),
+   timed('domain_catalog_query',this.db.from('exercise_library').select('*',{count:'exact'}).eq('is_archived',false).order('id').limit(1000)),
+   timed('domain_workouts_query',this.db.from('workouts').select(full?'*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))':'id,trainer_id,client_id,name,status,scheduled_date,scheduled_time,edit_revision',{count:'exact'}).eq('trainer_id',this.owner).order('scheduled_date',{ascending:false}).limit(1000)),
+   this.includeHistory&&this.includeTemplates?timed('domain_templates_query',this.db.from('workout_templates').select('id,name,workout_template_exercises(*),workout_template_exercise_groups(*)').or(`trainer_id.eq.${this.owner},is_global.eq.true`).limit(501)):Promise.resolve({data:[],error:null}),
+   this.includeHistory&&scoped&&this.historyClientIds!.length?timed('domain_history_query',this.db.from('workouts').select('*,workout_exercises(*,group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(id,group_id,position),workout_exercise_sets(*))',{count:'exact'}).eq('trainer_id',this.owner).in('client_id',this.historyClientIds!).order('scheduled_date',{ascending:false}).limit(1000)):Promise.resolve({data:[],error:null,count:0}),
   ]);
   if(clients.error||!clients.data||clients.data.length>1000||(clients.count??0)>1000||clients.data.some((c:Client)=>c.trainer_id!==this.owner))throw Error('Клиент недоступен или превышен размер контекста.');
   if(history.error||(history.count??0)>1000||catalog.error||workouts.error||templates.error||catalog.data!.length>1000||(catalog.count??0)>1000||(workouts.count??0)>1000||workouts.data!.length>1000||templates.data!.length>500)throw Error('Не удалось получить полный доступный контекст. Ничего не отправлено.');
@@ -82,7 +83,8 @@ export class HostedDomain extends LocalMvpStore {
  }
  async snapshot(id:string){const started=performance.now(),r=await this.db.rpc('get_workout_edit_snapshot',{p_workout_id:id});if(r.error||!r.data||r.data.trainer_id!==this.owner)throw new AccessDenied();this.metric?.('supabase_snapshot',performance.now()-started);return r.data as WorkoutDetail;}
  async mutate(key:string,id:string|null,revision:string|null,command:string,payload:Record<string,unknown>){
-  if(id){const w=await this.snapshot(id);if(w.edit_revision!==revision)throw Error('Тренировка изменилась. Уточните команду по актуальной версии.');}
+  // The existing atomic RPC checks RLS and expected revision inside its transaction.
+  // Callers already obtained either a fresh snapshot or the preceding confirmed RPC receipt.
   const receipt=await this.once(key,{id,revision,command,payload},async operationId=>{const r=await this.db.rpc('mutate_workout_atomic',{p_workout_id:id,p_expected_revision:revision,p_operation_id:operationId,p_command:command,p_payload:{measurement_version:1,...payload}});if(r.error||!r.data?.snapshot&&command!=='delete_workout')throw new Error('Не удалось сохранить тренировку: '+(r.error?.code??'unknown'),{cause:r.error??'Missing receipt'});if(r.data.operation_id!==operationId||r.data.snapshot&&(r.data.snapshot.trainer_id!==this.owner||r.data.snapshot.id!==r.data.workout_id||r.data.snapshot.edit_revision!==r.data.applied_revision))throw Error('Domain receipt does not confirm owner/revision');return r.data;});
   if(receipt.snapshot){this.snapshots=this.snapshots.filter(w=>w.id!==receipt.workout_id).concat(receipt.snapshot as WorkoutDetail);this.rebuild();}else if(command==='delete_workout'){this.snapshots=this.snapshots.filter(w=>w.id!==id);this.rebuild();}return receipt;
  }
