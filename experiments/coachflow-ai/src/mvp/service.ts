@@ -118,6 +118,12 @@ export class LocalMvp {
   if(!intent||required.some(k=>!Object.hasOwn(intent,k))||Object.keys(intent).some(k=>![...required,'context','planningId','providerRevision'].includes(k))||c.revision!==intent.expectedRevision||typeof intent.message!=='string'||!intent.message.trim()||intent.message.length>10000)throw Error('Диалог изменился или сообщение недопустимо. Обновите диалог.');
   if(intent.clientId)await this.repository.assertOwned(p,[intent.clientId]);const context=await this.context(p,intent.context),clients=(await this.repository.fixture(p)).clients;
   const snapshot=await this.assistant.snapshot(p,c.id);let interpreted:ValidatedCommand|undefined,planningRequestId:string|undefined;
+  // A manual retry may reuse only a completed, entirely failed attempt in this exact chat revision.
+  // Partial writes and interrupted/uncertain operations are never treated as permission to repeat.
+  if(this.domain&&!c.pendingMessage&&/^(?:попробуй\s+(?:еще|ещё)\s+раз|попробуй\s+снова|повтори(?:\s+запрос)?)[.!?\s]*$/iu.test(intent.message)){
+   const last=c.messages.at(-1),prior=[...this.quotes.values()].reverse().find(q=>q.owner===p.trainerId&&q.intent.conversationId===c.id&&q.intent.expectedRevision===c.revision-1),completed=[...this.operations.entries()].find(([,op])=>op.owner===p.trainerId&&op.status==='completed'&&(op.result as {chat?:Chat}|undefined)?.chat?.messages.at(-1)?.id===last?.id);
+   if(prior?.sourceMessage&&completed&&last?.results?.length&&last.results.every(r=>!r.success&&!r.savedId)&&!Object.keys(this.domain.journal.operations).some(key=>key.startsWith(c.id+':'+completed[0]+':'))&&!Object.values(this.domain.journal.operations).some(op=>op.status!=='completed'))c.pendingMessage=prior.sourceMessage;
+  }
   const cancelled=!!c.pendingMessage&&/^(?:отмена|отмени|не надо|не нужно)(?:\s|[.!?]|$)/iu.test(intent.message),sourceMessage=cancelled?'':c.pendingMessage?c.pendingMessage+'\nУточнение тренера: '+intent.message:intent.message;
   if(cancelled)interpreted={plan:{kind:'clarify',save:false,targets:[],unsupported:[],message:'Запрос отменён. Ничего не сохранено.'},operation:'client_capture',duplicateConfirmed:false};
   if(this.mode==='luna'&&!cancelled){
