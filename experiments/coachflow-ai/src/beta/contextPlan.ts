@@ -9,7 +9,7 @@ export function directProgramCommand(scope:CommandScope,latestMessage:string):Lu
  const text=scope.message;
  if(!/(?:создай|создать|составь|подготовь|предложи|сделай|набросай).{0,90}(?:тренировку|программу)/iu.test(text))return;
  // Compound actions, edits, negation, recurring plans and ambiguous dates retain the general interpreter.
- if(/клиент[а-яё]*\s+(?:созда|добав)|(?:созда[йть]+|заведи|добавь).{0,30}клиент|замени|измени|добавь|перенеси|заверши|запиши|записать|запомни|обнови|удали|отмени|скорректируй|выполнил|выполненн|фактич|мы\s+сделали|по\s+факту|кажд|недел|месяц|(?:не|нельзя)\s+(?:созда|состав|подготов|сдела)|если.{0,50}(?:созда|состав)|иначе|ещ[её]\s+одну|вторую|дважды/iu.test(text))return;
+ if(/клиент[а-яё]*\s+(?:созда|добав)|(?:созда[йть]+|заведи|добавь).{0,30}клиент|замени|измени|добавь|перенеси|заверши|запиши|записать|запомни|обнови|удали|отмени|скорректируй|выполнил|выполненн|фактич|мы\s+сделали|по\s+факту|кажд|недел|месяц|(?:не|нельзя)\s+(?:созда|состав|подготов|сдела)|если.{0,50}(?:созда|состав)|иначе|если|после подтвержд|только после|^\s*не\s|ещ[её]\s+одну|вторую|дважды/iu.test(text))return;
  if(ambiguousClientMentions(resolveClientMentions(scope.clients,text,scope.aliases)).length)return;
  const references=resolveClientMentions(scope.clients,text,scope.aliases),named=mentionedClientIds(scope);
  // Never let a recognized client hide another unknown addressee, or guess from a stale fallback.
@@ -25,7 +25,7 @@ export function directProgramCommand(scope:CommandScope,latestMessage:string):Lu
  if(date<scope.currentLocalDay||ids.some(id=>scope.drafts.some(d=>d.clientId===id&&d.date===date)))return;
  const times=[...text.matchAll(/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/g)].map(m=>m[1].padStart(2,'0')+':'+m[2]);
  if(new Set(times).size>1||/в\s+\d{1,2}(?:\s*час|\s*ч\b|[.])/iu.test(text))return;
- const preview=/предложи|черновик|не сохраняй|только предлож|сначала покажи|подготовь/iu.test(text),mode=preview?'draft':'create';
+ const preview=/предложи|черновик|не\s+(?:[\p{L}-]+\s+){0,3}сохран|без\s+(?:сохранения|записи)|только\s+(?:предлож|посмотр)|сначала\s+(?:покажи|посмотр)|подготовь|\bdraft\b|\bpreview\b/iu.test(text),mode=preview?'draft':'create';
  return{version:'luna-mvp-command/v2',kind:'training',mode,client:null,question:null,unsupported:[],findIds:[],targets:ids.map(clientId=>{
   const ref=clientReferences(scope).find(r=>r.clientId===clientId);return{clientId,resolution:ref?'message':'context',clientQuote:ref?.quote??null,date:dates.length?date:null,dateQuote:dates.length?text:null,time:times[0]??null,timeQuote:times.length?text:null,workoutId:null,instruction:'Выполни полный запрос тренера по проверенному контексту; профессиональные решения сформируй самостоятельно.'};
  })};
