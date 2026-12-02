@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-02",
+  "officialSchema": "https://github.com/timeweb-cloud/sdk-go/blob/main/api/openapi.yaml",
+  "schemaSha256": "1f33141952c8a3a8d7ac9ddb8fffc3635327b12ce9ca1fa15c54cdbc220adb64",
+  "gatewayStreaming": {
+    "documented": true,
+    "parameter": {
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    },
+    "sourceSections": [
+      "paths./v1/chat/completions",
+      "components.schemas.ai_gateway_chat_completion_request_stream_options"
+    ]
+  },
+  "luna": {
+    "model": "openai/gpt-6-luna",
+    "catalogConfirmed": true,
+    "streamingObserved": true,
+    "controlRequests": 1,
+    "usageWithoutIncludeUsage": "not-returned",
+    "usageWithIncludeUsage": "documented-by-gateway-not-yet-tested-on-route",
+    "reasoningEffort": "unconfirmed-for-route-left-at-default",
+    "automaticCaching": "provider-controlled-no-hit-confirmed",
+    "cacheControlsSent": false
+  }
+}

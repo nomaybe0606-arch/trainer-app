@@ -13,6 +13,7 @@ import {toLocalDateValue} from '../lib/localCalendarDate';
 import './assistant.css';
 import {useAiWorkspaceContext} from '../lib/aiWorkspaceContext';
 import {AiRequestError,createAiTransport} from '../lib/aiTransport';
+import type {AiStreamOptions} from '../lib/aiTransport';
 const safeFetch=protectedFetch(fetch);
 const contexts:Partial<Record<Screen,ScreenContext['screen']>>={dashboard:'dashboard',clients:'clients',client:'client','workout-builder':'builder',progression:'active',ai:'ai'};
 /** Domain reads/writes stay server-side; the browser passes only its current screen context. */
@@ -22,7 +23,7 @@ export default function BetaAssistant({trainerId,screen,data,onAvailable,onNavig
  const previewDialog=useRef<HTMLDialogElement>(null),retainedContext=useRef<ScreenContext|null>(null);
  useEffect(()=>{if(preview&&!previewDialog.current?.open)previewDialog.current?.showModal();},[preview]);
  const transport=useMemo(()=>createAiTransport(supabase.auth,trainerId,safeFetch),[trainerId]);
- const request=useCallback(async(path:string,body?:unknown)=>{let result;try{result=await transport(path,body);}catch(e){if(e instanceof AiRequestError&&e.kind==='access'){setAvailable(false);onAvailable(false);}throw e;}
+ const request=useCallback(async(path:string,body?:unknown,options?:AiStreamOptions)=>{let result;try{result=await transport(path,body,options);}catch(e){if(e instanceof AiRequestError&&e.kind==='access'){setAvailable(false);onAvailable(false);}throw e;}
   if(typeof result.syntheticOnly==='boolean')setDomain(!result.syntheticOnly);
   if(body!==undefined&&path!=='quote'&&path!=='conversations'){void queryClient.invalidateQueries({predicate:q=>q.queryKey[1]===trainerId&&['clients','workouts','measurements','schedule-slots'].includes(String(q.queryKey[0]))}).catch(()=>undefined);window.dispatchEvent(new CustomEvent('cf-ai-domain-updated',{detail:{trainerId}}));}return result;
  },[trainerId,onAvailable,queryClient,transport]);

@@ -4,7 +4,7 @@ import {mkdir,readFile,writeFile,appendFile,open,unlink} from 'node:fs/promises'
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import type {AiProvider,ProviderRequest,ProviderResult,UsageRecord} from '../../contracts.ts';
-import {TimewebProvider,redactSecret,structuredChatRequest} from '../../timeweb/adapter.ts';
+import {TimewebProvider,redactSecret,structuredChatRequest,streamingChatRequest} from '../../timeweb/adapter.ts';
 import type {AdapterOptions} from '../../timeweb/adapter.ts';
 import {PersistentBudget} from '../../timeweb/budget.ts';
 import {lunaLedger,LUNA_MODEL} from '../../server/runtime.ts';
@@ -12,6 +12,7 @@ import {ProviderFailure} from '../../providerFailure.ts';
 import {COMMAND_SCHEMA,COMMAND_SYSTEM,COMMAND_REVISION,FIELD_COMMAND_SYSTEM} from './command.ts';
 import {COMPACT_SCHEMA,COMPACT_SYSTEM} from '../../server/compactProgram.ts';
 import type {LunaStorage} from './storage.ts';
+import {partialAnswer} from '../../timeweb/stream.ts';
 const root=existsSync(resolve(process.cwd(),'experiments/coachflow-ai/src'))?process.cwd():fileURLToPath(new URL('../../../../../',import.meta.url));
 export const LUNA_MVP_DIRECTORY=resolve(root,'output/coachflow-ai-luna-mvp');
 // Canonical text hashes survive Git's Windows CRLF / Linux LF checkout normalization.
@@ -23,9 +24,9 @@ export const LUNA_TEST_POLICY={version:'luna-manual-beta/v4',executionTarget:'au
  rates:{currency:'RUB',inputPerMillion:17.5,outputPerMillion:68},automaticRetries:0,syntheticOnly:false,pseudonymizationRequired:true,creditsAreTestOnly:true};
 export function manualProposal(){
  const paths=['mvp/service.ts','mvp/luna/command.ts','mvp/luna/runtime.ts','mvp/http.ts','mvp/dev.ts','mvp/store.ts','mvp/credits.ts','mvp/errors.ts','assistant.ts','accounting.ts','context.ts','contracts.ts','fixtures.ts','validation.ts','server/runtime.ts','server/service.ts','server/ports.ts','coachflowBridge.ts','server/programV3.ts','server/program.ts','server/compactProgram.ts','server/prescriptionReview.ts','server/context.ts','server/knowledge.ts','server/complexComparison.ts','timeweb/adapter.ts','timeweb/budget.ts'];
- paths.push('mvp/luna/storage.ts','beta/access.ts','beta/storage.ts','beta/server.ts','beta/domain.ts','beta/tools.ts','beta/privacy.ts','beta/dates.ts','beta/scope.ts','beta/speech.ts','beta/clientNames.ts','beta/requestContext.ts','beta/contextPlan.ts');
+ paths.push('mvp/luna/storage.ts','beta/access.ts','beta/storage.ts','beta/server.ts','beta/domain.ts','beta/tools.ts','beta/privacy.ts','beta/dates.ts','beta/scope.ts','beta/speech.ts','beta/clientNames.ts','beta/requestContext.ts','beta/contextPlan.ts','timeweb/stream.ts','mvp/streamResponse.ts');
  const files=paths.map(p=>({path:'experiments/coachflow-ai/src/'+p,sha256:hash(readFileSync(resolve(root,'experiments/coachflow-ai/src',p),'utf8'))}));
- const deploymentFiles=['api/coachflow-ai.ts','api/tsconfig.json','vercel.json','src/lib/aiTransport.ts','src/lib/clientCreation.ts','src/lib/workoutPlanPayload.ts','src/lib/workoutEditSession.ts','src/lib/localCalendarDate.ts','src/lib/exerciseMeasurements.ts','src/lib/clientMeasurementSummary.ts'].map(path=>({path,sha256:path==='vercel.json'?deploymentConfigHash(readFileSync(resolve(root,path),'utf8')):hash(readFileSync(resolve(root,path),'utf8'))}));
+ const deploymentFiles=['api/coachflow-ai.ts','api/tsconfig.json','vercel.json','src/lib/aiTransport.ts','src/lib/updateSafety.ts','src/lib/clientCreation.ts','src/lib/workoutPlanPayload.ts','src/lib/workoutEditSession.ts','src/lib/localCalendarDate.ts','src/lib/exerciseMeasurements.ts','src/lib/clientMeasurementSummary.ts'].map(path=>({path,sha256:path==='vercel.json'?deploymentConfigHash(readFileSync(resolve(root,path),'utf8')):hash(readFileSync(resolve(root,path),'utf8'))}));
  const walk=(p:string):string[]=>readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(resolve(p,e.name)):[resolve(p,e.name)]);
  const library=walk(resolve(root,'experiments/coachflow-ai/knowledge')).sort().map(path=>({path:path.slice(root.length).replace(/\\/g,'/'),sha256:hash(readFileSync(path,'utf8'))}));
   const content={policy:LUNA_TEST_POLICY,commandRevision:COMMAND_REVISION,commandPromptSha256:hash(COMMAND_SYSTEM),fieldCommandPromptSha256:hash(FIELD_COMMAND_SYSTEM),commandSchemaSha256:hash(COMMAND_SCHEMA),workoutPromptSha256:hash(COMPACT_SYSTEM),workoutSchemaSha256:hash(COMPACT_SCHEMA),files,deploymentFiles,library,
@@ -48,7 +49,7 @@ export async function activateManualBudget(approvedHash:string,env:Readonly<Reco
  }finally{await guard.close();await unlink(resolve(directory,'activation.lock'));}
  return{planHash:approvedHash,budgetRub:LUNA_TEST_POLICY.budgetRub,activated:true,paidCalls:0};
 }
-export interface LunaReceipt extends UsageRecord {userRequestId?:string;stage:'interpret'|'workout';operation:string;validation:'pending'|'accepted'|'rejected'|'failed';testCredits:number;finishReason:string|null;diagnosticId:string;financialKnown:boolean}
+export interface LunaReceipt extends UsageRecord {userRequestId?:string;stage:'interpret'|'workout';operation:string;validation:'pending'|'accepted'|'rejected'|'failed';testCredits:number;finishReason:string|null;diagnosticId:string;financialKnown:boolean;streamTiming?:import('../../contracts.ts').StreamTiming}
 export class LunaLocked extends Error {constructor(message='Luna заблокирована: требуется отдельное согласование бюджета и его серверная активация.'){super(message);this.name='LunaLocked';}}
 export class MvpLunaRuntime implements AiProvider {
  readonly id='timeweb' as const;readonly model=LUNA_MODEL;readonly directory:string;
@@ -86,33 +87,49 @@ export class MvpLunaRuntime implements AiProvider {
  async diagnostics(){
   const latest=new Map<string,LunaReceipt>();try{if(this.#storage)for(const r of await this.#storage.receipts())latest.set(r.requestId,r);else for(const line of (await readFile(resolve(this.directory,'diagnostics.jsonl'),'utf8')).split(/\r?\n/).filter(Boolean)){const r=JSON.parse(line) as LunaReceipt;latest.set(r.requestId,r);}}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
   for(const [id,r]of this.#receipts)latest.set(id,r);
-  return [...latest.values()].map(r=>({userRequestId:r.userRequestId??r.requestId,requestId:r.requestId,diagnosticId:r.diagnosticId,operation:r.operation,stage:r.stage,model:r.model,inputTokens:r.inputTokens,outputTokens:r.outputTokens,reasoningTokens:r.reasoningTokens??null,cacheReadTokens:r.cacheReadTokens??null,cacheWriteTokens:r.cacheWriteTokens??null,estimatedRub:r.estimatedCost,elapsedMs:r.elapsedMs,validation:r.validation,testCredits:r.testCredits,finishReason:r.finishReason,financialKnown:r.financialKnown}));
+  return [...latest.values()].map(r=>({userRequestId:r.userRequestId??r.requestId,requestId:r.requestId,diagnosticId:r.diagnosticId,operation:r.operation,stage:r.stage,model:r.model,inputTokens:r.inputTokens,outputTokens:r.outputTokens,reasoningTokens:r.reasoningTokens??null,cacheReadTokens:r.cacheReadTokens??null,cacheWriteTokens:r.cacheWriteTokens??null,estimatedRub:r.estimatedCost,elapsedMs:r.elapsedMs,validation:r.validation,testCredits:r.testCredits,finishReason:r.finishReason,financialKnown:r.financialKnown,streamTiming:r.streamTiming??null}));
  }
  async requestTotals(){const rows=await this.diagnostics(),groups=new Map<string,typeof rows>();for(const r of rows)groups.set(r.userRequestId,[...(groups.get(r.userRequestId)??[]),r]);return [...groups].map(([userRequestId,entries])=>{const cost=(stage:string)=>entries.filter(r=>r.stage===stage).reduce((s,r)=>s+(r.estimatedRub??0),0),known=entries.every(r=>r.financialKnown&&r.estimatedRub!==null);return{userRequestId,interpretationRub:cost('interpret'),generationRub:cost('workout'),knownSubtotalRub:entries.reduce((s,r)=>s+(r.estimatedRub??0),0),totalRub:known?cost('interpret')+cost('workout'):null,financialKnown:known,calls:entries.length,testCredits:entries.reduce((s,r)=>s+r.testCredits,0)};});}
  async validate(requestId:string,accepted:boolean,error?:unknown,operation?:string){const r=this.#receipts.get(requestId);if(!r)return;await this.receipt({...r,validation:accepted?'accepted':'rejected',...(operation?{operation}:{})},{['requests/'+r.diagnosticId+'/validation.json']:{accepted,operation:operation??r.operation,error:error instanceof Error?{name:error.name,message:error.message}:error??null,automaticRepair:false,retries:0}});}
  async credits(requestId:string,amount:number){const r=this.#receipts.get(requestId)??(await this.#storage?.receipts())?.slice().reverse().find(r=>r.requestId===requestId);if(r&&r.testCredits!==amount)await this.receipt({...r,testCredits:amount});}
- async generate(request:Readonly<ProviderRequest>,options:{signal?:AbortSignal}):Promise<ProviderResult>{
+ async generate(request:Readonly<ProviderRequest>,options:{signal?:AbortSignal;onPreview?:(text:string)=>void}):Promise<ProviderResult>{
   await this.assertReady();if(request.context.source!=='synthetic'&&(!this.prepare||this.#env.AI_BETA_EXTERNAL_DATA_APPROVED!=='true'))throw Error('External data authorization and privacy boundary required');
   const protectedRequest=request.context.source==='authorized'?this.prepare!(structuredClone(request)):undefined;
   const outbound=protectedRequest?.request??request;
   const stage=(request.responseContract.properties as any)?.version?.const===COMMAND_REVISION?'interpret':'workout';
   const cap=stage==='interpret'?LUNA_TEST_POLICY.plannerMaxCompletionTokens:LUNA_TEST_POLICY.workoutMaxCompletionTokens;
-  const generation={maxCompletionTokens:cap,outputMode:LUNA_TEST_POLICY.outputMode};const expected=structuredChatRequest(outbound,LUNA_MODEL,generation);
+  const streaming=!!options.onPreview;
+  // Only the dedicated read-only dialogue schema can enable provider streaming.
+  if(streaming&&JSON.stringify((request.responseContract.properties as any)?.kind?.enum)!==JSON.stringify(['conversation','clarify']))throw Error('Only read-only dialogue may stream');
+  const generation={maxCompletionTokens:cap,outputMode:LUNA_TEST_POLICY.outputMode};const expected=(streaming?streamingChatRequest:structuredChatRequest)(outbound,LUNA_MODEL,generation);
   const inputBytes=Buffer.byteLength(JSON.stringify(expected),'utf8');
   if(inputBytes>LUNA_TEST_POLICY.maximumInputUtf8Bytes){await this.save('preflight/'+hash(request.requestId)+'.json',{inputBytes,maximumInputUtf8Bytes:LUNA_TEST_POLICY.maximumInputUtf8Bytes,stage,sent:false,reserved:false,blocks:outbound.contextBlocks?.map(b=>({kind:b.kind,bytes:Buffer.byteLength(JSON.stringify(b),'utf8')}))});throw new LunaLocked('Контекст запроса превышает технический размер. Обращений к модели и изменений данных не было.');}
   const diagnosticId=hash(request.requestId),folder='requests/'+diagnosticId,plan=manualProposal(),budget=this.#storage??new PersistentBudget(resolve(this.directory,'manual-budget-ledger.json'),LUNA_TEST_POLICY.budgetRub,100),reservation=`luna-mvp:${plan.planHash}:${request.requestId}`,userRequestId=this.#userRequestId??request.requestId;
   await this.save(folder+'/request.json',{operation:stage,request:expected,planHash:plan.planHash,...(protectedRequest?{privacyProjection:'server-pseudonyms/v1',sourceContextVersions:request.contextBlocks?.map(({kind,version,source,sha256})=>({kind,version,source,sha256}))}: {})});let sent=false,result:ProviderResult|undefined,httpResponse:{status:number;body:string}|undefined;
-  const adapter=new TimewebProvider({apiKey:this.#key,model:LUNA_MODEL,generation,timeoutMs:LUNA_TEST_POLICY.timeoutMs,
+  const streamEvents:unknown[]=[];let firstVisibleMs:number|null=null,preview='';
+  const adapter=new TimewebProvider({apiKey:this.#key,model:LUNA_MODEL,generation,timeoutMs:LUNA_TEST_POLICY.timeoutMs,onStreamEvent:event=>streamEvents.push(event),
    authorizeContext:async r=>{if(!protectedRequest||this.#env.AI_BETA_EXTERNAL_DATA_APPROVED!=='true'||stableJson(r)!==stableJson(outbound))throw Error('Authorized privacy projection required');await this.assertReady();},
    beforeRequest:async body=>{await this.assertReady();if(JSON.stringify(body)!==JSON.stringify(expected))throw Error('Request changed after preflight');await budget.reserve(reservation,LUNA_TEST_POLICY.requestReserveRub*1e6);},
-   fetch:async(url,init)=>{if(sent)throw Error('Automatic retry forbidden');sent=true;const response=await(this.#transport??globalThis.fetch)(url,init);const text=await response.clone().text();httpResponse={status:response.status,body:text};return response;},
+   fetch:async(url,init)=>{if(sent)throw Error('Automatic retry forbidden');sent=true;const response=await(this.#transport??globalThis.fetch)(url,init);if(!streaming){const text=await response.clone().text();httpResponse={status:response.status,body:text};}return response;},
   } satisfies AdapterOptions);
   const started=performance.now();
   try{
-   result=await adapter.generate(outbound,options);const usage=lunaLedger().record(request.requestId,adapter,result.usage,result.elapsedMs??performance.now()-started,'received');
+   result=streaming?await adapter.generateStream(outbound,{signal:options.signal,onContent:(json,elapsedMs)=>{
+    let text=partialAnswer(json);
+    // Withhold incomplete pseudonyms and secret prefixes across arbitrary upstream chunks.
+    const privateAt=text.lastIndexOf('CF_PRIVATE_');if(privateAt>=0&&!/^CF_PRIVATE_[a-f\d]+_\d+_X/.test(text.slice(privateAt)))text=text.slice(0,privateAt);
+    for(let n=Math.max(11,this.#key.length)-1;n>0;n--)if(n<=11&&text.endsWith('CF_PRIVATE_'.slice(0,n))||this.#key&&n<this.#key.length&&text.endsWith(this.#key.slice(0,n))){text=text.slice(0,-n);break;}
+    if(protectedRequest)text=String(protectedRequest.restore(text));text=String(redactSecret(text,this.#key));
+    // Never release a partly restored token, escaped surrogate or replacement of already sent text.
+    const unresolved=text.indexOf('CF_PRIVATE_');if(unresolved>=0)text=text.slice(0,unresolved);
+    if(/[\uD800-\uDBFF]$/.test(text))text=text.slice(0,-1);
+    if(text.startsWith(preview)&&text.length>preview.length){preview=text;firstVisibleMs??=elapsedMs;try{options.onPreview!(text);}catch{/* Browser disconnect never cancels the paid operation. */}}
+   }}):await adapter.generate(outbound,options);
+   if(result.streamTiming)result.streamTiming.firstVisibleMs=firstVisibleMs;
+   const usage=lunaLedger().record(request.requestId,adapter,result.usage,result.elapsedMs??performance.now()-started,'received');
    const known=result.model===LUNA_MODEL&&result.usage.source==='provider'&&usage.estimatedCost!==null&&result.usage.outputTokens!==null&&result.usage.outputTokens<=cap;
-   const receipt:LunaReceipt={...usage,userRequestId,stage,operation:stage==='interpret'?'interpret':'training',validation:'pending',testCredits:0,finishReason:result.finishReason??null,diagnosticId,financialKnown:known};
-   await this.receipt(receipt,{...(httpResponse?{[folder+'/http-response.json']:httpResponse}:{}),[folder+'/model-response.json']:result}); // One atomic durable checkpoint BEFORE JSON/finish/domain validation.
+   const receipt:LunaReceipt={...usage,userRequestId,stage,operation:stage==='interpret'?'interpret':'training',validation:'pending',testCredits:0,finishReason:result.finishReason??null,diagnosticId,financialKnown:known,...(result.streamTiming?{streamTiming:result.streamTiming}:{})};
+   await this.receipt(receipt,{...(httpResponse?{[folder+'/http-response.json']:httpResponse}:{}),...(streaming?{[folder+'/stream-events.json']:streamEvents}:{}),[folder+'/model-response.json']:result}); // One atomic durable checkpoint BEFORE JSON/finish/domain validation.
    if(!known){this.#blocked=true;await budget.mark(reservation,'uncertain');throw Error('Unknown real request charge');}
    if(usage.estimatedCost!>LUNA_TEST_POLICY.requestReserveRub){await budget.reserve(reservation+':overage',Math.ceil((usage.estimatedCost!-LUNA_TEST_POLICY.requestReserveRub)*1e6));await budget.mark(reservation+':overage','completed');}
    await budget.mark(reservation,'completed');return protectedRequest?{...result,output:protectedRequest.restore(result.output)}:result;
@@ -121,7 +138,7 @@ export class MvpLunaRuntime implements AiProvider {
     this.#blocked=true;await budget.mark(reservation,'uncertain');
     if(!this.#receipts.has(request.requestId)){const unknown=e instanceof ProviderFailure&&e.usage?e.usage:{inputTokens:null,outputTokens:null,source:'unknown' as const};const usage=lunaLedger().record(request.requestId,adapter,unknown,performance.now()-started,'failed');await this.receipt({...usage,userRequestId,stage,operation:stage,validation:'failed',testCredits:0,finishReason:null,diagnosticId,financialKnown:false},httpResponse?{[folder+'/http-response.json']:httpResponse}:{});}
    }}
-   await this.save(folder+'/provider-error.json',{name:e instanceof Error?e.name:'Error',message:e instanceof Error?e.message:String(e),sent,retried:false});throw e;
+   await this.save(folder+'/provider-error.json',{name:e instanceof Error?e.name:'Error',message:e instanceof Error?e.message:String(e),sent,retried:false,...(streaming?{streamEvents}: {})});throw e;
   }
  }
 }

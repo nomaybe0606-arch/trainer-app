@@ -1,4 +1,5 @@
 import {localUserError} from './errors.ts';
+import {streamResponse} from './streamResponse.ts';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto';
 import {LocalBearerAuthenticator} from '../server/service.ts';
@@ -12,7 +13,7 @@ export function localMvpMiddleware(app:LocalMvp){
  return async(req:IncomingMessage,res:ServerResponse,next:()=>void)=>{
   const path=(req.url??'').split('?')[0];if(!path.startsWith('/api/local-ai/')){next();return;}
   res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
-  try{
+  let stream:ReturnType<typeof streamResponse>|undefined;try{
    const host=req.headers.host??'';if(!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/.test(host))throw new AccessDenied();
    if(req.headers.origin&&req.headers.origin!==`http://${host}`)throw new AccessDenied();
    if(req.headers['sec-fetch-site']==='cross-site')throw new AccessDenied();
@@ -25,7 +26,7 @@ export function localMvpMiddleware(app:LocalMvp){
    else if(path==='/api/local-ai/provider'&&req.method==='POST'){const b=await body(req);if(Object.keys(b).join(',')!=='provider'||!['mock','luna'].includes(b.provider))throw new AccessDenied();result={...await app.selectProvider(p,b.provider),csrf};}
    else if(/^\/api\/local-ai\/planning\/[-a-zA-Z0-9]+$/.test(path)&&req.method==='GET')result=await app.planningStatus(p,path.split('/').at(-1)!);
    else if(path==='/api/local-ai/conversations'&&req.method==='POST'){const b=await body(req);if(Object.keys(b).length)throw Error('Empty body required');result=await app.createChat(p);}
-   else if(path==='/api/local-ai/quote'&&req.method==='POST')result=await app.quote(p,await body(req) as Intent);
+   else if(path==='/api/local-ai/quote'&&req.method==='POST'){const input=await body(req) as Intent;if(req.headers.accept==='text/event-stream')stream=streamResponse(res);result=await app.quote(p,input,stream);}
    else if(path==='/api/local-ai/execute'&&req.method==='POST'){const b=await body(req);if(Object.keys(b).sort().join(',')!=='confirmed,operationId,quoteId')throw Error('Invalid operation fields');result=await app.execute(p,b.quoteId,b.operationId,b.confirmed===true);}
    else if(/^\/api\/local-ai\/operations\/[-a-zA-Z0-9]+$/.test(path)&&req.method==='GET')result=await app.operation(p,path.split('/').at(-1)!);
    else{const m=/^\/api\/local-ai\/conversations\/([-a-zA-Z0-9]+)(?:\/(confirm-client|confirm-workout|confirm-workouts))?$/.exec(path);
@@ -36,7 +37,7 @@ export function localMvpMiddleware(app:LocalMvp){
      else{if(Object.keys(b).sort().join(',')!=='draftId,draftRevision,revision')throw Error('Invalid confirmation');result=await app.confirmWorkout(p,m[1],b.revision,b.draftId,b.draftRevision);}}
     else throw Error('Метод недоступен.');
    }
-   res.end(JSON.stringify(result));
-  }catch(e){res.statusCode=e instanceof AccessDenied?403:400;res.end(JSON.stringify({error:e instanceof AccessDenied?'Доступ запрещён.':localUserError(e)}));}
+   if(stream)stream.finish(result);else res.end(JSON.stringify(result));
+  }catch(e){const error=e instanceof AccessDenied?'Доступ запрещён.':localUserError(e);if(stream)stream.fail(error);else{res.statusCode=e instanceof AccessDenied?403:400;res.end(JSON.stringify({error}));}}
  };
 }

@@ -87,14 +87,14 @@ export class LocalMvp {
  async providerStatus(){const luna=this.luna?await this.luna.status():null;return{mode:this.mode,revision:this.providerRevision,label:this.mode==='mock'?'Mock':'Luna · Timeweb',ready:this.mode==='mock'||!!luna?.ready,luna,diagnostics:this.luna?await this.luna.diagnostics():[],requestTotals:this.luna?await this.luna.requestTotals():[]};}
  async selectProvider(p:Principal,mode:'mock'|'luna'){return this.serial(async()=>{await this.repository.assertOwned(p,[]);if(!['mock','luna'].includes(mode))throw new AccessDenied();if(mode==='luna'&&!this.luna)throw new LunaLocked();if(mode!==this.mode){this.mode=mode;this.providerRevision++;}return this.bootstrap(p);});}
  async planningStatus(p:Principal,id:string){const record=this.planning.get(id);if(!record||record.owner!==p.trainerId)throw new AccessDenied();return{status:record.status,quote:record.quote,error:record.error,phase:record.phase};}
- async quote(p:Principal,intent:Intent){
+ async quote(p:Principal,intent:Intent,stream?:{onPreview:(text:string)=>void}){
   if(this.mode!=='luna'){const revision=this.providerRevision;return this.serial(()=>{if(this.mode!=='mock'||this.providerRevision!==revision)throw Error('Провайдер изменился. Повторите оценку операции.');return this.prepareQuote(p,intent);});}
   if(!intent.planningId||!/^[-a-zA-Z0-9]{10,100}$/.test(intent.planningId)||intent.providerRevision!==this.providerRevision)throw Error('Провайдер изменился или отсутствует идентификатор запроса. Обновите интерфейс.');
   const key=intent.planningId,signature=digest({intent,revision:this.providerRevision}),prior=this.planning.get(key);
   if(prior){if(prior.owner!==p.trainerId||prior.signature!==signature)throw new AccessDenied();return prior.promise;}
   const revision=this.providerRevision;
   const record:{owner:string;signature:string;status:'pending'|'completed'|'failed';promise:Promise<Quote&{priceConfigured:boolean}>;quote?:Quote&{priceConfigured:boolean};error?:string}={owner:p.trainerId,signature,status:'pending',promise:Promise.resolve(null as never)};
-  record.promise=this.serial(async()=>{if(this.mode!=='luna'||this.providerRevision!==revision)throw Error('Провайдер изменился. Отправьте запрос заново вручную.');const q=await this.prepareQuote(p,intent);record.status='completed';record.quote=q;return q;}).catch(e=>{record.status='failed';record.error=localUserError(e);throw e;});
+  record.promise=this.serial(async()=>{if(this.mode!=='luna'||this.providerRevision!==revision)throw Error('Провайдер изменился. Отправьте запрос заново вручную.');const q=await this.prepareQuote(p,intent,stream);record.status='completed';record.quote=q;return q;}).catch(e=>{record.status='failed';record.error=localUserError(e);throw e;});
   this.planning.set(key,record);return record.promise;
  }
  async bootstrap(p:Principal){await this.repository.assertOwned(p,[]);return{serverSessionId:this.instanceId,clients:await this.repository.clients(p,(await this.repository.fixture(p)).clients.map(c=>c.id)),clientCards:this.store.state.clients.filter(r=>r.row.trainer_id===p.trainerId).map(r=>({id:r.id,...r.row})),
@@ -114,7 +114,7 @@ export class LocalMvp {
   }return result;
  }
  private duplicateIds(preview:ClientPreview){const name=(s:string)=>s.trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');return this.store.state.clients.filter(c=>name(c.row.first_name)===name(preview.first_name)&&(!preview.last_name||name(c.row.last_name)===name(preview.last_name))).map(c=>c.id);}
- private async prepareQuote(p:Principal,intent:Intent){const c=this.chat(p,intent.conversationId);await this.owned(p,c);
+ private async prepareQuote(p:Principal,intent:Intent,stream?:{onPreview:(text:string)=>void}){const c=this.chat(p,intent.conversationId);await this.owned(p,c);
   const required=['clientId','conversationId','date','expectedRevision','message'];
   if(!intent||required.some(k=>!Object.hasOwn(intent,k))||Object.keys(intent).some(k=>![...required,'context','planningId','providerRevision'].includes(k))||c.revision!==intent.expectedRevision||typeof intent.message!=='string'||!intent.message.trim()||intent.message.length>10000)throw Error('Диалог изменился или сообщение недопустимо. Обновите диалог.');
   if(intent.clientId)await this.repository.assertOwned(p,[intent.clientId]);const context=await this.context(p,intent.context),clients=(await this.repository.fixture(p)).clients;
@@ -154,7 +154,7 @@ export class LocalMvp {
    const block=request.contextBlocks.find(b=>b.kind==='client')!;block.version='luna-command-scope/v3';block.source=this.domain?'authenticated-database':'authorized-local-synthetic-scope';block.content={...commandPayload(this.domain?{...scope,clients:clients.filter(c=>selected.includes(c.id)),drafts:scope.drafts.filter(d=>selected.includes(d.clientId)),workouts:readOnly||captureOnly?[]:calendar?calendarWorkouts(scope):operationalWorkouts({...scope,workouts:scope.workouts.filter(w=>selected.includes(w.clientId))}),dialogue:[]}:scope),...(this.domain?{selectedContext:modelContext,selectedWorkouts:this.domain.snapshots.filter(w=>selected.includes(w.client_id)&&(w.id===context?.workoutId||intent.message.includes(w.id)))}: {})};if(this.domain)delete (block.content as Record<string,unknown>).message;block.sha256=digest(block.content);
    const system=request.contextBlocks.find(b=>b.kind==='system')!;system.version=this.domain?'luna-command/v2+field':'luna-command/v2';system.sha256=digest(system.content);
    try{
-    const contextMs=performance.now()-contextStarted;if(preparing)preparing.phase=readOnly?'Готовлю профессиональный ответ':'Анализирую команду';const result=await this.luna.generate(request,{});const validationStarted=performance.now();const receipt=this.luna.getReceipt(planningRequestId);if(receipt)this.usage.push(receipt);
+    const contextMs=performance.now()-contextStarted;if(preparing)preparing.phase=readOnly?'Готовлю профессиональный ответ':'Анализирую команду';const result=await this.luna.generate(request,readOnly&&stream?{onPreview:stream.onPreview}:{});const validationStarted=performance.now();const receipt=this.luna.getReceipt(planningRequestId);if(receipt)this.usage.push(receipt);
     if(preparing)preparing.phase='Проверяю ответ помощника';
     if(result.finishReason!=='stop')throw Error('Incomplete command response');
     interpreted=validateLunaCommand(typeof result.output==='string'?JSON.parse(result.output):result.output,scope);interpretationSource='luna';

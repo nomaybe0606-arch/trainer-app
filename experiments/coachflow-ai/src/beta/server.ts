@@ -12,6 +12,7 @@ import type {BetaState} from './storage.ts';
 import {HostedDomain,initialDomainState} from './domain.ts';
 import {administrativeCommand} from '../mvp/luna/command.ts';
 import {privateProviderBoundary} from './privacy.ts';
+import {streamResponse} from '../mvp/streamResponse.ts';
 export interface BetaRow {trainer_id:string;revision:number;payload:BetaState|null;lease_until?:string|null}
 export interface BetaDatabase {read(owner:string):Promise<BetaRow|null>;acquire(owner:string,token:string):Promise<BetaRow>;commit(owner:string,token:string,revision:number,state:BetaState,release:boolean):Promise<number>}
 export interface BetaDependencies {env:Readonly<Record<string,string|undefined>>;verify(token:string):Promise<VerifiedBetaUser|null>;database:BetaDatabase;domain?:(token:string,owner:string,state:import('./domain.ts').DomainState,flush:()=>Promise<void>)=>HostedDomain;fetch?:typeof fetch;onRejected?:(error:unknown)=>void;allowMockForTests?:boolean}
@@ -28,7 +29,8 @@ function keys(v:object,allowed:string[]){if(!v||Array.isArray(v)||Object.keys(v)
 async function parse(req:IncomingMessage){let text='';for await(const part of req){text+=part.toString();if(Buffer.byteLength(text)>40000)throw Error('Request too large');}const b=JSON.parse(text||'{}');if(!b||typeof b!=='object'||Array.isArray(b))throw Error('Invalid body');return b;}
 /** Same-origin authenticated server endpoint. Never accepts an owner/principal or provider URL from the browser. */
 export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage,res:ServerResponse)=>{
- res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');const respond=(status:number,value:unknown)=>{res.statusCode=status;res.end(JSON.stringify(value));};
+ let stream:ReturnType<typeof streamResponse>|undefined;
+ res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');const respond=(status:number,value:unknown)=>{if(stream){if(status===200)stream.finish(value);else stream.fail((value as {error?:string}).error??'Не удалось получить полный ответ. Проверяю сохранённое состояние.');return;}res.statusCode=status;res.end(JSON.stringify(value));};
  const started=performance.now(),timings:Record<string,{ms:number;count:number}>={};const metric=(stage:string,ms:number)=>{const v=timings[stage]??{ms:0,count:0};v.ms+=Math.round(ms*100)/100;v.count++;timings[stage]=v;};let mark=performance.now();
  let flush:((release?:boolean)=>Promise<void>)|undefined;
  try{
@@ -64,7 +66,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
 
   let app:LocalMvp|null=null;
   flush=async(release=false)=>{if(!writing&&!initializing)throw Error('Read-only request');if(app){state.wallet=app.wallet.exportState();if(field)state.fieldApp=await app.checkpoint();else state.app=await app.checkpoint();}const t=performance.now();revision=await d.database.commit(owner,token,revision,state,release);metric('durable_checkpoint',performance.now()-t);};
-  if(writing&&path==='performance'){keys(body,['operationId','totalMs','quoteMs','executeMs','renderMs','refreshMs']);const op=state.fieldApp?.operations.find(([id])=>id===body.operationId)?.[1];if(!op||op.owner!==owner||op.status!=='completed')throw Error('Unknown completed operation');for(const k of ['totalMs','quoteMs','executeMs','renderMs','refreshMs'])if(!(k==='refreshMs'&&body[k]===null)&&(typeof body[k]!=='number'||!Number.isFinite(body[k])||body[k]<0||body[k]>86400000))throw Error('Invalid duration');state.artifacts['performance/client-'+body.operationId+'.json']??={source:'browser-reported-not-server-trusted',at:new Date().toISOString(),...body};await d.database.commit(owner,token,revision,state,true);respond(200,{received:true});return;}
+  if(writing&&path==='performance'){keys(body,['operationId','totalMs','quoteMs','executeMs','renderMs','refreshMs','firstVisibleTokenMs']);const op=state.fieldApp?.operations.find(([id])=>id===body.operationId)?.[1];if(!op||op.owner!==owner||op.status!=='completed')throw Error('Unknown completed operation');for(const k of ['totalMs','quoteMs','executeMs','renderMs','refreshMs','firstVisibleTokenMs'])if(!((k==='refreshMs'||k==='firstVisibleTokenMs')&&(body[k]===null||k==='firstVisibleTokenMs'&&body[k]===undefined))&&(typeof body[k]!=='number'||!Number.isFinite(body[k])||body[k]<0||body[k]>86400000))throw Error('Invalid duration');state.artifacts['performance/client-'+body.operationId+'.json']??={source:'browser-reported-not-server-trusted',at:new Date().toISOString(),...body};await d.database.commit(owner,token,revision,state,true);respond(200,{received:true});return;}
   if(field&&!d.domain)throw Error('Domain transport unavailable');
   if(field&&!state.domain)state.domain=initialDomainState();
   const domain=field&&!(path==='status'&&!writing)?d.domain!(bearer.slice(7),owner,state.domain!,()=>flush!()):undefined;
@@ -93,7 +95,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   if(path==='bootstrap'&&!writing)result={...await app.bootstrap(principal),csrf:'bearer-auth',beta:true,recoveredInput:recoverableInput(state,field)};
   else if(path==='conversations'&&writing){keys(body,[]);result=await app.createChat(principal);}
   else if(path==='provider'&&writing){if(!d.allowMockForTests)throw Error('Unsupported action');keys(body,['provider']);if(!['mock','luna'].includes(body.provider))throw Error('Unknown provider');result={...await app.selectProvider(principal,body.provider),csrf:'bearer-auth',beta:true};}
-  else if(path==='quote'&&writing){keys(body,['conversationId','expectedRevision','message','clientId','date','context','planningId','providerRevision']);if(!field){assertSyntheticScreen(body.context);if(body.clientId&&!/^demo-client-[a-z]+$/.test(body.clientId))throw Error('Real client is not authorized');}result=await app.quote(principal,body);}
+  else if(path==='quote'&&writing){keys(body,['conversationId','expectedRevision','message','clientId','date','context','planningId','providerRevision']);if(!field){assertSyntheticScreen(body.context);if(body.clientId&&!/^demo-client-[a-z]+$/.test(body.clientId))throw Error('Real client is not authorized');}if(req.headers.accept==='text/event-stream')stream=streamResponse(res);result=await app.quote(principal,body,stream);}
   else if(path==='execute'&&writing){keys(body,['quoteId','operationId','confirmed']);result=await app.execute(principal,body.quoteId,body.operationId,body.confirmed===true);}
   else if(/^planning\/[-a-zA-Z0-9]+$/.test(path)&&!writing)result=await app.planningStatus(principal,path.split('/')[1]);
   else if(/^operations\/[-a-zA-Z0-9]+$/.test(path)&&!writing)result=await app.operation(principal,path.split('/')[1]);

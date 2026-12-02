@@ -80,7 +80,8 @@ export interface TokenUsage {
   inputTokens: number | null; outputTokens: number | null; source: 'provider' | 'estimated' | 'unknown';
   reasoningTokens?: number | null; cacheReadTokens?: number | null; cacheWriteTokens?: number | null;
 }
-export interface ProviderResult { output: unknown; model: string; usage: TokenUsage; finishReason?: string | null; elapsedMs?: number; maxOutputTokens?:number }
+export interface StreamTiming {firstContentMs:number|null;firstVisibleMs:number|null;generationMs:number;outputTokensPerSecond:number|null}
+export interface ProviderResult { output: unknown; model: string; usage: TokenUsage; finishReason?: string | null; elapsedMs?: number; maxOutputTokens?:number;streamTiming?:StreamTiming }
 export interface AiProvider {
   readonly id: ProviderId; readonly model: string;
   generate(request: Readonly<ProviderRequest>, options: { signal?: AbortSignal }): Promise<ProviderResult>;

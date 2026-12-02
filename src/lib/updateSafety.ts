@@ -24,6 +24,9 @@ export function acquireUpdateLock(isSafe: () => boolean) {
   locked = true; emit(); return true;
 }
 export function releaseUpdateLock() { if (locked) { locked = false; emit(); } }
+const protectedResponses=new WeakMap<Response,()=>void>();
+/** Streaming consumers finish only after consuming/cancelling the body, not on headers. */
+export function finishProtectedResponse(response:Response){protectedResponses.get(response)?.();protectedResponses.delete(response);}
 export function protectedFetch(fetcher: typeof fetch): typeof fetch {
   return async (input, init) => {
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
@@ -32,6 +35,7 @@ export function protectedFetch(fetcher: typeof fetch): typeof fetch {
     try {
       const response = await fetcher(input, init);
       if ([204,205,304].includes(response.status) || !response.body) { finish(); return response; }
+      protectedResponses.set(response,finish);
       // Keep the guard until the SDK has consumed the response, not just its headers.
       for (const name of ['json','text','arrayBuffer','blob','formData'] as const) {
         const original = response[name].bind(response) as () => Promise<unknown>;
