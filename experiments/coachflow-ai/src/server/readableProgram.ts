@@ -23,6 +23,7 @@ export function renderProgram(draft: WorkoutDraft, context: ProviderContext): st
   const lines = [`${draft.title} · ${draft.clientId} · ${draft.date}`, 'Черновик. Не сохранён. Требует проверки тренером.', '',
     'Объяснение модели для всей тренировки:', ...(explained ? modelLines(explained.modelExplanation) : ['В ответе этой версии объяснение модели не предусмотрено. Причины не додумываются сервером.']),
     'Предупреждения ко всей тренировке:',...draft.warnings.map(w=>w.message), ''];
+  if(explained?.explanationValidation||explained?.exercises.some(e=>e.explanationValidation))lines.push('Часть пояснений не прошла проверку и скрыта. Назначения и ссылки на историю проверены отдельно.');
   for (const [index, e] of draft.exercises.entries()) {
     const meta = rich?.exercises[index], v3 = explained?.exercises[index];
     const catalog = context.catalog.find(c => c.id === e.exerciseId);

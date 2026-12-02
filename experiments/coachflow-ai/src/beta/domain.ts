@@ -16,7 +16,7 @@ import {recommendedMeasurement} from '../../../../src/lib/exerciseMeasurements.t
 
 /** Stable domain operation IDs survive HTTP retries/cold starts; never derived by the model. */
 export function domainId(owner:string,key:string){const s=createHash('sha256').update(owner+'\0'+key).digest('hex');return `${s.slice(0,8)}-${s.slice(8,12)}-4${s.slice(13,16)}-a${s.slice(17,20)}-${s.slice(20,32)}`;}
-export interface DomainOperation {signature:string;status:'pending'|'completed'|'uncertain';result?:unknown;error?:{name:string;message:string;cause?:unknown}}
+export interface DomainOperation {signature:string;status:'pending'|'completed'|'uncertain'|'rejected';rejectedAttempts?:Array<{signature:string;error?:{name:string;message:string;cause?:unknown}}>;result?:unknown;error?:{name:string;message:string;cause?:unknown}}
 export interface DomainState {clientAliases?:import('./clientNames.ts').ConfirmedClientAlias[];operations:Record<string,DomainOperation>;rules:Array<{id:string;clientId:string|null;text:string;quote:string;at:string}>;syntheticClientIds:string[];reviews?:Record<string,{revision:number;remainingOnly:boolean;time?:string|null;scheduledWorkoutId?:string;scheduledRevision?:string}>}
 export const initialDomainState=():DomainState=>({operations:{},rules:[],syntheticClientIds:[]});
 /** Unrelated free notes are not copied wholesale into external model context. */
@@ -25,6 +25,7 @@ const emptyExplanation=()=>({summary:'Действующая программа 
 /** A factual snapshot for revision, never presented as a previous model recommendation. */
 export function snapshotDraft(w:WorkoutDetail):ExplainedDraft{return{schemaVersion:'coachflow.ai/v3',id:'stored-'+w.id+'-'+(w.edit_revision??'initial'),clientId:w.client_id,date:w.scheduled_date??toLocalDateValue(new Date()),title:w.name,revision:0,status:'unreviewed',persisted:false,warnings:[],modelExplanation:emptyExplanation(),explanationOrigin:'stored',exercises:w.workout_exercises.map(e=>({exerciseId:e.exercise_id,measurement:e.measurement_type??'reps',weightUnit:e.weight_unit??'kg',sets:e.workout_exercise_sets.map(s=>({weightKg:s.weight==null?null:Number(s.weight)*(e.weight_unit==='lb'?0.45359237:1),reps:e.measurement_type==='time'?null:s.reps,seconds:e.measurement_type==='time'?s.duration_seconds??null:null})),restSeconds:e.rest_seconds,reasonCode:'first_exposure',evidenceIds:[],explanation:'Существующее назначение; не является фактически выполненным результатом.',historyEvidence:[],warnings:[],variationValue:e.workout_exercise_sets[0]?.variation_value as 'narrow'|'medium'|'wide'|null??null,targetRir:e.prescribed_rpe==null?null:10-e.prescribed_rpe,recommendationReasons:[],recommendationExplanation:'Объяснение AI отсутствует.',historicalExplanation:'Фактические результаты хранятся отдельно.',professionalSources:[],methodologySources:[],expertExampleSources:[],missingData:[],sourceIds:[],modelExplanation:emptyExplanation(),explanationOrigin:'stored',loadMode:'unknown',trainingFormat:{kind:e.group_slot?.group_id?'circuit':'straight',groupId:e.group_slot?.group_id??null}}))};}
 
+class DefiniteDomainRejection extends Error {override name='DefiniteDomainRejection';}
 /** Uses the caller's bearer client (RLS + existing entitlement triggers/RPC), never service_role. */
 export class HostedDomain extends LocalMvpStore {
  includeHistory=true;includeTemplates=true;historyClientIds?:string[];deferCompleted=false;
@@ -37,10 +38,10 @@ export class HostedDomain extends LocalMvpStore {
  private check(p:Principal){if(p.trainerId!==this.owner)throw new AccessDenied();}
  async once<T>(key:string,input:unknown,run:(id:string)=>Promise<T>):Promise<T>{
   const signature=createHash('sha256').update(JSON.stringify(input)).digest('hex'),prior=this.journal.operations[key];
-  if(prior){if(prior.signature!==signature)throw new AccessDenied();if(prior.status==='completed')return structuredClone(prior.result) as T;throw Error('Требуется проверка результата предыдущей операции. Повторная запись остановлена.');}
-  this.journal.operations[key]={signature,status:'pending'};await this.durable();
-  try{const started=performance.now(),result=await run(domainId(this.owner,key));this.metric?.('supabase_mutation',performance.now()-started);this.journal.operations[key]={signature,status:'completed',result:structuredClone(result)};if(!this.deferCompleted)await this.durable();return result;}
-  catch(e){this.journal.operations[key].status='uncertain';this.journal.operations[key].error={name:e instanceof Error?e.name:'Error',message:e instanceof Error?e.message:'Unknown domain error',...(e instanceof Error&&e.cause?{cause:e.cause}:{})};await this.durable();throw e;}
+  if(prior&&prior.status!=='rejected'){if(prior.signature!==signature)throw new AccessDenied();if(prior.status==='completed')return structuredClone(prior.result) as T;throw Error('Требуется проверка результата предыдущей операции. Повторная запись остановлена.');}
+  this.journal.operations[key]={signature,status:'pending',...(prior?.status==='rejected'?{rejectedAttempts:[...(prior.rejectedAttempts??[]),{signature:prior.signature,error:prior.error}]}:{})};await this.durable();
+  try{const started=performance.now(),result=await run(domainId(this.owner,key));this.metric?.('supabase_mutation',performance.now()-started);this.journal.operations[key]={...this.journal.operations[key],signature,status:'completed',result:structuredClone(result)};if(!this.deferCompleted)await this.durable();return result;}
+  catch(e){this.journal.operations[key].status=e instanceof DefiniteDomainRejection?'rejected':'uncertain';this.journal.operations[key].error={name:e instanceof Error?e.name:'Error',message:e instanceof Error?e.message:'Unknown domain error',...(e instanceof Error&&e.cause?{cause:e.cause}:{})};await this.durable();throw e;}
  }
  async refresh(date=this.localDay){
   const started=performance.now();
@@ -85,7 +86,7 @@ export class HostedDomain extends LocalMvpStore {
  async mutate(key:string,id:string|null,revision:string|null,command:string,payload:Record<string,unknown>){
   // The existing atomic RPC checks RLS and expected revision inside its transaction.
   // Callers already obtained either a fresh snapshot or the preceding confirmed RPC receipt.
-  const receipt=await this.once(key,{id,revision,command,payload},async operationId=>{const r=await this.db.rpc('mutate_workout_atomic',{p_workout_id:id,p_expected_revision:revision,p_operation_id:operationId,p_command:command,p_payload:{measurement_version:1,...payload}});if(r.error||!r.data?.snapshot&&command!=='delete_workout')throw new Error('Не удалось сохранить тренировку: '+(r.error?.code??'unknown'),{cause:r.error??'Missing receipt'});if(r.data.operation_id!==operationId||r.data.snapshot&&(r.data.snapshot.trainer_id!==this.owner||r.data.snapshot.id!==r.data.workout_id||r.data.snapshot.edit_revision!==r.data.applied_revision))throw Error('Domain receipt does not confirm owner/revision');return r.data;});
+  const receipt=await this.once(key,{id,revision,command,payload},async operationId=>{const r=await this.db.rpc('mutate_workout_atomic',{p_workout_id:id,p_expected_revision:revision,p_operation_id:operationId,p_command:command,p_payload:{measurement_version:1,...payload}});if(r.error?.code==='22023'&&!r.data)throw new DefiniteDomainRejection('База отклонила запись: изменения не сохранены.',{cause:r.error});if(r.error||!r.data?.snapshot&&command!=='delete_workout')throw new Error('Не удалось сохранить тренировку: '+(r.error?.code??'unknown'),{cause:r.error??'Missing receipt'});if(r.data.operation_id!==operationId||r.data.snapshot&&(r.data.snapshot.trainer_id!==this.owner||r.data.snapshot.id!==r.data.workout_id||r.data.snapshot.edit_revision!==r.data.applied_revision))throw Error('Domain receipt does not confirm owner/revision');return r.data;});
   if(receipt.snapshot){this.snapshots=this.snapshots.filter(w=>w.id!==receipt.workout_id).concat(receipt.snapshot as WorkoutDetail);this.rebuild();}else if(command==='delete_workout'){this.snapshots=this.snapshots.filter(w=>w.id!==id);this.rebuild();}return receipt;
  }
  override async saveWorkout(p:Principal,key:string,draft:ExplainedDraft,options:{time?:string|null;confirmedWarnings?:boolean;remainingOnly?:boolean}={}):Promise<SavedWorkout>{this.check(p);
@@ -99,7 +100,7 @@ export class HostedDomain extends LocalMvpStore {
   if(prior&&new Set(prior.snapshot.workout_exercises.map(e=>e.exercise_id)).size!==prior.snapshot.workout_exercises.length)throw Error('Уточните позицию повторяющегося упражнения.');
   // RIR maps to the existing prescribed_rpe (RPE=10-RIR); never an actual set result.
   preview.plan.entries.forEach((e,i)=>{const ex=draft.exercises[i];e.rpe=ex.targetRir==null?null:10-ex.targetRir;
-   e.groupId=ex.trainingFormat.groupId?(prior?.snapshot.workout_exercises.some(row=>row.group_slot?.group_id===ex.trainingFormat.groupId)?ex.trainingFormat.groupId:domainId(this.owner,draft.id+':group:'+ex.trainingFormat.groupId)):null;e.groupOrder=i;
+   e.groupId=ex.trainingFormat.groupId?(prior?.snapshot.workout_exercises.some(row=>row.group_slot?.group_id===ex.trainingFormat.groupId)?ex.trainingFormat.groupId:domainId(this.owner,draft.id+':group:'+ex.trainingFormat.groupId)):null;e.groupOrder=e.groupId?i:null;
    const previous=prior?.snapshot.workout_exercises.find(e=>e.exercise_id===ex.exerciseId);if(previous)e.workoutExerciseId=previous.id;
   });
   // Bridge carries canonical kg. Convert only at the existing M44 display-unit boundary.

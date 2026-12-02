@@ -15,8 +15,42 @@ import { renderProgram } from './readableProgram.ts';
 import { buildComparisonPair } from './comparisonV3.ts';
 import { TimewebProvider } from '../timeweb/adapter.ts';
 import { LUNA_MODEL } from './runtime.ts';
+import {compactCandidate,materializeCompact} from './compactProgram.ts';
 
 globalThis.fetch = async () => {throw Error('Offline v3 tests: no network or paid calls');};
+const quarantine={explanationPolicy:'quarantine' as const};
+test('optional-prose quarantine keeps the exact prescription and hides the entire flagged explanation',async()=>{
+ const {request,candidate}=await fixture();
+ candidate.drafts[0].modelExplanation.assumptions=['Отсутствие упражнения в них не означает, что клиент никогда его не выполнял.'];
+ const original=structuredClone(candidate);assert.throws(()=>materializeExplainedProgram(candidate,request),/Historical claims/);
+ const d=materializeExplainedProgram(candidate,request,quarantine)[0];
+ assert.equal(d.explanationValidation?.reason,'Historical claims must use evidenceIds, not narrative');assert.equal(d.modelExplanation.summary,'');assert.deepEqual(d.modelExplanation.assumptions,[]);
+ assert.deepEqual(d.exercises.map(e=>e.sets),candidate.drafts[0].exercises.map(e=>e.sets));assert.deepEqual(candidate,original);
+ assert.match(renderProgram(d,request.context),/Часть пояснений/);assert.doesNotMatch(renderProgram(d,request.context),/никогда его не выполнял/);
+ assert.ok(toCoachFlowPreview(d).plan.entries.length);
+});
+test('quarantine never accepts invented evidence, sources, preferences, unsafe numbers or mixed groups',async()=>{
+ for(const change of [
+  (c:ExplainedCandidate)=>{first(c).evidenceIds=['invented'];},
+  (c:ExplainedCandidate)=>{first(c).sourceIds=['invented'];},
+  (c:ExplainedCandidate)=>{first(c).modelExplanation.trainerPreferenceIds=['invented'];},
+  (c:ExplainedCandidate)=>{first(c).sets[0].weightKg=-1;},
+  (c:ExplainedCandidate)=>{first(c).trainingFormat={kind:'superset',groupId:'alone'};},
+ ]){const {request,candidate}=await fixture();change(candidate);assert.throws(()=>materializeExplainedProgram(candidate,request,quarantine));}
+});
+test('fabricated historical prose and scientific citations are withheld, not displayed or repaired',async()=>{
+ for(const text of ['Ранее клиент поднимал 4450 кг.','Согласно исследованию DOI: 10.1000/fake']){
+  const {request,candidate}=await fixture();first(candidate).modelExplanation.summary=text;
+  const d=materializeExplainedProgram(candidate,request,quarantine)[0];assert.equal(d.exercises[0].modelExplanation.summary,'');assert.equal(d.exercises[0].explanationValidation?.status,'withheld');
+  assert.ok(!JSON.stringify(d).includes(text));assert.equal(first(candidate).modelExplanation.summary,text);
+ }
+});
+test('compact optional explanation omissions do not discard a safe program; strict mode remains available',async()=>{
+ const {request,candidate}=await fixture(),compact=compactCandidate(candidate),raw=compact as any;
+ delete raw.drafts[0].explanation;delete raw.drafts[0].exercises[0].explanation;
+ assert.throws(()=>materializeCompact(raw,request));const d=materializeCompact(raw,request,quarantine)[0];
+ assert.equal(d.explanationValidation?.status,'withheld');assert.equal(d.exercises[0].explanationValidation?.status,'withheld');assert.deepEqual(d.exercises[0].sets,first(candidate).sets);
+});
 const principal = {trainerId: 'demo-trainer', subject: 'v3-tests'};
 async function fixture(clientId = 'demo-client-a', data = createExplainedFixtures()) {
   const request: ProviderRequest = {requestId: 'v3-test', system: EXPLAINED_SYSTEM, kind: 'generate', dialogue: [],

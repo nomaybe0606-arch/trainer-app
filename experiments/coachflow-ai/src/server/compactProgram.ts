@@ -3,7 +3,7 @@ import {SYSTEM_POLICY} from '../assistant.ts';
 import {CORE_PROFESSIONAL_POLICY} from './knowledge.ts';
 import type {ProviderRequest} from '../contracts.ts';
 import {EXPLAINED_SCHEMA,materializeExplainedProgram} from './programV3.ts';
-import type {ExplainedCandidate,ModelExplanation} from './programV3.ts';
+import type {ExplainedCandidate,ModelExplanation,ExplanationOptions} from './programV3.ts';
 import {latestEvidence} from '../context.ts';
 const fields=['exerciseId','variationValue','sets','targetRir','restSeconds','reasonCode','evidenceIds','trainingFormat','explanation'] as const;
 const proseFields=['summary','decisions','assumptions','hypotheses','trainerPreferenceIds'] as const;
@@ -35,16 +35,23 @@ export function programContext(request:Readonly<ProviderRequest>):unknown{
 }
 export function compactCandidate(v:ExplainedCandidate){return{schemaVersion:'coachflow.ai/v3-compact',drafts:v.drafts.map(d=>({targetId:d.draftId,
  explanation:pick(d.modelExplanation as unknown as Record<string,unknown>,proseFields),exercises:d.exercises.map(e=>({...pick(e as unknown as Record<string,unknown>,fields.filter(k=>k!=='explanation')),explanation:pick(e.modelExplanation as unknown as Record<string,unknown>,proseFields)}))}))};}
-export function materializeCompact(raw:unknown,request:ProviderRequest){
+export function materializeCompact(raw:unknown,request:ProviderRequest,options:ExplanationOptions={}){
  exact(raw,['schemaVersion','drafts']);const root=raw as ReturnType<typeof compactCandidate>;
  if(root.schemaVersion!=='coachflow.ai/v3-compact'||!Array.isArray(root.drafts)||root.drafts.length!==request.targets.length)throw Error('Invalid compact targets');
  const seen=new Set<string>(),catalogKeys=programCatalog(request);
  const result:ExplainedCandidate={schemaVersion:'coachflow.ai/v3',drafts:root.drafts.map(d=>{
-  exact(d,Object.hasOwn(d,'targetId')?['targetId','explanation','exercises']:['explanation','exercises']);const t=request.targets.find(t=>t.draftId===d.targetId)??(request.targets.length===1&&(d.targetId===undefined||d.targetId===request.targets[0].clientId)?request.targets[0]:undefined);if(!t||seen.has(t.draftId))throw Error('Compact target outside scope');seen.add(t.draftId);
+  const optional=options.explanationPolicy==='quarantine';
+  exact(d,[...(Object.hasOwn(d,'targetId')?['targetId']:[]),...(!optional||Object.hasOwn(d,'explanation')?['explanation']:[]),'exercises']);const t=request.targets.find(t=>t.draftId===d.targetId)??(request.targets.length===1&&(d.targetId===undefined||d.targetId===request.targets[0].clientId)?request.targets[0]:undefined);if(!t||seen.has(t.draftId))throw Error('Compact target outside scope');seen.add(t.draftId);
   if(!Array.isArray(d.exercises)||!d.exercises.length||d.exercises.length>24)throw Error('Invalid compact exercises');
-  const explain=(v:unknown,ids:string[]):ModelExplanation=>{exact(v,proseFields);return{...structuredClone(v as Omit<ModelExplanation,'evidenceIds'>),evidenceIds:[...new Set(ids)]};};
+  const explain=(v:unknown,ids:string[]):ModelExplanation=>{
+   if(!optional)exact(v,proseFields);
+   const object=v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:{};
+   if(Object.keys(object).some(k=>!proseFields.includes(k as typeof proseFields[number])))throw Error('Invalid compact explanation fields');
+   // Empty optional prose is not an invented model rationale. Validation records it as withheld.
+   return{summary:'',decisions:[],assumptions:[],hypotheses:[],trainerPreferenceIds:[],...structuredClone(object),evidenceIds:[...new Set(ids)]} as ModelExplanation;
+  };
   const exercises=d.exercises.map(unknownExercise=>{
-   exact(unknownExercise,fields);const e=unknownExercise as unknown as Omit<ExplainedCandidate['drafts'][number]['exercises'][number],'modelExplanation'>&{explanation:unknown};
+   exact(unknownExercise,optional&&!Object.hasOwn(unknownExercise,'explanation')?fields.filter(k=>k!=='explanation'):fields);const e=unknownExercise as unknown as Omit<ExplainedCandidate['drafts'][number]['exercises'][number],'modelExplanation'>&{explanation:unknown};
    const match=typeof e.exerciseId==='string'?/^e([1-9]\d*)$/.exec(e.exerciseId):null;const exerciseId=match?catalogKeys[Number(match[1])-1]?.id:e.exerciseId;
    const catalog=request.context.catalog.find(c=>c.id===exerciseId);const client=request.context.clients.find(c=>c.id===t.clientId);if(!catalog||!client)throw Error('Unknown exercise/client');
    if(!Array.isArray(e.evidenceIds))throw Error('Evidence required');
@@ -60,5 +67,5 @@ export function materializeCompact(raw:unknown,request:ProviderRequest){
   });
   return{draftId:t.draftId,clientId:t.clientId,date:t.date,exercises,modelExplanation:explain(d.explanation,exercises.flatMap(e=>e.evidenceIds))};
  })};
- return materializeExplainedProgram(result,request);
+ return materializeExplainedProgram(result,request,options);
 }

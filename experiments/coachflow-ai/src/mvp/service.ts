@@ -61,7 +61,7 @@ export class LocalMvp {
   this.repository=domain?.repository??new SyntheticTrainingRepository(data);this.store=store;this.wallet=new TestCreditWallet(prices);this.usageFile=usageFile;
   const defaults=new LayeredContextBuilder(),method=syntheticMethodology();
   const professional=defaults.sources.filter(s=>s.kind!=='methodology').map(s=>({kind:s.kind,load:async(scope:Parameters<typeof s.load>[0],r?:Parameters<typeof s.load>[1])=>this.domain&&r&&knowledgeMode(r)==='LOG'?new EmptyContextSource(s.kind).load():s.load(scope,r)}));
-  this.assistant=new SecureAssistantService({data:this.repository,provider:routed,metric:(stage,ms)=>this.domain?.metric?.(stage,ms),contractVersion:'compact',
+  this.assistant=new SecureAssistantService({data:this.repository,provider:routed,metric:(stage,ms)=>this.domain?.metric?.(stage,ms),contractVersion:'compact',explanationPolicy:'quarantine',
    validateProgram:(drafts,request)=>{if(this.mode!=='luna')return;for(const d of drafts){const current=request.targets.find(t=>t.draftId===d.id)?.current;if(!current)continue;
     if(!this.domain&&d.exercises.map(e=>e.exerciseId).join(',')!==current.exercises.map(e=>e.exerciseId).join(','))throw Error('Exercise replacement/reordering is not a supported local operation');
     if(this.activeOperation?.operation==='discuss'){const prescription=(e:typeof d.exercises[number])=>({exerciseId:e.exerciseId,sets:e.sets,restSeconds:e.restSeconds,variationValue:(e as any).variationValue,targetRir:(e as any).targetRir,loadMode:(e as any).loadMode,trainingFormat:(e as any).trainingFormat});
@@ -243,6 +243,7 @@ export class LocalMvp {
      reply.drafts=[];reply.results=[];const unit=quote.credits/plan.targets.length;
      for(const [index,target]of plan.targets.entries()){
       const targetUsageStart=this.usage.length;
+      let programValidated=false;
       if(quote.providerMode==='luna'&&this.luna?.financialBlocked){reply.results.push({action:'create_training',clientId:target.clientId,success:false,message:'Luna остановлена из-за неопределённости расходов. Этот клиент не обработан.'});continue;}
       try{
        await this.repository.assertOwned(p,[target.clientId]);await this.assistant.includeCreatedClient(p,chat.id,target.clientId);
@@ -251,16 +252,18 @@ export class LocalMvp {
        const before=await this.assistant.snapshot(p,chat.id),current=stored?before.drafts.find(d=>d.id===stored.draftId):before.drafts.find(d=>d.clientId===target.clientId&&d.date===target.date);
        const next=await this.assistant.turn(p,chat.id,current?{kind:'revise',expectedRevision:before.revision,draftIds:[current.id],message:{source:'text',text:target.message}}:{kind:'generate',expectedRevision:before.revision,targets:[{clientId:target.clientId,date:target.date}],message:{source:'text',text:target.message}});
        if(quote.providerMode==='luna')for(const receipt of this.usage.slice(targetUsageStart))await this.luna?.validate(receipt.requestId,true,undefined,quote.operation);
+       programValidated=true;
        const changedId=next.changedDraftIds[0],d=this.attention(next.drafts.find(d=>d.id===changedId) as ExplainedDraft);reply.drafts.push(d);
        const previouslySaved=this.store.state.workouts.find(w=>w.draftId===d.id),save=plan.save||(quote.providerMode==='mock'&&!!previouslySaved&&quote.operation!=='discuss'&&!/черновик|предложи|не сохраняй/iu.test(quote.intent.message));
        if(save&&!d.prescriptionReview?.confirmationRequired){const saved=await this.store.saveWorkout(p,`${chat.id}:${id}:${index}`,d,{time:target.time});reply.results.push({action:'create_training',success:true,clientId:d.clientId,draftId:d.id,savedId:saved.snapshot.id,message:previouslySaved?'Изменения тренировки сохранены.':'Тренировка создана.'});
         if(target.time)reply.results.push({action:'schedule_training',success:true,clientId:d.clientId,draftId:d.id,savedId:saved.snapshot.id,message:`Запись на ${d.date} в ${target.time} сохранена.`});
        }else reply.results.push({action:'prepare_training',success:true,clientId:d.clientId,draftId:d.id,requiresConfirmation:save,message:save?'Программа готова; значимые предупреждения требуют подтверждения.':'Программа предложена без сохранения.'});
        charged+=unit;if(quote.providerMode==='luna')for(const receipt of this.usage.slice(targetUsageStart))await this.luna?.credits(receipt.requestId,unit);
-      }catch(e){if(e instanceof Error&&/Unknown exercise\/client|Compact target outside scope/.test(e.message))needsClarification=true;if(quote.providerMode==='luna')for(const receipt of this.usage.slice(targetUsageStart))await this.luna?.validate(receipt.requestId,false,e,quote.operation);reply.results.push({action:'create_training',success:false,clientId:target.clientId,message:localUserError(e)});}
+      }catch(e){if(e instanceof Error&&/Unknown exercise\/client|Compact target outside scope/.test(e.message))needsClarification=true;if(quote.providerMode==='luna')for(const receipt of this.usage.slice(targetUsageStart)){if(programValidated)await this.luna?.executionFailed(receipt.requestId,e);else await this.luna?.validate(receipt.requestId,false,e,quote.operation);}reply.results.push({action:'create_training',success:false,clientId:target.clientId,message:localUserError(e)});}
      }
      chat.lastClientIds=plan.targets.map(t=>t.clientId);if(plan.targets.length===1){chat.clientId=plan.targets[0].clientId;chat.date=plan.targets[0].date;}
      reply.text=reply.drafts.length>1?'Готовы программы для указанных клиентов.':reply.drafts.length?'Готово.':'Запрос не выполнен.';
+     if(reply.drafts.length&&reply.results.some(r=>!r.success))reply.text=reply.results.some(r=>r.success)?'Часть действий выполнена. Ниже указаны результаты каждого действия.':'Программа подготовлена, но не сохранена. Причина указана ниже; новая генерация для сохранения не требуется.';
     }else if(plan.kind==='find'){reply.text=plan.message??'Уточните имя клиента.';reply.foundClientIds=plan.findIds;if(plan.findIds?.length===1){chat.clientId=plan.findIds[0];chat.lastClientIds=plan.findIds;}}
     else{reply.text=plan.message??plan.unsupported.join(' ');if(plan.kind==='conversation')charged=quote.credits;}
     if(plan.unsupported.length){reply.results=[...(reply.results??[]),...plan.unsupported.map(message=>({action:'unsupported',success:false,message}))];if(plan.kind==='training')reply.text+=' Часть действий пока не поддерживается — см. результаты.';}
@@ -302,14 +305,15 @@ export class LocalMvp {
   if(a.templateId&&!this.domain!.fixture.templates.some(t=>t.id===a.templateId))throw new AccessDenied();
   let instruction=sourceMessage+'\nТекущая разрешённая цель: '+clientId+'. Уточнение интерпретатора для этой цели (не новые исторические факты): '+a.instruction;if(a.templateId)instruction+='\nИспользуй только разрешённый шаблон '+a.templateId;
   if(a.remainingOnly)instruction+='\nИзменяй только оставшуюся часть. Сохрани значения завершённых позиций неизменными или исключи всё упражнение из нового назначения: сервер сохранит выполненную часть. Защищённые подходы: '+JSON.stringify(stored?.snapshot.workout_exercises.flatMap(e=>e.workout_exercise_sets.filter(s=>s.completed).map(s=>({exerciseId:e.exercise_id,setNumber:s.set_number,weightKg:s.weight==null?null:Number(s.weight)*(e.weight_unit==='lb'?0.45359237:1),reps:e.measurement_type==='time'?null:s.reps,seconds:e.measurement_type==='time'?s.duration_seconds:null}))));
-  const start=this.usage.length;
+  const start=this.usage.length;let programValidated=false;
   try{
    const next=await this.assistant.turn(p,c.id,current?{kind:'revise',expectedRevision:before.revision,draftIds:[current.id],message:{source:'text',text:instruction}}:{kind:'generate',expectedRevision:before.revision,targets:[{clientId,date}],message:{source:'text',text:instruction}});
    const active=this.activeOperation?this.operations.get(this.activeOperation.id):undefined;if(active)active.phase=a.save?'Проверяю программу перед сохранением':'Проверяю подготовленную программу';
    const d=this.attention(next.drafts.find(d=>d.id===next.changedDraftIds[0]) as ExplainedDraft);this.domain!.journal.reviews??={};this.domain!.journal.reviews[d.id]={revision:d.revision,remainingOnly:a.remainingOnly===true,time:a.time??slot?.time??null,...(slot?{scheduledWorkoutId:slot.id,scheduledRevision:slot.revision}:{})};for(const r of this.usage.slice(start))await this.luna?.validate(r.requestId,true,undefined,step.tool);
+   programValidated=true;
    if(a.save&&!d.prescriptionReview?.confirmationRequired){const saved=await this.store.saveWorkout(p,key,d,{time:a.time??slot?.time});for(const r of this.usage.slice(start))await this.luna?.credits(r.requestId,this.wallet.prices[stored?'revise':'generate']??0);return{draft:d,result:{clientId,draftId:d.id,workoutId:saved.snapshot.id,message:stored?'Программа обновлена.':'Тренировка создана.'}};}
    return{draft:d,result:{clientId,draftId:d.id,message:a.save?'Программа подготовлена; проверьте значимые предупреждения.':'Программа предложена без сохранения.',requiresConfirmation:!!a.save}};
-  }catch(e){for(const r of this.usage.slice(start))await this.luna?.validate(r.requestId,false,e,step.tool);throw e;}
+  }catch(e){for(const r of this.usage.slice(start)){if(programValidated)await this.luna?.executionFailed(r.requestId,e);else await this.luna?.validate(r.requestId,false,e,step.tool);}throw e;}
  }
  async checkpoint():Promise<MvpCheckpoint>{const p={trainerId:this.trainerId,subject:'checkpoint'};return structuredClone({version:1,instanceId:this.instanceId,store:this.domain?{version:1,clients:[],workouts:this.store.state.workouts.filter(w=>!w.draftId.startsWith('stored-'))}:this.store.state,wallet:this.wallet.exportState(),mode:this.mode,providerRevision:this.providerRevision,chats:[...this.chats],quotes:[...this.quotes],operations:[...this.operations].map(([id,{promise,...r}])=>{void promise;return[id,r];}),planning:[...this.planning].map(([id,{promise,...r}])=>{void promise;return[id,r];}),usage:this.usage,creditEvents:this.creditEvents,sessions:await Promise.all([...this.chats.keys()].map(async id=>({snapshot:await this.assistant.snapshot(p,id),versions:await this.assistant.versions(p,id)})))} as MvpCheckpoint);}
  private async hydrate(c:MvpCheckpoint,recoverInterrupted:boolean){if(c.version!==1||c.chats.some(([,v])=>v.owner!==this.trainerId))throw new AccessDenied();this.instanceId=c.instanceId;this.mode=c.mode;this.providerRevision=c.providerRevision;this.wallet.importState(c.wallet);for(const [id,v]of c.chats)this.chats.set(id,v);for(const [id,v]of c.quotes)this.quotes.set(id,v);

@@ -40,6 +40,7 @@ export interface ServiceDependencies {
   data:SyntheticRepository;provider:AiProvider;context?:LayeredContextBuilder;history?:ProgramHistoryRepository;
   usage?:UsageReceiptRepository;preferences?:ClientPreferenceRepository;ledgerFactory?:()=>UsageLedger;
   contractVersion?:'v2'|'v3'|'compact';
+  explanationPolicy?:'strict'|'quarantine';
   metric?:(stage:string,ms:number)=>void;
   validateProgram?:(drafts:WorkoutDraft[],request:ProviderRequest)=>void;
 }
@@ -57,7 +58,7 @@ export class SecureAssistantService {
     const assistant=new LocalAssistant(data,this.dependencies.provider,this.dependencies.ledgerFactory?.()??new UsageLedger(),{
       systemPolicy:this.dependencies.contractVersion==='compact'?COMPACT_SYSTEM:this.dependencies.contractVersion==='v3'?EXPLAINED_SYSTEM:SERVER_SYSTEM,
       responseSchema:this.dependencies.contractVersion==='compact'?COMPACT_SCHEMA:this.dependencies.contractVersion==='v3'?EXPLAINED_SCHEMA:PROGRAM_SCHEMA,
-      materialize:(output,request)=>{const started=performance.now();try{const drafts=(this.dependencies.contractVersion==='compact'?materializeCompact:this.dependencies.contractVersion==='v3'?materializeExplainedProgram:materializeProgram)(output,request);this.dependencies.validateProgram?.(drafts,request);return drafts;}finally{this.dependencies.metric?.('program_validation',performance.now()-started);}},
+      materialize:(output,request)=>{const started=performance.now();try{const options={explanationPolicy:this.dependencies.explanationPolicy};const drafts=this.dependencies.contractVersion==='compact'?materializeCompact(output,request,options):this.dependencies.contractVersion==='v3'?materializeExplainedProgram(output,request,options):materializeProgram(output,request);this.dependencies.validateProgram?.(drafts,request);return drafts;}finally{this.dependencies.metric?.('program_validation',performance.now()-started);}},
       contextBlocks:async request=>{const started=performance.now();
         const ids=request.targets.map(t=>t.clientId);await this.dependencies.data.assertOwned(p,ids);
         // These ports are called at each turn, so future server implementations can refresh/revoke access.

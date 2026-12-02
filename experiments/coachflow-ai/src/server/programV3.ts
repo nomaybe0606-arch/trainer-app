@@ -16,16 +16,20 @@ export interface ExplainedExercise extends ProgramExercise {
   loadMode: 'external' | 'bodyweight' | 'assisted' | 'unknown';
   trainingFormat: {kind: 'straight' | 'superset' | 'circuit'; groupId: string | null};
 }
+export interface ExplanationValidation {status: 'withheld'; reason: string}
+export interface ExplanationOptions {explanationPolicy?: 'strict' | 'quarantine'}
 export interface ExplainedCandidate {
   schemaVersion: 'coachflow.ai/v3';
   drafts: Array<{draftId: string; clientId: string; date: string; modelExplanation: ModelExplanation; exercises: ExplainedExercise[]}>;
 }
 export interface ExplainedDraftExercise extends ProgramDraftExercise {
   modelExplanation: ModelExplanation; explanationOrigin: 'model' | 'stored';
+  explanationValidation?: ExplanationValidation;
   loadMode: ExplainedExercise['loadMode']; trainingFormat: ExplainedExercise['trainingFormat'];
 }
 export interface ExplainedDraft extends Omit<ProgramDraft, 'schemaVersion' | 'exercises'> {
   schemaVersion: 'coachflow.ai/v3'; modelExplanation: ModelExplanation; explanationOrigin: 'model' | 'stored'; exercises: ExplainedDraftExercise[];
+  explanationValidation?: ExplanationValidation;
 }
 const text = {type: 'string', minLength: 1, maxLength: 1000} as const;
 const ids = {type: 'array', maxItems: 24, uniqueItems: true, items: {type: 'string'}} as const;
@@ -122,7 +126,7 @@ export function validateModelExplanation(value: unknown, request: ProviderReques
   if (exerciseLevel && ['load', 'volume', 'rir', 'rest'].some(a => !aspects.has(a))) throw Error('Missing significant prescription explanation');
 }
 
-export function materializeExplainedProgram(raw: unknown, request: ProviderRequest): ExplainedDraft[] {
+export function materializeExplainedProgram(raw: unknown, request: ProviderRequest, options: ExplanationOptions = {}): ExplainedDraft[] {
   exact(raw, ['schemaVersion', 'drafts']);
   if (raw.schemaVersion !== 'coachflow.ai/v3' || !Array.isArray(raw.drafts)) throw Error('Invalid v3 response');
   for(const draft of raw.drafts){
@@ -140,12 +144,26 @@ export function materializeExplainedProgram(raw: unknown, request: ProviderReque
     })};
   })};
   const base = materializeProgram(projected, request);
+  // References remain hard checks. Failed optional prose is withheld, never repaired or used as
+  // historical evidence. The unchanged provider response remains in the diagnostic archive.
+  const explanation = (value: ModelExplanation, ids: string[], exercises: ProgramExercise[], exerciseLevel: boolean, clientId: string) => {
+    stringList(value.evidenceIds); stringList(value.trainerPreferenceIds);
+    if(value.evidenceIds.some(id=>!ids.includes(id)))throw Error('Invented/out-of-scope explanation evidence');
+    const refs=request.contextBlocks?.filter(b=>b.kind==='methodology'&&b.available).flatMap(b=>b.references)??[];
+    if(value.trainerPreferenceIds.some(id=>!refs.some(r=>r.id===id)))throw Error('Invented trainer preference');
+    try {validateModelExplanation(value,request,ids,exercises,exerciseLevel,clientId);return {value:structuredClone(value),validation:undefined};}
+    catch(error){
+      if(options.explanationPolicy!=='quarantine')throw error;
+      return {value:{summary:'',decisions:[],evidenceIds:[...value.evidenceIds],assumptions:[],hypotheses:[],trainerPreferenceIds:[...value.trainerPreferenceIds]} as ModelExplanation,
+        validation:{status:'withheld' as const,reason:error instanceof Error?error.message:'Invalid explanation'}};
+    }
+  };
   return base.map(d => {
     const source = candidate.drafts.find(v => v.draftId === d.id)!;
-    validateModelExplanation(source.modelExplanation, request, source.exercises.flatMap(e => e.evidenceIds), source.exercises, false,d.clientId);
+    const draftExplanation=explanation(source.modelExplanation,source.exercises.flatMap(e=>e.evidenceIds),source.exercises,false,d.clientId);
+    const explanations=source.exercises.map(e=>explanation(e.modelExplanation,e.evidenceIds,[e],true,d.clientId));
     const groups = new Map<string, Array<ExplainedExercise['trainingFormat']>>();
     for (const e of source.exercises) {
-      validateModelExplanation(e.modelExplanation, request, e.evidenceIds, [e], true,d.clientId);
       if (!['external', 'bodyweight', 'assisted', 'unknown'].includes(e.loadMode)) throw Error('Invalid load mode');
       const knowledgeRefs = request.contextBlocks?.filter(b => b.kind === 'knowledge').flatMap(b => b.references) ?? [];
       if (e.sourceIds.some(id => knowledgeRefs.some(r => r.id === id))) throw Error('Scientific citations remain blocked');
@@ -157,13 +175,13 @@ export function materializeExplainedProgram(raw: unknown, request: ProviderReque
     for (const values of groups.values()) if (values.length < 2 || new Set(values.map(v => v.kind)).size !== 1) throw Error('Incomplete or mixed training group');
     const prescriptionReview = reviewPrescriptions(d, request, source.exercises.map(e => ({exerciseId: e.exerciseId,
       loadMode: e.loadMode, format: e.trainingFormat.kind, groupId: e.trainingFormat.groupId,
-      restExplained: e.modelExplanation.decisions.some(decision => decision.aspects.includes('rest'))})));
-    return {...d, schemaVersion: 'coachflow.ai/v3', modelExplanation: structuredClone(source.modelExplanation), explanationOrigin: 'model', prescriptionReview,
+      restExplained: explanations[source.exercises.indexOf(e)].value.decisions.some(decision => decision.aspects.includes('rest'))})));
+    return {...d, schemaVersion: 'coachflow.ai/v3', modelExplanation: draftExplanation.value, explanationOrigin: 'model', explanationValidation:draftExplanation.validation,prescriptionReview,
       exercises: d.exercises.map((e, i) => {
         const v = source.exercises[i];
         const confirmedBodyweight = v.loadMode === 'bodyweight' && request.context.catalog.find(c => c.id === e.exerciseId)?.loadProfile?.kind === 'bodyweight';
-        return {...e, loadMode: v.loadMode, trainingFormat: structuredClone(v.trainingFormat), modelExplanation: structuredClone(v.modelExplanation),
-          explanationOrigin: 'model', recommendationExplanation: v.modelExplanation.summary, explanation: v.modelExplanation.summary,
+        return {...e, loadMode: v.loadMode, trainingFormat: structuredClone(v.trainingFormat), modelExplanation: explanations[i].value,explanationValidation:explanations[i].validation,
+          explanationOrigin: 'model', recommendationExplanation: explanations[i].value.summary, explanation: explanations[i].value.summary,
           warnings:confirmedBodyweight?e.warnings.map(w=>w.code==='no_exercise_history'?{...w,message:'Подтверждённой истории упражнения нет. Дозировку оценивает тренер; внешнее отягощение не назначено.'}:w):e.warnings,
           missingData: confirmedBodyweight ? e.missingData.filter(k => k !== 'working_weight') : e.missingData};
       })};

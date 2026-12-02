@@ -2,6 +2,7 @@
 export function localUserError(error:unknown):string{
  const message=error instanceof Error?error.message:'';
  if(error instanceof Error&&error.name==='LunaLocked')return message;
+ if(error instanceof Error&&error.name==='DefiniteDomainRejection')return 'База отклонила сохранение тренировки; эта запись не создана. Программа сохранена в чате. Её можно сохранить повторно без новой генерации.';
  if(/^(?:Тестовая техническая ошибка|Mock поддерживает|Luna |Провайдер |Укажите |Уточните |Проверьте |Диалог |Карточка |Требуется |Недостаточно |Для |Сохранение |Сообщение |Оценка |Метод |Клиент )/u.test(message))return message;
  if(/Unknown exercise\/client/.test(message))return 'В ответе модели есть упражнение, которого нет в разрешённом каталоге. Эта программа не сохранена. Уточните доступные упражнения или попросите другой вариант; исходная задача сохранена.';
  if(/Compact target outside scope/.test(message))return 'Ответ модели относится к неподтверждённой цели. Программа не применена; уточните клиента, исходная задача сохранена.';
