@@ -13,9 +13,10 @@ import {HostedDomain,initialDomainState} from './domain.ts';
 import {administrativeCommand} from '../mvp/luna/command.ts';
 import {privateProviderBoundary} from './privacy.ts';
 import {streamResponse} from '../mvp/streamResponse.ts';
+import {RelationalDatabase} from './relational.ts';
 export interface BetaRow {trainer_id:string;revision:number;payload:BetaState|null;lease_until?:string|null}
 export interface BetaDatabase {read(owner:string,projection?:'status'|'interactive'):Promise<BetaRow|null>;acquire(owner:string,token:string):Promise<BetaRow>;commit(owner:string,token:string,revision:number,state:BetaState,release:boolean):Promise<number>}
-export interface BetaDependencies {env:Readonly<Record<string,string|undefined>>;verify(token:string):Promise<VerifiedBetaUser|null>;database:BetaDatabase;domain?:(token:string,owner:string,state:import('./domain.ts').DomainState,flush:()=>Promise<void>)=>HostedDomain;fetch?:typeof fetch;onRejected?:(error:unknown)=>void;allowMockForTests?:boolean}
+export interface BetaDependencies {env:Readonly<Record<string,string|undefined>>;verify(token:string):Promise<VerifiedBetaUser|null>;database:BetaDatabase;relational?:RelationalDatabase;domain?:(token:string,owner:string,state:import('./domain.ts').DomainState,flush:()=>Promise<void>)=>HostedDomain;fetch?:typeof fetch;onRejected?:(error:unknown)=>void;allowMockForTests?:boolean}
 let executionReported=false;
 /** Restore only a known unexecuted input in a single empty dialogue; never reconstruct pseudonyms. */
 export function recoverableInput(state:BetaState,field:boolean){
@@ -44,16 +45,19 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   const url=new URL(req.url??'/',origin),path=url.searchParams.get('path')??'status';if(!/^[a-zA-Z0-9/-]{1,180}$/.test(path))throw Error('Invalid route');route=path;
   const writing=req.method==='POST';if(!writing&&req.method!=='GET')throw Error('Method not allowed');
   if(writing&&(req.headers.origin!==origin||!String(req.headers['content-type']).startsWith('application/json')))throw Error('Same-origin JSON required');
+  if(writing&&d.relational&&req.headers['x-cf-ai-protocol']!=='2'){respond(400,{code:'AI_CLIENT_UPDATE_REQUIRED',error:'Обновите CoachFlow перед отправкой сообщения помощнику. Новых действий и обращений к модели не было.'});return;}
   const body=writing?await parse(req):{};requestRefs=Object.fromEntries(['planningId','operationId','quoteId'].filter(k=>typeof body[k]==='string'&&/^[-a-zA-Z0-9]{10,100}$/.test(body[k])).map(k=>[k,body[k]]));
-  const token=randomUUID();let row=writing?await d.database.acquire(owner,token):await d.database.read(owner,path==='status'?'status':'interactive'),initializing=false;
+  const token=randomUUID();let row=d.relational?await d.relational.open(owner,token,path,body,String(req.headers['x-cf-conversation']??''),writing):writing?await d.database.acquire(owner,token):await d.database.read(owner,path==='status'?'status':'interactive'),initializing=false;
   metric('state_read_or_acquire',performance.now()-mark);mark=performance.now();
   const field=d.env.AI_BETA_DOMAIN_ENABLED==='true';
   if(!writing&&path==='bootstrap'&&(!row?.payload||field&&!row.payload.fieldApp)){row=await d.database.acquire(owner,token);initializing=true;}
   if(!writing&&path==='bootstrap'&&row?.payload){const cp=field?row.payload.fieldApp:row.payload.app;if(cp?.chats.length===1&&!cp.chats[0][1].messages.length&&cp.planning.some(([,p])=>p.status==='failed')&&!Object.keys(row.payload.artifacts).length)row=await d.database.read(owner);}
   if(row&&row.trainer_id!==owner)throw Error('Stored owner mismatch');
   const state=row?.payload??initialBetaState();if(state.version!==1||state.featureDisabled!==undefined&&typeof state.featureDisabled!=='boolean')throw Error('Unsupported state');let revision=row?.revision??0;
-  if(state.featureDisabled===true){if(writing||initializing)await d.database.commit(owner,token,revision,state,true);respond(200,{enabled:false});return;}
+  if(state.featureDisabled===true){if((writing||initializing)&&!d.relational)await d.database.commit(owner,token,revision,state,true);respond(200,{enabled:false});return;}
+  if(d.relational&&writing&&(['submit','execute'].includes(path)||path.includes('/confirm-'))){const replay=d.relational.replay();if(replay&&(replay.kind!=='confirmation'||path==='submit')){respond(replay.kind==='operation-failure'?400:200,replay);return;}}
   const statusMatch=/^(planning|operations)\/([-a-zA-Z0-9]+)$/.exec(path);
+  if(!writing&&statusMatch&&d.relational){respond(200,await d.relational.status(path));return;}
   if(!writing&&statusMatch){
    const checkpoint=field?state.fieldApp:state.app,rows=statusMatch[1]==='planning'?checkpoint?.planning:checkpoint?.operations,record=rows?.find(([id])=>id===statusMatch[2])?.[1];
    const leased=!!row?.lease_until&&Date.parse(row.lease_until)>Date.now();
@@ -71,22 +75,23 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   if(field&&!d.domain)throw Error('Domain transport unavailable');
   if(field&&!state.domain)state.domain=initialDomainState();
   const domain=field&&!(path==='status'&&!writing)?d.domain!(bearer.slice(7),owner,state.domain!,()=>flush!()):undefined;
-  if(domain){domain.metric=metric;domain.deferCompleted=true;}
+  if(domain){domain.metric=metric;domain.deferCompleted=true;if(d.relational){domain.reuseRequestReads=true;domain.expectedDraftLinks=state.fieldApp?.store.workouts.map(w=>({draftId:w.draftId,workoutId:w.snapshot.id,revision:w.snapshot.edit_revision}));domain.lockEntities=keys=>d.relational!.locks(keys);}}
   if(domain){
    const priorQuote=state.fieldApp?.quotes.find(([id])=>id===body.quoteId)?.[1],zone=body.context?.timezone??priorQuote?.intent.context?.timezone??d.env.AI_BETA_TIME_ZONE??'Europe/Moscow';if(typeof zone!=='string'||zone.length>100)throw Error('Invalid timezone');
-   const pending=state.fieldApp?.chats.find(([id])=>id===body.conversationId)?.[1]?.pendingMessage,message=path==='quote'?[pending,body.message].filter(Boolean).join('\n'):priorQuote?.sourceMessage??priorQuote?.intent.message;
-   domain.includeHistory=path==='quote'?requestProfile(message??'')==='analysis'||!!body.context?.workoutId:path==='execute'?priorQuote?.plan.kind==='training'||!!priorQuote?.plan.steps?.some(s=>['generate_training','revise_training','client_history'].includes(s.tool))||!!priorQuote?.intent.context?.workoutId:!(typeof message==='string'&&administrativeCommand(message));
+   const pending=state.fieldApp?.chats.find(([id])=>id===body.conversationId)?.[1]?.pendingMessage,message=['quote','submit'].includes(path)?[pending,body.message].filter(Boolean).join('\n'):priorQuote?.sourceMessage??priorQuote?.intent.message;
+   domain.includeHistory=['quote','submit'].includes(path)?requestProfile(message??'')==='analysis'||!!body.context?.workoutId:path==='execute'?priorQuote?.plan.kind==='training'||!!priorQuote?.plan.steps?.some(s=>['generate_training','revise_training','client_history'].includes(s.tool))||!!priorQuote?.intent.context?.workoutId:!(typeof message==='string'&&administrativeCommand(message));
+   if(d.relational&&path.endsWith('/confirm-workouts')){domain.includeHistory=false;domain.skipCatalog=true;domain.includeTemplates=false;domain.workoutIds=[...new Set([...(state.fieldApp?.store.workouts.map(w=>w.snapshot.id)??[]),...(body.items??[]).flatMap((i:{draftId:string})=>state.domain?.reviews?.[i.draftId]?.scheduledWorkoutId?[state.domain.reviews[i.draftId].scheduledWorkoutId!]:[])])];}
    if(!writing){domain.includeHistory=false;domain.historyClientIds=[];}
    domain.includeTemplates=writing&&/шаблон|template/iu.test(message??'');
-   if(path==='quote'&&body.context?.clientId)domain.historyClientIds=[body.context.clientId];
+   if(['quote','submit'].includes(path)&&(body.context?.clientId||body.clientId))domain.historyClientIds=[body.context?.clientId??body.clientId];
    if(path==='execute'&&priorQuote){const ids=[...priorQuote.plan.targets.map(t=>t.clientId),...(priorQuote.plan.steps??[]).map(s=>s.args.clientId).filter((id):id is string=>typeof id==='string'&&!id.startsWith('$'))];if(!priorQuote.intent.context?.workoutId)domain.historyClientIds=[...new Set(ids)];}
    domain.localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   }
   const principal=field?{trainerId:owner,subject:'authenticated-coachflow-beta'}:{trainerId:'demo-trainer',subject:'authenticated-isolated-synthetic-beta'};
-  const storage=new BetaLunaStorage(state,()=>flush!(),{deferNonCritical:true});
+  const storage=d.relational?d.relational.storage(state,()=>flush!()):new BetaLunaStorage(state,()=>flush!(),{deferNonCritical:true});
   // Two independent paid gates: owner approval in durable state + server flags/current plan.
   const paid=d.env.AI_BETA_PAID_ENABLED==='true'&&(!field||d.env.AI_BETA_EXTERNAL_DATA_APPROVED==='true');
-  const luna=new MvpLunaRuntime({...d.env,LOCAL_AI_ENABLE_PAID:paid?'true':'false',LOCAL_AI_APPROVED_PLAN_SHA256:paid?d.env.AI_BETA_APPROVED_PLAN_SHA256:undefined,LOCAL_AI_APPROVED_EXECUTION_SHA256:d.env.AI_BETA_EXECUTION_PLAN_SHA256},{storage,fetch:d.fetch,prepare:domain?request=>privateProviderBoundary(request,domain.clients.flatMap(c=>[c.first_name,c.last_name,c.phone??'',c.email??''])):undefined});
+  const luna=new MvpLunaRuntime({...d.env,LOCAL_AI_ENABLE_PAID:paid?'true':'false',LOCAL_AI_APPROVED_PLAN_SHA256:paid?d.env.AI_BETA_APPROVED_PLAN_SHA256:undefined,LOCAL_AI_APPROVED_EXECUTION_SHA256:d.env.AI_BETA_EXECUTION_PLAN_SHA256},{storage,fetch:d.fetch,operationId:d.relational?.operation,prepare:domain?request=>privateProviderBoundary(request,domain.clients.flatMap(c=>[c.first_name,c.last_name,c.phone??'',c.email??''])):undefined});
   if(path==='status'&&!writing){respond(200,{enabled:true,syntheticOnly:!field,paidEnabled:(await luna.status()).ready,storageRequired:true,planHash:manualProposal().planHash});return;}
   const checkpoint=field?state.fieldApp:state.app??undefined,sharedWallet=state.wallet??checkpoint?.wallet??state.app?.wallet;
   app=await LocalMvp.create({luna,domain,checkpoint:checkpoint&&sharedWallet?{...checkpoint,wallet:sharedWallet}:checkpoint,testTopUp:0,recoverInterrupted:writing});
@@ -94,10 +99,15 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   if(!checkpoint&&sharedWallet)app.wallet.importState(sharedWallet);
   if(!d.allowMockForTests)await app.useProvider(principal,'luna');
   let result:unknown;
-  if(path==='bootstrap'&&!writing){const b=await app.bootstrap(principal,field),preferred=String(req.headers['x-cf-conversation']??''),selected=b.conversations.find(c=>c.id===preferred)??b.conversations[0];result={...b,initialView:selected?await app.view(principal,selected.id):undefined,csrf:'bearer-auth',beta:true,recoveredInput:recoverableInput(state,field)};}
+  if(path==='bootstrap'&&!writing){const b=await app.bootstrap(principal,field),preferred=String(req.headers['x-cf-conversation']??''),selected=b.conversations.find(c=>c.id===preferred)??b.conversations[0];result={...b,...(d.relational?{conversations:d.relational.headers,storageMode:'relational'}:{}),initialView:selected?await app.view(principal,selected.id):undefined,csrf:'bearer-auth',beta:true,recoveredInput:recoverableInput(state,field)};}
   else if(path==='conversations'&&writing){keys(body,[]);result=await app.createChat(principal);}
   else if(path==='provider'&&writing){if(!d.allowMockForTests)throw Error('Unsupported action');keys(body,['provider']);if(!['mock','luna'].includes(body.provider))throw Error('Unknown provider');result={...await app.selectProvider(principal,body.provider),csrf:'bearer-auth',beta:true};}
   else if(path==='quote'&&writing){keys(body,['conversationId','expectedRevision','message','clientId','date','context','planningId','providerRevision']);if(!field){assertSyntheticScreen(body.context);if(body.clientId&&!/^demo-client-[a-z]+$/.test(body.clientId))throw Error('Real client is not authorized');}if(req.headers.accept==='text/event-stream')stream=streamResponse(res);result=await app.quote(principal,body,stream);}
+  else if(path==='submit'&&writing&&d.relational){keys(body,['operationId','conversationId','expectedRevision','message','clientId','date','context','providerRevision']);
+   d.relational.rememberView(await app.view(principal,body.conversationId));if(req.headers.accept==='text/event-stream')stream=streamResponse(res);
+   const {operationId,...intent}=body,q=await app.quote(principal,{...intent,planningId:operationId},stream);
+   if(q.confirmationRequired)result={kind:'confirmation',operationId,quote:q};else result=await app.execute(principal,q.id,operationId,false);
+  }
   else if(path==='execute'&&writing){keys(body,['quoteId','operationId','confirmed']);result=await app.execute(principal,body.quoteId,body.operationId,body.confirmed===true);}
   else if(/^planning\/[-a-zA-Z0-9]+$/.test(path)&&!writing)result=await app.planningStatus(principal,path.split('/')[1]);
   else if(/^operations\/[-a-zA-Z0-9]+$/.test(path)&&!writing)result=await app.operation(principal,path.split('/')[1]);
@@ -107,7 +117,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
    else if(writing&&m[2]==='confirm-workouts'){keys(body,['revision','items','confirmWarnings']);if(!Array.isArray(body.items))throw Error('Invalid confirmation');result=await app.confirmWorkouts(principal,m[1],body.revision,body.items,body.confirmWarnings===true);}
    else throw Error('Unsupported action');
   }
-  metric('handle',performance.now()-mark);if(writing||initializing){state.artifacts['performance/server-'+token+'.json']={at:new Date().toISOString(),path,planningId:body.planningId??null,quoteId:body.quoteId??null,operationId:body.operationId??null,preCommitMs:performance.now()-started,finalCheckpointNotIncluded:true,timings:structuredClone(timings)};await flush(true);flush=undefined;}respond(200,result);
+  metric('handle',performance.now()-mark);if(writing||initializing){state.artifacts['performance/server-'+token+'.json']={at:new Date().toISOString(),path,planningId:body.planningId??null,quoteId:body.quoteId??null,operationId:body.operationId??null,preCommitMs:performance.now()-started,finalCheckpointNotIncluded:true,timings:structuredClone(timings)};if(d.relational){result=d.relational.finishResult(result);const compact=result as any;if(domain&&compact.kind==='operation-result'){const ids=new Set([...(compact.drafts??[]).map((v:any)=>v.clientId),...(compact.messages??[]).flatMap((m:any)=>[m.clientCreatedId,...(m.results??[]).map((r:any)=>r.clientId)])]);compact.clientLabels=Object.fromEntries(domain.clients.filter(c=>ids.has(c.id)).map(c=>[c.id,[c.first_name,c.last_name].filter(Boolean).join(' ')]));}}await flush(true);flush=undefined;if(d.relational)console.info('CoachFlow AI relational I/O',JSON.stringify({operationId:d.relational.operation,...d.relational.metrics}));}respond(200,result);
  }catch(e){if(flush)try{await flush(true);}catch{/* Fenced lease/reservations remain; do not retry the provider or silently reset state. */}
   d.onRejected?.(e);
   // Do not print request bodies, bearer tokens, identities or provider errors to platform logs.
@@ -120,7 +130,8 @@ export function productionBetaDependencies(env:Readonly<Record<string,string|und
  // Created lazily: disabled deployments need no service-role key and do not query the database.
  const url=env.SUPABASE_URL??env.VITE_SUPABASE_URL,anonKey=env.SUPABASE_ANON_KEY??env.VITE_SUPABASE_ANON_KEY;
  const admin=()=>{if(!url||!env.SUPABASE_SERVICE_ROLE_KEY)throw Error('Beta database not configured');return createClient(url,env.SUPABASE_SERVICE_ROLE_KEY,options);};
- return{env,domain:(token,owner,state,flush)=>{if(!url||!anonKey)throw Error('Database not configured');return new HostedDomain(createClient(url,anonKey,{...options,global:{headers:{Authorization:'Bearer '+token}}}),owner,state,flush);},verify:async token=>{if(!url||!anonKey)return null;const {data,error}=await createClient(url,anonKey,options).auth.getUser(token);if(error&&(error.status===0||(error.status??0)>=500||error.name==='AuthRetryableFetchError'))throw Error('Сервис авторизации временно недоступен.');return error?null:data.user;},database:{
+ const relational=env.AI_STORAGE_MODE==='relational'?new RelationalDatabase(admin()):undefined;
+ return{env,relational,domain:(token,owner,state,flush)=>{if(!url||!anonKey)throw Error('Database not configured');return new HostedDomain(createClient(url,anonKey,{...options,global:{headers:{Authorization:'Bearer '+token}}}),owner,state,flush);},verify:async token=>{if(!url||!anonKey)return null;const {data,error}=await createClient(url,anonKey,options).auth.getUser(token);if(error&&(error.status===0||(error.status??0)>=500||error.name==='AuthRetryableFetchError'))throw Error('Сервис авторизации временно недоступен.');return error?null:data.user;},database:relational??{
   read:async(owner,projection)=>{const columns=projection?'trainer_id,revision,lease_until,stateVersion:payload->version,featureDisabled:payload->featureDisabled,authorization:payload->authorization,budget:payload->budget'+(projection==='interactive'?',app:payload->app,fieldApp:payload->fieldApp,wallet:payload->wallet,domain:payload->domain':''):'trainer_id,revision,payload,lease_until';const {data,error}=await admin().from('coachflow_ai_beta_state').select(columns).eq('trainer_id',owner).maybeSingle();if(error)throw Error('Beta storage unavailable');if(!data||!projection)return data as BetaRow|null;const r=data as any;return{trainer_id:r.trainer_id,revision:r.revision,lease_until:r.lease_until,payload:r.stateVersion==null?null:{version:r.stateVersion,featureDisabled:r.featureDisabled??undefined,authorization:r.authorization,budget:r.budget,app:r.app??null,fieldApp:r.fieldApp??undefined,wallet:r.wallet??undefined,domain:r.domain??undefined,artifacts:{},receipts:[]}};},
   acquire:async(owner,token)=>{const {data,error}=await admin().rpc('coachflow_ai_beta_acquire',{p_trainer_id:owner,p_token:token});if(error)throw Error('Beta storage locked or unavailable');return data as BetaRow;},
   commit:async(owner,token,revision,state,release)=>{const {data,error}=await admin().rpc('coachflow_ai_beta_checkpoint',{p_trainer_id:owner,p_token:token,p_revision:revision,p_payload:state,p_release:release});if(error||typeof data!=='number')throw Error('Durable beta checkpoint failed');return data;},
