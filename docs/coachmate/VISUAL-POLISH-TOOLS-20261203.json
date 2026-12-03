@@ -1,0 +1,27 @@
+{
+  "started": "2026-12-03",
+  "completed": "2026-12-04",
+  "deslop": {
+    "repository": "https://github.com/cursor/plugins",
+    "commit": "4d765844c6c93c170ea776e338068c78f9d56030",
+    "skillSha256": "2f7b7def74af7ed11f5b44b4d32f0f91fca8c5d1f92bf2171e8d12fd33a0f810",
+    "usage": "Pinned SKILL.md applied manually to diff from the rebrand checkpoint; no scripts/hooks/dependencies"
+  },
+  "impeccable": {
+    "npmVersion": "4.13.2",
+    "npmIntegrity": "sha512-vlbVctIjRex8r3YUxmFQr0EwLbLAURFuz/BS5m7WIoQ5T8YZgjqETllWuyQY391noUAJQemIvUOqGfOCr/UNEw==",
+    "engineVersion": "0.1.36",
+    "engineSha256": "c6165ba071f56b5c622b00b8d7c59a60945fe6933e69cf882d26cf6942b9e2d1",
+    "reviewedSourceCommit": "afcd57fb43cde2a38fcb648271fbe354155c3447",
+    "install": "Isolated npm prefix under ignored output; --ignore-scripts; no root dependencies changed",
+    "codexCompatibility": "Windows CLI context and manual detector work in Codex. Codex hook manifest/Windows launcher source reviewed; native hook dispatch not enabled/tested.",
+    "manualDetectorFindings": 0,
+    "telemetryDuringFinalScan": "Off via DO_NOT_TRACK=1 and IMPECCABLE_NO_TELEMETRY=1; CLI status verified. Initial context printed its telemetry notice before this opt-out.",
+    "automaticHooks": "Not installed or enabled. Reviewed PostToolUse/Stop scanners run as local processes and may invoke a downloader if engine absent; permissions are those of Codex.",
+    "installerReview": "Default skill installer resolves an updateable signed bundle. Full skill/global installation was not used. Pinned release v4.13.2 URL returned 404; no substitution with latest.",
+    "usage": "Pinned context plus manually read polish/craft-floor guidance; one final source detector run. Existing colors/font/nav/user brief override generic design suggestions."
+  },
+  "rootAgentConfigChanged": false,
+  "paidAiCalls": 0,
+  "images": 24
+}
