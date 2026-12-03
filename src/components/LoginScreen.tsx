@@ -45,8 +45,8 @@ export default function LoginScreen({ onNavigate }: Props) {
           <Dumbbell className="w-8 h-8 text-white" />
         </div>
 
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">CoachFlow</h1>
-        <p className="text-gray-500 text-center mb-12">Управление тренировками и клиентами</p>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">CoachMate</h1>
+        <p className="text-gray-600 text-center mb-12">Управление тренировками и клиентами</p>
 
         <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4">
           {error && (
@@ -64,7 +64,7 @@ export default function LoginScreen({ onNavigate }: Props) {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="your@email.com"
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-500"
               />
             </div>
           </div>
@@ -85,24 +85,24 @@ export default function LoginScreen({ onNavigate }: Props) {
                   }
                 }}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-11 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pl-10 pr-11 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-500"
               />
-              <button type="button" onClick={() => setShowPassword(value => !value)} className="pressable-icon absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}>
+              <button type="button" onClick={() => setShowPassword(value => !value)} className="pressable-icon absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-gray-600 hover:text-gray-700" aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}>
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
           </div>
 
-          <button type="button" onClick={() => onNavigate('forgot-password')} className="block ml-auto text-sm font-medium text-primary-600 hover:text-primary-700">
+          <button type="button" onClick={() => onNavigate('forgot-password')} className="ml-auto block min-h-11 px-1 text-sm font-medium text-primary-700 dark:text-primary-300 hover:text-primary-700">
             Забыли пароль?
           </button>
 
-          <label className="flex items-center gap-2 text-sm text-gray-600">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-gray-600">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={e => setRememberMe(e.target.checked)}
-              className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+              className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 placeholder:text-gray-500"
             />
             Запомнить меня
           </label>
@@ -126,7 +126,7 @@ export default function LoginScreen({ onNavigate }: Props) {
         <div className="mt-6 w-full max-w-sm">
           <div className="flex items-center gap-2 my-6">
             <div className="flex-1 h-px bg-gray-300"></div>
-            <span className="text-xs text-gray-500">или</span>
+            <span className="text-xs text-gray-600">или</span>
             <div className="flex-1 h-px bg-gray-300"></div>
           </div>
 
@@ -140,11 +140,10 @@ export default function LoginScreen({ onNavigate }: Props) {
       </div>
 
       <div className="px-4 py-6 text-center text-xs text-gray-500">
-        <p>Вход защищён через Supabase Auth</p>
         <a
           href="/privacy"
                 onClick={event => { event.preventDefault(); onNavigate('privacy'); }}
-          className="mt-2 font-medium text-primary-600 hover:text-primary-700"
+          className="inline-flex min-h-11 items-center font-medium text-primary-700 dark:text-primary-300 hover:text-primary-700"
         >
           Политика конфиденциальности
         </a>

@@ -23,7 +23,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
           </button>
           <div>
             <h1 className="text-lg font-bold text-gray-900">Тарифы</h1>
-            <p className="text-xs text-gray-400">Выберите возможности для вашей работы</p>
+            <p className="text-xs text-gray-600">Выберите возможности для вашей работы</p>
           </div>
         </div>
       </div>
@@ -53,7 +53,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
 
         <div className="rounded-xl border border-gray-100 bg-white p-4 text-center">
           <LockKeyhole className="mx-auto h-4 w-4 text-gray-300" />
-          <p className="mt-2 text-xs text-gray-400">Оплата пока не подключена. В Free доступны стандартные функции и до 3 клиентов.</p>
+          <p className="mt-2 text-xs text-gray-600">Оплата пока не подключена. В Free доступны стандартные функции и до 3 клиентов.</p>
         </div>
       </div>
     </div>
@@ -95,13 +95,13 @@ function PlanCard({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-bold text-gray-900">{name}</h2>
-              {badge && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-600">{badge}</span>}
+              {badge && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-600">{badge}</span>}
             </div>
             <p className="text-base font-semibold text-gray-800">{price}</p>
-            {caption && <p className="mt-0.5 text-[11px] text-gray-400">{caption}</p>}
+            {caption && <p className="mt-0.5 text-xs text-gray-600">{caption}</p>}
           </div>
         </div>
-        {current && <span className="badge-green shrink-0 text-[10px]">Текущий</span>}
+        {current && <span className="badge-green shrink-0 text-xs">Текущий</span>}
       </div>
 
       <ul className="mt-4 space-y-2.5">

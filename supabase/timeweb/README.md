@@ -1,42 +1,34 @@
-# CoachFlow RU/CIS PostgreSQL preparation
+# CoachMate — Supabase M46 migration preparation
 
-## Current path: M46 official self-hosted Supabase
+## Active path
 
-Use `deploy/timeweb/RUNBOOK.txt` and `scripts/timeweb/*`. The updated
-`copy-manifest.json` inventories 43 public tables, private operation receipts,
-Auth/Storage and migration history. `validate_copy_readonly.sql` is a quick
-read-only inventory; the migration CLI performs full row/metadata verification.
+Use deploy/timeweb/RUNBOOK.txt and scripts/timeweb/*. The accepted target is
+OFFICIAL self-hosted Supabase through Docker, with the existing Supabase SDK,
+Auth, auth.uid(), PostgREST, Realtime, RPC and RLS. No replacement Auth/backend
+or timeweb-api provider is required.
 
-The identity replacement SQL and copy flow below are HISTORICAL proposals.
-Do not apply `0001_identity_and_request_context.sql`, change the application to
-`timeweb-api`, or run those old proposals for the Docker/Supabase migration.
-No source freeze or live restore is authorized by running a preparation check.
+copy-manifest.json inventories 43 public tables, private operation receipts,
+all M1–M46 migrations and the relational/legacy AI structures. Auth/Storage
+inventory is dynamic. validate_copy_readonly.sql is a quick read-only check;
+the migration CLI performs the full row/metadata/permission verification.
 
-These files are offline migration assets for a future Timeweb PostgreSQL
-environment. They are intentionally outside `supabase/migrations` and are not
-applied by the existing Supabase migration tooling.
+freeze-source.sql and unfreeze-source.sql are future cutover tools, not
+canonical migrations. They have been tested only on synthetic data. Running
+a preparation check does not authorize a live source freeze or restore.
 
-## Safety boundary
+## Superseded proposal
 
-- Do not run these files against the Global Supabase project.
-- Do not put production credentials in this directory.
-- `0001_identity_and_request_context.sql` is a draft target schema, not a
-  migration for the current application.
-- `validate_copy_readonly.sql` contains read-only post-copy checks.
-- `copy-manifest.json` defines dependency order; it does not export or import.
+0001_identity_and_request_context.sql and server/src were prepared for an
+older custom backend. Keep them as historical source, but DO NOT apply that
+identity SQL, switch to timeweb-api, replace auth.uid(), or follow the old
+16-table copy procedure for the accepted Docker migration.
 
-## Planned copy flow
+## Safety boundaries
 
-1. Take a consistent read-only source snapshot.
-2. Provision an empty RU database and enable `pgcrypto`.
-3. Apply reviewed RU schema, identity and adapted RLS bundles.
-4. Import identity users first, preserving UUID and bcrypt hash.
-5. Import public data according to `copy-manifest.json`.
-6. Install reviewed functions/triggers/grants.
-7. Run `validate_copy_readonly.sql` on both environments and compare results.
-8. Run A/B tenant isolation and RPC qualification in the RU environment.
-
-Timeweb's native PostgreSQL import is not sufficient by itself because roles,
-extensions, Supabase Auth semantics, grants and adapted RLS require explicit
-installation and review.
-
+- Do not apply preparation SQL to the working Supabase project.
+- Keep source credentials, private keys, backups and database dumps outside Git.
+- Use only a marked empty isolated target for rehearsal/import.
+- Preserve Auth UUID/bcrypt, RPC/RLS/ACL, migration history, receipts and finance.
+- Do not re-import legacy AI, reissue credits/Trial or reset reservations.
+- Import once, compare counts/checksums/metadata and qualify real Auth/RLS.
+- Follow the single-writer and rollback rules from RUNBOOK before cutover.

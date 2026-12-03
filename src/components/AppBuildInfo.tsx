@@ -45,8 +45,8 @@ export default function AppBuildInfo() {
   };
 
   return <details className="pt-4 pb-2 text-center text-[11px] text-gray-500">
-    <summary className="cursor-pointer list-none py-2" aria-label="Информация о сборке CoachFlow">
-      CoachFlow v{APP_VERSION} · <span className="select-all">{shortBuildId(LOADED_BUILD_ID)}</span>
+    <summary className="cursor-pointer list-none py-2" aria-label="Информация о сборке CoachMate">
+      CoachMate v{APP_VERSION} · <span className="select-all">{shortBuildId(LOADED_BUILD_ID)}</span>
     </summary>
     <div className="space-y-2 pb-2">
       <p>Загруженная сборка: <span className="break-all select-all" data-loaded-build-id={LOADED_BUILD_ID}>{LOADED_BUILD_ID}</span></p>

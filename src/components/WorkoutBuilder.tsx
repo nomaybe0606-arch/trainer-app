@@ -943,7 +943,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     finally { savingRef.current=false;setSaving(false); }
   };
 
-  const downloadBuilderDraft=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(draftNow(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CoachFlow-builder-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const downloadBuilderDraft=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(draftNow(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CoachMate-builder-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const reviewBuilderServer=async(retry=false,fromAi=false)=>{
     if(fromAi&&(dirtyRef.current||editSession.pending||editSession.conflict))return;
     if(savingRef.current)return;savingRef.current=true;setSaving(true);

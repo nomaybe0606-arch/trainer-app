@@ -5,5 +5,5 @@ installSafeDiagnostics();
 void prepareErrorMonitoring();
 void prepareNativeRuntime().then(() => import('./mountApp')).catch(error => {
   recordSafeError('Startup',error);
-  const root=document.getElementById('root');if(root)root.textContent='Не удалось загрузить CoachFlow. Проверьте подключение и откройте приложение снова. Сохранённые данные не удалены.';
+  const root=document.getElementById('root');if(root)root.textContent='Не удалось загрузить CoachMate. Проверьте подключение и откройте приложение снова. Сохранённые данные не удалены.';
 });

@@ -71,14 +71,14 @@ export default function RegisterScreen({ onNavigate }: Props) {
               <Mail className="h-5 w-5 text-primary-600" />
             </div>
             <h2 className="text-lg font-extrabold text-gray-900">Проверьте почту и подтвердите email</h2>
-            <p className="mt-1 text-sm text-gray-500">Мы отправили письмо со ссылкой на</p>
+            <p className="mt-1 text-sm text-gray-600">Мы отправили письмо со ссылкой на</p>
             <p className="mt-1 break-all text-sm font-semibold text-primary-700">{email.trim()}</p>
             <div className="mt-4 rounded-xl bg-primary-50 px-3 py-2.5 text-left text-xs font-semibold leading-relaxed text-primary-900">
               Перейдите по ссылке в письме, а затем вернитесь и войдите в приложение. Если письма нет, проверьте папку «Спам».
             </div>
           </div>
         ) : (
-          <p className="text-gray-500 text-center mb-8 max-w-sm">
+          <p className="text-gray-600 text-center mb-8 max-w-sm">
             Добро пожаловать, {firstName}! Ваш аккаунт готов к использованию.
           </p>
         )}
@@ -98,6 +98,8 @@ export default function RegisterScreen({ onNavigate }: Props) {
     <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 flex flex-col">
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-8">
         <button
+          type="button"
+          aria-label="Назад ко входу"
           onClick={() => onNavigate('login')}
           className="absolute top-4 left-4 btn-ghost p-2"
         >
@@ -109,7 +111,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
         </div>
 
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Создание аккаунта</h1>
-        <p className="text-gray-500 text-center mb-12">Присоединяйтесь к тренерам CoachFlow</p>
+        <p className="text-gray-600 text-center mb-12">Присоединяйтесь к тренерам CoachMate</p>
 
         <form onSubmit={handleRegister} className="w-full max-w-sm space-y-4">
           {error && (
@@ -119,7 +121,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
           )}
 
           <label className="block text-sm text-gray-600">Код приглашения (необязательно)
-            <input aria-label="Код приглашения" autoCapitalize="characters" autoComplete="off" maxLength={12} value={referralCode} onChange={event => { const value = event.target.value.toUpperCase(); setReferralCode(value); rememberReferral(normalizeReferralCode(value)); }} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
+            <input aria-label="Код приглашения" autoCapitalize="characters" autoComplete="off" maxLength={12} value={referralCode} onChange={event => { const value = event.target.value.toUpperCase(); setReferralCode(value); rememberReferral(normalizeReferralCode(value)); }} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 placeholder:text-gray-500" />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -131,7 +133,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
                   value={firstName}
                   onChange={e => setFirstName(e.target.value)}
                   placeholder="Иван"
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-500"
                 />
               </div>
             </div>
@@ -145,7 +147,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
                   value={lastName}
                   onChange={e => setLastName(e.target.value)}
                   placeholder="Фамилия"
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-500"
                 />
               </div>
             </div>
@@ -160,7 +162,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="your@email.com"
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-500"
               />
             </div>
           </div>
@@ -174,7 +176,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-500"
               />
             </div>
           </div>
@@ -188,7 +190,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-500"
               />
             </div>
           </div>
@@ -198,7 +200,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
               type="checkbox"
               checked={privacyAccepted}
               onChange={event => setPrivacyAccepted(event.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-primary-500 placeholder:text-gray-500"
             />
             <span>
               Я ознакомился и принимаю{' '}
@@ -206,7 +208,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
                 href="/privacy"
                 onClick={event => { event.preventDefault(); onNavigate('privacy'); }}
                 rel="noopener noreferrer"
-                className="font-medium text-primary-600 hover:text-primary-700"
+                className="inline-flex min-h-11 items-center font-medium text-primary-700 dark:text-primary-300 hover:text-primary-700"
               >
                 Политику конфиденциальности
               </a>
@@ -229,16 +231,16 @@ export default function RegisterScreen({ onNavigate }: Props) {
           </button>
         </form>
 
-        <p className="mt-6 text-sm text-gray-500 text-center">
+        <p className="mt-6 text-sm text-gray-600 text-center">
           Уже есть аккаунт?{' '}
-          <button onClick={() => onNavigate('login')} className="text-primary-600 font-medium hover:text-primary-700">
+          <button type="button" onClick={() => onNavigate('login')} className="min-h-11 min-w-11 px-1 text-primary-700 dark:text-primary-300 font-medium hover:text-primary-700">
             Войти
           </button>
         </p>
       </div>
 
       <div className="px-4 py-6 text-center text-xs text-gray-500">
-        <p>CoachFlow · закрытая тестовая версия</p>
+        <p>CoachMate</p>
       </div>
     </div>
   );

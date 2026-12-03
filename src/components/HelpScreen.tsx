@@ -86,14 +86,14 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
           </button>
           <div>
             <h1 className="text-lg font-bold text-gray-900">Помощь</h1>
-            <p className="text-xs text-gray-400">Чем можем помочь?</p>
+            <p className="text-xs text-gray-600">Чем можем помочь?</p>
           </div>
         </div>
       </header>
 
       <main className="space-y-5 px-4 pt-5">
         <section>
-          <h2 className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Частые вопросы</h2>
+          <h2 className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-wider text-gray-600">Частые вопросы</h2>
           <div className="card divide-y divide-gray-100 overflow-hidden">
             {FAQ_ITEMS.map(item => {
               const expanded = expandedQuestion === item.question;
@@ -108,7 +108,7 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
                     <span className="flex-1 text-sm font-medium text-gray-800">{item.question}</span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-gray-300 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                   </button>
-                  {expanded && <p className="px-4 pb-4 text-sm leading-relaxed text-gray-500">{item.answer}</p>}
+                  {expanded && <p className="px-4 pb-4 text-sm leading-relaxed text-gray-600">{item.answer}</p>}
                 </div>
               );
             })}
@@ -116,17 +116,17 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
         </section>
 
         <section>
-          <h2 className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Связаться с нами</h2>
+          <h2 className="mb-2 px-0.5 text-xs font-semibold uppercase tracking-wider text-gray-600">Связаться с нами</h2>
           <div className="grid grid-cols-2 gap-3">
             <button type="button" onClick={() => setFeedbackType('bug')} className="pressable card p-4 text-left">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-500"><Bug className="h-4 w-4" /></div>
               <p className="mt-3 text-sm font-semibold text-gray-900">Сообщить о проблеме</p>
-              <p className="mt-1 text-xs text-gray-400">Опишите ошибку или непонятное поведение</p>
+              <p className="mt-1 text-xs text-gray-600">Опишите ошибку или непонятное поведение</p>
             </button>
             <button type="button" onClick={() => setFeedbackType('idea')} className="pressable card p-4 text-left">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-500"><Lightbulb className="h-4 w-4" /></div>
               <p className="mt-3 text-sm font-semibold text-gray-900">Предложить улучшение</p>
-              <p className="mt-1 text-xs text-gray-400">Расскажите, чего не хватает CoachFlow</p>
+              <p className="mt-1 text-xs text-gray-600">Расскажите, чего не хватает CoachMate</p>
             </button>
           </div>
         </section>
@@ -144,7 +144,7 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
             <div className="flex items-center justify-between border-b border-gray-100 p-4">
               <div>
                 <h2 className="text-base font-bold text-gray-900">{feedbackType === 'bug' ? 'Сообщить о проблеме' : 'Предложить улучшение'}</h2>
-                <p className="mt-0.5 text-xs text-gray-400">Сообщение увидит команда CoachFlow</p>
+                <p className="mt-0.5 text-xs text-gray-600">Сообщение увидит команда CoachMate</p>
               </div>
               <button type="button" onClick={closeForm} className="btn-ghost p-1.5" aria-label="Закрыть"><X className="h-5 w-5" /></button>
             </div>

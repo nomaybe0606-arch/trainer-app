@@ -1,4 +1,4 @@
-CoachFlow — M46 / официальный Supabase на Timeweb Cloud
+CoachMate — M46 / официальный Supabase на Timeweb Cloud
 Редакция 03.12.2026. Только подготовка; действующий production не переключён.
 
 1. Состав и границы

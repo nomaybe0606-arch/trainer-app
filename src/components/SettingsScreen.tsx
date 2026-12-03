@@ -1,5 +1,5 @@
 import AppBuildInfo from './AppBuildInfo';
-import { User, Bell, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle, KeyRound, Palette, Check } from 'lucide-react';
+import { User, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle, KeyRound, Palette, Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import BottomSheet from './BottomSheet';
 import type { Screen } from '../lib/types';
@@ -51,7 +51,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-gray-900">Профиль тренера</p>
-            <p className="text-xs text-gray-400">Имя, фото, контакты</p>
+            <p className="text-xs text-gray-600">Имя, фото, контакты</p>
           </div>
           <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
         </button>
@@ -68,23 +68,23 @@ export default function SettingsScreen({ onNavigate }: Props) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold text-gray-900">Подписка</p>
-              <span className="text-[10px] text-amber-700 font-medium px-1.5 py-0.5 bg-amber-100 rounded">{currentPlan === 'pro' ? 'Pro' : 'Free'}</span>
+              <span className="text-xs text-amber-700 font-medium px-1.5 py-0.5 bg-amber-100 rounded">{currentPlan === 'pro' ? 'Pro' : 'Free'}</span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">{entitlementError ? 'Не удалось проверить серверный статус' : entitlement?.source === 'trial' ? `Pro Trial · осталось ${remainingDays} дн. · без карты` : entitlement?.source === 'referral' ? `Бонусный Pro · осталось ${entitlement.referral_remaining_days} дн.` : currentPlan === 'pro' ? 'Текущий тариф Pro' : 'До 3 клиентов бесплатно · Pro для персонализации'}</p>
+            <p className="text-xs text-gray-600 mt-0.5">{entitlementError ? 'Не удалось проверить серверный статус' : entitlement?.source === 'trial' ? `Pro Trial · осталось ${remainingDays} дн. · без карты` : entitlement?.source === 'referral' ? `Бонусный Pro · осталось ${entitlement.referral_remaining_days} дн.` : currentPlan === 'pro' ? 'Текущий тариф Pro' : 'До 3 клиентов бесплатно · Pro для персонализации'}</p>
           </div>
           <ChevronRight className="w-4 h-4 text-amber-400 shrink-0" />
         </button>
 
-        {entitlement?.trial_ends_at && <p className="px-1 text-[11px] text-gray-400">Trial до {new Date(entitlement.trial_ends_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} МСК. Бонусные дни расходуются после Trial. Оплата пока не подключена.</p>}
-        {currentPlan === 'free' && entitlement?.preferred_accent_theme && entitlement.preferred_accent_theme !== 'standard' && <p className="px-1 text-[11px] text-gray-400">Ваша Pro-тема сохранена и вернётся при восстановлении Pro.</p>}
+        {entitlement?.trial_ends_at && <p className="px-1 text-xs text-gray-600">Trial до {new Date(entitlement.trial_ends_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} МСК. Бонусные дни расходуются после Trial. Оплата пока не подключена.</p>}
+        {currentPlan === 'free' && entitlement?.preferred_accent_theme && entitlement.preferred_accent_theme !== 'standard' && <p className="px-1 text-xs text-gray-600">Ваша Pro-тема сохранена и вернётся при восстановлении Pro.</p>}
         <div className="card divide-y divide-gray-50 px-4">
           <button type="button" className="cf-settings-row" onClick={() => setPreference('appearance')}>
             <span className="flex items-center gap-2 text-sm text-gray-900"><Palette className="h-4 w-4 text-gray-400" />Оформление</span>
-            <span className="flex items-center gap-2 text-sm text-gray-500">{ACCENT_THEMES.find(item => item.id === accentTheme)?.label} · {theme === 'dark' ? 'Тёмная' : 'Светлая'}<ChevronRight className="h-4 w-4" /></span>
+            <span className="flex items-center gap-2 text-sm text-gray-600">{ACCENT_THEMES.find(item => item.id === accentTheme)?.label} · {theme === 'dark' ? 'Тёмная' : 'Светлая'}<ChevronRight className="h-4 w-4" /></span>
           </button>
           <button type="button" className="cf-settings-row" onClick={() => setPreference('language')}>
             <span className="text-sm text-gray-900">Язык</span>
-            <span className="flex items-center gap-2 text-sm text-gray-500">{language === 'ru' ? 'Русский' : 'English'}<ChevronRight className="h-4 w-4" /></span>
+            <span className="flex items-center gap-2 text-sm text-gray-600">{language === 'ru' ? 'Русский' : 'English'}<ChevronRight className="h-4 w-4" /></span>
           </button>
         </div>
         {preference && <BottomSheet title={preference === 'appearance' ? 'Оформление' : 'Язык'} onClose={() => setPreference(null)}>
@@ -103,7 +103,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
                     aria-pressed={accentTheme === item.id}
                     onClick={() => { if (item.pro && !hasProPersonalization(getTrainerId())) setShowProNotice(true); else setAccentTheme(item.id); }}>
                     <span className="cf-theme-swatch shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 text-xs font-medium text-gray-800">{item.label}{item.pro && <span className="block text-[10px] font-normal text-gray-400">Pro</span>}</span>
+                    <span className="min-w-0 flex-1 text-xs font-medium text-gray-800">{item.label}{item.pro && <span className="block text-xs font-normal text-gray-600">Pro</span>}</span>
                     {accentTheme === item.id && <Check className="h-4 w-4 shrink-0 text-primary-600" />}
                   </button>)}
                 </div>
@@ -128,20 +128,6 @@ export default function SettingsScreen({ onNavigate }: Props) {
         {/* Other Settings */}
         <div className="card divide-y divide-gray-50">
           <button
-            onClick={() => onNavigate('notifications')}
-            className="pressable w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
-          >
-            <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
-              <Bell className="w-4 h-4 text-gray-500" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">Уведомления</p>
-              <p className="text-xs text-gray-400">Напоминания и рассылка</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
-          </button>
-
-          <button
             onClick={() => onNavigate('privacy', { returnTo: 'settings' })}
             className="pressable w-full text-left p-4 hover:bg-gray-50 transition-colors flex items-center gap-3"
           >
@@ -150,7 +136,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-900">Конфиденциальность</p>
-              <p className="text-xs text-gray-400">Данные и доступ</p>
+              <p className="text-xs text-gray-600">Данные и доступ</p>
             </div>
             <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
           </button>
@@ -197,7 +183,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
               </div>
               <h3 className="text-base font-bold text-gray-900">Выйти из аккаунта?</h3>
             </div>
-            <p className="text-sm text-gray-500 mb-5">Вы сможете войти позже с помощью email и пароля.</p>
+            <p className="text-sm text-gray-600 mb-5">Вы сможете войти позже с помощью email и пароля.</p>
             <div className="flex gap-2">
               <button onClick={() => setShowLogoutConfirm(false)} className="btn-secondary flex-1">Отмена</button>
               <button onClick={async () => { await clearTrainerSession(); onNavigate('login'); }} className="bg-red-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-red-600 flex-1">

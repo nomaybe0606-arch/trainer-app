@@ -46,7 +46,7 @@ export function downloadWorkoutDraft(draft: ReadableDraft) {
   const url = URL.createObjectURL(new Blob([workoutDraftText(draft)], { type:'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'CoachFlow-тренировка.txt';
+  link.download = 'CoachMate-тренировка.txt';
   document.body.append(link);
   link.click();
   link.remove();

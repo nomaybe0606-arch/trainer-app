@@ -101,7 +101,7 @@ export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, o
     {(!safe || blocked) && <p id="cf-update-blocked">Сохраните изменения, закройте формы и проверьте подключение.</p>}
   </aside>;
   return <aside className="cf-update-notice" role="status" aria-live="polite">
-    <div><strong>{unsaved ? 'Есть несохранённые изменения' : 'Доступно обновление CoachFlow'}</strong>
+    <div><strong>{unsaved ? 'Есть несохранённые изменения' : 'Доступно обновление CoachMate'}</strong>
       <p>{saves.pending ? 'Дождитесь завершения сохранения. Обновление пока недоступно.' : unsaved
         ? 'Повторите сохранение. Структурные изменения нужно проверить в тренировке — автоматически они не повторяются.'
         : safe && !blocked ? 'Применится после перезапуска интерфейса.' : 'Сохраните изменения, закройте формы и проверьте подключение.'}</p></div>

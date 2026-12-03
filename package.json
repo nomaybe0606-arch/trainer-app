@@ -64,7 +64,8 @@
     "timeweb:migrate": "node scripts/timeweb/migrate.mjs",
     "timeweb:apply-empty": "node scripts/timeweb/apply-empty.mjs",
     "timeweb:smoke": "node --import ./experiments/coachflow-ai/node-loader.mjs scripts/timeweb/smoke-supabase.mjs",
-    "timeweb:runtime-smoke": "node scripts/timeweb/runtime-smoke.mjs"
+    "timeweb:runtime-smoke": "node scripts/timeweb/runtime-smoke.mjs",
+    "check:coachmate": "node scripts/check-coachmate-release.mjs"
   },
   "dependencies": {
     "@capawesome/capacitor-live-update": "8.7.0",
@@ -99,6 +100,6 @@
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.62.1",
     "vite": "6.4.5",
-    "yaml": "2.8.2"
+    "yaml": "2.9.1"
   }
 }

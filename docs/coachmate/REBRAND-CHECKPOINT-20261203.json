@@ -1,0 +1,345 @@
+{
+  "date": "2026-12-03",
+  "baseline": "69f86c92f33ef323980adc1bbcd5a975760e4cfd",
+  "reviewedFiles": 57,
+  "secretsOrArchivesAdded": false,
+  "checks": {
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "serverApiAiTypecheck": "PASS",
+    "frontendBuild": "PASS",
+    "timewebFrontendBuild": "PASS",
+    "aiTests": 431,
+    "timewebHostTests": 8,
+    "m46NativeChecks": 42,
+    "publicBrowserCases": 15,
+    "variationPickerVisualChecks": 61,
+    "historyServiceChecks": 14,
+    "versionedReplacementChecks": 5,
+    "swipeChecks": 9,
+    "brandIdentityLegalChecks": 7,
+    "pwaAndroidGuards": "PASS",
+    "domainSessionIsolationPersonalization": "PASS",
+    "diffCheck": "PASS"
+  },
+  "financial": {
+    "paidCalls": 0,
+    "productionJournalChanged": false,
+    "authorizationChanged": false,
+    "compiledExecutionSha256": "62c77a522933a4278b33e32f44e70ed691feebc733a73ff4fa25742bcaba0abc",
+    "readinessVerifiedOnSyntheticLedgerOnly": true
+  },
+  "dependencies": {
+    "production": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "development": {
+      "info": 0,
+      "low": 0,
+      "moderate": 3,
+      "high": 1,
+      "critical": 0,
+      "total": 4
+    },
+    "forcedMajorUpdates": false,
+    "runtimePackagesChanged": false,
+    "impeccableInstalled": false
+  },
+  "limitations": [
+    "No physical iPhone/Android check",
+    "Full Docker stack not started",
+    "No production/push/deploy/paid calls"
+  ],
+  "files": [
+    {
+      "status": " M",
+      "path": "android/app/src/main/res/values/strings.xml",
+      "sha256": "7c1ff7f9338a014190cdd0ea6a7a693c0a557d3a54c0754c9bd6c57bf35fd022"
+    },
+    {
+      "status": " M",
+      "path": "android/app/src/trialTest/res/values/strings.xml",
+      "sha256": "d60d903f2824a2af484d0717e962e1c41d360962b3665ba185aa8c66a31c3656"
+    },
+    {
+      "status": " M",
+      "path": "capacitor.config.ts",
+      "sha256": "edacc7ec44ba929bee14e49abed248d95840eb72fb9f8c1ccf451a2520415e87"
+    },
+    {
+      "status": " M",
+      "path": "deploy/timeweb/RUNBOOK.txt",
+      "sha256": "e040bc5bb0f7bdd1ca14c55b02d1500b9010d244e3e13ea94c5af88bd9bc072f"
+    },
+    {
+      "status": " M",
+      "path": "docs/migration/timeweb/external-runtime-dependencies.md",
+      "sha256": "f71042cec1d4641cd5524ed88bf157a5dc435385d53fdf384888e25fdec70e01"
+    },
+    {
+      "status": " M",
+      "path": "docs/migration/timeweb/pre-migration-plan.md",
+      "sha256": "d840bdf6c7e479b9d867c052cf9943acf405e167dc2eed146fb9d36681f118fd"
+    },
+    {
+      "status": " M",
+      "path": "docs/migration/timeweb/supabase-dependency-inventory.md",
+      "sha256": "288a57175ea6eaeb5ef2f4f61d9973c8f2b56fa342c702037b866905e962cceb"
+    },
+    {
+      "status": " M",
+      "path": "experiments/coachflow-ai/src/beta/domain.ts",
+      "sha256": "c4aa7104db21c3653c4ea999803d6b490860628dc338462f35b650dc12a7f725"
+    },
+    {
+      "status": " M",
+      "path": "experiments/coachflow-ai/src/beta/server.ts",
+      "sha256": "654c6f446c58a5d2013062fc624adaf5921fc9f0590a00a3d057b75ddbb6813d"
+    },
+    {
+      "status": " M",
+      "path": "experiments/coachflow-ai/src/beta/tools.ts",
+      "sha256": "89930ca0e2b1e68b8dc40e606cb52180751697c43003d86402d4fd3a5e8c8ff3"
+    },
+    {
+      "status": " M",
+      "path": "experiments/coachflow-ai/src/mvp/dev.ts",
+      "sha256": "e153a25c2ffbc3db086440928f0c10358dfe48baa183ee37cf9fbcab192bf219"
+    },
+    {
+      "status": " M",
+      "path": "experiments/coachflow-ai/src/mvp/luna/command.ts",
+      "sha256": "b16cd372bc370985473f21e5ab9ef08667faa5e14f47b459e349414d62a4ee94"
+    },
+    {
+      "status": " M",
+      "path": "experiments/coachflow-ai/ui/VoiceInput.tsx",
+      "sha256": "ccd7448307c0963b70476788bf8a0e94b5493e982debd6698923f8278cb8578a"
+    },
+    {
+      "status": " M",
+      "path": "experiments/coachflow-ai/ui/Workspace.tsx",
+      "sha256": "f07310741494b047bb3735dce6cd8c2f3a10865536232e40f002c95df3fbc963"
+    },
+    {
+      "status": " M",
+      "path": "index.html",
+      "sha256": "4710fb3013ffbf8379ed47bb7a5e8433bd37ec97e9824f86cf8f744961531303"
+    },
+    {
+      "status": " M",
+      "path": "ios/App/App/Info.plist",
+      "sha256": "a5e11c9b78906ad621794d82eaf1bdc1dd31ea2599528daaa29b7c5058c1db99"
+    },
+    {
+      "status": " M",
+      "path": "package-lock.json",
+      "sha256": "bdcbc8e496cb8b10b32784655a7ecab2b9e55a7064fabe8934150c63c20e5a24"
+    },
+    {
+      "status": " M",
+      "path": "package.json",
+      "sha256": "dbe84a42f66ec43ec98b85287a62edb0222b8060139769579dc1f6c399995048"
+    },
+    {
+      "status": " M",
+      "path": "public/favicon.svg",
+      "sha256": "9aca2b66b6c2b1e6a7ca4d4521f9a66e012f76531f51be34e4a65ec1580a875e"
+    },
+    {
+      "status": " M",
+      "path": "public/manifest.webmanifest",
+      "sha256": "399a26e8c705277c256ce15b3384f85e595b590e97e0c9fed4663cd9f435d0a3"
+    },
+    {
+      "status": " M",
+      "path": "scripts/check-pro-personalization.mjs",
+      "sha256": "60d543b035e6e51e440fb22f9831f861ca9e796b22c048fb8cea432866f6416c"
+    },
+    {
+      "status": " M",
+      "path": "scripts/check-public-site.mjs",
+      "sha256": "53513f809c26f168ec1d437345adea92aa3418c63c93aac150f9999c4549fef8"
+    },
+    {
+      "status": " M",
+      "path": "scripts/check-workout-editor-history-audit.mjs",
+      "sha256": "a226b3672d410e83b87a3e36ad08a6cccc5268387abed91b1cfda32b7fd58157"
+    },
+    {
+      "status": " M",
+      "path": "scripts/check-workout-replacement-service.mjs",
+      "sha256": "3f48c9b95f0ee51d39121d08b53f16ecad9a34530a2190ff063654e47a9001aa"
+    },
+    {
+      "status": " M",
+      "path": "scripts/timeweb/configure.mjs",
+      "sha256": "022a3ed3d95ee6d660de10d46b537cc70aaa72edafdc630f192e9f3285cd3a5b"
+    },
+    {
+      "status": " M",
+      "path": "src/ai/BetaAssistant.tsx",
+      "sha256": "c12f02f2ab085c918df5768100084c18fe5548c14ce7c87e7f0a70dadce9c47e"
+    },
+    {
+      "status": " M",
+      "path": "src/components/AdminDashboard.tsx",
+      "sha256": "bfb8ac8a2441e804b4541c65a4cb4032b62a1a83aefda6b6d9295ef369283715"
+    },
+    {
+      "status": " M",
+      "path": "src/components/AppBuildInfo.tsx",
+      "sha256": "fd4fdea6837cdca67190eea488ae3b076dab081ecee1bdadc033da12d6165339"
+    },
+    {
+      "status": " M",
+      "path": "src/components/AppUpdateNotice.tsx",
+      "sha256": "4f7cf8185bff65c7228503d5eb54a7489e0da8a7e4612ce1d92eb12f5db789c8"
+    },
+    {
+      "status": " M",
+      "path": "src/components/ChangePasswordSheet.tsx",
+      "sha256": "60870696ace1b414edbfb2ae80d2cce86dac78d509fdb52c81513e352d7b9b39"
+    },
+    {
+      "status": " M",
+      "path": "src/components/ClientProfile.tsx",
+      "sha256": "7fbf41c3e9f78665345dc64e63fcc126fc1cbf0a91dbbd082f19da9bc6227679"
+    },
+    {
+      "status": " M",
+      "path": "src/components/ForgotPasswordScreen.tsx",
+      "sha256": "13c3729f955c9784c02fedb7a94466143a396a1ebf44a04fbc349b0e0b10f320"
+    },
+    {
+      "status": " M",
+      "path": "src/components/HelpScreen.tsx",
+      "sha256": "55dfb4b9c0fc0c27e9f7d556358fa3ebc4a00201dbf582d33e4cb602237c824c"
+    },
+    {
+      "status": " M",
+      "path": "src/components/LoginScreen.tsx",
+      "sha256": "27539cf8a24e22a3552e175916f014ba5fd010f8e72f0bfa1151459a76216e5e"
+    },
+    {
+      "status": " M",
+      "path": "src/components/NativeOtaNotice.tsx",
+      "sha256": "c9b9c3e7cd9db787b8af668803134feda8b8604976b328317d5df76e540920d6"
+    },
+    {
+      "status": " M",
+      "path": "src/components/NativeStartupReady.tsx",
+      "sha256": "f49f5b66d62db04939d304b839df3fe6791fb25e508109325c36a468efd7f88e"
+    },
+    {
+      "status": " M",
+      "path": "src/components/NotificationsScreen.tsx",
+      "sha256": "ee8e1efbfba561b4e1398e0953f0012d051247c94f95f9b74054374a68e0b35a"
+    },
+    {
+      "status": " M",
+      "path": "src/components/PaymentStatusScreen.tsx",
+      "sha256": "f7b866b874df5ac2f52e26451fb564925ad4c1b15c2820d16b314f4d08bd26e3"
+    },
+    {
+      "status": " M",
+      "path": "src/components/PrivacyPolicyScreen.tsx",
+      "sha256": "f9537837fe019539afda026957109ad021960d95155c17d95c6a0ece29b2da13"
+    },
+    {
+      "status": " M",
+      "path": "src/components/ProFeatureNotice.tsx",
+      "sha256": "ca3ebd6123e5114c9074cc01c5076387d6f353af6ebf1c71d06fbf3cade688ec"
+    },
+    {
+      "status": " M",
+      "path": "src/components/PublicSite.tsx",
+      "sha256": "f5e205cdf12827a8f2bfbeb05575d3a6dbba4a31e19f7086583197c57bc5bc65"
+    },
+    {
+      "status": " M",
+      "path": "src/components/ReferralScreen.tsx",
+      "sha256": "de5fa935a8b5e06777832cda15e32c9a96920cefd5bd8c8e076b5267366f21a7"
+    },
+    {
+      "status": " M",
+      "path": "src/components/RegisterScreen.tsx",
+      "sha256": "f17cf6e5138a650a156f62ea5e07643ecf1033400640cefe01d4b72fec9794cc"
+    },
+    {
+      "status": " M",
+      "path": "src/components/ResetPasswordScreen.tsx",
+      "sha256": "9dcb13c3f4a3a51d7d1ef13daf78ce5717373225b57463d08fee35f26a0a4989"
+    },
+    {
+      "status": " M",
+      "path": "src/components/SettingsScreen.tsx",
+      "sha256": "a5cc7daa4b35b425bff02dfcd7bc412ed626455dc694015012b8882ae54d7d26"
+    },
+    {
+      "status": " M",
+      "path": "src/components/SimilarExerciseField.tsx",
+      "sha256": "f21a84365df8cc7449a0eb451831258f34d6ab9427931c9a2e7f789946bf82d7"
+    },
+    {
+      "status": " M",
+      "path": "src/components/SubscriptionCheckoutScreen.tsx",
+      "sha256": "374f47d5275b689bbdb85ab02f12520717894827c5aa21a0c7764a3d498bd64a"
+    },
+    {
+      "status": " M",
+      "path": "src/components/SubscriptionScreen.tsx",
+      "sha256": "e2e4fbf6a32ca6f4203e90fc27f9ecbdc75faa7fe87224ce256dfa8edf71a420"
+    },
+    {
+      "status": " D",
+      "path": "src/components/UpgradeScreen.tsx",
+      "sha256": null
+    },
+    {
+      "status": " M",
+      "path": "src/components/WorkoutBuilder.tsx",
+      "sha256": "f85e876f6681a316467289ba40e004ce296d668d23d97bdbc027f6a4f2d8036b"
+    },
+    {
+      "status": " M",
+      "path": "src/index.css",
+      "sha256": "fd3401d1adf7e9f965b3e5fc2743ec14c3b00d474f0ef0023a21b688c3a6042b"
+    },
+    {
+      "status": " M",
+      "path": "src/lib/aiTransport.ts",
+      "sha256": "7551f6cb4098c101e5dbcbb6dc0b6904ff89090bbe6a6542b992dc6ccd90b647"
+    },
+    {
+      "status": " M",
+      "path": "src/lib/preferences.tsx",
+      "sha256": "e5af7eaf2ddc1620ce5158dabc64d1153b61d4979afa6f84ddd611ad3c14b5de"
+    },
+    {
+      "status": " M",
+      "path": "src/lib/workoutDraftPresentation.ts",
+      "sha256": "5d1eb192dc8308e415feb225371f8473d5362ef8f0a97e3f43bd4f62d4039d79"
+    },
+    {
+      "status": " M",
+      "path": "src/main.tsx",
+      "sha256": "19278851aa905762be1e662a71498ec67f3c78b9362b132a44e793dcda0139de"
+    },
+    {
+      "status": " M",
+      "path": "supabase/timeweb/README.md",
+      "sha256": "3ed8dbb090e29a463ad49043850864a62678c20665f4af59718630bedcc28f78"
+    },
+    {
+      "status": "??",
+      "path": "scripts/check-coachmate-release.mjs",
+      "sha256": "b9ba0a7b0513c51f0e074e68088b1ab3be0cbd75739504b68bce4366fa525045"
+    }
+  ]
+}

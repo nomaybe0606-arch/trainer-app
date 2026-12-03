@@ -18,24 +18,24 @@ const siteDescription = 'Создание и проведение трениро
 
 const metadata: Record<PublicRoute, { title: string; description: string }> = {
   '/': {
-    title: 'CoachFlow — сервис для фитнес-тренеров',
+    title: 'CoachMate — сервис для фитнес-тренеров',
     description: siteDescription,
   },
   '/pricing': {
-    title: 'Тарифы CoachFlow',
-    description: 'Тарифы Free и Pro для работы тренера в CoachFlow.',
+    title: 'Тарифы CoachMate',
+    description: 'Тарифы Free и Pro для работы тренера в CoachMate.',
   },
   '/offer': {
-    title: 'Публичная оферта CoachFlow',
-    description: 'Условия предоставления доступа к онлайн-сервису CoachFlow.',
+    title: 'Публичная оферта CoachMate',
+    description: 'Условия предоставления доступа к онлайн-сервису CoachMate.',
   },
   '/privacy': {
-    title: 'Политика конфиденциальности CoachFlow',
-    description: 'Информация об обработке данных в сервисе CoachFlow.',
+    title: 'Политика конфиденциальности CoachMate',
+    description: 'Информация об обработке данных в сервисе CoachMate.',
   },
   '/contacts': {
-    title: 'Контакты и реквизиты CoachFlow',
-    description: 'Контактная информация и реквизиты исполнителя CoachFlow.',
+    title: 'Контакты и реквизиты CoachMate',
+    description: 'Контактная информация и реквизиты исполнителя CoachMate.',
   },
 };
 
@@ -73,26 +73,26 @@ const offerSections = [
   {
     title: '1. Общие положения',
     paragraphs: [
-      'Настоящий документ является проектом публичной оферты о предоставлении доступа к онлайн-сервису CoachFlow. До ручной юридической проверки и запуска платёжной функции документ не должен использоваться для приёма оплаты.',
+      'Настоящий документ является проектом публичной оферты о предоставлении доступа к онлайн-сервису CoachMate. До ручной юридической проверки и запуска платёжной функции документ не должен использоваться для приёма оплаты.',
       'Исполнитель — Мартиросов Владислав Арамович, плательщик налога на профессиональный доход, ИНН 260703626187. Дата вступления оферты в силу: 16 сентября 2026 года.',
     ],
   },
   {
     title: '2. Термины',
     paragraphs: [
-      'CoachFlow — онлайн-сервис для фитнес-тренеров, предназначенный для создания и проведения тренировок, ведения клиентов, истории и прогрессии.',
+      'CoachMate — онлайн-сервис для фитнес-тренеров, предназначенный для создания и проведения тренировок, ведения клиентов, истории и прогрессии.',
       'Пользователь — дееспособное лицо, создавшее аккаунт и использующее сервис. Тариф — набор доступных возможностей и срок доступа, указанные на странице «Тарифы».',
     ],
   },
   {
     title: '3. Предмет оферты',
     paragraphs: [
-      'Исполнитель предоставляет Пользователю право доступа к возможностям CoachFlow в пределах выбранного тарифа, а Пользователь принимает условия оферты и, для платного тарифа, оплачивает доступ после запуска платёжной функции.',
-      'CoachFlow предоставляет программные инструменты для организации тренировочного процесса и не оказывает медицинские услуги.',
+      'Исполнитель предоставляет Пользователю право доступа к возможностям CoachMate в пределах выбранного тарифа, а Пользователь принимает условия оферты и, для платного тарифа, оплачивает доступ после запуска платёжной функции.',
+      'CoachMate предоставляет программные инструменты для организации тренировочного процесса и не оказывает медицинские услуги.',
     ],
   },
   {
-    title: '4. Порядок предоставления доступа к CoachFlow',
+    title: '4. Порядок предоставления доступа к CoachMate',
     paragraphs: [
       'Для использования сервиса Пользователь создаёт аккаунт и обеспечивает сохранность данных для входа. Бесплатные возможности доступны согласно действующим ограничениям тарифа Free.',
       'Порядок активации платного доступа будет опубликован до начала приёма платежей. В текущей версии сайта оплата и автоматическая активация тарифа не выполняются.',
@@ -128,7 +128,7 @@ const offerSections = [
   {
     title: '9. Права и обязанности Пользователя',
     paragraphs: [
-      'Пользователь обязуется предоставлять достоверные данные аккаунта, не передавать доступ третьим лицам, соблюдать закон и права клиентов, данные которых он вносит в CoachFlow.',
+      'Пользователь обязуется предоставлять достоверные данные аккаунта, не передавать доступ третьим лицам, соблюдать закон и права клиентов, данные которых он вносит в CoachMate.',
       'Пользователь вправе использовать оплаченные возможности в течение срока доступа и обращаться по вопросам работы сервиса и обработки данных.',
     ],
   },
@@ -149,7 +149,7 @@ const offerSections = [
   {
     title: '12. Персональные данные',
     paragraphs: [
-      'Порядок обработки персональных данных описан в Политике конфиденциальности CoachFlow, доступной по ссылке ниже. Пользователь обязан иметь законное основание для внесения данных своих клиентов.',
+      'Порядок обработки персональных данных описан в Политике конфиденциальности CoachMate, доступной по ссылке ниже. Пользователь обязан иметь законное основание для внесения данных своих клиентов.',
     ],
     link: { href: '/privacy', label: 'Открыть Политику конфиденциальности' },
   },
@@ -173,7 +173,7 @@ const privacySections = [
     title: '1. Оператор и статус документа',
     paragraphs: [
       'Оператор персональных данных: Мартиросов Владислав Арамович, ИНН 260703626187. Контакт по вопросам обработки данных: coachflow2026@proton.me. Дата вступления Политики в силу: 16 сентября 2026 года.',
-      'Это проект документа для ручной проверки владельцем перед публикацией и началом коммерческого использования CoachFlow.',
+      'Это проект документа для ручной проверки владельцем перед публикацией и началом коммерческого использования CoachMate.',
     ],
   },
   {
@@ -199,7 +199,7 @@ const privacySections = [
     title: '4. Данные клиентов тренера',
     paragraphs: [
       'Тренер самостоятельно определяет законное основание для внесения данных клиента, уведомляет клиента об использовании сервиса и добавляет только сведения, необходимые для тренировочного процесса.',
-      'CoachFlow не предназначен для хранения паспортных данных, платёжных реквизитов, медицинских документов или диагнозов. Тренеру не следует вносить избыточные чувствительные сведения.',
+      'CoachMate не предназначен для хранения паспортных данных, платёжных реквизитов, медицинских документов или диагнозов. Тренеру не следует вносить избыточные чувствительные сведения.',
     ],
   },
   {
@@ -246,7 +246,7 @@ export default function PublicSite({ route }: { route: PublicRoute }) {
         <LegalDocument
           eyebrow="Юридическая информация"
           title="Публичная оферта"
-          subtitle="Условия предоставления сервиса CoachFlow"
+          subtitle="Условия предоставления сервиса CoachMate"
           sections={offerSections}
         />
       )}
@@ -254,7 +254,7 @@ export default function PublicSite({ route }: { route: PublicRoute }) {
         <LegalDocument
           eyebrow="Обработка данных"
           title="Политика конфиденциальности"
-          subtitle="Публичный проект политики CoachFlow"
+          subtitle="Публичный проект политики CoachMate"
           sections={privacySections}
         />
       )}
@@ -268,14 +268,14 @@ function PublicHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-gray-100 bg-white/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <a href="/" className="flex items-center gap-2 font-bold text-gray-900" aria-label="CoachFlow — главная">
+        <a href="/" className="flex min-h-11 items-center gap-2 font-bold text-gray-900" aria-label="CoachMate — главная">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white">
             <Dumbbell className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span>CoachFlow</span>
+          <span>CoachMate</span>
         </a>
         <nav className="flex items-center gap-2" aria-label="Основная навигация">
-          <a href="/pricing" className="hidden rounded-xl px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 sm:inline-flex">
+          <a href="/pricing" className="hidden min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 sm:inline-flex">
             Тарифы
           </a>
           <a href="/app" className="btn-primary px-4 text-sm">
@@ -292,12 +292,11 @@ function LandingPage() {
     <main>
       <section className="mx-auto grid max-w-5xl gap-8 px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:grid-cols-[1.15fr_.85fr] lg:items-center">
         <div>
-          <span className="badge-blue">Закрытая бета</span>
           <h1 className="mt-5 max-w-3xl text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
             Рабочее пространство фитнес-тренера
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-gray-600 sm:text-lg">
-            CoachFlow — сервис для создания и проведения тренировок, ведения истории клиентов и отслеживания прогрессии.
+            CoachMate — сервис для создания и проведения тренировок, ведения истории клиентов и отслеживания прогрессии.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <a href="/app" className="btn-primary gap-2 px-5 py-3">
@@ -318,7 +317,7 @@ function LandingPage() {
               </div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">Тренировка в одном экране</p>
-                <p className="text-xs text-gray-500">План · подходы · история</p>
+                <p className="text-xs text-gray-600">План · подходы · история</p>
               </div>
             </div>
             <div className="mt-5 space-y-2">
@@ -345,7 +344,7 @@ function LandingPage() {
             <article key={title} className="card p-5">
               <Icon className="h-5 w-5 text-primary-600" aria-hidden="true" />
               <h3 className="mt-4 text-base font-semibold text-gray-900">{title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-gray-500">{text}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{text}</p>
             </article>
           ))}
         </div>
@@ -359,8 +358,8 @@ function PricingPage() {
     <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">Тарифы</p>
-        <h1 className="mt-3 text-3xl font-bold text-gray-900 sm:text-4xl">Выберите возможности CoachFlow</h1>
-        <p className="mt-3 text-sm leading-relaxed text-gray-500">
+        <h1 className="mt-3 text-3xl font-bold text-gray-900 sm:text-4xl">Выберите возможности CoachMate</h1>
+        <p className="mt-3 text-sm leading-relaxed text-gray-600">
           Платёжная функция пока не подключена. До её запуска сайт не принимает оплату.
         </p>
       </div>
@@ -436,7 +435,7 @@ function LegalDocument({
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">{eyebrow}</p>
       <h1 className="mt-3 text-3xl font-bold text-gray-900">{title}</h1>
-      <p className="mt-2 text-sm text-gray-500">{subtitle}</p>
+      <p className="mt-2 text-sm text-gray-600">{subtitle}</p>
 
       <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <div className="flex items-start gap-3">
@@ -481,17 +480,17 @@ function ContactsPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">CoachFlow</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">CoachMate</p>
       <h1 className="mt-3 text-3xl font-bold text-gray-900">Контакты и реквизиты</h1>
-      <p className="mt-3 text-sm leading-relaxed text-gray-500">
-        Контактная информация исполнителя сервиса CoachFlow.
+      <p className="mt-3 text-sm leading-relaxed text-gray-600">
+        Контактная информация исполнителя сервиса CoachMate.
       </p>
 
       <section className="card mt-7 overflow-hidden">
         <dl className="divide-y divide-gray-100">
           {contacts.map(item => (
             <div key={item.label} className="grid gap-1 px-5 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">{item.label}</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-gray-600">{item.label}</dt>
               <dd className="text-sm font-medium text-gray-800">{item.value}</dd>
             </div>
           ))}
@@ -514,10 +513,10 @@ function PublicFooter() {
       <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 sm:px-6">
         <nav className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-gray-500" aria-label="Юридическая информация">
           {footerLinks.map(link => (
-            <a key={link.href} href={link.href} className="hover:text-primary-600">{link.label}</a>
+            <a key={link.href} href={link.href} className="inline-flex min-h-11 min-w-11 items-center hover:text-primary-600">{link.label}</a>
           ))}
         </nav>
-        <p className="text-xs text-gray-400">© {new Date().getFullYear()} CoachFlow</p>
+        <p className="text-xs text-gray-600">© {new Date().getFullYear()} CoachMate</p>
       </div>
     </footer>
   );

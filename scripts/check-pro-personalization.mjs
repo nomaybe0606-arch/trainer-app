@@ -150,7 +150,9 @@ assert.ok(migrationFiles.includes('20260914120000_add_pro_personalization.sql'))
 assert.equal(migrationFiles[36], '20261010130000_enforce_pro_trial_access.sql');
 assert.equal(migrationFiles[41], '20261029200000_versioned_atomic_workout_writes.sql');
 assert.equal(migrationFiles[42], '20261030090000_restrict_finished_workout_grace.sql');
-assert.equal(migrationFiles.at(-1), '20261119120000_exercise_measurements.sql');
+assert.equal(migrationFiles[43], '20261119120000_exercise_measurements.sql');
+assert.equal(migrationFiles.at(-1), '20261203010000_ai_relational_store.sql');
+assert.equal(migrationFiles.length, 46);
 assert.equal(migrationFiles.filter(file => file.startsWith('20260914120000_')).length, 1);
 assert.match(migration, /ADD COLUMN IF NOT EXISTS color_label text;/);
 assert.doesNotMatch(migration, /UPDATE public\.clients|ALTER COLUMN color_label SET NOT NULL|DEFAULT ['"](?:violet|blue|cyan)/);
@@ -188,9 +190,9 @@ assert.match(builder, /event\.stopPropagation\(\); handleFavoriteClick\(ex\.id\)
 assert.match(builder, /data-no-hold aria-label=/);
 assert.match(builder, /<button type="button" aria-label=\{`Добавить упражнение:/);
 const subscriptionScreen = readFileSync('src/components/SubscriptionScreen.tsx', 'utf8');
-assert.match(subscriptionScreen, /name=\{SUBSCRIPTION_PLANS\.ai\.name\}/);
-assert.match(subscriptionScreen, /price="В разработке"/);
-assert.match(subscriptionScreen, /actionLabel="В разработке"[\s\S]*?disabled/);
-assert.doesNotMatch(subscriptionScreen, /name=\{SUBSCRIPTION_PLANS\.ai\.name\}[\s\S]{0,500}onAction=/);
+assert.doesNotMatch(subscriptionScreen, /SUBSCRIPTION_PLANS\.ai|Будущий тариф/);
+assert.match(subscriptionScreen, /name=\{SUBSCRIPTION_PLANS\.free\.name\}/);
+assert.match(subscriptionScreen, /name=\{SUBSCRIPTION_PLANS\.pro\.name\}/);
+assert.match(subscriptionScreen, /Оплата пока не подключена/);
 
 console.log('Pro personalization checks passed: password, themes, client colors, favorites, RLS fixtures, row-click isolation.');

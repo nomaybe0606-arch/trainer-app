@@ -15,7 +15,7 @@ export async function configure(directory,{appUrl,apiUrl,projectId,rehearsal=fal
  const values={POSTGRES_PASSWORD:randomBytes(32).toString('hex'),JWT_SECRET:secret,ANON_KEY:anon,SERVICE_ROLE_KEY:service,
   DASHBOARD_USERNAME:'coachflow-admin',DASHBOARD_PASSWORD:randomBytes(32).toString('hex'),SECRET_KEY_BASE:randomBytes(64).toString('hex'),REALTIME_DB_ENC_KEY:randomBytes(8).toString('hex'),VAULT_ENC_KEY:randomBytes(16).toString('hex'),PG_META_CRYPTO_KEY:randomBytes(32).toString('hex'),LOGFLARE_PUBLIC_ACCESS_TOKEN:randomBytes(32).toString('hex'),LOGFLARE_PRIVATE_ACCESS_TOKEN:randomBytes(32).toString('hex'),S3_PROTOCOL_ACCESS_KEY_SECRET:randomBytes(32).toString('hex'),
   SITE_URL:app.origin,API_EXTERNAL_URL:api.origin+'/auth/v1',SUPABASE_PUBLIC_URL:api.origin,ADDITIONAL_REDIRECT_URLS:app.origin+'/,'+app.origin+'/?password-recovery=1',
-  DISABLE_SIGNUP:'true',ENABLE_EMAIL_AUTOCONFIRM:'false',SMTP_HOST:'',SMTP_USER:'',SMTP_PASS:'',SMTP_ADMIN_EMAIL:'',SMTP_SENDER_NAME:'CoachFlow',
+  DISABLE_SIGNUP:'true',ENABLE_EMAIL_AUTOCONFIRM:'false',SMTP_HOST:'',SMTP_USER:'',SMTP_PASS:'',SMTP_ADMIN_EMAIL:'',SMTP_SENDER_NAME:'CoachMate',
   POSTGRES_HOST:'db',POSTGRES_PORT:'5432',PGRST_DB_SCHEMAS:'public',PGRST_DB_EXTRA_SEARCH_PATH:'public,extensions',
   COMPOSE_FILE:'docker-compose.yml:coachflow.compose.yml',COMPOSE_PROJECT_NAME:projectId,COACHFLOW_SOURCE_DIR:root.replaceAll('\\','/'),COACHFLOW_PROJECT_ID:projectId,APP_HOST:app.hostname,API_HOST:api.hostname};
  let text=await readFile(join(directory,'.env.example'),'utf8');

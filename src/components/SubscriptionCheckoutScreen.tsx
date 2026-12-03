@@ -30,7 +30,7 @@ export default function SubscriptionCheckoutScreen({ billingPeriod = 'monthly', 
           </button>
           <div>
             <h1 className="text-lg font-bold text-gray-900">Подтверждение подписки</h1>
-            <p className="text-xs text-gray-400">Проверьте выбранные условия</p>
+            <p className="text-xs text-gray-600">Проверьте выбранные условия</p>
           </div>
         </div>
       </header>
@@ -44,7 +44,7 @@ export default function SubscriptionCheckoutScreen({ billingPeriod = 'monthly', 
               </div>
               <div>
                 <p className="text-xs text-primary-100">Выбранный тариф</p>
-                <h2 className="text-xl font-bold">CoachFlow Pro</h2>
+                <h2 className="text-xl font-bold">CoachMate Pro</h2>
               </div>
             </div>
           </div>
@@ -52,16 +52,16 @@ export default function SubscriptionCheckoutScreen({ billingPeriod = 'monthly', 
           <div className="p-5">
             <dl className="space-y-3 border-b border-gray-100 pb-4">
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-sm text-gray-500">Период подписки</dt>
+                <dt className="text-sm text-gray-600">Период подписки</dt>
                 <dd className="text-sm font-semibold text-gray-900">{price.periodLabel}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-sm text-gray-500">К оплате</dt>
+                <dt className="text-sm text-gray-600">К оплате</dt>
                 <dd className="text-lg font-bold text-gray-900">{price.label}</dd>
               </div>
             </dl>
 
-            <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-gray-400">Возможности Pro</h3>
+            <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-gray-600">Возможности Pro</h3>
             <ul className="mt-3 space-y-2.5">
               {SUBSCRIPTION_PLANS.pro.features.map(feature => (
                 <li key={feature} className="flex items-start gap-2 text-sm text-gray-600">
@@ -75,7 +75,7 @@ export default function SubscriptionCheckoutScreen({ billingPeriod = 'monthly', 
 
         <div className="flex items-start gap-3 rounded-xl border border-gray-100 bg-white p-4">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" />
-          <p className="text-xs leading-relaxed text-gray-500">
+          <p className="text-xs leading-relaxed text-gray-600">
             На этом тестовом этапе платёж не создаётся, деньги не списываются, а тариф пользователя не изменяется.
           </p>
         </div>

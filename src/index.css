@@ -24,7 +24,7 @@
   .btn-secondary[data-pressed='true'] { @apply bg-gray-100; }
   .btn-ghost[data-pressed='true'] { @apply bg-gray-200; }
   .card { @apply bg-white rounded-xl border border-gray-100 shadow-sm; }
-  .input-field { @apply w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-150; }
+  .input-field { @apply w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-150; }
   .badge { @apply inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium; }
   .badge-green { @apply badge bg-emerald-50 text-emerald-700; }
   .badge-blue { @apply badge bg-blue-50 text-blue-700; }
@@ -163,7 +163,9 @@
   .dark .shadow-sm { box-shadow: 0 1px 2px rgb(0 0 0 / 0.24); }
   .dark .card { background-color: #17191c; border-color: #2b2e33; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
   .dark .input-field { background-color: #101113; border-color: #34373d; color: #f4f4f5; }
-  .dark .input-field::placeholder { color: #71747b; }
+  .dark .input-field::placeholder,
+  .dark input::placeholder,
+  .dark textarea::placeholder { color: #9ca3af; }
   .dark input:not([type='checkbox']):not([type='radio']),
   .dark select,
   .dark textarea { background-color: #101113; border-color: #34373d; color: #f4f4f5; }
