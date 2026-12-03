@@ -9,7 +9,9 @@ for (const size of [180, 192, 512]) {
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: size }, background: '#2563eb' }).render().asPng();
   await writeFile(new URL(`icon-${size}.png`, directory), png);
 }
-console.log('CoachFlow icons generated from public/favicon.svg.');
+const iosIcon = new URL('../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', import.meta.url);
+await writeFile(iosIcon, new Resvg(svg, { fitTo: { mode: 'width', value: 1024 }, background: '#2563eb' }).render().asPng());
+console.log('CoachMode PWA and iOS icons generated from public/favicon.svg.');
 const android = new URL('../android/app/src/main/res/', import.meta.url);
 try { await access(android); } catch { process.exit(0); }
 const foreground = svg.replace('viewBox="0 0 64 64"', 'viewBox="0 0 108 108"')
