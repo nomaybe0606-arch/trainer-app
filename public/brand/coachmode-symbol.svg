@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CoachMode">
+  <g fill="#fff">
+    <rect x="8" y="28" width="2.75" height="8" rx="1.375"/>
+    <rect x="11.75" y="24.5" width="3.25" height="15" rx="1.625"/>
+    <rect x="16" y="21.25" width="5.25" height="21.5" rx="2.625"/>
+    <rect x="22.25" y="29.75" width="20" height="4.5" rx="0.25"/>
+    <rect x="43" y="21.25" width="5.25" height="21.5" rx="2.625"/>
+    <rect x="49.25" y="24.5" width="3.25" height="15" rx="1.625"/>
+    <rect x="53.5" y="28" width="2.75" height="8" rx="1.375"/>
+  </g>
+</svg>

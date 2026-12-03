@@ -11,7 +11,7 @@ const before=file=>{
   text="import BrandLogo from './BrandLogo';\n"+text.replace('Dumbbell, ','').replace(', Dumbbell','');
   text=text.replace(/<div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center mb-6">\s*<Dumbbell className="w-8 h-8 text-white" \/>\s*<\/div>/,'<BrandLogo className="mb-6 h-16 w-16" />');
  }
- if(file==='src/components/PublicSite.tsx')text=text.replace(/<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white">\s*<Dumbbell className="h-5 w-5" aria-hidden="true" \/>\s*<\/span>/,'<img src="/favicon.svg" className="h-9 w-9" alt="" aria-hidden="true" />');
+ if(file==='src/components/PublicSite.tsx')text="import BrandLogo from './BrandLogo';\n"+text.replace(/<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white">\s*<Dumbbell className="h-5 w-5" aria-hidden="true" \/>\s*<\/span>/,'<BrandLogo className="h-9 w-9" />');
  return text;
 };
 const parse=(file,text)=>ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true);

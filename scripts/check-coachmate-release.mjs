@@ -33,12 +33,12 @@ check('Persisted keys, API routes and native identity literals are unchanged',()
 check('PWA identity is preserved; icons use the newly approved horizontal dumbbell without text',()=>{
  const old=JSON.parse(prior('public/manifest.webmanifest')),next=JSON.parse(read('public/manifest.webmanifest'));assert.equal(next.name,'CoachMode');assert.equal(next.short_name,'CoachMode');assert.deepEqual({...next,name:old.name,short_name:old.short_name},old);
  const svg=read('public/favicon.svg');assert.match(svg,/aria-label="CoachMode"/);
- assert.match(svg,/<rect width="64" height="64" rx="13" fill="#002099"/);
+ assert.match(svg,/<rect width="64" height="64" rx="13" fill="#2563eb"/);
  assert.doesNotMatch(svg,/<text|gradient|filter|image|CM/);
  assert.equal([...svg.matchAll(/<rect /g)].length,8,'Background plus seven dumbbell shapes');
  assert.match(svg,/<g fill="#fff">/);
  assert.equal(fs.readFileSync('public/brand/coachmode-logo.png').subarray(0,8).toString('hex'),'89504e470d0a1a0a');
- const png=(source,size)=>new Resvg(source,{fitTo:{mode:'width',value:size},background:'#002099'}).render().asPng();
+ const png=(source,size)=>new Resvg(source,{fitTo:{mode:'width',value:size},background:'#2563eb'}).render().asPng();
  for(const size of [180,192,512])assert.deepEqual(fs.readFileSync('public/icons/icon-'+size+'.png'),png(svg,size));
  assert.deepEqual(fs.readFileSync('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'),png(svg,1024));
  const adaptive=svg.replace('viewBox="0 0 64 64"','viewBox="0 0 108 108"').replace(/(<svg[^>]+>)/,'$1<g transform="translate(22 22)">').replace('</svg>','</g></svg>');
