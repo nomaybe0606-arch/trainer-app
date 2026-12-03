@@ -1,0 +1,32 @@
+COACHMODE — НОВЫЙ УТВЕРЖДЁННЫЙ ОСНОВНОЙ ЛОГОТИП
+4 декабря 2026
+
+Новое указание владельца заменяет прежнее требование диагональной гантели.
+На приложенном владельцем изображении удалены две голубые линии по сторонам
+COACH MODE. Гантель, надпись и исходный фон сохранены. Использован встроенный
+редактор изображений, не Timeweb/Luna API. Повторных генераций не было.
+
+Основной PNG: public/brand/coachmode-logo.png
+SHA-256: 257e675ea713bb18e503f4853348610122144f8c1e9b708e18c77cb654bc7a8e
+Компонент BrandLogo отображает оригинальный PNG без белого внешнего поля,
+обрезая только область показа; пиксели мастер-файла не перерисовываются кодом.
+Подключён на входе и регистрации, без изменения обработчиков авторизации.
+
+Для маленьких иконок подготовлен упрощённый вектор горизонтальной гантели
+без мелкого текста и декоративных линий. Основной синий #002099 взят из PNG.
+Это адаптация для малых размеров, а не утверждение побайтного совпадения с PNG.
+SVG используется в шапке сайта и как источник PNG PWA/Android/iOS.
+Иконки упражнений и нижней навигации, темы, фон, AI, БД и тарифы не менялись.
+
+Проверки: typecheck, lint, production build, public-site, release guard,
+visual preservation guard PASS. Impeccable по изменённым файлам: [].
+38 локальных браузерных вариантов (390/1440, обе темы, RU + EN auth),
+без горизонтального overflow, ошибок renderer и внешних запросов.
+Новые снимки: output/coachmode-logo-20261204/index.html.
+Предыдущий отчёт FINAL-REBRAND-20261204.txt и снимки сохранены как история.
+Старый редакторский fixture из предыдущего отчёта в этой правке не менялся.
+Реальный iPhone, APK и IPA не проверялись/не публиковались.
+Push/deploy и платные запросы Luna не выполнялись.
+
+Точный промпт редактирования изображения:
+Edit target: the attached Coach Mode logo. Remove ONLY the two short light-blue/cyan horizontal decorative lines flanking the white text 'COACH MODE' near the bottom of the blue rounded square, filling those two tiny areas seamlessly with the surrounding dark royal-blue background. Preserve all remaining pixels/design as faithfully as possible: exact white horizontal dumbbell silhouette, exact COACH MODE typography/letter spacing/position, dark royal-blue rounded square and its subtle original texture, outer white margin, composition and proportions. No redesign. No new elements, no extra glow/gradients, no change to the text. Return the same square logo image.

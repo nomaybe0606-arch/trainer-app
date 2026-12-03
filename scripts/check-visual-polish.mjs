@@ -5,7 +5,15 @@ import ts from 'typescript';
 
 const baseline='492d89d';
 const read=file=>fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
-const before=file=>execFileSync('git',['show',baseline+':'+file],{encoding:'utf8'}).replace(/\r\n/g,'\n').replace(/\bCoachMate\b/g,'CoachMode');
+const before=file=>{
+ let text=execFileSync('git',['show',baseline+':'+file],{encoding:'utf8'}).replace(/\r\n/g,'\n').replace(/\bCoachMate\b/g,'CoachMode');
+ if(['src/components/LoginScreen.tsx','src/components/RegisterScreen.tsx'].includes(file)){
+  text="import BrandLogo from './BrandLogo';\n"+text.replace('Dumbbell, ','').replace(', Dumbbell','');
+  text=text.replace(/<div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center mb-6">\s*<Dumbbell className="w-8 h-8 text-white" \/>\s*<\/div>/,'<BrandLogo className="mb-6 h-16 w-16" />');
+ }
+ if(file==='src/components/PublicSite.tsx')text=text.replace(/<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white">\s*<Dumbbell className="h-5 w-5" aria-hidden="true" \/>\s*<\/span>/,'<img src="/favicon.svg" className="h-9 w-9" alt="" aria-hidden="true" />');
+ return text;
+};
 const parse=(file,text)=>ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true);
 const printer=ts.createPrinter({newLine:ts.NewLineKind.LineFeed});
 const checks=[];
@@ -37,9 +45,9 @@ check('Every existing Settings action/close/save callback remains unchanged',()=
  const file='src/components/SettingsScreen.tsx';assert.deepEqual(callbacks(file,read(file)),callbacks(file,before(file)));
  assert.doesNotMatch(read(file),/onNavigate\('notifications'\)/);
 });
-check('Other application edits are public-name-only; no new UI or behavior changes',()=>{
+check('Other application edits are name-only or the explicit approved logo swap; behavior preserved',()=>{
  const changed=execFileSync('git',['diff','--name-only',baseline,'--','src'],{encoding:'utf8'}).split('\n').filter(Boolean);
- for(const file of changed.filter(f=>f!=='src/components/PublicSite.tsx'))assert.equal(read(file),before(file),file);
+ for(const file of changed.filter(f=>!['src/components/PublicSite.tsx','src/components/BrandLogo.tsx'].includes(f)))assert.equal(read(file),before(file),file);
 });
 check('Settings subscription status still uses the identical server-derived expression',()=>{
  const file='src/components/SettingsScreen.tsx';

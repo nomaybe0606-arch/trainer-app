@@ -24,21 +24,21 @@ check('Public display strings and translations use CoachMode',()=>{
  assert.match(read('scripts/timeweb/configure.mjs'),/SMTP_SENDER_NAME:'CoachMode'/);
 });
 check('Persisted keys, API routes and native identity literals are unchanged',()=>{
- for(const file of walk('src').filter(f=>/\.tsx?$/.test(f)&&!f.endsWith('.d.ts')))assert.deepEqual(technicalLiterals(file,read(file)),technicalLiterals(file,prior(file)),file);
+ for(const file of walk('src').filter(f=>/\.tsx?$/.test(f)&&!f.endsWith('.d.ts')))assert.deepEqual(technicalLiterals(file,read(file)),file==='src/components/BrandLogo.tsx'?[]:technicalLiterals(file,prior(file)),file);
  for(const file of ['src/lib/supabase.ts','src/lib/nativeRuntime.ts','src/lib/nativeOta.ts','src/lib/webAppUpdate.ts','vite.config.ts','android/app/build.gradle','api/coachflow-ai.ts'])assert.equal(read(file),prior(file),file);
  assert.equal(read('capacitor.config.ts'),prior('capacitor.config.ts').replace("appName: testing?'CoachFlow Test':'CoachFlow'","appName: testing?'CoachMode Test':'CoachMode'"));
  for(const file of ['android/app/src/main/res/values/strings.xml','android/app/src/trialTest/res/values/strings.xml'])assert.equal(read(file),prior(file).replace(/(<string name="(?:app_name|title_activity_main)">)CoachFlow/g,'$1CoachMode'));
  assert.equal(read('ios/App/App/Info.plist'),prior('ios/App/App/Info.plist').replace('<string>CoachFlow</string>','<string>CoachMode</string>'));
 });
-check('PWA identity is preserved; icons reuse the original UI dumbbell on its blue background',()=>{
+check('PWA identity is preserved; icons use the newly approved horizontal dumbbell without text',()=>{
  const old=JSON.parse(prior('public/manifest.webmanifest')),next=JSON.parse(read('public/manifest.webmanifest'));assert.equal(next.name,'CoachMode');assert.equal(next.short_name,'CoachMode');assert.deepEqual({...next,name:old.name,short_name:old.short_name},old);
  const svg=read('public/favicon.svg');assert.match(svg,/aria-label="CoachMode"/);
- assert.match(svg,/<rect width="64" height="64" rx="14" fill="#2563eb"/);
+ assert.match(svg,/<rect width="64" height="64" rx="13" fill="#002099"/);
  assert.doesNotMatch(svg,/<text|gradient|filter|image|CM/);
- const paths=[...svg.matchAll(/<path d="([^"]+)"/g)].map(m=>m[1]);
- const lucide=read('node_modules/lucide-react/dist/esm/icons/dumbbell.js');
- assert.deepEqual(paths,[...lucide.matchAll(/d: "([^"]+)"/g)].map(m=>m[1]));
- const png=(source,size)=>new Resvg(source,{fitTo:{mode:'width',value:size},background:'#2563eb'}).render().asPng();
+ assert.equal([...svg.matchAll(/<rect /g)].length,8,'Background plus seven dumbbell shapes');
+ assert.match(svg,/<g fill="#fff">/);
+ assert.equal(fs.readFileSync('public/brand/coachmode-logo.png').subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ const png=(source,size)=>new Resvg(source,{fitTo:{mode:'width',value:size},background:'#002099'}).render().asPng();
  for(const size of [180,192,512])assert.deepEqual(fs.readFileSync('public/icons/icon-'+size+'.png'),png(svg,size));
  assert.deepEqual(fs.readFileSync('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'),png(svg,1024));
  const adaptive=svg.replace('viewBox="0 0 64 64"','viewBox="0 0 108 108"').replace(/(<svg[^>]+>)/,'$1<g transform="translate(22 22)">').replace('</svg>','</g></svg>');

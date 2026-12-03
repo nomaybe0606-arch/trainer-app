@@ -1,4 +1,5 @@
-import { Mail, Lock, ArrowRight, Dumbbell, Eye, EyeOff } from 'lucide-react';
+import BrandLogo from './BrandLogo';
+import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
 import { signInTrainer } from '../lib/supabase';
@@ -41,9 +42,7 @@ export default function LoginScreen({ onNavigate }: Props) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 flex flex-col">
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-8">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center mb-6">
-          <Dumbbell className="w-8 h-8 text-white" />
-        </div>
+        <BrandLogo className="mb-6 h-16 w-16" />
 
         <h1 className="text-3xl font-bold text-gray-900 mb-2">CoachMode</h1>
         <p className="text-gray-600 text-center mb-12">Управление тренировками и клиентами</p>

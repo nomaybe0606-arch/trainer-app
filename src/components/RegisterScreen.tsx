@@ -1,5 +1,6 @@
+import BrandLogo from './BrandLogo';
 import { registrationErrorMessage } from '../lib/registrationErrors';
-import { Mail, Lock, User, ArrowLeft, ArrowRight, Dumbbell, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, User, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
 import { registerTrainer } from '../lib/supabase';
@@ -106,9 +107,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center mb-6">
-          <Dumbbell className="w-8 h-8 text-white" />
-        </div>
+        <BrandLogo className="mb-6 h-16 w-16" />
 
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Создание аккаунта</h1>
         <p className="text-gray-600 text-center mb-12">Присоединяйтесь к тренерам CoachMode</p>
