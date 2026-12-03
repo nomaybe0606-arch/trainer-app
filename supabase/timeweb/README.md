@@ -1,5 +1,17 @@
 # CoachFlow RU/CIS PostgreSQL preparation
 
+## Current path: M46 official self-hosted Supabase
+
+Use `deploy/timeweb/RUNBOOK.txt` and `scripts/timeweb/*`. The updated
+`copy-manifest.json` inventories 43 public tables, private operation receipts,
+Auth/Storage and migration history. `validate_copy_readonly.sql` is a quick
+read-only inventory; the migration CLI performs full row/metadata verification.
+
+The identity replacement SQL and copy flow below are HISTORICAL proposals.
+Do not apply `0001_identity_and_request_context.sql`, change the application to
+`timeweb-api`, or run those old proposals for the Docker/Supabase migration.
+No source freeze or live restore is authorized by running a preparation check.
+
 These files are offline migration assets for a future Timeweb PostgreSQL
 environment. They are intentionally outside `supabase/migrations` and are not
 applied by the existing Supabase migration tooling.

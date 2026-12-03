@@ -1,54 +1,261 @@
 {
+  "format": 2,
   "mode": "copy-not-move",
-  "preserveUuid": true,
-  "copySupabaseSessions": false,
-  "sequencePolicy": "inventory-and-setval-only-if-a-future-schema-adds-sequences",
-  "stages": [
+  "architecture": "official-self-hosted-supabase",
+  "schemaVersion": 46,
+  "postgresMajor": 17,
+  "canonicalMigrations": [
     {
-      "name": "identity",
-      "tables": ["app_identity.users"]
+      "version": "20260526000000",
+      "sha256": "3597d4dfbc54ca6c1095fe2c42e9aaa8fcd950184bb3b53a5f486b8851ba6171"
     },
     {
-      "name": "trainer-roots",
-      "tables": ["public.trainer_profiles", "public.user_roles"]
+      "version": "20260526143855",
+      "sha256": "bd5289e38c654c18060b678d8b8dda84dcb939799369218456bf3b296d9c3021"
     },
     {
-      "name": "exercise-catalog",
-      "tables": ["public.exercise_library"]
+      "version": "20260526145349",
+      "sha256": "241ba701f810544b2ba72dc9ed8944fbdc0f9a198d08d7cc5ecc18a86feb11a0"
     },
     {
-      "name": "clients",
-      "tables": ["public.clients", "public.client_measurements"]
+      "version": "20260526200005",
+      "sha256": "2e7a770906e2cf124a96db0cfec3488ea9ac5864d60b03d7161180d07ae015f1"
     },
     {
-      "name": "templates",
-      "tables": [
-        "public.workout_templates",
-        "public.workout_template_exercise_groups",
-        "public.workout_template_exercises"
-      ]
+      "version": "20260527214335",
+      "sha256": "d9282ee4738352955346c8f63cda4d56509f0cffb99076f615addb3cc72acc29"
     },
     {
-      "name": "workouts",
-      "tables": [
-        "public.workouts",
-        "public.workout_exercise_groups",
-        "public.workout_exercise_group_slots",
-        "public.workout_exercises",
-        "public.workout_exercise_sets"
-      ]
+      "version": "20260606124401",
+      "sha256": "ca7e77f50cbd741c3eb7d8cc4c413a8a4cbebd3e22435530159eb767c552d7f2"
     },
     {
-      "name": "trainer-preferences",
-      "tables": [
-        "public.trainer_hidden_exercises",
-        "public.trainer_favorite_exercises"
-      ]
+      "version": "20260630120000",
+      "sha256": "8cc9df54d265dae41c2dbc8f0adf283cc86468158da419deec55ae0b3c120d7a"
     },
     {
-      "name": "feedback",
-      "tables": ["public.feedback"]
+      "version": "20260630123000",
+      "sha256": "ec5eff1ef7fa967280f3064823d7fd425e58fdc9b25c06f2c9fbef43ad708e61"
+    },
+    {
+      "version": "20260701090000",
+      "sha256": "9a5ed962a708094e458c8da1e643fab0625f8d27d02cdf014f7bacebd9771ee8"
+    },
+    {
+      "version": "20260704120000",
+      "sha256": "a41668bf6faedda7e0d43faa9b9d5dafc7a78128af75ff505edc6949f88efc91"
+    },
+    {
+      "version": "20260705130000",
+      "sha256": "a3853177e1d78230ec54aa05f8cc7ca237bf7755a4b24962fb72dc2344df2ca8"
+    },
+    {
+      "version": "20260705143000",
+      "sha256": "1d9ebed95cc381666aacdad4571bd18da5d907fb8634d9a29af23df67b5090b9"
+    },
+    {
+      "version": "20260705160000",
+      "sha256": "c6a90818829ee719ed50475fa57c8c334789d65b6bd0ebbfad4632633db328d2"
+    },
+    {
+      "version": "20260706120000",
+      "sha256": "e0a048149f8a1ff3724fd3b9e829bbdb440056c64b73d9d5c003225810b9678e"
+    },
+    {
+      "version": "20260706121000",
+      "sha256": "7762bd9c5290e5ee6495272081f9761adada0766f37bbb201d9ba1395d3c713d"
+    },
+    {
+      "version": "20260707190000",
+      "sha256": "be91bada302da9e6840f87cbc156b4a63cabde7796a9bf17b7a86031dba9662d"
+    },
+    {
+      "version": "20260710160000",
+      "sha256": "f095ccb9b5d65246cc334de19f2be500c6595524d4ee6d8bcd091a2207b8cb08"
+    },
+    {
+      "version": "20260713120000",
+      "sha256": "46edc8f44f8e89690e8753043b80c75e393763638514d4f6a7f1133d8dc2f017"
+    },
+    {
+      "version": "20260716120000",
+      "sha256": "e5ac0f7e7c0566d6f972b69b596eb70cffa3cd49c8d4b9dfb47a9eff5fa926fe"
+    },
+    {
+      "version": "20260716130000",
+      "sha256": "2b97bc21d947fac94380f6f0c6893f4e2e37a379de89539074af4299b484d46a"
+    },
+    {
+      "version": "20260716131000",
+      "sha256": "47d0b46455e052fa0b9bac00677732f97fd38ae7b18d8f69e04403f392071f75"
+    },
+    {
+      "version": "20260718120000",
+      "sha256": "1d1d6b168b7fb8d55b9d3f347168f21034ec0795c5271e8b815658e81df2bf69"
+    },
+    {
+      "version": "20260723120000",
+      "sha256": "e684a26ac72d95e08802222014a54f897f0c8d2ac6a367c9114ba950414b1043"
+    },
+    {
+      "version": "20260729120000",
+      "sha256": "2a1696b40cb43d7c5cf80dfbcccfbe7c740e5f908e4606243f50358876a20b2c"
+    },
+    {
+      "version": "20260809120000",
+      "sha256": "9bef37d71617fa6d6b686a73ccff557e0765ae88a2faf7b604fed3e9939caccd"
+    },
+    {
+      "version": "20260809150000",
+      "sha256": "444766f5f7e64903d05b4dfadb508589dec921cd850eb14f1ea9e62da73eea99"
+    },
+    {
+      "version": "20260809170000",
+      "sha256": "ebd945995379ce11114a0e9cc7d7eb8fb8f9b4dbad20b74cb95e0b61c73a1141"
+    },
+    {
+      "version": "20260812120000",
+      "sha256": "1ba1797ef0c7ea4fd8d3df8330b72c09d1048fe762b33d9a15b8affab4753f9a"
+    },
+    {
+      "version": "20260813120000",
+      "sha256": "c586bb294d6335d482105c7bc6c5afa527e4e608e7a37ff89d6fb9750851a60d"
+    },
+    {
+      "version": "20260904120000",
+      "sha256": "5b498dd3171b35cfa669c598b1e83a076045dbc979df80135204c635b8792f91"
+    },
+    {
+      "version": "20260904130000",
+      "sha256": "ae8632460f21ffc510083e4c95ac775c8814214bc311283dc083e49558ca899e"
+    },
+    {
+      "version": "20260906120000",
+      "sha256": "5776fd9395ec48d1c8945a7b563a50704094a8591d0ad26e3081176a601a9084"
+    },
+    {
+      "version": "20260908120000",
+      "sha256": "6ac89ed3bbd8ba5205481de7d50d300956176d20b6f78c647423291a8a82b8b9"
+    },
+    {
+      "version": "20260910120000",
+      "sha256": "b8e955517e252fbddf683f7189c11bc40f2d96a759f66a29fc6b0e8fd0904fcb"
+    },
+    {
+      "version": "20260914120000",
+      "sha256": "f1dec58d19433fea78b990fbda8463a62c7fb9f6d08e87b666ae0ae3e869ceef"
+    },
+    {
+      "version": "20261010120000",
+      "sha256": "537d578fdf5c70abd0490b6b10722514504318338aca61d2df4754865111cd05"
+    },
+    {
+      "version": "20261010130000",
+      "sha256": "429ad70a74b5162400e639a445d3f00514c890c487b0a1e7c25cd47be99207be"
+    },
+    {
+      "version": "20261024120000",
+      "sha256": "1ddf21a6252eca399d0fe89ea6d26b86b8fb1c0238e3d4891f4e76c58c2a50d7"
+    },
+    {
+      "version": "20261024130000",
+      "sha256": "61ed31af83ae690e8c13023f171d4aacc4e93e81c9eab091fd03ec2e5b7483c4"
+    },
+    {
+      "version": "20261026120000",
+      "sha256": "198ca83b79629716c5f9d5f7a6f1e3297da1c84499849f8d993b274c9b52e23a"
+    },
+    {
+      "version": "20261028130000",
+      "sha256": "4bc55f8bafbf983ff28acc3b574126f4f3ba95909164a15c88118491aa155a69"
+    },
+    {
+      "version": "20261029200000",
+      "sha256": "e9ba8841725ac276f3e905168a64ffd76c57423be854be043983be91046f1218"
+    },
+    {
+      "version": "20261030090000",
+      "sha256": "8ddacbd72eabae54fdd379396088fe572f06b68680a45fa789304430e6881a67"
+    },
+    {
+      "version": "20261119120000",
+      "sha256": "d37b4c259fa085edd629d619c3de5d8e2f2eaeec7ceb8d5d586496c57b916519"
+    },
+    {
+      "version": "20261130120000",
+      "sha256": "a38ba606b8c488a62042b74f40ce6b2f24ec3802190c1ffb9b76d76b29f41047"
+    },
+    {
+      "version": "20261203010000",
+      "sha256": "d29ac3b997c5961ff80df398d7f5925125a3263a4308108559f33cc23b00e78a"
     }
-  ]
+  ],
+  "applicationSchemas": [
+    "public",
+    "coachflow_private",
+    "supabase_migrations"
+  ],
+  "applicationTables": [
+    "coachflow_private.account_deletion_requests",
+    "coachflow_private.workout_write_operations",
+    "public.client_measurements",
+    "public.clients",
+    "public.coachflow_ai_accounts",
+    "public.coachflow_ai_beta_state",
+    "public.coachflow_ai_context",
+    "public.coachflow_ai_conversations",
+    "public.coachflow_ai_credit_ledger",
+    "public.coachflow_ai_credit_lots",
+    "public.coachflow_ai_diagnostics",
+    "public.coachflow_ai_drafts",
+    "public.coachflow_ai_locks",
+    "public.coachflow_ai_messages",
+    "public.coachflow_ai_operations",
+    "public.coachflow_ai_reservations",
+    "public.coachflow_ai_steps",
+    "public.coachflow_ai_usage",
+    "public.coachflow_ai_versions",
+    "public.coachflow_ai_workout_links",
+    "public.exercise_library",
+    "public.feedback",
+    "public.referral_client_events",
+    "public.referral_reward_ledger",
+    "public.referral_workout_events",
+    "public.trainer_client_access",
+    "public.trainer_entitlements",
+    "public.trainer_favorite_exercises",
+    "public.trainer_hidden_exercises",
+    "public.trainer_personalization",
+    "public.trainer_profiles",
+    "public.trainer_referral_codes",
+    "public.trainer_referral_wallets",
+    "public.trainer_referrals",
+    "public.trainer_trial_notices",
+    "public.user_roles",
+    "public.workout_exercise_group_slots",
+    "public.workout_exercise_groups",
+    "public.workout_exercise_sets",
+    "public.workout_exercises",
+    "public.workout_start_receipts",
+    "public.workout_template_exercise_groups",
+    "public.workout_template_exercises",
+    "public.workout_templates",
+    "public.workouts",
+    "supabase_migrations.schema_migrations"
+  ],
+  "managedSchemas": [
+    "auth",
+    "storage"
+  ],
+  "managedTablePolicy": "Discover and copy all source tables and columns; preflight target compatibility; preserve UUID/password hashes",
+  "managedSystemHistory": [
+    "auth.schema_migrations",
+    "storage.migrations"
+  ],
+  "managedSystemHistoryPolicy": "Retain in full encrypted archive; do not overwrite target service migration versions",
+  "fullArchivePolicy": "All schemas and platform metadata retained in full.dump.aes; platform runtime configuration is reviewed/regenerated, not blindly activated",
+  "authSessionPolicy": "Auth data archived/copied; new JWT keys require re-authentication",
+  "writer": "relational-only",
+  "legacyAi": "immutable-copy-only; never call legacy import or initialize/reset budget/credits",
+  "restorePolicy": "empty identity-marked target only; single transaction; data checksums before commit; exact owners/ACL; metadata comparison; refuse duplicate imports"
 }
-

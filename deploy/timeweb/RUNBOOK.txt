@@ -1,0 +1,185 @@
+CoachFlow — M46 / официальный Supabase на Timeweb Cloud
+Редакция 03.12.2026. Только подготовка; действующий production не переключён.
+
+1. Состав и границы
+
+Используется прежний Supabase provider, auth.uid(), PostgREST/RLS/RPC и текущий контракт тренировок. Новый собственный Auth/API не создаётся. Старые server/src contracts и supabase/timeweb/0001_identity_and_request_context.sql для этого переноса НЕ использовать.
+
+Официальная база: Supabase self-hosted/v0.8.6, commit d65dacdb74d173f73839c98c09d74ddcc88a6502. 35 файлов закреплены в upstream.lock.json и проверяются по Git blob hash. PG image supabase/postgres:17.6.1.136: совместимый major/minor с исходным PostgreSQL 17.6. Точное соответствие расширений и Auth/Storage проверяется до импорта, а работа сервисов — после загрузки на Linux.
+
+Рядом с официальным Compose добавляются только coachflow-api и coachflow-web. Node host вызывает прежний api/coachflow-ai.ts, не повторяет запросы, сохраняет его авторизацию, бюджет, операции и восстановление. Неизвестные /api/* возвращают 404, а не HTML. Платёжной интеграции нет.
+
+Frontend собирается Vite, отдаётся Nginx. Кэш: hashed assets — immutable; app-version — no-store; API/SSE — no-store/no-transform, buffering и gzip на AI-маршруте отключены. HTTPS и WebSocket Realtime настроены. Публично доступны только 80/443; Supabase gateway, Studio, meta, pooler и Node API не публикуются отдельными портами. Опциональный PG-порт миграции привязан только к 127.0.0.1.
+
+Node image и Nginx image закреплены digest в Dockerfile. TS исполняемого контура компилируется без объединения модулей: сохраняются пути import.meta и профессиональных материалов. В runtime нет dev-loader; npm prune удаляет dev-зависимости. Секреты поступают через server env, не build args frontend. API запускается непривилегированным пользователем с read-only filesystem и tmpfs. Docker restart unless-stopped, health checks и graceful shutdown до 6 минут сохраняют время завершения текущей операции.
+
+Публичные AI-карточки и AI SEO-описание удалены локально. Вкладка/питомец владельца и двойная серверная проверка UUID/email сохранены. AI-таблицы/история/лимиты не удаляются. На новом стенде AI и paid gates изначально выключены.
+
+2. Что приобрести / что предоставить
+
+Рекомендуемая конфигурация: Timeweb Cloud, Premium NVMe, произвольная конфигурация, Москва (Россия), 4 vCPU, 8 GB RAM, 100 GB NVMe, Ubuntu 24.04 LTS x86_64, один публичный IPv4, доступ по SSH-ключу. GPU, отдельный managed PostgreSQL и платные AI-сервисы не нужны. Итоговую цену проверить в конфигураторе перед покупкой; заказ/списание не выполнялись.
+
+От владельца нужны: созданный сервер/IP и настроенный SSH-доступ; доступ к DNS выбранного домена или временного поддомена; возможность подтвердить/настроить SMTP у выбранного провайдера. Секреты и пароли не присылать в чат. Окончательный бренд не требуется: можно использовать технические app.<домен> и api.<домен>, затем заменить конфигурацию/сертификат и пересобрать frontend без переписывания бизнес-логики.
+
+Техническую установку, подготовку ключей, стека и перенос после предоставления доступа может выполнить агент. Личные действия владельца ограничены покупкой/доступами и проверкой почты/своего входа.
+
+3. Предварительные проверки на этом ПК
+
+npm ci
+npm run typecheck
+npm run lint
+npm run check:db
+npm run check:timeweb-premigration
+npm run check:public-site
+npm run timeweb:test
+npm run timeweb:rehearse
+
+Для timeweb:rehearse нужен PostgreSQL 17, включая сервер/pg_dump/pg_dumpall/pg_restore/psql. Установить COACHFLOW_PG_BIN на каталог bin, если он не найден по существующему локальному пути. Тест создаёт только новые синтетические БД на 127.0.0.1, запускает/останавливает собственный PG и сохраняет результаты в output/timeweb-m46. Встроенный Auth SQL fixture проверяет UUID/bcrypt/триггеры, но НЕ заменяет GoTrue HTTP.
+
+Docker/WSL на текущем ПК отсутствуют. Переносимый официальный Compose CLI проверил config --quiet, но контейнеры не запускались. Не выдавать этот результат за успешную квалификацию полного Docker-стека.
+
+4. Подготовка будущего Linux-сервера
+
+Установить обновления Ubuntu, Docker Engine с Compose plugin >=2.24.4, Node.js 26 и клиенты PostgreSQL 17; настроить firewall: SSH только с административных адресов, 80/443 публично. Не публиковать 5432/8000/3000/Studio. Проверить время/NTP и место на диске. Образы и зависимости загружаются из официальных источников; доступность registry из выбранной сети проверяется фактическим pull.
+
+Доставить проверенный исходный код в /opt/coachflow, без .env, output, .git и приватных файлов. Секреты будут созданы отдельно; .dockerignore защищает контекст сборки. Не копировать старые Android assets как frontend нового сервера.
+
+Из /opt/coachflow:
+
+  npm ci
+  node scripts/timeweb/bootstrap.mjs /opt/coachflow-qa
+  node scripts/timeweb/configure.mjs /opt/coachflow-qa https://app-test.example.ru https://api-test.example.ru coachflow-qa-01
+
+Заменить example.ru на контролируемый домен; это не рабочие адреса. bootstrap загружает только закреплённые файлы. configure создаёт новые .env, coachflow-api.env и migration.env с правами 0600, не перезаписывает существующие секреты, не печатает ключи. Для нового production окружения использовать отдельный каталог/identity, например /opt/coachflow-stack / timeweb-ru-01. Повторный configure на существующем стеке запрещён: смена домена не должна менять ключи/финансы.
+
+Проверить .env: COACHFLOW_SOURCE_DIR=/opt/coachflow; SITE_URL; SUPABASE_PUBLIC_URL; API_EXTERNAL_URL; APP_HOST/API_HOST; ADDITIONAL_REDIRECT_URLS; уникальный COMPOSE_PROJECT_NAME. SMTP_HOST/USER/PASS/ADMIN_EMAIL и SENDER_NAME заполняются приватно, production signup пока DISABLE_SIGNUP=true. Используются только public/extension search paths, coachflow_private не публикуется через REST.
+
+coachflow-api.env: server anon/service keys уже согласованы с новым стеком; owner UUID/email позднее берутся из текущего окружения владельца. AI_STORAGE_MODE=relational. AI_BETA_ENABLED и PAID/DOMAIN/EXTERNAL_DATA flags остаются false в репетиции. Финансовый AI_BETA_APPROVED_PLAN_SHA256 и AI_API_KEY переносятся защищённо из прежнего окружения, без изменения импортированных записей и без тестового вызова модели.
+
+Технический AI_BETA_EXECUTION_PLAN_SHA256 НЕЛЬЗЯ копировать из старого Vercel или брать из Windows-артефакта: новая сборка имеет другой fingerprint. Docker build вычисляет execution-manifest.json по фактически исполняемому runtime с прежней политикой 100 ₽ / 75 вызовов / 2 ₽ резерва. После проверки нового image прочитать его безопасно (без запуска сервера/модели):
+
+  docker compose --env-file .env -f docker-compose.yml -f coachflow.compose.yml run --rm --no-deps coachflow-api cat /app/execution-manifest.json
+
+Указать executionSha256 из ЭТОГО image в AI_BETA_EXECUTION_PLAN_SHA256. Финансовый APPROVED_PLAN SHA, authorization, журнал, лимит и резервы не менять. Это обычный технический fingerprint проверенного релиза, не новое финансовое согласование. Генератор и тест readiness не посылают платные запросы. Не включать paid flags до проверки соответствия нового runtime и импортированного состояния.
+
+5. HTTPS
+
+Нужны DNS A для обоих поддоменов на новый IPv4 и сертификат с SAN обоих имён. До открытия Nginx можно получить сертификат certbot --standalone (порт 80 ещё свободен). После получения поместить fullchain.pem/privkey.pem в <stack>/certs, права private key 0600. Не использовать самоподписанный сертификат для production.
+
+Для дальнейшего обновления предусмотрены webroot <stack>/acme и deploy/timeweb/renew-certificate.sh. Он выполняется на Linux с COACHFLOW_STACK, APP_HOST, API_HOST, CERT_EMAIL; копирует обновлённый сертификат, делает nginx -t и reload. Его можно вызывать ежедневным systemd timer; на этом этапе timer/CA-запросы не создавались. Проверить фактическое первое получение и renewal на сервере.
+
+6. Изолированная Docker-репетиция — до реальных данных
+
+В каталоге QA, в командах ниже -f используются явно; config без --quiet может вывести секреты, его не публиковать.
+
+  docker compose --env-file .env -f docker-compose.yml -f coachflow.compose.yml -f /opt/coachflow/deploy/timeweb/migration.compose.yml config --quiet
+  docker compose --env-file .env -f docker-compose.yml -f coachflow.compose.yml -f /opt/coachflow/deploy/timeweb/migration.compose.yml pull
+  docker compose --env-file .env -f docker-compose.yml -f coachflow.compose.yml -f /opt/coachflow/deploy/timeweb/migration.compose.yml build
+  docker compose --env-file .env -f docker-compose.yml -f coachflow.compose.yml -f /opt/coachflow/deploy/timeweb/migration.compose.yml up -d
+
+Дождаться healthy, проверить https://app-test.../healthz, /readyz и Supabase Auth health с public apikey. migration.compose.yml открывает только localhost:55432; допускается SSH tunnel. Прямой внешний PG требует проверенного TLS/CA, режим отключения проверки сертификата не используется.
+
+Из исходного кода:
+
+  node --env-file=/opt/coachflow-qa/migration.env scripts/timeweb/migrate.mjs init-target coachflow-qa-01
+  node --env-file=/opt/coachflow-qa/migration.env scripts/timeweb/apply-empty.mjs coachflow-qa-01
+
+apply-empty разрешён только на пустой маркированной QA-базе, применяет исходные M1–M46 и записывает ledger. Это НЕ способ импортировать рабочие данные. Никогда не запускать bundle/apply-empty поверх перенесённой базы.
+
+После включения настоящих сервисов:
+
+  COACHFLOW_SELFHOSTED_SMOKE=SYNTHETIC_TARGET_ONLY node --env-file=/opt/coachflow-qa/migration.env --import ./experiments/coachflow-ai/node-loader.mjs scripts/timeweb/smoke-supabase.mjs
+
+Скрипт создаёт только два новых синтетических Auth аккаунта с подтверждением admin API (без писем), проверяет вход паролем, PostgREST/RLS, Trial, атомарное создание/повтор/сохранение/завершение, замеры, отсутствие AI у обычного пользователя и удаление. Очищает только созданные им UUID. В Cloud *.supabase.co он запускаться отказывается. Настоящая доставка confirmation/recovery дополнительно проверяется владельцем после SMTP; admin createUser не подтверждает доставку почты.
+
+Free/Pro/referral/история/неизменность AI проверены native-тестом; на Linux повторить основные сценарии через PWA и сохранить evidence. Включить AI_BETA_ENABLED=true с правильной owner allowlist при PAID=false и проверить вход владельца/status; для обычного пользователя должен быть 404/скрытый интерфейс. Не отправлять generate/submit/quote ради проверки. Платные вызовы не нужны для квалификации переноса.
+
+QA-база после apply-empty непуста, импорт на неё будет отклонён. Для переноса создать новый чистый стек/каталог с другой identity/project name. Остановить QA-контейнеры штатным down без удаления её данных/томов; два официальных стека с фиксированными container_name одновременно на одном хосте не поднимать. Не использовать reset.sh/down -v для действующей базы.
+
+7. Резервирование и восстановление: формат пакета
+
+  node scripts/timeweb/migrate.mjs key /secure/offline-transfer.key
+
+Ключ 32 bytes, не печатается, существующий файл не заменяется. Сохранить отдельную копию вне сервера. Без ключа архив не восстановить. В SOURCE/TARGET env COACHFLOW_BACKUP_KEY_FILE указывает на этот ключ.
+
+Экспорт использует repeatable-read READ ONLY и один экспортированный snapshot для всех pg_dump. Приватный пакет содержит:
+- full.dump.aes: все схемы, включая managed/platform и историю;
+- application.dump.aes: public + coachflow_private + supabase_migrations;
+- managed-data.dump.aes: Auth/Storage данные с исходными UUID/хешами;
+- roles.sql.aes: определения ролей без database-role passwords (целевые пароли задаются заново, bcrypt пользователей Auth копируется);
+- manifest.json.aes: строки/счётчики/контрольные суммы, полные определения функций, индексы, constraints, владельцы/ACL/RLS/триггеры, extensions и ledger;
+- при указании COACHFLOW_CONFIG_DIRECTORY — зашифрованные .env, API env и TLS-файлы;
+- при Storage objects >0 обязателен COACHFLOW_STORAGE_ARCHIVE, созданный при согласованной остановке файловых изменений.
+
+AES-256-GCM проверяет подлинность содержимого; SHA-256 — целостность файлов. Незавершённый экспорт не получает финальный package.json и не считается резервной копией. Временные plaintext dumps удаляются после операции, каталоги/файлы создаются private. Никогда не помещать пакет/ключ в Git или Docker build context.
+
+Auth/Storage service migration versions НЕ накатываются поверх новых внутренних версий: они сохранены полностью в full.dump, а целевые остаются управляемыми сервисами. Схемы и типы колонок проверяются до записи. Системные Realtime/analytics/pooler данные архивируются и настраиваются для новой инфраструктуры отдельно; это не потерянные пользовательские тренировки. Непустые Vault/cron/net/custom platform payloads требуют явного переноса ключей/конфигурации; экспорт остановится, а не пропустит их молча. При появлении таких данных подготовку расширить до фактического переноса.
+
+8. Фактический перенос — только после успешной Linux-репетиции и отдельного решения о переключении
+
+Старый Vercel/Supabase остаются на месте. До финального snapshot:
+1) Объявить окно обслуживания; дать сохранить локальные черновики PWA/APK. Приостановить новые AI-команды и дождаться завершения текущих операций, не повторяя модель. Старые uncertain записи сохраняются; они сами по себе не требуют обнуления.
+2) Закрыть все пути записи, включая прямой SDK старых PWA/APK и Auth. Подготовлены freeze-source.sql/unfreeze-source.sql. В этом этапе они выполнялись ТОЛЬКО на синтетической базе. На Cloud сначала подтвердить доступ и действительность блокировки всех таблиц; одна транзакция с lock_timeout откатывается при невозможности получить блокировки. Временные freeze-триггеры не являются M47 и исключаются из активируемого импорта; остаются в полном архиве.
+3) Убедиться, что новые команды/регистрации/автосохранение действительно отклоняются. Простое выключение сайта Vercel не блокирует прямые запросы APK к Supabase.
+4) Создать финальный read-only export с source credentials в отдельном 0600 env-файле; не выводить connection string:
+
+  node --env-file=/secure/source.env scripts/timeweb/migrate.mjs export /secure/packages/final-M46
+
+5) Создать НОВЫЙ целевой стек official Supabase, дать Auth/Storage создать свои служебные таблицы, остановить внешние операции. Не выполнять apply-empty; public/coachflow_private/ledger должны быть пустыми. Проверить PostgreSQL 17 и точные имена/версии/схемы расширений из manifest. Сервисы могут инициализировать managed schema; затем на время импорта остановить auth/rest/realtime/storage/functions/Node/web, оставив DB. Не использовать команды остановки всего сервера с удалением томов.
+6) В <stack>/migration.env задать TARGET_DATABASE_URL (готов локальный URL) и путь к ключу исходного пакета. В текущей .env нового стека service/anon keys остаются новыми. Доступ через localhost/SSH, без публичного PG.
+
+  node --env-file=<stack>/migration.env scripts/timeweb/migrate.mjs init-target timeweb-ru-01
+  node --env-file=<stack>/migration.env scripts/timeweb/migrate.mjs restore /secure/packages/final-M46 timeweb-ru-01
+  node --env-file=<stack>/migration.env scripts/timeweb/migrate.mjs verify /secure/packages/final-M46
+
+Импорт требует marker identity, пустую цель и отсутствие предыдущего import receipt. В одной транзакции загружаются Auth/Storage и приложение; триггеры не перевыдаёт Trial/рефералы/кредиты; права восстанавливаются точно, а не наследуются от широких default grants целевого Postgres. Тела функций передаются без изменения байтов. Все данные проверяются до COMMIT; дополнительное сравнение функций/политик/ACL/индексов выполняется после. При любой ошибке цель остаётся закрытой. Повторный импорт и старый AI importer запрещены; не удалять import receipt для обхода защиты.
+
+7) Сверить 43 public + 2 private + ledger, все Auth/Storage rows, UUID/bcrypt, контрольные суммы, источники Pro/Trial/referral, reservations/credits/uncertain, замороженный legacy, receipts и текущие операции. Проверить orphan summary validate_copy_readonly.sql. Не пересчитывать/«исправлять» финансовую историю.
+8) Запустить сервисы, проверить password login существующего владельца и синтетического тренера, подтверждение/восстановление email, RLS, работу основной PWA. Новый JWT key/origin требует готовности к повторному входу; прозрачное сохранение всех сессий не гарантируется. Если Auth/Storage версия несовместима, не открывать трафик и не исправлять пользовательские данные наугад.
+9) Включить owner AI gate, перенести прежний финансовый APPROVED_PLAN SHA/allowlist/AI key и указать технический EXECUTION SHA из manifest нового image (раздел 4). Сохранить прежний бюджет/лимиты/резервы; никаких init-ledger/activate/reset/import-legacy. Status/вход можно проверить бесплатно. Не выполнять платный запрос самостоятельно.
+10) После всех GO-критериев подключить постоянный домен/опубликовать новый frontend, разрешить целевые операции/регистрации по выбранному режиму. Старый источник остаётся read-only. Проверить, что ни PWA, ни старый APK не пишут в него. Vercel/Cloud не удалять.
+
+9. Критерии GO
+
+Все обязательны: полный Linux Docker build/pull/up; healthy и публичный HTTPS; M46 и все checksums/ACL/indexes/functions/RLS PASS; владельцы совпадают; нет потерь/дубликатов Auth/domain/financial/legacy; idempotency receipts работают; существуют ключ и проверенное независимое восстановление target backup; настоящий Auth password login и почтовые сценарии; два тренера изолированы; реальные тесты клиентов/плана/факта/завершения/истории/замеров; Free/Trial/Pro/referral сохраняются; обычный пользователь не видит AI; owner beta доступна без авто-платных проб; source writers закрыты, target writer один; Android план обновления согласован.
+
+Ни config --quiet, ни 42 native checks, ни admin-confirmed synthetic login не заменяют отсутствующие пункты. Сейчас GO на переключение не выдан.
+
+10. Возврат без потери выполненных операций
+
+До первой целевой записи: вернуть прежний frontend/DNS и снять source freeze после подтверждения, что target не принял новые данные. Старый источник сохранён неизменным.
+
+После начала target writes: НЕ возвращать запись в старую Cloud-базу простым DNS/env rollback — новые тренировки/финансовые операции будут потеряны. Сначала остановить целевые записи, сохранить актуальный зашифрованный пакет/receipt и определить delta. Предпочтительный быстрый возврат приложения — предыдущий проверенный код, пересобранный под ТОТ ЖЕ новый Supabase, без отката данных. Возврат именно базы требует обратной репетиции/синхронизации и проверки всех новых операций; старую непустую базу миграционный CLI намеренно не перезаписывает. Никогда не разрешать запись одновременно в обе базы.
+
+11. Регулярная копия целевой инфраструктуры и независимое восстановление
+
+В приватном backup env: SOURCE_DATABASE_URL целевого PG, COACHFLOW_BACKUP_KEY_FILE, COACHFLOW_CONFIG_DIRECTORY=<stack>. При Storage objects >0 сначала согласованно остановить файловые изменения и создать storage tar; указать его путь. Не использовать живую копию PGDATA как логическую резервную копию.
+
+  node --env-file=/secure/target-backup.env scripts/timeweb/migrate.mjs export /secure/backups/UNIQUE-DATED-DIRECTORY
+
+Каждый пакет в новый каталог. Хранить копию вне этого SSD/сервера; ключ — отдельно. Расписание/место вне сервера и retention выбираются владельцем, платный backup service не подключён.
+
+Для восстановления поднять отдельный пустой совместимый стек, init-target с новой identity, restore и verify. Серверные env/TLS/Storage можно извлечь только в новый неактивный каталог:
+
+  node --env-file=/secure/recovery.env scripts/timeweb/migrate.mjs recover-files /secure/backups/PACKAGE /secure/recovered-config
+
+Не применять извлечённые paid flags, старые домены или ключи автоматически к работающим сервисам. Проверить конфигурацию, держать платные обращения выключенными в репетиции, затем повторить Auth/RLS/доменную квалификацию. Никаких автоматических повторов Luna при восстановлении pending/unknown операции.
+
+12. Домен, PWA, Android
+
+Домен задаётся в .env (SITE_URL/API_EXTERNAL_URL/SUPABASE_PUBLIC_URL/APP_HOST/API_HOST/redirects) и API env (APP_PUBLIC_URL/AI_BETA_ALLOWED_ORIGIN). После изменения пересобрать frontend, заменить сертификат, перезапустить соответствующие сервисы. Ключи, UUID и бюджет не пересоздавать.
+
+Inter теперь раздаётся локально в тех же начертаниях: 7 WOFF2 subsets, без обязательного Google Fonts запроса браузера. Лицензия включена в public/fonts/Inter-OFL.txt, источники и SHA-256 — src/assets/fonts/sources.json. Название, цвета и размеры интерфейса не менялись.
+
+PWA manifest использует относительные URL. Смена origin не переносит localStorage/черновики/установленную иконку автоматически: до переключения сохранить черновики, после него войти/установить приложение по новому адресу.
+
+Для будущей Android сборки задаются VITE_SUPABASE_PROJECT_ID и COACHFLOW_SUPABASE_PROJECT_ID с одной стабильной identity, новый API URL и VITE_WEB_APP_URL; pinned coachflow-native.json должен содержать ту же identity. Cloud defaults сохранены, test profile всё ещё жёстко привязан к прежнему Test ref. Старый APK с embedded Cloud frontend сам не переключится; новый APK/установка/обновление — отдельный этап. В этом этапе cap sync/build/sign/publish не выполнялись.
+
+13. Источники и пределы текущей готовности
+
+https://supabase.com/docs/guides/self-hosting/docker
+https://supabase.com/docs/guides/self-hosting/restore-from-platform
+https://supabase.com/docs/guides/self-hosting/postgres-upgrade-17
+https://timeweb.cloud/docs/cloud-servers/manage-servers/create-server
+
+Подготовка воспроизводима локально, но действительный Linux стек/SMTP/HTTPS/телефоны ещё требуют квалификации после появления сервера. Код и данные production, цены, тарифные ограничения, профессиональная библиотека, Android-релиз и действующий финансовый журнал не изменены. Новых платных AI-запросов нет.

@@ -1,61 +1,23 @@
-/*
-  READ ONLY. Run separately on source and target and compare the JSON result.
-  The identity table is resolved per environment without mutating either DB.
-*/
-WITH application_tables(table_name) AS (
-  VALUES
-    ('trainer_profiles'), ('clients'), ('client_measurements'),
-    ('exercise_library'), ('trainer_hidden_exercises'),
-    ('trainer_favorite_exercises'), ('workout_templates'),
-    ('workout_template_exercises'), ('workout_template_exercise_groups'),
-    ('workouts'), ('workout_exercises'), ('workout_exercise_sets'),
-    ('workout_exercise_groups'), ('workout_exercise_group_slots'),
-    ('user_roles'), ('feedback')
+-- Read-only quick inventory. Use scripts/timeweb/migrate.mjs verify for full row/ACL checksums.
+WITH relations AS (
+ SELECT n.nspname schema_name,c.relname table_name,c.relrowsecurity rls
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN('public','coachflow_private','supabase_migrations','auth','storage')
+ AND c.relkind IN('r','p')
 ), counts AS (
-  SELECT table_row.table_name,
-    (xpath('/row/count/text()', query_to_xml(
-      format('SELECT count(*) AS count FROM public.%I', table_row.table_name),
-      false, true, ''
-    )))[1]::text::bigint AS row_count
-  FROM application_tables AS table_row
-), foreign_key_violations AS (
-  SELECT
-    (SELECT count(*) FROM public.clients AS child
-      LEFT JOIN public.trainer_profiles AS parent ON parent.id = child.trainer_id
-      WHERE parent.id IS NULL) AS clients_without_trainer,
-    (SELECT count(*) FROM public.workouts AS child
-      LEFT JOIN public.clients AS parent ON parent.id = child.client_id
-      WHERE parent.id IS NULL) AS workouts_without_client,
-    (SELECT count(*) FROM public.workout_exercises AS child
-      LEFT JOIN public.workouts AS parent ON parent.id = child.workout_id
-      WHERE parent.id IS NULL) AS exercises_without_workout,
-    (SELECT count(*) FROM public.workout_exercise_sets AS child
-      LEFT JOIN public.workout_exercises AS parent ON parent.id = child.workout_exercise_id
-      WHERE parent.id IS NULL) AS sets_without_exercise
-), sequence_inventory AS (
-  SELECT count(*)::bigint AS application_sequence_count
-  FROM pg_catalog.pg_class AS relation
-  JOIN pg_catalog.pg_namespace AS namespace_row
-    ON namespace_row.oid = relation.relnamespace
-  WHERE namespace_row.nspname = 'public' AND relation.relkind = 'S'
+ SELECT schema_name,table_name,rls,
+ (xpath('/row/count/text()',query_to_xml(format('SELECT count(*) AS count FROM %I.%I',schema_name,table_name),false,true,'')))[1]::text::bigint row_count
+ FROM relations
 )
 SELECT jsonb_build_object(
-  'database', current_database(),
-  'server_version', current_setting('server_version'),
-  'tables', (SELECT jsonb_object_agg(table_name, row_count ORDER BY table_name) FROM counts),
-  'foreign_key_violations', (SELECT to_jsonb(foreign_key_violations) FROM foreign_key_violations),
-  'application_sequences', (SELECT application_sequence_count FROM sequence_inventory),
-  'workout_group_integrity', jsonb_build_object(
-    'slot_workout_mismatch', (
-      SELECT count(*) FROM public.workout_exercise_group_slots AS slot
-      JOIN public.workout_exercises AS exercise ON exercise.group_slot_id = slot.id
-      WHERE exercise.workout_id <> slot.workout_id
-    ),
-    'group_workout_mismatch', (
-      SELECT count(*) FROM public.workout_exercise_groups AS exercise_group
-      JOIN public.workout_exercise_group_slots AS slot ON slot.group_id = exercise_group.id
-      WHERE exercise_group.workout_id <> slot.workout_id
-    )
-  )
+ 'postgres',current_setting('server_version'),
+ 'public_table_count',(SELECT count(*) FROM relations WHERE schema_name='public'),
+ 'ledger',(SELECT jsonb_agg(version ORDER BY version) FROM supabase_migrations.schema_migrations),
+ 'tables',(SELECT jsonb_agg(to_jsonb(counts) ORDER BY schema_name,table_name) FROM counts),
+ 'policy_checksum',(SELECT md5(coalesce(string_agg(to_jsonb(p)::text,'' ORDER BY schemaname,tablename,policyname),'')) FROM pg_policies p WHERE schemaname IN('public','coachflow_private')),
+ 'foreign_key_violations',jsonb_build_object(
+  'clients_without_auth',(SELECT count(*) FROM public.clients c LEFT JOIN auth.users u ON u.id=c.trainer_id WHERE u.id IS NULL),
+  'workouts_without_client',(SELECT count(*) FROM public.workouts w LEFT JOIN public.clients c ON c.id=w.client_id WHERE c.id IS NULL),
+  'sets_without_exercise',(SELECT count(*) FROM public.workout_exercise_sets s LEFT JOIN public.workout_exercises e ON e.id=s.workout_exercise_id WHERE e.id IS NULL)
+ )
 ) AS coachflow_copy_validation;
-

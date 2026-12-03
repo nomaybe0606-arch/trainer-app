@@ -70,7 +70,7 @@ android.applicationVariants.all { variant ->
             def config = new groovy.json.JsonSlurper().parse(file("src/main/assets/capacitor.config.json"))
             def testProfile = variant.flavorName == "trialTest"
             def expectedId = testProfile ? "com.coachflow.app.test" : "com.coachflow.app"
-            def expectedRef = testProfile ? "njoazsdgeehxvaieyodw" : "hcmkxgdavtxeeekvucis"
+            def expectedRef = testProfile ? "njoazsdgeehxvaieyodw" : (System.getenv('COACHFLOW_SUPABASE_PROJECT_ID') ?: "hcmkxgdavtxeeekvucis")
             if (pinned.applicationId != expectedId || config.appId != expectedId || pinned.supabaseRef != expectedRef ||
                 pinned.environment != (testProfile ? "test" : "production") || config.plugins.LiveUpdate.autoUpdateStrategy != "none") {
                 throw new GradleException("Refusing to package mismatched CoachFlow environment")

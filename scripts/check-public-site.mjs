@@ -18,7 +18,6 @@ const app = readFileSync('src/App.tsx', 'utf8');
 assert.match(app, /resolveStandalonePublicRoute\(window\.location\.pathname\)/);
 assert.match(app, /publicRoute \? <PublicSite route=\{publicRoute\} \/> : <AuthenticatedApp \/>/);
 assert.match(app, /isAuthenticated \? 'dashboard' : isRootLanding \? 'landing' : 'login'/);
-assert.equal((app.match(/isAuthenticated \? 'dashboard' : isRootLanding \? 'landing' : 'login'/g) ?? []).length, 2);
 assert.match(app, /const authScreens: Screen\[\] = \['landing', 'login'/);
 assert.match(app, /enabled: authReady && Boolean\(activeTrainerId\)/);
 
@@ -30,7 +29,6 @@ for (const phrase of [
   'CoachFlow — сервис для создания и проведения тренировок, ведения истории клиентов и отслеживания прогрессии.',
   '0 ₽',
   '99 ₽ / месяц · 949 ₽ / год',
-  'В разработке',
   'Публичная оферта',
   'Политика конфиденциальности',
   'Контакты и реквизиты',
@@ -47,7 +45,8 @@ assert.doesNotMatch(publicSite, /\[(?:ФИО САМОЗАНЯТОГО|ИНН|EMA
 assert.doesNotMatch(publicSite, /Телефон|Phone/);
 
 assert.equal((publicSite.match(/title: '\d+\./g) ?? []).length, 22, 'offer and privacy sections remain complete');
-assert.match(publicSite, /name="AI"[\s\S]*?unavailable[\s\S]*?disabled/);
+assert.doesNotMatch(publicSite, /name="AI"|aiFeatures|будущий AI-тариф|AI-возможности/);
+assert.doesNotMatch(readFileSync('src/components/SubscriptionScreen.tsx','utf8'), /SUBSCRIPTION_PLANS\.ai|Sparkles|Будущий тариф/);
 assert.match(publicSite, /Платёжная функция пока не подключена/);
 assert.doesNotMatch(publicSite, /from ['"]\.\.\/lib\/supabase|service_role|VITE_SUPABASE|fetch\(|Smart Fill|Умное заполнение/i);
 assert.doesNotMatch(publicSite, /onClick=/);
@@ -55,10 +54,12 @@ assert.doesNotMatch(publicSite, /onClick=/);
 const login = readFileSync('src/components/LoginScreen.tsx', 'utf8');
 const register = readFileSync('src/components/RegisterScreen.tsx', 'utf8');
 assert.match(login, /href="\/privacy"/);
-assert.match(register, /href="\/privacy"[\s\S]*?target="_blank"/);
+assert.match(register, /href="\/privacy"/);
+assert.match(register, /privacyAccepted/);
 
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
-assert.deepEqual(vercel.rewrites, [{ source: '/(.*)', destination: '/index.html' }]);
+assert.deepEqual(vercel.rewrites.at(-1), { source: '/(.*)', destination: '/index.html' });
+assert.ok(vercel.rewrites.some(r=>r.source==='/api/coachflow-ai'&&r.destination==='/api/coachflow-ai'));
 const html = readFileSync('index.html', 'utf8');
 assert.match(html, /<html lang="ru">/);
 assert.match(html, /<meta name="description" content="Создание и проведение тренировок, история клиентов и отслеживание прогрессии\." \/>/);

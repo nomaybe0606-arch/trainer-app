@@ -1,0 +1,419 @@
+{
+  "stage": "Timeweb preparation checkpoint before CoachMate rebrand",
+  "date": "2026-12-03",
+  "baseline": "1bada32294ab5f02dbc5bbf2bc3e11d2759ee791",
+  "scope": {
+    "modified": 17,
+    "newFiles": 40
+  },
+  "safety": {
+    "filesRead": 57,
+    "secretPatternFindings": 0,
+    "matchedLocalCredentialValues": 0,
+    "privateArchives": 0,
+    "ownerEmailExampleRedacted": true,
+    "notes": "New fixtures contain synthetic accounts only. Existing public operator/contact information remains unchanged. No production data was exported."
+  },
+  "previousChecks": {
+    "stage": "Timeweb M46 preparation",
+    "baseline": "1bada32294ab5f02dbc5bbf2bc3e11d2759ee791",
+    "date": "2026-12-03",
+    "nativePostgres": {
+      "syntheticOnly": true,
+      "checks": 42,
+      "status": "PASS"
+    },
+    "existingAiTests": {
+      "passed": 431,
+      "paidCalls": 0
+    },
+    "hostConfigTests": {
+      "passed": 8
+    },
+    "compiledRuntime": {
+      "newExecutionFingerprintAccepted": true,
+      "financialJournalChanged": false,
+      "syntheticReadinessOnly": true,
+      "paidCalls": 0,
+      "auth401": true,
+      "oldExecutionFingerprintRejected": true
+    },
+    "frontend": {
+      "status": "PASS",
+      "targetApi": "https://api.example.ru",
+      "serverSecretsBundled": false,
+      "externalFontRequests": false,
+      "androidBuilt": false,
+      "productionChanged": false
+    },
+    "compose": {
+      "status": "PASS",
+      "composeVersion": "5.8.1",
+      "configurationOnly": true,
+      "containersStarted": false,
+      "supabaseFilesVerified": 35,
+      "postgresImage": "supabase/postgres:17.6.1.136",
+      "publicPorts": [
+        "80",
+        "443"
+      ],
+      "gatewayPublished": 0,
+      "poolerPublished": 0,
+      "apiReadonly": true
+    },
+    "typecheckLintApi": "PASS",
+    "productionChanged": false,
+    "containersStarted": false,
+    "commitPushDeploy": false,
+    "blockers": [
+      "Linux Docker build/up and real Supabase HTTP qualification",
+      "Server access and domain/DNS/TLS/SMTP",
+      "Actual source schema preflight and isolated import",
+      "Physical PWA/Android checks"
+    ]
+  },
+  "files": [
+    {
+      "path": ".dockerignore",
+      "bytes": 322,
+      "sha256": "9f12564259caad6e7a821a03b54b38cda5bf919c547084fcae55263ed8dc5b1b",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": ".env.example",
+      "bytes": 483,
+      "sha256": "5dcb335db70d89601541d63217564cde6cbd6a100ac2472e5365e4b666004112",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 1291,
+      "sha256": "59f212b49fed252e1293c8583ce88b1a5ae41085dfbd8fd0ad9451837f19e188",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "android/app/build.gradle",
+      "bytes": 3718,
+      "sha256": "ca65fa2740b2003db2bd9b57aa1b7cd33903438c2e9aa28d26e3b1194ad942e8",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "api/tsconfig.json",
+      "bytes": 315,
+      "sha256": "34500dbca2b63a34370f0e885fb21115dca80bb1b26bdd33dd8ccb82dd6c78dc",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/Dockerfile",
+      "bytes": 1627,
+      "sha256": "688d5057f614b1362a3a89ffacc9dad9defc5617c4b8a2c287074a5ade13fb8f",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/RUNBOOK.txt",
+      "bytes": 32775,
+      "sha256": "9ca6c13f1039b348acb2cd2950ca42e49ea99b5d7368a766c8f906559fbe4ed4",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/STEP1-RESULT.txt",
+      "bytes": 17350,
+      "sha256": "8b7c2cd51b289c082a4da8aa725794e69d53dacb932dbc20c8f3d1dbb10748b4",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/coachflow-api.env.example",
+      "bytes": 792,
+      "sha256": "f893c2201a79d451ba9f5684a64fc2bb2bb5fa7007efe8ab3aa21897b6006f64",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/coachflow.compose.yml",
+      "bytes": 1807,
+      "sha256": "e992f617e940924f4784600a0d8a610ff4c89b8d3f4ea120cb05aa36a8fa4890",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/migration.compose.yml",
+      "bytes": 212,
+      "sha256": "c0482824ce6c5f4b8b02ff05c243058f5d4f12a28206c105942d313642af1cd6",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/nginx.conf.template",
+      "bytes": 3857,
+      "sha256": "d73d6cfd89b67ff64dbe12624c33646139c3c40f8a22f45fe5a16464f8bff558",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/renew-certificate.sh",
+      "bytes": 1146,
+      "sha256": "cfe5cc1a5f77fea43cbc84ce91e865193fd82b0e2353c7b99485bc5d7428fbe8",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "deploy/timeweb/upstream.lock.json",
+      "bytes": 5384,
+      "sha256": "056cd9a373934269167b86f490ead036ba61c4cbf81d682a4a5a6af24dd0e821",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 227276,
+      "sha256": "84f39a40ee71d880e79638045fdb2559202b4c4df4d54e533b08e55200b02024",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "package.json",
+      "bytes": 6897,
+      "sha256": "319971a4a39c9311523a9602cc8d45f249ac87baf460ce50983c18e3458c645e",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "public/fonts/Inter-OFL.txt",
+      "bytes": 4377,
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/check-public-site.mjs",
+      "bytes": 4098,
+      "sha256": "64614ba3ef2fe66f6f1aaf072b907de973d34b23345cc03483df504fd28ed813",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/check-timeweb-premigration.mjs",
+      "bytes": 2084,
+      "sha256": "b7518aa88efe27f29501ae64126d61e06fba6a63adebd09e2fa8fe817826e168",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/apply-empty.mjs",
+      "bytes": 1592,
+      "sha256": "04701fb916c868d4f15b00e1d47602f1850f607f61c078479da49114e2ec4bd0",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/archive.mjs",
+      "bytes": 1938,
+      "sha256": "2b94ec8b0ee37c0f7e258474a2513c27177fc488193e71bb7bc575e7febc4265",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/bootstrap.mjs",
+      "bytes": 2575,
+      "sha256": "0a636abc700e2b564e1c8302fc6a9525a22798b2ff405e4476172a556f20cea1",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/build-check.mjs",
+      "bytes": 1796,
+      "sha256": "ac6add3df6e024334c2ae0b482a37690fd70480cde6d2464b09d88ad51945c4b",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/compile-runtime.mjs",
+      "bytes": 1109,
+      "sha256": "4481d7a3f6887a348adf7186909fbb008ebc56c241f63f1440396334d6791034",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/config.test.mjs",
+      "bytes": 3418,
+      "sha256": "cd6ac52f1edc0f2a2c281bae46244e25cbc02f498fb6d3e3b3a955265c380692",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/configure.mjs",
+      "bytes": 4365,
+      "sha256": "e501376d130f0a0a91ce02290186efb1b364500a9d2b6dd0fbff5af13cde4c46",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/execution-plan.mjs",
+      "bytes": 1214,
+      "sha256": "f5da232900e111745b89701c631b911a00092d9bfb413d1887be72365f8086d7",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/generate-manifest.mjs",
+      "bytes": 1967,
+      "sha256": "9f28c43ddf42ae2b895ba1908682c9b028aae0ddb88586c9742c3b5abc1b2bd1",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/host.test.mjs",
+      "bytes": 2706,
+      "sha256": "7a5acda75affff6f14ea5de20487895b60d1bde2f99be20d0b76fa9dd0cf4a0b",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/inventory.mjs",
+      "bytes": 7375,
+      "sha256": "50953c68033dba77e081d93f555c720536c992543395369d7bc6445984604733",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/migrate.mjs",
+      "bytes": 21465,
+      "sha256": "0a575e78bd91494d225fe44e54c7506e8779f026e7aa37627c522d88387c6b6f",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/rehearse-native.mjs",
+      "bytes": 17909,
+      "sha256": "363b7a4d72fa3ea618ef5833feec4d5d0234900b90d14f40c255e72fb55d6514",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/runtime-smoke.mjs",
+      "bytes": 2747,
+      "sha256": "349dc269c8edb824e86c000f287db0355921febb43e3f83f3ef706c7f0886f78",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "scripts/timeweb/smoke-supabase.mjs",
+      "bytes": 4772,
+      "sha256": "258a081f67024356fd994af7970e13186b7148b126d253354716b86dc1e88e1b",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "server/timeweb/host.mjs",
+      "bytes": 2315,
+      "sha256": "eab4acb521b7334d75f0f6a891ee08b69a7adf5d11b75effe5806a25e2aead9c",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "server/timeweb/main.mjs",
+      "bytes": 753,
+      "sha256": "ab47432a6fcc7329ccd9a3167aca7d88a4487d60ad42daf8a94921bea76c3980",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/App.tsx",
+      "bytes": 20461,
+      "sha256": "e953cc651ccdc9a1e27761dee30104337ff76a137eb729776cfc8ad1be5174f5",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/assets/fonts/inter-cyrillic-ext.woff2",
+      "bytes": 25960,
+      "sha256": "ca157063339ac4ad418f214f3abfed119b0798ab4d377386ce5c9e5a7a435ebd",
+      "type": "licensed WOFF2 font"
+    },
+    {
+      "path": "src/assets/fonts/inter-cyrillic.woff2",
+      "bytes": 18748,
+      "sha256": "71d5ee93cc1e9f1d520a3a8b66456de18c7879d8df09d57fcd2eaff75fef0075",
+      "type": "licensed WOFF2 font"
+    },
+    {
+      "path": "src/assets/fonts/inter-greek-ext.woff2",
+      "bytes": 11232,
+      "sha256": "6e9e020a25f9b56d418f2c085b1d3c09725a4da23fe693a5b463064606732190",
+      "type": "licensed WOFF2 font"
+    },
+    {
+      "path": "src/assets/fonts/inter-greek.woff2",
+      "bytes": 18996,
+      "sha256": "1be3448e292fbf05ffe176fe1e43f135013d50b1e7d324ad1a558f623d3bb6f6",
+      "type": "licensed WOFF2 font"
+    },
+    {
+      "path": "src/assets/fonts/inter-latin-ext.woff2",
+      "bytes": 85068,
+      "sha256": "34b9c504cab7a73e37b746343a449132e56cf7b5481af2cb81dc74dcff25c956",
+      "type": "licensed WOFF2 font"
+    },
+    {
+      "path": "src/assets/fonts/inter-latin.woff2",
+      "bytes": 48256,
+      "sha256": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+      "type": "licensed WOFF2 font"
+    },
+    {
+      "path": "src/assets/fonts/inter-vietnamese.woff2",
+      "bytes": 10252,
+      "sha256": "5c66f9e07e90c6d4ac4922cc68d60de26c17b1858e677fb5e603fce3952b3ff2",
+      "type": "licensed WOFF2 font"
+    },
+    {
+      "path": "src/assets/fonts/inter.css",
+      "bytes": 2079,
+      "sha256": "c8c9704b7c74d83efb9e78dbe7de7b907573b10f7438541fdb712bfa49267e35",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/assets/fonts/sources.json",
+      "bytes": 1628,
+      "sha256": "e6a7a33ab849d611737a3bed5278d2313971bd9be16dbc4240e11f129bba7cba",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/components/PublicSite.tsx",
+      "bytes": 31064,
+      "sha256": "0c0ec8dfe1a25a4d680ff4c687f766fc8aaab417240ea15249f3edcdb6f3767c",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/components/SubscriptionScreen.tsx",
+      "bytes": 5520,
+      "sha256": "b0f6a0669b929778231090815106619b945756db1e703b2588e8052e380066e9",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/index.css",
+      "bytes": 11354,
+      "sha256": "8625599d8c922ea3806c5d6af7da7e3a7c5fd3782ce20d3cf9c00316dce09087",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/lib/deploymentIdentity.ts",
+      "bytes": 473,
+      "sha256": "5fb6f7869daad92e88915ffae85df65046119d8f22044fb1a8f290a15c4a70f9",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/lib/nativeRuntime.ts",
+      "bytes": 1799,
+      "sha256": "9ebe0e12c053de4371662ebc0f05e5943edbfd52339b1d734ca465b9fea40646",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "bytes": 698,
+      "sha256": "4856aa2252846b9aefd01ca1e8850aa1290ff091cfa23f4daabdb6bcb6078dbb",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "supabase/timeweb/README.md",
+      "bytes": 2051,
+      "sha256": "b4b72970d8bd6aef8e668e4c1404466f888471699fcaf8c18444166babb923bc",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "supabase/timeweb/copy-manifest.json",
+      "bytes": 8959,
+      "sha256": "1dbcfb9191c307eb7652c4bc8d33b9b3432dc50dffc2de232d04d3d95e3380da",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "supabase/timeweb/freeze-source.sql",
+      "bytes": 1782,
+      "sha256": "32afe773156d8360afdaf654c0d63519d5f4866cfbea0b73f846d0585566ad7d",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "supabase/timeweb/unfreeze-source.sql",
+      "bytes": 668,
+      "sha256": "935a6429e0c6a91b5e4dbefa393a2acf6c84ec77c967c877a439a60939bb9fc1",
+      "type": "text source/configuration/document"
+    },
+    {
+      "path": "supabase/timeweb/validate_copy_readonly.sql",
+      "bytes": 1639,
+      "sha256": "ce3955bb778967e03be07dc8a9a2dbeb560c0ce05aec103211fc4a8373df1f91",
+      "type": "text source/configuration/document"
+    }
+  ]
+}

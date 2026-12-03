@@ -1,0 +1,16 @@
+import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
+import {parseEnv} from 'node:util';
+import {spawnSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {resolve,join} from 'node:path';
+const config=parseEnv(await readFile(process.argv[2]??'output/timeweb-m46/stack/.env','utf8'));
+const output=resolve('output/timeweb-m46/web');await mkdir(output,{recursive:true});
+const env={...process.env,VITE_SUPABASE_URL:config.SUPABASE_PUBLIC_URL,VITE_SUPABASE_ANON_KEY:config.ANON_KEY,VITE_SUPABASE_PROJECT_ID:config.COACHFLOW_PROJECT_ID,VITE_WEB_APP_URL:config.SITE_URL,VITE_DATA_PROVIDER:'supabase'};
+const build=spawnSync(process.execPath,['node_modules/vite/bin/vite.js','build','--outDir',output],{env,stdio:'inherit',windowsHide:true});if(build.status!==0)throw Error('Target frontend build failed');
+const assets=await readdir(join(output,'assets'));let text='';for(const name of assets.filter(n=>n.endsWith('.js')))text+=await readFile(join(output,'assets',name),'utf8');
+let css='';for(const name of assets.filter(n=>n.endsWith('.css')))css+=await readFile(join(output,'assets',name),'utf8');
+assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(css),'Fonts served locally');
+assert.ok(text.includes(config.SUPABASE_PUBLIC_URL),'Self-hosted API URL embedded');
+for(const key of ['SERVICE_ROLE_KEY','JWT_SECRET','POSTGRES_PASSWORD','DASHBOARD_PASSWORD'])assert.ok(!text.includes(config[key]),'Server secret not bundled: '+key);
+await writeFile('output/timeweb-m46/build-check.json',JSON.stringify({status:'PASS',targetApi:config.SUPABASE_PUBLIC_URL,serverSecretsBundled:false,externalFontRequests:false,androidBuilt:false,productionChanged:false},null,2));
+console.log('PASS self-hosted frontend build; server secrets absent from JS assets.');

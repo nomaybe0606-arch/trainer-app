@@ -9,7 +9,6 @@ import {
   LockKeyhole,
   Mail,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -24,7 +23,7 @@ const metadata: Record<PublicRoute, { title: string; description: string }> = {
   },
   '/pricing': {
     title: 'Тарифы CoachFlow',
-    description: 'Тарифы Free, Pro и будущий AI-тариф CoachFlow.',
+    description: 'Тарифы Free и Pro для работы тренера в CoachFlow.',
   },
   '/offer': {
     title: 'Публичная оферта CoachFlow',
@@ -68,11 +67,6 @@ const proFeatures = [
   'Эксклюзивные темы',
   'Цветовые метки клиентов',
   'Любимые упражнения',
-];
-
-const aiFeatures = [
-  'Все возможности Pro',
-  'AI-возможности будут описаны перед запуском тарифа',
 ];
 
 const offerSections = [
@@ -371,7 +365,7 @@ function PricingPage() {
         </p>
       </div>
 
-      <div className="mt-9 grid gap-4 lg:grid-cols-3">
+      <div className="mt-9 grid gap-4 lg:grid-cols-2">
         <PublicPlanCard name="Free" price="0 ₽" features={freeFeatures} action={<a href="/app" className="btn-secondary mt-5 w-full py-3 text-center">Войти</a>} />
         <PublicPlanCard
           name="Pro"
@@ -379,14 +373,6 @@ function PricingPage() {
           features={proFeatures}
           highlighted
           action={<button type="button" className="btn-primary mt-5 w-full py-3" disabled>Оплата пока недоступна</button>}
-        />
-        <PublicPlanCard
-          name="AI"
-          price="В разработке"
-          badge="Скоро"
-          features={aiFeatures}
-          unavailable
-          action={<button type="button" className="btn-secondary mt-5 w-full py-3" disabled>В разработке</button>}
         />
       </div>
     </main>
@@ -396,31 +382,26 @@ function PricingPage() {
 function PublicPlanCard({
   name,
   price,
-  badge,
   features,
   highlighted = false,
-  unavailable = false,
   action,
 }: {
   name: string;
   price: string;
-  badge?: string;
   features: string[];
   highlighted?: boolean;
-  unavailable?: boolean;
   action: ReactNode;
 }) {
   return (
-    <section className={`card flex flex-col p-5 ${highlighted ? 'ring-2 ring-primary-200' : ''} ${unavailable ? 'border border-dashed border-gray-300 opacity-75' : ''}`}>
+    <section className={`card flex flex-col p-5 ${highlighted ? 'ring-2 ring-primary-200' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            {unavailable ? <Sparkles className="h-5 w-5 text-gray-400" aria-hidden="true" /> : <ShieldCheck className="h-5 w-5 text-primary-600" aria-hidden="true" />}
+            <ShieldCheck className="h-5 w-5 text-primary-600" aria-hidden="true" />
             <h2 className="text-xl font-bold text-gray-900">{name}</h2>
           </div>
           <p className="mt-2 min-h-12 text-lg font-semibold leading-snug text-gray-800">{price}</p>
         </div>
-        {badge && <span className="badge-gray shrink-0">{badge}</span>}
       </div>
       <ul className="mt-5 flex-1 space-y-2.5">
         {features.map(feature => (

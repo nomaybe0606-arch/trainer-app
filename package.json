@@ -55,14 +55,23 @@
     "ai:luna:activate": "node --env-file-if-exists=experiments/coachflow-ai/.env.luna-mvp.local --import ./experiments/coachflow-ai/node-loader.mjs --experimental-strip-types experiments/coachflow-ai/src/mvp/luna/cli.ts activate",
     "test:ai-luna": "node --import ./experiments/coachflow-ai/node-loader.mjs --experimental-strip-types --test experiments/coachflow-ai/src/mvp/luna/luna.test.ts",
     "ai:beta:css": "node scripts/build-ai-beta-css.mjs",
-    "test:ai-beta": "node --import ./experiments/coachflow-ai/node-loader.mjs --experimental-strip-types --test experiments/coachflow-ai/src/beta/beta.test.ts"
+    "test:ai-beta": "node --import ./experiments/coachflow-ai/node-loader.mjs --experimental-strip-types --test experiments/coachflow-ai/src/beta/beta.test.ts",
+    "timeweb:bootstrap": "node scripts/timeweb/bootstrap.mjs",
+    "timeweb:configure": "node scripts/timeweb/configure.mjs",
+    "timeweb:compile": "node scripts/timeweb/compile-runtime.mjs && node scripts/timeweb/execution-plan.mjs",
+    "timeweb:test": "node --import ./experiments/coachflow-ai/node-loader.mjs --test scripts/timeweb/host.test.mjs scripts/timeweb/config.test.mjs",
+    "timeweb:rehearse": "node scripts/timeweb/rehearse-native.mjs",
+    "timeweb:migrate": "node scripts/timeweb/migrate.mjs",
+    "timeweb:apply-empty": "node scripts/timeweb/apply-empty.mjs",
+    "timeweb:smoke": "node --import ./experiments/coachflow-ai/node-loader.mjs scripts/timeweb/smoke-supabase.mjs",
+    "timeweb:runtime-smoke": "node scripts/timeweb/runtime-smoke.mjs"
   },
   "dependencies": {
     "@capawesome/capacitor-live-update": "8.7.0",
     "@sentry/browser": "11.10.0",
     "@supabase/supabase-js": "^2.57.4",
     "@tanstack/react-query": "^5.101.0",
-    "ajv": "6.12.6",
+    "ajv": "6.15.0",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -83,11 +92,13 @@
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.11",
     "globals": "^15.9.0",
+    "pg": "8.16.3",
     "postcss": "^8.4.35",
     "supabase": "2.114.0",
     "tailwindcss": "^3.4.1",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.62.1",
-    "vite": "6.4.5"
+    "vite": "6.4.5",
+    "yaml": "2.8.2"
   }
 }

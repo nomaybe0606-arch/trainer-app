@@ -1,0 +1,49 @@
+# Layer on the pinned OFFICIAL docker-compose.yml; Compose >=2.24.4 (!reset).
+services:
+  api-gw:
+    ports: !reset []
+  supavisor:
+    ports: !reset []
+  coachflow-api:
+    build:
+      context: ${COACHFLOW_SOURCE_DIR:?Absolute repository directory required}
+      dockerfile: deploy/timeweb/Dockerfile
+      target: api
+    restart: unless-stopped
+    init: true
+    env_file: [./coachflow-api.env]
+    environment:
+      SUPABASE_URL: http://api-gw:8000
+      AI_STORAGE_MODE: relational
+    depends_on:
+      auth: {condition: service_healthy}
+      rest: {condition: service_healthy}
+    stop_grace_period: 6m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+  coachflow-web:
+    build:
+      context: ${COACHFLOW_SOURCE_DIR:?Absolute repository directory required}
+      dockerfile: deploy/timeweb/Dockerfile
+      target: web
+      args:
+        VITE_SUPABASE_URL: ${SUPABASE_PUBLIC_URL:?Public HTTPS API origin required}
+        VITE_SUPABASE_ANON_KEY: ${ANON_KEY:?Public anon key required}
+        VITE_SUPABASE_PROJECT_ID: ${COACHFLOW_PROJECT_ID:?Stable target identity required}
+        VITE_WEB_APP_URL: ${SITE_URL:?Public HTTPS app origin required}
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      APP_HOST: ${APP_HOST:?App hostname required}
+      API_HOST: ${API_HOST:?API hostname required}
+      NGINX_ENVSUBST_FILTER: '^(APP_HOST|API_HOST)$'
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+      - ./acme:/var/www/acme:ro
+    depends_on:
+      coachflow-api: {condition: service_healthy}
+      api-gw: {condition: service_healthy}
+    security_opt: [no-new-privileges:true]
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}

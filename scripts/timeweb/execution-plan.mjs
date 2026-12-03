@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const directory=resolve(process.argv[2]??'output/timeweb-m46/runtime');process.chdir(directory);
+globalThis.fetch=()=>{throw Error('Network disabled while computing execution fingerprint');};
+const {manualProposal,LUNA_TEST_POLICY}=await import(pathToFileURL(join(directory,'experiments/coachflow-ai/src/mvp/luna/runtime.ts')));
+assert.equal(LUNA_TEST_POLICY.model,'openai/gpt-6-luna');assert.equal(LUNA_TEST_POLICY.budgetRub,100);assert.equal(LUNA_TEST_POLICY.maxRequests,75);assert.equal(LUNA_TEST_POLICY.requestReserveRub,2);assert.equal(LUNA_TEST_POLICY.automaticRetries,0);
+const proposal=manualProposal();
+await writeFile(join(directory,'execution-manifest.json'),JSON.stringify({format:'coachflow-runtime/v1',executionSha256:proposal.planHash,policy:LUNA_TEST_POLICY,financialApprovalChanged:false,note:'Technical build fingerprint only. Copy financial approval from the existing server; do not activate/reset a journal.'},null,2));
+console.log(JSON.stringify({executionSha256:proposal.planHash,financialApprovalChanged:false,paidCalls:0}));

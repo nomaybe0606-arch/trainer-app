@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LiveUpdate } from '@capawesome/capacitor-live-update';
+import { supabaseEnvironmentId } from './deploymentIdentity';
 export interface NativeRuntime {
   applicationId: string; environment: 'test'|'production'; supabaseRef: string;
   runtime: string; channel: string; versionCode: number; publicKey: string; manifestUrl: string;
@@ -13,7 +14,7 @@ export async function prepareNativeRuntime() {
   const value=await Shell.getRuntime();
   const expected=import.meta.env.VITE_COACHFLOW_PROFILE === 'test' ? 'test' : 'production';
   const expectedId=expected==='test'?'com.coachflow.app.test':'com.coachflow.app';
-  const ref=new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0];
+  const ref=supabaseEnvironmentId(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_PROJECT_ID);
   if(value.applicationId!==expectedId || value.environment!==expected || value.supabaseRef!==ref
     || value.runtime!=='coachflow-cap8-ota1' || !value.publicKey.includes('BEGIN PUBLIC KEY')) {
     throw new Error('Сборка несовместима с Android-оболочкой или окружением данных.');

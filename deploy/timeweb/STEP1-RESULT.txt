@@ -1,0 +1,118 @@
+CoachFlow — результат этапа 1 подготовки к Timeweb Cloud
+03.12.2026. Исходная версия: 1bada322, Supabase M46 / PostgreSQL 17.6.
+
+Итог
+
+Подготовительная реализация выполнена локально. Перенос рабочих данных, переключение production, покупка сервера, изменение Vercel/Supabase и Android-публикация НЕ выполнялись. Конфигурация Docker проверена, но полный контейнерный стек пока НЕ запущен: на этом ПК нет Docker Engine/WSL, сервер Timeweb ещё не предоставлен. Поэтому готовность к переключению production не объявляется.
+
+1. Реализовано
+
+- Закреплён официальный Supabase self-hosted/v0.8.6, commit d65dacdb74d173f73839c98c09d74ddcc88a6502; загрузка 35 файлов с проверкой Git blob hashes. Используется официальный PostgreSQL 17.6.1.136, GoTrue v2.199.0, PostgREST v14.18, Realtime v2.177.1 и остальные согласованные этим upstream версии. Образы Node/Nginx закреплены digest.
+- Production Dockerfile и Compose overlay с текущим API, статическим frontend, HTTPS/Nginx, SPA fallback, cache policy, SSE/WebSocket, health/readiness, restart и graceful shutdown. Публичны только web 80/443; optional DB port — только loopback. Studio/admin tooling не публикуются через Nginx root.
+- Рабочий Node HTTP host делегирует прежнему AI handler; не вводит другой бизнес-контур или модель. Server secrets отделены от public build args; runtime API без dev-loader, с непривилегированным пользователем и read-only FS.
+- Сборка формирует execution-manifest.json. Финансовое согласование остаётся прежним; отдельный технический execution SHA берётся из нового проверенного image. Предотвращена блокировка Luna из-за копирования старого execution SHA после компиляции; финансовая проверка не отключена и журнал не переинициализируется.
+- Manifest M46 вместо старого списка 16 таблиц: 43 public-таблицы, все private-таблицы, supabase_migrations, динамический Auth/Storage inventory. Архивируется полный PostgreSQL dump всех схем и роли. Управляемые внутренние версии Auth/Storage сохраняются в полном архиве, но не подменяют версии новых сервисов.
+- READ ONLY consistent snapshot export, AES-256-GCM архивы, SHA-256 файлов, табличные counts/checksums, проверка всего migration ledger и метаданных. UUID и bcrypt остаются исходными. Расширения/колонки Auth/Storage проверяются до записи. Непустые Vault/cron/custom platform payloads требуют явного переноса, а не молчаливого пропуска.
+- Цель должна быть пустой и иметь явный target_id marker. Импорт — одна транзакция с проверками строк до COMMIT; после — полная сверка metadata. Повторный импорт и перезапись существующей базы запрещены. Не вызываются старые AI import/init-credit/init-ledger процедуры.
+- Сохранение точных владельцев, прав схем/таблиц/КОЛОНОК/функций, RLS, triggers, constraints и индексов. Не заменяем ограниченные права широким GRANT SELECT. Тела функций передаются без изменения исходных байтов, включая межплатформенные окончания строк.
+- Подготовлены future-cutover freeze/unfreeze SQL. Проверены только на синтетической базе: блокируются даже административные записи, временные ограничения не включаются на восстановленной цели. В рабочей базе эти SQL не применялись.
+- Резервирование уже перенесённой базы, независимое восстановление и извлечение зашифрованных server env/TLS в неактивный каталог. Storage objects >0 требуют согласованного файлового архива. Предусмотрена отдельная копия ключа/архива вне сервера; сервисы резервирования не покупались.
+- Удалены публичные AI-карточки/SEO в локальном коде, сохранены owner gate/чат/питомец/таблицы. Не изменены цена, Free/Pro/Trial/referral правила или AI-экономика.
+- Подготовлена стабильная identity для self-hosted Android; Cloud/Test safeguards остаются. APK не пересобирался. Домен/redirect/referral/CORS/PWA настраиваются окружением и обычной пересборкой, без ребрендинга.
+- Тот же Inter размещён локально (7 WOFF2 subsets, 218 512 bytes), лицензия включена; обязательный браузерный Google Fonts запрос удалён. Дизайн не переделан.
+
+2. Файлы
+
+Новые deploy/timeweb:
+ Dockerfile, coachflow.compose.yml, migration.compose.yml, nginx.conf.template,
+ upstream.lock.json, coachflow-api.env.example, renew-certificate.sh,
+ RUNBOOK.txt, STEP1-RESULT.txt.
+
+Новые server/timeweb: host.mjs, main.mjs.
+
+Новые scripts/timeweb:
+ bootstrap.mjs, configure.mjs, compile-runtime.mjs, execution-plan.mjs, runtime-smoke.mjs,
+ archive.mjs, inventory.mjs, migrate.mjs, apply-empty.mjs,
+ rehearse-native.mjs, smoke-supabase.mjs, generate-manifest.mjs,
+ build-check.mjs, host.test.mjs, config.test.mjs.
+
+Новые supabase/timeweb: freeze-source.sql, unfreeze-source.sql.
+Актуализированы copy-manifest.json, validate_copy_readonly.sql и README.md.
+Старый identity-replacement SQL сохранён как историческая заготовка и исключён из активного пути.
+
+Frontend: PublicSite.tsx, SubscriptionScreen.tsx, App.tsx (убрана публичная AI-витрина/служебный fallback); nativeRuntime.ts + deploymentIdentity.ts; vite-env.d.ts; index.css; src/assets/fonts/* и public/fonts/Inter-OFL.txt.
+
+Прочее: .dockerignore, .gitignore, .env.example, package.json/lock, api/tsconfig.json, android/app/build.gradle, checks public-site/timeweb. API tsconfig теперь включает общие Vite ambient types для корректной отдельной проверки существующих type-only frontend imports.
+
+Добавлены только dev-инструменты pg/yaml. Исправлены production dependency advisories: Ajv 6.15.0 и совместимый ws 8.23.x; validators/AI-операции проверены существующим полным набором тестов. Форс-обновлений major не делали. Профессиональная библиотека и модель Luna неизменны.
+
+3. Пройденные проверки
+
+- Реальный локальный PostgreSQL 17.6, все 46 исходных миграций, 43 public-таблицы: 42 PASS.
+- Два тренера: RLS и запрет чужой записи, Trial→Free/фиксированные 3 слота→Pro, 10-дневная реферальная награда, атомарная тренировка/actual sets/завершение/повтор nonce, история/замеры.
+- Удаление обычного аккаунта С историей, замерами и private receipts.
+- Фактический export→restore→verify, затем backup восстановленной цели→третья база. Все значения/метаданные совпадают; повторный импорт запрещён.
+- Восстановленная база действительно записывает/завершает новую тренировку и сохраняет RLS; legacy AI writer остаётся запрещённым. Synthetic uncertain reservation сохранила статус и сумму через оба восстановления.
+- Ошибка контрольной суммы откатывает Auth, application и import receipt целиком. Подмена архива/неверный ключ отвергаются.
+- Source freeze блокирует запись; временные freeze triggers не попадают в активную цель. SQL выполнялись только локально.
+- 431 существующая AI-регрессия: PASS, включая relational storage, финансовые ограничения, валидацию и восстановление. Это mock/локальные тесты; реальных provider calls нет.
+- 8 новых проверок: HTTP/Auth status/body/origin, SSE fragment before completion, no replay after disconnect, AES-GCM, сохранность ключей, Compose reset ports, Android identity.
+- Настоящий скомпилированный API без dev-loader: импортируется вне Vercel, Auth gate отдаёт 401, upstream calls=0.
+- Readiness с новым execution SHA и прежним финансовым approval проверена на синтетических 19 вызовах/38 ₽: готовность проходит, значения не меняются; старый execution SHA отвергается. Реальный финансовый журнал не использовался и не изменялся.
+- Официальный Compose CLI v5.8.1 (проверен SHA-256) выполнил config --quiet для production overlay и migration overlay. Это проверка конфигурации, не контейнерный запуск.
+- Frontend собран с https://api.example.ru вместо Cloud endpoint. Серверные JWT secret/service key/DB password/dashboard password не обнаружены в собранных JS.
+- Typecheck приложения, server contracts, AI и API; lint; check:db/public-site/timeweb/session-isolation/domain/parallel-workouts/android-pwa: PASS.
+- npm audit --omit=dev: 0 advisories после исправления двух найденных runtime-зависимостей. Это не скан Docker OS image. Полный dev dependency audit ещё содержит advisories; major-обновление всего инструментария не включали в перенос.
+
+Безопасные результаты: output/timeweb-m46/native-results.json, all-ai-tests.log,
+build-check.json, audit-production-after.json. Изолированные PG процессы остановлены.
+Финальные результаты должны сохраняться после последней проверки; промежуточные неудачные локальные прогоны не являются production-ошибками.
+
+4. Не проверено / блокеры активации
+
+- Нет Docker Engine/WSL или предоставленного Linux-сервера: не выполнены реальный Docker build/pull/up, Nginx -t внутри контейнера и health всех служб.
+- Реальные GoTrue/PostgREST/Realtime/Storage и импорт именно Cloud Auth schema требуют Linux-репетиции. Native auth fixture не является HTTP Auth. Подготовлены apply-empty и smoke-supabase, но на полноценном Supabase они пока не выполнялись.
+- Домен/DNS, доверенный HTTPS и SMTP-доставка не предоставлены. Генератор оставляет signup и paid AI выключенными; admin-confirmed synthetic users не доказывают доставку писем.
+- Физические iPhone/Android и доступность из российских сетей после размещения ещё не проверены.
+- Различие Cloud PG build .141 и pinned official .136 в пределах 17.6 не считается автоматическим подтверждением всех extensions/Auth версий. Строгий preflight и реальный логин обязательны. При несовпадении не включать трафик.
+- Ранее найденный отдельный дефект удаления владельца с AI-данными не исправлялся миграцией: обычный аккаунт с данными проверен, owner AI-FK/retention policy требуют отдельной задачи.
+- Цены в разных частях проекта и незавершённый платёжный контур остались без изменения по ограничениям этапа. Это перенос, а не завершённый коммерческий релиз.
+
+5. Сервер и действия владельца
+
+Приобрести самостоятельно или отдельно согласовать заказ: Timeweb Cloud Premium NVMe,
+Москва, произвольная конфигурация 4 vCPU / 8 GB / 100 GB NVMe, Ubuntu 24.04 LTS x86_64,
+публичный IPv4 и SSH key. Не нужны GPU или отдельная managed database. Цену фиксирует
+конфигуратор Timeweb перед оплатой; покупки не было.
+
+После создания предоставить IP/настроенный SSH-доступ и доступ к DNS технического
+домена/поддоменов. Не отправлять пароли/ключи в чат. Для почтового этапа потребуется
+выбранный SMTP и контроль почтового ящика. Установку, ключи, стек, проверку и перенос
+после появления доступов можно выполнить технически без ручной работы владельца.
+
+6. Переезд и возврат
+
+Подробные исполняемые шаги находятся в RUNBOOK.txt, разделы 4–12:
+server prerequisites→pinned bootstrap→новые server secrets→DNS/TLS→Docker QA с
+синтетическими пользователями→новая чистая цель→пауза всех source writers→final
+consistent encrypted snapshot→init-target/restore/verify→Auth/RLS/данные/финансы→
+проверка owner-only AI без генерации→решение о переключении.
+
+Не должно быть двух писателей. Старый Vercel/Supabase остаются на месте, source после
+переключения read-only. До новых target writes возможен возврат frontend/DNS и
+снятие freeze. После новых target writes нельзя просто вернуть старую базу:
+предпочтителен rollback кода с тем же новым DB; возврат данных требует отдельной
+обратной сверки/delta и сохранения всех новых receipts/financial records.
+
+GO требует успешного Linux стека, HTTPS/SMTP/Auth, всех checksums/ACL/indexes/RLS,
+работающих тренировок и тарифов, независимого восстановления, одного writer и
+проверки целевых устройств. Сейчас GO на production не выдан.
+
+Источники:
+https://supabase.com/docs/guides/self-hosting/docker
+https://supabase.com/docs/guides/self-hosting/restore-from-platform
+https://supabase.com/docs/guides/self-hosting/postgres-upgrade-17
+https://timeweb.cloud/docs/cloud-servers/manage-servers/create-server
+
+Платных AI-вызовов 0. Production/рабочие данные/журналы расходов не изменялись.
+Миграции в рабочую базу, commit/push/deploy и Android-публикация не выполнялись.

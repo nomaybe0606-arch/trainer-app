@@ -46,6 +46,8 @@ output/release-preparation-20261024/
 
 # Local build output, diagnostics, backups and signing material
 /output/
+/deploy/timeweb/runtime/
+/deploy/timeweb/backups/
 .env.*
 !.env.example
 !.env.timeweb.example
