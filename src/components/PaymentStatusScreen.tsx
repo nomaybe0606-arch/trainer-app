@@ -53,7 +53,7 @@ export default function PaymentStatusScreen({ state, onNavigate }: Props) {
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-gray-500">{content.description}</p>
 
           <button type="button" onClick={() => onNavigate('dashboard')} className="btn-primary mt-6 w-full py-3">
-            Вернуться в CoachMate
+            Вернуться в CoachMode
           </button>
           {state === 'failed' && (
             <button type="button" onClick={() => onNavigate('subscription')} className="btn-secondary mt-2 w-full py-3">

@@ -18,7 +18,7 @@ export default function ReferralScreen({ onNavigate, returnTo = 'settings' }: { 
   const share = async () => {
     if (!link) return;
     try {
-      if (navigator.share) await navigator.share({ title: 'CoachMate', text: 'Приглашаю работать в CoachMate', url: link });
+      if (navigator.share) await navigator.share({ title: 'CoachMode', text: 'Приглашаю работать в CoachMode', url: link });
       else { await navigator.clipboard.writeText(link); setMessage('Ссылка скопирована'); }
     } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Не удалось поделиться. Скопируйте ссылку или код.'); }
   };
@@ -30,7 +30,7 @@ export default function ReferralScreen({ onNavigate, returnTo = 'settings' }: { 
     <main className="p-4 space-y-4">
       <section className="card p-4 space-y-2"><Users className="w-5 h-5 text-primary-600" />
         <h2 className="text-lg font-semibold text-gray-900">Приглашай тренеров — получай Pro</h2>
-        <p className="text-sm text-gray-600">Получи 10 дней Pro за каждого приглашённого тренера, который начнёт работать в CoachMate.</p>
+        <p className="text-sm text-gray-600">Получи 10 дней Pro за каждого приглашённого тренера, который начнёт работать в CoachMode.</p>
         <p className="text-xs leading-relaxed text-gray-600">Ему нужно создать 2 клиентов и завершить 5 тренировок в 3 разных дня. Дни считаются по Москве. Приглашённый получает обычный Trial на 14 дней. Бонусы без лимита, расходуются после Trial и другого Pro-доступа.</p>
       </section>
       {query.isPending && <p role="status" className="text-sm text-gray-600">Загружаем приглашения…</p>}

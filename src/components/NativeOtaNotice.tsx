@@ -36,8 +36,8 @@ export default function NativeOtaNotice({screen,hasDraft=false}:{screen:string;h
     finally{workingRef.current=false;setWorking(false);}
   };
   return <>
-    {shell.environment==='test'&&<div className="fixed left-0 top-0 z-[100] bg-amber-100 px-2 text-[10px] text-amber-950 pointer-events-none">CoachMate Test · {__COACHFLOW_BUILD_ID__.slice(0,8)}</div>}
-    {release&&!hidden&&<aside className="cf-update-notice" role="status"><div><strong>Обновление CoachMate</strong><p>{status||'Доступна новая версия интерфейса.'}</p></div><div className="flex gap-2"><button className="btn-primary text-xs" disabled={working||locked||(downloaded&&(!safeRef.current()||(getUpdateSafety().operations>0||getUpdateSafety().blocked)))} onClick={()=>{void action();}}>{downloaded?'Применить':'Загрузить'}</button><button className="btn-ghost text-xs" disabled={working||locked} onClick={()=>setHidden(true)}>Позже</button></div></aside>}
+    {shell.environment==='test'&&<div className="fixed left-0 top-0 z-[100] bg-amber-100 px-2 text-[10px] text-amber-950 pointer-events-none">CoachMode Test · {__COACHFLOW_BUILD_ID__.slice(0,8)}</div>}
+    {release&&!hidden&&<aside className="cf-update-notice" role="status"><div><strong>Обновление CoachMode</strong><p>{status||'Доступна новая версия интерфейса.'}</p></div><div className="flex gap-2"><button className="btn-primary text-xs" disabled={working||locked||(downloaded&&(!safeRef.current()||(getUpdateSafety().operations>0||getUpdateSafety().blocked)))} onClick={()=>{void action();}}>{downloaded?'Применить':'Загрузить'}</button><button className="btn-ghost text-xs" disabled={working||locked} onClick={()=>setHidden(true)}>Позже</button></div></aside>}
     {locked&&<div className="fixed inset-0 z-[1000] flex items-center justify-center bg-white/95" role="alert">{status||'Применяется обновление…'}</div>}
   </>;
 }

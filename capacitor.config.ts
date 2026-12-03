@@ -6,7 +6,7 @@ const keyPath=process.env.COACHFLOW_OTA_PUBLIC_KEY_PATH;
 const publicKey=keyPath?readFileSync(keyPath,'utf8'):undefined;
 const config: CapacitorConfig = {
   appId: testing?'com.coachflow.app.test':'com.coachflow.app',
-  appName: testing?'CoachMate Test':'CoachMate',
+  appName: testing?'CoachMode Test':'CoachMode',
   webDir: process.env.COACHFLOW_ANDROID_WEB_DIR || 'dist',
   server: { hostname:'localhost',androidScheme:'https' },
   plugins:{SystemBars:{insetsHandling:'css'},LiveUpdate:{

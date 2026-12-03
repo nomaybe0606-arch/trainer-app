@@ -45,7 +45,7 @@ export default function LoginScreen({ onNavigate }: Props) {
           <Dumbbell className="w-8 h-8 text-white" />
         </div>
 
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">CoachMate</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">CoachMode</h1>
         <p className="text-gray-600 text-center mb-12">Управление тренировками и клиентами</p>
 
         <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4">

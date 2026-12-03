@@ -126,7 +126,7 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
             <button type="button" onClick={() => setFeedbackType('idea')} className="pressable card flex flex-col items-start p-4 text-left">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-500"><Lightbulb className="h-5 w-5" /></div>
               <p className="mt-3 text-sm font-semibold text-gray-900">Предложить улучшение</p>
-              <p className="mt-1 text-xs text-gray-600">Расскажите, чего не хватает CoachMate</p>
+              <p className="mt-1 text-xs text-gray-600">Расскажите, чего не хватает CoachMode</p>
             </button>
           </div>
         </section>
@@ -144,7 +144,7 @@ export default function HelpScreen({ returnTo, sourceScreen, onNavigate }: Props
             <div className="flex items-center justify-between border-b border-gray-100 p-4">
               <div>
                 <h2 className="text-base font-bold text-gray-900">{feedbackType === 'bug' ? 'Сообщить о проблеме' : 'Предложить улучшение'}</h2>
-                <p className="mt-0.5 text-xs text-gray-600">Сообщение увидит команда CoachMate</p>
+                <p className="mt-0.5 text-xs text-gray-600">Сообщение увидит команда CoachMode</p>
               </div>
               <button type="button" onClick={closeForm} className="btn-ghost p-1.5" aria-label="Закрыть"><X className="h-5 w-5" /></button>
             </div>

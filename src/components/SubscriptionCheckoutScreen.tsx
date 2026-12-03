@@ -44,7 +44,7 @@ export default function SubscriptionCheckoutScreen({ billingPeriod = 'monthly', 
               </div>
               <div>
                 <p className="text-xs text-primary-100">Выбранный тариф</p>
-                <h2 className="text-xl font-bold">CoachMate Pro</h2>
+                <h2 className="text-xl font-bold">CoachMode Pro</h2>
               </div>
             </div>
           </div>

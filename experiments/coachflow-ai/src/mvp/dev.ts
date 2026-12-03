@@ -14,7 +14,7 @@ if(process.env.LOCAL_AI_DEFAULT_PROVIDER==='luna')await app.selectProvider({trai
 const server=await createServer({configFile:false,root,envDir:resolve(root,'output/coachflow-ai-mvp/no-env'),
  cacheDir:'node_modules/.vite-ai-local',optimizeDeps:{entries:['experiments/coachflow-ai/ui/main.tsx'],include:['react','react-dom/client','react/jsx-runtime','lucide-react']},
  server:{host:'127.0.0.1',port:5181,strictPort:true,watch:{ignored:['**/output/**','**/android/**']}},plugins:[react(),{name:'coachflow-local-ai-only',configureServer(s){s.middlewares.use(localMvpMiddleware(app));},
- transformIndexHtml:{order:'pre',handler(){return '<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171410"><title>CoachMate AI · локальный MVP</title></head><body><div id="root"></div><script type="module" src="/experiments/coachflow-ai/ui/main.tsx"></script></body></html>';}}}]});
-await server.listen();console.log('CoachMate AI local MVP: http://127.0.0.1:5181 — synthetic data only; Mock/Luna selector, paid calls locked without explicit server authorization.');
+ transformIndexHtml:{order:'pre',handler(){return '<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171410"><title>CoachMode AI · локальный MVP</title></head><body><div id="root"></div><script type="module" src="/experiments/coachflow-ai/ui/main.tsx"></script></body></html>';}}}]});
+await server.listen();console.log('CoachMode AI local MVP: http://127.0.0.1:5181 — synthetic data only; Mock/Luna selector, paid calls locked without explicit server authorization.');
 
 export {server};

@@ -36,7 +36,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
  let flush:((release?:boolean)=>Promise<void>)|undefined;
  try{
   if(!betaEnabled(d.env)){respond(200,{enabled:false});return;}
-  const bearer=req.headers.authorization;if(!bearer?.startsWith('Bearer ')||bearer.length>12000){respond(401,{code:'AUTH_REQUIRED',error:'Войдите в CoachMate.'});return;}
+  const bearer=req.headers.authorization;if(!bearer?.startsWith('Bearer ')||bearer.length>12000){respond(401,{code:'AUTH_REQUIRED',error:'Войдите в CoachMode.'});return;}
   const verified=await d.verify(bearer.slice(7));
   if(!verified){respond(401,{code:'AUTH_REQUIRED',error:'Сессия истекла. Обновите вход.'});return;}
   metric('authorization',performance.now()-mark);mark=performance.now();
@@ -45,7 +45,7 @@ export function betaHandler(d:BetaDependencies){return async(req:IncomingMessage
   const url=new URL(req.url??'/',origin),path=url.searchParams.get('path')??'status';if(!/^[a-zA-Z0-9/-]{1,180}$/.test(path))throw Error('Invalid route');route=path;
   const writing=req.method==='POST';if(!writing&&req.method!=='GET')throw Error('Method not allowed');
   if(writing&&(req.headers.origin!==origin||!String(req.headers['content-type']).startsWith('application/json')))throw Error('Same-origin JSON required');
-  if(writing&&d.relational&&req.headers['x-cf-ai-protocol']!=='2'){respond(400,{code:'AI_CLIENT_UPDATE_REQUIRED',error:'Обновите CoachMate перед отправкой сообщения помощнику. Новых действий и обращений к модели не было.'});return;}
+  if(writing&&d.relational&&req.headers['x-cf-ai-protocol']!=='2'){respond(400,{code:'AI_CLIENT_UPDATE_REQUIRED',error:'Обновите CoachMode перед отправкой сообщения помощнику. Новых действий и обращений к модели не было.'});return;}
   const body=writing?await parse(req):{};requestRefs=Object.fromEntries(['planningId','operationId','quoteId'].filter(k=>typeof body[k]==='string'&&/^[-a-zA-Z0-9]{10,100}$/.test(body[k])).map(k=>[k,body[k]]));
   const token=randomUUID();let row=d.relational?await d.relational.open(owner,token,path,body,String(req.headers['x-cf-conversation']??''),writing):writing?await d.database.acquire(owner,token):await d.database.read(owner,path==='status'?'status':'interactive'),initializing=false;
   metric('state_read_or_acquire',performance.now()-mark);mark=performance.now();

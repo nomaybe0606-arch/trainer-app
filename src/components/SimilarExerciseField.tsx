@@ -80,7 +80,7 @@ export default function SimilarExerciseField({
       )}
       {!selectedName && (
         <p className="mt-1.5 text-[11px] leading-4 text-gray-400">
-          Поможет CoachMate точнее предлагать это упражнение при заменах. Можно оставить пустым.
+          Поможет CoachMode точнее предлагать это упражнение при заменах. Можно оставить пустым.
         </p>
       )}
 

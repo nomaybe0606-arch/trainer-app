@@ -26,7 +26,7 @@ for (const route of PUBLIC_ROUTES.slice(1)) {
   assert.match(publicSite, new RegExp(`href(?::|=)[ ]?["']${route}["']`));
 }
 for (const phrase of [
-  'CoachMate — сервис для создания и проведения тренировок, ведения истории клиентов и отслеживания прогрессии.',
+  'CoachMode — сервис для создания и проведения тренировок, ведения истории клиентов и отслеживания прогрессии.',
   '0 ₽',
   '99 ₽ / месяц · 949 ₽ / год',
   'Публичная оферта',
@@ -63,6 +63,6 @@ assert.ok(vercel.rewrites.some(r=>r.source==='/api/coachflow-ai'&&r.destination=
 const html = readFileSync('index.html', 'utf8');
 assert.match(html, /<html lang="ru">/);
 assert.match(html, /<meta name="description" content="Создание и проведение тренировок, история клиентов и отслеживание прогрессии\." \/>/);
-assert.match(html, /<title>CoachMate — сервис для фитнес-тренеров<\/title>/);
+assert.match(html, /<title>CoachMode — сервис для фитнес-тренеров<\/title>/);
 
 console.log('Public-site checks passed: routes, auth boundary, legal placeholders, plans, metadata, and Vercel SPA fallback.');

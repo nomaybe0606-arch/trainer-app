@@ -111,7 +111,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
         </div>
 
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Создание аккаунта</h1>
-        <p className="text-gray-600 text-center mb-12">Присоединяйтесь к тренерам CoachMate</p>
+        <p className="text-gray-600 text-center mb-12">Присоединяйтесь к тренерам CoachMode</p>
 
         <form onSubmit={handleRegister} className="w-full max-w-sm space-y-4">
           {error && (
@@ -240,7 +240,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
       </div>
 
       <div className="px-4 py-6 text-center text-xs text-gray-500">
-        <p>CoachMate</p>
+        <p>CoachMode</p>
       </div>
     </div>
   );

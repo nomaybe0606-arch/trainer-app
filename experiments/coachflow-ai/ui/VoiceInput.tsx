@@ -12,7 +12,7 @@ export default function VoiceInput({disabled,onText,onError,onRecordingChange}:{
  function toggle(){
   if(recording){ref.current?.stop();return;}
   if(!available){onError('В этом браузере диктовка недоступна. Используйте микрофон системной клавиатуры или введите текст.');return;}
-  if(!approved.current&&!window.confirm('Распознавание выполняет браузер или операционная система; звук может обрабатываться их сервисом. CoachMate не подключает платный сервис распознавания. Продолжить?'))return;approved.current=true;
+  if(!approved.current&&!window.confirm('Распознавание выполняет браузер или операционная система; звук может обрабатываться их сервисом. CoachMode не подключает платный сервис распознавания. Продолжить?'))return;approved.current=true;
   const Constructor=(window as RecognitionWindow).SpeechRecognition??(window as RecognitionWindow).webkitSpeechRecognition;if(!Constructor)return;
   const r=new Constructor();ref.current=r;r.lang='ru-RU';r.continuous=false;r.interimResults=false;
   r.onresult=e=>{if(!active.current)return;const texts:string[]=[];for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)texts.push(e.results[i][0].transcript);if(texts.length)onText(texts.join(' '));};

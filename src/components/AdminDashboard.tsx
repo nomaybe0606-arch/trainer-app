@@ -142,7 +142,7 @@ export default function AdminDashboard({ adminModeControl }: { adminModeControl?
   return (
     <div className="min-h-screen bg-gray-50 pb-8">
       <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/90 px-4 py-4 backdrop-blur-xl">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-500">CoachMate Admin</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-500">CoachMode Admin</p>
         <h1 className="mt-0.5 text-lg font-bold text-gray-900">Обращения</h1>
         {adminModeControl && <div className="mt-3 border-t border-gray-100 pt-2.5">{adminModeControl}</div>}
       </header>

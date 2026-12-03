@@ -950,7 +950,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                     aria-label={color.label} aria-pressed={editColor === color.id} title={color.label}
                     className={`h-9 w-9 rounded-full border-2 ${editColor === color.id ? 'border-gray-900' : 'border-transparent'}`}
                     style={{ backgroundColor: color.value }} />)}
-                </div> : <button type="button" onClick={() => setShowProNotice(true)} className="btn-secondary w-full text-sm">Доступно в CoachMate Pro</button>}
+                </div> : <button type="button" onClick={() => setShowProNotice(true)} className="btn-secondary w-full text-sm">Доступно в CoachMode Pro</button>}
               </div>
             </div>
             <div className="p-4 border-t border-gray-100 space-y-2">
