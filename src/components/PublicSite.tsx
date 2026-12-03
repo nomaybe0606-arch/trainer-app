@@ -459,7 +459,7 @@ function LegalDocument({
               </ul>
             )}
             {section.link && (
-              <a href={section.link.href} className="mt-3 inline-flex text-sm font-semibold text-primary-600 hover:text-primary-700">
+              <a href={section.link.href} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-600 hover:text-primary-700">
                 {section.link.label}
               </a>
             )}
