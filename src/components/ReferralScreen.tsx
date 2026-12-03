@@ -48,7 +48,7 @@ export default function ReferralScreen({ onNavigate, returnTo = 'settings' }: { 
           </div><p role="status" className="text-xs text-gray-600">{message}</p>
         </section>
         <dl className="card p-4 space-y-2 text-sm">
-          {[['Приглашено', data.invited], ['Выполнили условия', data.qualified], ['Заработано дней Pro', data.earned_days], ['Осталось бонусных дней', data.remaining_days]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-gray-600">{label}</dt><dd className="font-semibold text-gray-900">{value}</dd></div>)}
+          {[['Приглашено', data.invited], ['Выполнили условия', data.qualified], ['Заработано дней Pro', data.earned_days], ['Осталось бонусных дней', data.remaining_days]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-gray-600">{label}</dt><dd className="shrink-0 text-right font-semibold tabular-nums text-gray-900">{value}</dd></div>)}
         </dl>
         <p className="text-xs text-gray-600">Показан только прогресс. Имена, контакты и данные клиентов не раскрываются.</p>
         {data.invited === '0' && <p className="text-sm text-gray-600">Пока нет приглашённых тренеров.</p>}
