@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import ts from 'typescript';
+import {Resvg} from '@resvg/resvg-js';
 
 const checkpoint='69f86c92f33ef323980adc1bbcd5a975760e4cfd';
 const read=file=>fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
@@ -17,8 +18,8 @@ function technicalLiterals(file,text){const source=tree(file,text),values=[];fun
 
 check('Public display strings and translations use CoachMode',()=>{
  const files=walk('src').filter(f=>/\.tsx?$/.test(f)&&!f.endsWith('.d.ts'));
- for(const file of files){const source=tree(file);function visit(node){if(ts.isJsxText(node))assert.doesNotMatch(node.text,/\bCoachFlow\b/,file);if((ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))&&/[А-Яа-яЁё]/.test(node.text))assert.doesNotMatch(node.text,/\bCoachFlow\b/,file);ts.forEachChild(node,visit);}visit(source);}
- for(const file of ['index.html','public/manifest.webmanifest','experiments/coachflow-ai/ui/Workspace.tsx','experiments/coachflow-ai/ui/VoiceInput.tsx'])assert.doesNotMatch(read(file),/\bCoachFlow\b/,file);
+ for(const file of files){const source=tree(file);function visit(node){if(ts.isJsxText(node))assert.doesNotMatch(node.text,/\b(?:CoachFlow|CoachMate|CoachMake)\b/,file);if((ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))&&/[А-Яа-яЁё]/.test(node.text))assert.doesNotMatch(node.text,/\b(?:CoachFlow|CoachMate|CoachMake)\b/,file);ts.forEachChild(node,visit);}visit(source);}
+ for(const file of ['index.html','public/manifest.webmanifest','experiments/coachflow-ai/ui/Workspace.tsx','experiments/coachflow-ai/ui/VoiceInput.tsx'])assert.doesNotMatch(read(file),/\b(?:CoachFlow|CoachMate|CoachMake)\b/,file);
  assert.match(read('src/lib/preferences.tsx'),/Join trainers on CoachMode/);
  assert.match(read('scripts/timeweb/configure.mjs'),/SMTP_SENDER_NAME:'CoachMode'/);
 });
@@ -29,13 +30,24 @@ check('Persisted keys, API routes and native identity literals are unchanged',()
  for(const file of ['android/app/src/main/res/values/strings.xml','android/app/src/trialTest/res/values/strings.xml'])assert.equal(read(file),prior(file).replace(/(<string name="(?:app_name|title_activity_main)">)CoachFlow/g,'$1CoachMode'));
  assert.equal(read('ios/App/App/Info.plist'),prior('ios/App/App/Info.plist').replace('<string>CoachFlow</string>','<string>CoachMode</string>'));
 });
-check('PWA identity and icon graphics remain unchanged',()=>{
+check('PWA identity is preserved; icons reuse the original UI dumbbell on its blue background',()=>{
  const old=JSON.parse(prior('public/manifest.webmanifest')),next=JSON.parse(read('public/manifest.webmanifest'));assert.equal(next.name,'CoachMode');assert.equal(next.short_name,'CoachMode');assert.deepEqual({...next,name:old.name,short_name:old.short_name},old);
- assert.equal(read('public/favicon.svg'),prior('public/favicon.svg').replace('aria-label="CoachFlow"','aria-label="CoachMode"'));
- for(const file of ['public/icons/icon-180.png','public/icons/icon-192.png','public/icons/icon-512.png',...walk('android/app/src/main/res').filter(f=>/ic_launcher.*\.(?:png|xml)$/.test(f))]){
-  if(file.endsWith('.xml'))assert.equal(read(file),prior(file),file);
-  else assert.deepEqual(fs.readFileSync(file),execFileSync('git',['show',checkpoint+':'+file],{maxBuffer:8e6}),file);
+ const svg=read('public/favicon.svg');assert.match(svg,/aria-label="CoachMode"/);
+ assert.match(svg,/<rect width="64" height="64" rx="14" fill="#2563eb"/);
+ assert.doesNotMatch(svg,/<text|gradient|filter|image|CM/);
+ const paths=[...svg.matchAll(/<path d="([^"]+)"/g)].map(m=>m[1]);
+ const lucide=read('node_modules/lucide-react/dist/esm/icons/dumbbell.js');
+ assert.deepEqual(paths,[...lucide.matchAll(/d: "([^"]+)"/g)].map(m=>m[1]));
+ const png=(source,size)=>new Resvg(source,{fitTo:{mode:'width',value:size},background:'#2563eb'}).render().asPng();
+ for(const size of [180,192,512])assert.deepEqual(fs.readFileSync('public/icons/icon-'+size+'.png'),png(svg,size));
+ assert.deepEqual(fs.readFileSync('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'),png(svg,1024));
+ const adaptive=svg.replace('viewBox="0 0 64 64"','viewBox="0 0 108 108"').replace(/(<svg[^>]+>)/,'$1<g transform="translate(22 22)">').replace('</svg>','</g></svg>');
+ for(const [density,size] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]]){
+  const dir='android/app/src/main/res/mipmap-'+density+'/';
+  for(const name of ['ic_launcher.png','ic_launcher_round.png'])assert.deepEqual(fs.readFileSync(dir+name),png(svg,size));
+  assert.deepEqual(fs.readFileSync(dir+'ic_launcher_foreground.png'),new Resvg(adaptive,{fitTo:{mode:'width',value:size*108/48}}).render().asPng());
  }
+ for(const file of walk('android/app/src/main/res').filter(f=>/ic_launcher.*\.xml$/.test(f)))assert.equal(read(file),prior(file));
 });
 check('Prices, legal conditions and contact information are unchanged',()=>{
  for(const name of ['offerSections','privacySections'])assert.equal(variable('src/components/PublicSite.tsx',read('src/components/PublicSite.tsx'),name),renamed(variable('src/components/PublicSite.tsx',prior('src/components/PublicSite.tsx'),name)));

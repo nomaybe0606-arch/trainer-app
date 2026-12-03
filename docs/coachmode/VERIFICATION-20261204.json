@@ -1,0 +1,194 @@
+{
+  "date": "2026-12-04",
+  "baseline": "492d89ded6601e40876613c9935b591a7dee350d",
+  "commits": {
+    "branding": "cbdd33474642af8e4603457ba99f51fa888d4bc4",
+    "icons": "9c8677ccf166f3faabe116b832eb0344fd8f5899",
+    "legalTouchAreas": "a4401933943b73ee3b7f9c6390de6182d2b12612"
+  },
+  "publicScreens": {
+    "before": 38,
+    "after": 38,
+    "smallTargetsBefore": [
+      {
+        "label": "Открыть Политику конфиденциальности",
+        "height": 20,
+        "width": 287.6875
+      },
+      {
+        "label": "Контакты и реквизиты",
+        "height": 20,
+        "width": 158.078125
+      },
+      {
+        "label": "Открыть Политику конфиденциальности",
+        "height": 20,
+        "width": 287.6875
+      },
+      {
+        "label": "Контакты и реквизиты",
+        "height": 20,
+        "width": 158.078125
+      },
+      {
+        "label": "Открыть Политику конфиденциальности",
+        "height": 20,
+        "width": 287.6875
+      },
+      {
+        "label": "Контакты и реквизиты",
+        "height": 20,
+        "width": 158.078125
+      },
+      {
+        "label": "Открыть Политику конфиденциальности",
+        "height": 20,
+        "width": 287.6875
+      },
+      {
+        "label": "Контакты и реквизиты",
+        "height": 20,
+        "width": 158.078125
+      }
+    ],
+    "smallTargetsAfter": []
+  },
+  "settingsHelpReferral": {
+    "before": 12,
+    "after": 12
+  },
+  "screenshotCount": 100,
+  "suites": {
+    "ai-prototype": {
+      "tests": 211,
+      "passed": 211,
+      "failed": 0
+    },
+    "ai-mvp": {
+      "tests": 44,
+      "passed": 44,
+      "failed": 0
+    },
+    "ai-luna": {
+      "tests": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "ai-beta": {
+      "tests": 29,
+      "passed": 29,
+      "failed": 0
+    },
+    "timeweb": {
+      "tests": 8,
+      "passed": 8,
+      "failed": 0
+    }
+  },
+  "checks": [
+    "typecheck",
+    "lint",
+    "build",
+    "server-typecheck",
+    "ai-typecheck",
+    "public-site",
+    "pro",
+    "domain",
+    "gestures",
+    "android-pwa",
+    "runtime-smoke",
+    "release-guard",
+    "visual-guard",
+    "history",
+    "replacement"
+  ],
+  "knownFailure": {
+    "script": "scripts/check-workout-editor-audit.mjs",
+    "stage": "esbuild of legacy fixture",
+    "cause": "Missing mock exports readWorkoutEditSnapshot, changeWorkoutMeasurement, saveWorkoutSnapshot, updateWorkoutExerciseNote, resolveWorkoutPending, requireMeasurementContract",
+    "affectedPathsUnchangedSinceBaseline": true
+  },
+  "executionSha256": "c747d20fbe6f34600ef15f774e2d1b21f5e3a3358f21304e14e398feb7bd7e4c",
+  "financialApprovalChanged": false,
+  "paidCalls": 0,
+  "productionChanges": false,
+  "physicalDevicesTested": false,
+  "tools": {
+    "deslop": {
+      "commit": "4d765844c6c93c170ea776e338068c78f9d56030",
+      "sha256": "2f7b7def74af7ed11f5b44b4d32f0f91fca8c5d1f92bf2171e8d12fd33a0f810"
+    },
+    "impeccable": {
+      "npm": "4.13.2",
+      "engine": "0.1.36",
+      "sha256": "c6165ba071f56b5c622b00b8d7c59a60945fe6933e69cf882d26cf6942b9e2d1",
+      "hooksEnabled": false,
+      "telemetryEnabled": false
+    }
+  },
+  "changedFiles": [
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+    "android/app/src/main/res/values/strings.xml",
+    "android/app/src/trialTest/res/values/strings.xml",
+    "capacitor.config.ts",
+    "docs/coachmode/FINAL-REBRAND-20261204.txt",
+    "docs/coachmode/VERIFICATION-20261204.json",
+    "experiments/coachflow-ai/src/beta/domain.ts",
+    "experiments/coachflow-ai/src/beta/server.ts",
+    "experiments/coachflow-ai/src/beta/tools.ts",
+    "experiments/coachflow-ai/src/mvp/dev.ts",
+    "experiments/coachflow-ai/src/mvp/luna/command.ts",
+    "experiments/coachflow-ai/ui/VoiceInput.tsx",
+    "experiments/coachflow-ai/ui/Workspace.tsx",
+    "index.html",
+    "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
+    "ios/App/App/Info.plist",
+    "public/favicon.svg",
+    "public/icons/icon-180.png",
+    "public/icons/icon-192.png",
+    "public/icons/icon-512.png",
+    "public/manifest.webmanifest",
+    "scripts/check-coachmate-release.mjs",
+    "scripts/check-public-site.mjs",
+    "scripts/check-visual-polish.mjs",
+    "scripts/generate-app-icons.mjs",
+    "scripts/timeweb/configure.mjs",
+    "src/ai/BetaAssistant.tsx",
+    "src/components/AdminDashboard.tsx",
+    "src/components/AppBuildInfo.tsx",
+    "src/components/AppUpdateNotice.tsx",
+    "src/components/ClientProfile.tsx",
+    "src/components/HelpScreen.tsx",
+    "src/components/LoginScreen.tsx",
+    "src/components/NativeOtaNotice.tsx",
+    "src/components/NativeStartupReady.tsx",
+    "src/components/PaymentStatusScreen.tsx",
+    "src/components/PrivacyPolicyScreen.tsx",
+    "src/components/ProFeatureNotice.tsx",
+    "src/components/PublicSite.tsx",
+    "src/components/ReferralScreen.tsx",
+    "src/components/RegisterScreen.tsx",
+    "src/components/ResetPasswordScreen.tsx",
+    "src/components/SimilarExerciseField.tsx",
+    "src/components/SubscriptionCheckoutScreen.tsx",
+    "src/components/WorkoutBuilder.tsx",
+    "src/lib/aiTransport.ts",
+    "src/lib/preferences.tsx",
+    "src/lib/workoutDraftPresentation.ts",
+    "src/main.tsx"
+  ]
+}

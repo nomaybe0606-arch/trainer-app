@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import ts from 'typescript';
 
-const baseline='dc807064e4a6be0b3e58c132c1a8a600ea90986d';
+const baseline='492d89d';
 const read=file=>fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
-const before=file=>execFileSync('git',['show',baseline+':'+file],{encoding:'utf8'}).replace(/\r\n/g,'\n');
+const before=file=>execFileSync('git',['show',baseline+':'+file],{encoding:'utf8'}).replace(/\r\n/g,'\n').replace(/\bCoachMate\b/g,'CoachMode');
 const parse=(file,text)=>ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true);
 const printer=ts.createPrinter({newLine:ts.NewLineKind.LineFeed});
 const checks=[];
@@ -30,12 +30,16 @@ function callbacks(file,text){
  };
  visit(source);return values.sort();
 }
-check('Help and referral changes are className-only; copy, conditions and operations are identical',()=>{
- for(const file of ['src/components/HelpScreen.tsx','src/components/ReferralScreen.tsx'])assert.equal(withoutClasses(file,read(file)),withoutClasses(file,before(file)),file);
+check('Help, referrals and public pages differ only in classes and the approved public name',()=>{
+ for(const file of ['src/components/HelpScreen.tsx','src/components/ReferralScreen.tsx','src/components/PublicSite.tsx'])assert.equal(withoutClasses(file,read(file)),withoutClasses(file,before(file)),file);
 });
 check('Every existing Settings action/close/save callback remains unchanged',()=>{
  const file='src/components/SettingsScreen.tsx';assert.deepEqual(callbacks(file,read(file)),callbacks(file,before(file)));
  assert.doesNotMatch(read(file),/onNavigate\('notifications'\)/);
+});
+check('Other application edits are public-name-only; no new UI or behavior changes',()=>{
+ const changed=execFileSync('git',['diff','--name-only',baseline,'--','src'],{encoding:'utf8'}).split('\n').filter(Boolean);
+ for(const file of changed.filter(f=>f!=='src/components/PublicSite.tsx'))assert.equal(read(file),before(file),file);
 });
 check('Settings subscription status still uses the identical server-derived expression',()=>{
  const file='src/components/SettingsScreen.tsx';
@@ -44,12 +48,12 @@ check('Settings subscription status still uses the identical server-derived expr
 });
 check('Palette, font, navigation and existing shared CSS are unchanged',()=>{
  const file='src/design-system.css',old=before(file),current=read(file);
- assert.equal(current.split('\n').filter(line=>!line.startsWith('.cf-settings-option')).join('\n'),old);
- for(const file of ['src/index.css','src/components/BottomNav.tsx','src/lib/preferences.tsx','public/favicon.svg','public/manifest.webmanifest','capacitor.config.ts'])assert.equal(read(file),before(file),file);
+ assert.equal(current,old);
+ for(const file of ['src/index.css','src/components/BottomNav.tsx','src/lib/preferences.tsx','public/manifest.webmanifest','capacitor.config.ts'])assert.equal(read(file),before(file),file);
 });
-check('No protected backend, database, AI, Auth, tariff or package changes',()=>{
+check('Protected code differs only by public name; exact native icons are checked by the release guard',()=>{
  const changed=execFileSync('git',['diff','--name-only',baseline],{encoding:'utf8'}).split('\n').filter(Boolean);
- assert.ok(!changed.some(f=>/^(api\/|server\/|supabase\/|experiments\/|android\/|ios\/|src\/lib\/|package(?:-lock)?\.json$)/.test(f)),changed.join('\n'));
+ for(const file of changed.filter(f=>/^(api\/|server\/|supabase\/|experiments\/|android\/|ios\/|src\/lib\/|package(?:-lock)?\.json$)/.test(f)&&!f.endsWith('.png')))assert.equal(read(file),before(file),file);
 });
 check('Deslop: no new type escapes or suppressed checks in application UI',()=>{
  const diff=execFileSync('git',['diff',baseline,'--','src/components/SettingsScreen.tsx','src/components/HelpScreen.tsx','src/components/ReferralScreen.tsx','src/design-system.css'],{encoding:'utf8'});
