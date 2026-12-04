@@ -236,3 +236,16 @@ button:disabled { opacity: .45; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .cf-variation-menu { animation: none; transition: none; }
 }
+
+/* Bounded tablet workspace; phone controls retain their existing dimensions. */
+.cf-settings-screen { max-width: 640px; margin-inline: auto; }
+.cf-app .fixed.inset-0.bg-black\/40 { justify-content: center; }
+@media (min-width: 768px) {
+  .cf-app { max-width: 960px; }
+  .cf-dashboard-schedule, .cf-client-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .cf-dashboard-schedule > :not([hidden]) ~ :not([hidden]), .cf-client-list > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+  .cf-dashboard-schedule > button:last-child, .cf-client-list > p, .cf-client-list > div:not(.cf-swipe-shell) { grid-column: 1 / -1; }
+}
+@media (max-height: 650px) {
+  .cf-dashboard [data-dashboard-calendar] { position: fixed; inset: calc(12px + var(--cf-safe-top)) max(16px, calc((100vw - 600px) / 2)) auto; max-height: calc(100dvh - var(--cf-nav-clearance) - var(--cf-safe-top) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+}

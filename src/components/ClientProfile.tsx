@@ -577,9 +577,9 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4 flex items-center gap-3">
           <button onClick={goBack} className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="flex flex-1 items-center gap-2 text-lg font-bold text-gray-900">
+          <h1 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-bold text-gray-900">
             {hasProPersonalization(getTrainerId()) && clientColorValue(client.color_label) && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: clientColorValue(client.color_label)! }} aria-label="Цветовая метка клиента" />}
-            <span data-no-translate>{client.first_name} {client.last_name}</span>
+            <span data-no-translate className="min-w-0 [overflow-wrap:anywhere]">{client.first_name} {client.last_name}</span>
           </h1>
           <button onClick={openEditProfile} className="btn-ghost px-2 py-1.5"><Pencil className="w-4 h-4 text-gray-400" /></button>
         </div>

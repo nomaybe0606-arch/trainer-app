@@ -99,7 +99,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
         </div>
       </div>
 
-      <div className="px-4 pt-4 space-y-2">
+      <div className="cf-client-list px-4 pt-4 space-y-2">
         {clientError ? <p role="alert" className="card p-3 text-xs text-gray-500">Не удалось проверить доступ к клиентам. Проверьте подключение. Данные сохранены.</p> : loading ? (
           <div className="space-y-2">{[1,2,3,4].map(i => <div key={i} className="card p-3.5 animate-pulse h-16" />)}</div>
         ) : filtered.length === 0 ? (
@@ -122,7 +122,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
                 onClick={() => onNavigate('client', { clientId: c.id })}
                 className="card pressable-none flex w-full items-center gap-2 bg-white p-3.5 text-left transition-colors hover:border-gray-200"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <div className={`w-10 h-10 rounded-full ${pro && clientColorValue(c.color_label) ? '' : 'bg-gradient-to-br from-primary-400 to-primary-600'} flex items-center justify-center text-white text-sm font-semibold shrink-0`}
                     style={pro && clientColorValue(c.color_label) ? { backgroundColor: clientColorValue(c.color_label)! } : undefined}>
                     {c.first_name[0]}{c.last_name[0]}

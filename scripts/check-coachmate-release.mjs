@@ -24,7 +24,7 @@ check('Public display strings and translations use CoachMode',()=>{
  assert.match(read('scripts/timeweb/configure.mjs'),/SMTP_SENDER_NAME:'CoachMode'/);
 });
 check('Persisted keys, API routes and native identity literals are unchanged',()=>{
- for(const file of walk('src').filter(f=>/\.tsx?$/.test(f)&&!f.endsWith('.d.ts')))assert.deepEqual(technicalLiterals(file,read(file)),file==='src/components/BrandLogo.tsx'?[]:technicalLiterals(file,prior(file)),file);
+ for(const file of walk('src').filter(f=>/\.tsx?$/.test(f)&&!f.endsWith('.d.ts')))assert.deepEqual(technicalLiterals(file,read(file)),['src/components/BrandLogo.tsx','src/components/CoachModeDumbbellIcon.tsx'].includes(file)?[]:technicalLiterals(file,prior(file)),file);
  for(const file of ['src/lib/supabase.ts','src/lib/nativeRuntime.ts','src/lib/nativeOta.ts','src/lib/webAppUpdate.ts','vite.config.ts','android/app/build.gradle','api/coachflow-ai.ts'])assert.equal(read(file),prior(file),file);
  assert.equal(read('capacitor.config.ts'),prior('capacitor.config.ts').replace("appName: testing?'CoachFlow Test':'CoachFlow'","appName: testing?'CoachMode Test':'CoachMode'"));
  for(const file of ['android/app/src/main/res/values/strings.xml','android/app/src/trialTest/res/values/strings.xml'])assert.equal(read(file),prior(file).replace(/(<string name="(?:app_name|title_activity_main)">)CoachFlow/g,'$1CoachMode'));

@@ -449,14 +449,14 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   return (
     <div className="cf-dashboard pb-20">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
-        <div className="px-4 py-4 flex items-center justify-between">
-          <div>
+        <div className="px-4 py-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">{headerDateLabel}</p>
-            <h1 className="text-xl font-bold text-gray-900 mt-0.5">{greetingLabel}{!trainerNameLoading && trainerName ? `, ${trainerName}` : ''}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mt-0.5 [overflow-wrap:anywhere]">{greetingLabel}{!trainerNameLoading && trainerName ? `, ${trainerName}` : ''}</h1>
           </div>
           <button
             onClick={() => onNavigate('subscription')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               isPro
                 ? 'bg-gradient-to-r from-primary-600 to-emerald-500 text-white shadow-sm'
                 : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
@@ -572,7 +572,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
         {todayLoading ? (
           <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="card p-3 animate-pulse h-12" />)}</div>
         ) : (
-          <div className="space-y-2">
+          <div className="cf-dashboard-schedule space-y-2">
             {todayWorkouts.map(w => {
               const clientName = w.client ? `${w.client.first_name} ${w.client.last_name}` : 'Клиент';
               const hasWorkout = hasWorkoutContent(w);

@@ -47,7 +47,7 @@ export default function SettingsScreen({ onNavigate }: Props) {
   const { entitlement, remainingDays, error: entitlementError } = useEntitlement();
   useTrialActivity(showPassword);
   return (
-    <div className="pb-20 min-h-screen bg-gray-50">
+    <div className="cf-settings-screen pb-20 min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4">
           <h1 className="text-lg font-bold text-gray-900">Настройки</h1>

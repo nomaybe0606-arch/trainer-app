@@ -1,0 +1,161 @@
+{
+  "baseline": "b09ba3c38469a02ec3d47f45dce9d29d547443bc",
+  "sizes": [
+    [
+      320,
+      568
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      430,
+      932
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      820,
+      1180
+    ],
+    [
+      1024,
+      1366
+    ],
+    [
+      1180,
+      820
+    ],
+    [
+      1440,
+      900
+    ],
+    [
+      1920,
+      1080
+    ]
+  ],
+  "core": {
+    "before": {
+      "cases": 270,
+      "errors": [],
+      "externalRequests": 0,
+      "physicalDevice": false
+    },
+    "after": {
+      "cases": 270,
+      "errors": [],
+      "externalRequests": 0,
+      "physicalDevice": false
+    }
+  },
+  "focus": {
+    "before": {
+      "cases": 24,
+      "errors": [],
+      "externalRequests": 0,
+      "physicalDevice": false
+    },
+    "after": {
+      "cases": 24,
+      "errors": [],
+      "externalRequests": 0,
+      "physicalDevice": false
+    }
+  },
+  "free": {
+    "cases": 24,
+    "errors": [],
+    "externalRequests": 0,
+    "physicalDevice": false
+  },
+  "public": {
+    "before": {
+      "cases": 108,
+      "errors": [],
+      "externalRequests": 0,
+      "physicalDevice": false
+    },
+    "after": {
+      "cases": 108,
+      "errors": [],
+      "externalRequests": 0,
+      "physicalDevice": false
+    }
+  },
+  "comparison": {
+    "client320": {
+      "before": [
+        {
+          "width": 485,
+          "parent": 288,
+          "scrollWidth": 485
+        },
+        {
+          "width": 262,
+          "parent": 288,
+          "scrollWidth": 262
+        }
+      ],
+      "after": []
+    },
+    "calendar320": {
+      "before": {
+        "x": 16,
+        "y": 231,
+        "w": 288,
+        "h": 369
+      },
+      "after": {
+        "x": 16,
+        "y": 12,
+        "w": 288,
+        "h": 369
+      },
+      "nav": {
+        "x": 16,
+        "y": 498,
+        "w": 288,
+        "h": 62
+      }
+    },
+    "measurementModal1440": {
+      "before": {
+        "x": 0,
+        "y": 12,
+        "w": 520,
+        "h": 888
+      },
+      "after": {
+        "x": 460,
+        "y": 12,
+        "w": 520,
+        "h": 888
+      }
+    },
+    "app820": {
+      "before": {
+        "x": 90,
+        "y": 0,
+        "w": 640,
+        "h": 1180
+      },
+      "after": {
+        "x": 0,
+        "y": 0,
+        "w": 820,
+        "h": 1180
+      }
+    }
+  },
+  "liveThemeSwitchWithoutRemount": true,
+  "liveTabletRotation": true,
+  "protectedAssetsChanged": false,
+  "apiDomainAiLogicChanged": false,
+  "paidCalls": 0,
+  "push": false,
+  "deploy": false
+}
