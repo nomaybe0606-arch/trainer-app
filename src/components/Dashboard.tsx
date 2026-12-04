@@ -449,7 +449,9 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   return (
     <div className="cf-dashboard pb-20">
       <div className="cf-dashboard-watermark" aria-hidden="true">
-        <span className="cf-dashboard-watermark-symbol" />
+        <span className="cf-dashboard-watermark-shape">
+          <span className="cf-dashboard-watermark-symbol" />
+        </span>
         <span className="cf-dashboard-watermark-name">COACH MODE</span>
       </div>
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
