@@ -1,4 +1,5 @@
-import {Dumbbell,ChevronRight} from 'lucide-react';
+import Dumbbell from '../../../src/components/CoachModeDumbbellIcon';
+import {ChevronRight} from 'lucide-react';
 import type {ExplainedDraft,ModelExplanation} from '../src/server/programV3.ts';
 import {formatWeight,formatPerformance} from '../../../src/lib/exerciseMeasurements.ts';
 const significantWarnings=(d:ExplainedDraft)=>[...new Set([...(d.prescriptionReview?.issues.map(i=>i.message)??[]),...d.exercises.flatMap(e=>e.warnings.filter(w=>w.code!=='coach_review_required'&&!(w.code==='stale_history'&&d.prescriptionReview?.issues.some(i=>i.code==='context_review'))&&!(w.code==='no_exercise_history'&&e.loadMode==='bodyweight')).map(w=>w.message))])];

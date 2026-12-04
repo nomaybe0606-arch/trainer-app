@@ -1,5 +1,6 @@
+import Dumbbell from '../../../src/components/CoachModeDumbbellIcon';
 import {useState} from 'react';
-import {Dumbbell,LayoutDashboard,Users,CalendarDays,Sparkles,UserRound,ArrowLeft,Play,PenLine} from 'lucide-react';
+import {LayoutDashboard,Users,CalendarDays,Sparkles,UserRound,ArrowLeft,Play,PenLine} from 'lucide-react';
 import Chat from './Chat.tsx';
 import type {Bootstrap,ChatMode} from './Chat.tsx';
 import type {ScreenContext,WorkScreen} from '../src/mvp/interaction.ts';

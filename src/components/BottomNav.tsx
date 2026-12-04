@@ -1,5 +1,6 @@
+import Dumbbell from './CoachModeDumbbellIcon';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LayoutDashboard, Users, Dumbbell, Menu, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Users, Menu, Sparkles } from 'lucide-react';
 import type { Screen } from '../lib/types';
 
 interface Props { active: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; aiAvailable?:boolean }

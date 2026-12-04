@@ -1,5 +1,6 @@
+import Dumbbell from './CoachModeDumbbellIcon';
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Dumbbell, Weight, FileText, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Weight, FileText, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
 import {
   activeClientsQueryKey,
   clientDetailQueryKey,

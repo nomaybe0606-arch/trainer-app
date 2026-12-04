@@ -1,10 +1,10 @@
+import Dumbbell from './CoachModeDumbbellIcon';
 import BrandLogo from './BrandLogo';
 import { useEffect, type ReactNode } from 'react';
 import {
   ArrowRight,
   CalendarCheck2,
   Check,
-  Dumbbell,
   History,
   LayoutTemplate,
   LockKeyhole,

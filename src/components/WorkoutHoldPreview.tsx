@@ -1,4 +1,5 @@
-import { Dumbbell } from 'lucide-react';
+import Dumbbell from './CoachModeDumbbellIcon';
+
 import type { WorkoutPreviewState } from '../lib/useWorkoutHoldPreview';
 import HoldPreviewShell from './HoldPreviewShell';
 import { formatPerformance } from '../lib/exerciseMeasurements';

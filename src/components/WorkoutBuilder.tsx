@@ -1,3 +1,4 @@
+import Dumbbell from './CoachModeDumbbellIcon';
 import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
 import {draftSlots} from '../lib/draftSlots';
 import DraftArchiveButton from './DraftArchiveButton';
@@ -6,7 +7,7 @@ import {readWorkoutEditSnapshot,resolveWorkoutPending} from '../lib/workoutServi
 import { builderDraftKey, clearBuilderDraft, loadBuilderDraft, storeBuilderDraft } from '../lib/builderDraftRecovery';
 import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Dumbbell, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,

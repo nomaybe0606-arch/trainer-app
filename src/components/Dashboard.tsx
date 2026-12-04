@@ -1,6 +1,7 @@
+import Dumbbell from './CoachModeDumbbellIcon';
 import {usePublishAiContext} from '../lib/aiWorkspaceContext';
 import {toLocalDateValue as toDateValue} from '../lib/localCalendarDate';
-import { Users, Calendar, TrendingUp, Zap, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Dumbbell, Check, Plus } from 'lucide-react';
+import { Users, Calendar, TrendingUp, Zap, ChevronDown, ChevronLeft, ChevronRight, X, Trash2, Pencil, Clock, UserRound, Check, Plus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   clientWorkoutsQueryKey,

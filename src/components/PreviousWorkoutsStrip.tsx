@@ -1,4 +1,5 @@
-import { Calendar, Copy, Dumbbell, Loader2 } from 'lucide-react';
+import Dumbbell from './CoachModeDumbbellIcon';
+import { Calendar, Copy, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getTrainerId, supabase } from '../lib/supabase';

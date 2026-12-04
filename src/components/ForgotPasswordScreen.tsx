@@ -1,4 +1,5 @@
-import { ArrowLeft, Dumbbell, Mail } from 'lucide-react';
+import Dumbbell from './CoachModeDumbbellIcon';
+import { ArrowLeft, Mail } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
 import { sendPasswordResetEmail } from '../lib/supabase';

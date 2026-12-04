@@ -1,3 +1,4 @@
+import Dumbbell from './CoachModeDumbbellIcon';
 import {readWorkoutEditSnapshot} from '../lib/workoutService';
 import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
 import {draftSlots} from '../lib/draftSlots';
@@ -6,7 +7,7 @@ import WorkoutConflictNotice from './WorkoutConflictNotice';
 import { mergeAcknowledgedWorkout, mergeOwnWorkoutReceipt } from '../lib/workoutConflicts';
 import type { WorkoutDetail } from '../lib/workoutDetail';
 import { WorkoutEditSession } from '../lib/workoutEditSession';
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Dumbbell, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
 import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
