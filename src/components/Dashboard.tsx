@@ -448,6 +448,10 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
 
   return (
     <div className="cf-dashboard pb-20">
+      <div className="cf-dashboard-watermark" aria-hidden="true">
+        <span className="cf-dashboard-watermark-symbol" />
+        <span className="cf-dashboard-watermark-name">COACH MODE</span>
+      </div>
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -668,13 +672,6 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
           </div>
         </button>
       </div>}
-
-      <div className="cf-dashboard-free-area" aria-hidden="true">
-      <div className="cf-dashboard-watermark" aria-hidden="true">
-        <span className="cf-dashboard-watermark-symbol" />
-        <span className="cf-dashboard-watermark-name">COACH MODE</span>
-      </div>
-      </div>
 
       {pendingClientChangeWorkout && (
         <div className="fixed inset-0 z-[70] flex items-end bg-black/40">

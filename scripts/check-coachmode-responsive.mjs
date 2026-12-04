@@ -10,8 +10,9 @@ import autoprefixer from 'autoprefixer';
 import ts from 'typescript';
 
 const phase=process.argv[2];assert(['before','after'].includes(phase));
-const base=path.resolve('output/coachmode-responsive-20261204'),out=path.join(base,phase+(process.argv.includes('--focus')?'-focus':process.argv.includes('--free')?'-free':''));fs.mkdirSync(out,{recursive:true});
-const baseline='b09ba3c38469a02ec3d47f45dce9d29d547443bc';
+const watermarkMode=process.argv.includes('--watermark');
+const base=path.resolve(watermarkMode?'output/coachmode-watermark-static-20261204':'output/coachmode-responsive-20261204'),out=path.join(base,phase+(process.argv.includes('--focus')?'-focus':process.argv.includes('--free')?'-free':''));fs.mkdirSync(out,{recursive:true});
+const baseline=watermarkMode?'596c047984f02247d462f22d5321ae44b91c5b45':'b09ba3c38469a02ec3d47f45dce9d29d547443bc';
 const read=p=>fs.readFileSync(p,'utf8');
 const sourceText=p=>phase==='before'?execFileSync('git',['show',baseline+':'+p.replaceAll('\\','/')],{encoding:'utf8'}):read(p);
 function exportsOf(file){const source=ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true),names=[];for(const node of source.statements){if(!node.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))continue;if(ts.isFunctionDeclaration(node)&&node.name)names.push(node.name.text);if(ts.isVariableStatement(node))for(const d of node.declarationList.declarations)if(ts.isIdentifier(d.name))names.push(d.name.text);}return names;}
@@ -54,6 +55,9 @@ try{
  if(process.argv.includes('--free'))cases.splice(0,cases.length,...cases.filter(c=>[320,390,820,1440].includes(c.w)&&['dashboard-empty','dashboard-filled','settings'].includes(c.screen)&&c.accent==='standard').map(c=>({...c,plan:'free'})));
  if(process.argv.includes('--focus'))cases.splice(0,cases.length,...cases.filter(c=>[320,820,1440].includes(c.w)&&['clients','calendar','measurements','settings'].includes(c.screen)&&c.accent==='standard'));
  if(process.argv.includes('--quick'))cases.splice(0,cases.length,...cases.filter(c=>c.w===390&&c.theme==='dark'&&c.accent==='standard'));
+ if(watermarkMode){
+  cases.length=0;for(const [w,h]of [[320,568],[390,844],[820,1180],[1180,820],[1440,900]])for(const theme of ['light','dark'])for(const accent of ['standard','olive','sand','dusty-rose'])cases.push({w,h,theme,accent,screen:'dashboard-empty'});
+ }
  for(const c of cases){
   await send('Emulation.setDeviceMetricsOverride',{width:c.w,height:c.h,deviceScaleFactor:1,mobile:c.w<600});await send('Page.navigate',{url:origin+'/?'+new URLSearchParams({screen:c.screen,theme:c.theme,accent:c.accent,ai:c.plan==='free'?'0':'1',plan:c.plan||'pro'})});
   for(let i=0;i<60;i++){if(await evaluate('Boolean(document.querySelector("h1")) && window.fixture?.screen==='+JSON.stringify(c.screen)))break;await sleep(50);}await evaluate('document.fonts.ready.then(()=>true)');await sleep(140);
@@ -67,7 +71,25 @@ try{
   const metrics=await evaluate(`(()=>{const app=document.querySelector('.cf-app'),nav=document.querySelector('nav.cf-nav'),mark=document.querySelector('.cf-dashboard-watermark'),dialog=document.querySelector('[role="dialog"]')||document.querySelector('.fixed.inset-0[class~="bg-black/40"] > .bg-white'),box=e=>{if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};return{body:document.body.innerText.slice(0,200),width:innerWidth,scrollWidth:document.documentElement.scrollWidth,app:box(app),nav:box(nav),mark:box(mark),dialog:box(dialog),calendar:box(document.querySelector('[data-dashboard-calendar]')),markStyle:mark?{pointerEvents:getComputedStyle(mark).pointerEvents,opacity:getComputedStyle(mark).opacity,color:getComputedStyle(mark).color,filter:getComputedStyle(mark).filter}:null,inputs:document.querySelectorAll('input').length,listColumns:document.querySelector('.cf-dashboard-schedule,.cf-client-list')?getComputedStyle(document.querySelector('.cf-dashboard-schedule,.cf-client-list')).gridTemplateColumns:null,cardOverflow:[...document.querySelectorAll('.cf-swipe-foreground > button.card > div')].filter(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect(),s=getComputedStyle(e.parentElement);return r.right>p.right-parseFloat(s.paddingRight)+1}).map(e=>({width:e.clientWidth,parent:e.parentElement.clientWidth,scrollWidth:e.scrollWidth})),inputOverflow:[...document.querySelectorAll('input,textarea,select')].filter(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>0&&(r.left<p.left-1||r.right>p.right+1)}).map(e=>({label:e.getAttribute('aria-label')||e.type,box:box(e),parent:box(e.parentElement)}))}})()`);
   const name=[c.screen,c.w,c.h,c.theme,c.accent].join('-');results.push({...c,name,...metrics});
   assert(metrics.body.length>10,name+' rendered');if(phase==='after'){assert(metrics.scrollWidth<=metrics.width,name+' page overflow');assert.deepEqual(metrics.inputOverflow,[],name+' input clipping');assert.deepEqual(metrics.cardOverflow,[],name+' clipped client card');if(metrics.dialog){const d=metrics.dialog;assert(d.x>=-1&&d.y>=-1&&d.x+d.w<=c.w+1&&d.y+d.h<=c.h+1,name+' dialog bounds');}if(c.w>=768&&['dashboard-filled','clients'].includes(c.screen))assert.equal(metrics.listColumns.split(' ').length,2,name+' two-column tablet list');if(c.w>=768&&metrics.dialog)assert(Math.abs(metrics.dialog.x+metrics.dialog.w/2-c.w/2)<1,name+' centered dialog');if(metrics.calendar)assert(metrics.calendar.y>=0&&metrics.calendar.y+metrics.calendar.h<=metrics.nav.y,name+' calendar below nav');assert(metrics.nav.x>=0&&metrics.nav.x+metrics.nav.w<=c.w+1,name+' nav fit');if(c.screen.startsWith('dashboard')||['calendar','schedule-modal'].includes(c.screen))assert(metrics.mark&&metrics.markStyle.pointerEvents==='none',name+' decorative mark');else assert(!metrics.mark,name+' no watermark outside Today');}
-  const screenshot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(screenshot.data,'base64'));if(results.length%30===0)console.log(JSON.stringify({phase,completed:results.length,total:cases.length}));
+  if(watermarkMode){
+   const snapshot=()=>evaluate(`(()=>{const mark=document.querySelector('.cf-dashboard-watermark'),symbol=mark.querySelector('.cf-dashboard-watermark-symbol'),word=mark.querySelector('.cf-dashboard-watermark-name'),box=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}},m=getComputedStyle(mark),s=getComputedStyle(symbol),n=getComputedStyle(word);return{mark:box(mark),symbol:box(symbol),word:box(word),caption:{opacity:Number(m.opacity)*Number(n.opacity),fontSize:n.fontSize,fontWeight:n.fontWeight,parentFilter:m.filter,filter:n.filter},scrollHeight:document.documentElement.scrollHeight,scrollY:scrollY,cards:document.querySelectorAll('.cf-dashboard-schedule>.cf-swipe-shell').length}})()`);
+   const changes=[];let anchor;
+   for(const count of [0,1,3,10,20,0]){
+    await evaluate('window.fixture.setScheduleCount('+count+')');await sleep(100);const current=await snapshot();current.count=count;changes.push(current);anchor??=current;
+    if(phase==='after'){
+     assert.equal(current.cards,count,name+' actual schedule count');for(const part of ['mark','symbol','word'])for(const axis of ['x','y','w','h'])assert(Math.abs(current[part][axis]-anchor[part][axis])<.5,name+' fixed '+part+' '+axis+' with '+count+' records');
+     assert(current.word.y>=0&&current.word.y+current.word.h<=c.h,name+' caption in viewport');
+    }
+    if([0,3,20].includes(count)&&changes.length<6){const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,name+'-entries-'+count+'.png'),Buffer.from(shot.data,'base64'));}
+    if(count===20){
+     await evaluate('window.scrollTo(0,240)');await sleep(100);const scrolled=await snapshot();
+     if(phase==='after'){assert(Math.abs(scrolled.word.y-anchor.word.y)<.5,name+' fixed during scrolling');assert(await evaluate(`(()=>{const mark=document.querySelector('.cf-dashboard-watermark').getBoundingClientRect();for(const card of document.querySelectorAll('.cf-dashboard-schedule>.cf-swipe-shell')){const r=card.getBoundingClientRect(),x=Math.max(mark.left,r.left)+8,y=Math.max(mark.top,r.top)+8;if(x<Math.min(mark.right,r.right)-8&&y<Math.min(mark.bottom,r.bottom)-8){return card.contains(document.elementFromPoint(x,y))}}return false})()`),name+' cards layered above decoration');}
+     changes.push({count,scrolled});await evaluate('window.scrollTo(0,0)');await sleep(80);
+    }
+   }
+   results.at(-1).live=changes;
+  }else{const screenshot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(screenshot.data,'base64'));}
+  if(results.length%10===0)console.log(JSON.stringify({phase,completed:results.length,total:cases.length}));
  }
  if(phase==='after'){
   await send('Emulation.setDeviceMetricsOverride',{width:820,height:1180,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:origin+'/?screen=dashboard-empty&theme=light&accent=standard'});await sleep(300);

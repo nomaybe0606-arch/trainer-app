@@ -51,7 +51,7 @@ check('All named Dumbbell UI imports use the shared horizontal glyph, preserving
  assert.match(read('src/components/CoachModeDumbbellIcon.tsx'),/createLucideIcon/);
 });
 check('Decoration is aria-hidden and non-interactive; no new type escapes or suppressed checks',()=>{
- assert.match(read('src/components/Dashboard.tsx'),/className="cf-dashboard-free-area" aria-hidden="true"/);
+ assert.match(read('src/components/Dashboard.tsx'),/className="cf-dashboard-watermark" aria-hidden="true"/);
  assert.match(read('src/design-system.css'),/pointer-events: none; user-select: none/);
  const diff=execFileSync('git',['diff',baseline,'--','src'],{encoding:'utf8'});assert.doesNotMatch(diff.split('\n').filter(l=>l.startsWith('+')&&!l.startsWith('+++')).join('\n'),/\bas any\b|@ts-ignore|eslint-disable/);
 });

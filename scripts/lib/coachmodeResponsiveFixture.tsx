@@ -28,7 +28,7 @@ window.fixture.query=table=>{
   const filters=[];let single=false;
   const query=new Proxy({}, {get(_target,key){
     if(key==='then')return resolve=>{
-      let data=table==='workouts'?(screen==='dashboard-empty'?[]:workouts):table==='client_measurements'?measurements:[];
+      let data=table==='workouts'?(window.fixture.dayWorkouts??(screen==='dashboard-empty'?[]:workouts)):table==='client_measurements'?measurements:[];
       for(const [field,value]of filters)data=data.filter(item=>item[field]===value);
       resolve({data:single?(data[0]??null):data,count:data.length,error:null});
     };
@@ -48,4 +48,10 @@ export function View(){
   else page=<Settings onNavigate={window.fixture.navigate}/>;
   return <div className="cf-app">{page}<Nav active={screen==='settings'?'settings':screen==='builder'?'workout-builder':screen==='clients'?'clients':'dashboard'} aiAvailable={q.get('ai')==='1'} onNavigate={window.fixture.navigate}/></div>;
 }
-createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><View/></QueryClientProvider>);
+const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
+window.fixture.setScheduleCount=async count=>{
+  window.fixture.dayWorkouts=Array.from({length:count},(_,i)=>({...workouts[i%workouts.length],id:'live-workout-'+i}));
+  await queryClient.invalidateQueries({queryKey:['dashboardDayWorkoutsQueryKey']});
+  await queryClient.invalidateQueries({queryKey:['dashboardMonthWorkoutsQueryKey']});
+};
+createRoot(document.getElementById('root')).render(<QueryClientProvider client={queryClient}><View/></QueryClientProvider>);
