@@ -89,6 +89,13 @@
 .cf-client-marker { background: var(--cf-client-color); }
 body { background: var(--cf-canvas); }
 .cf-app { --cf-nav-clearance: calc(var(--cf-nav-height) + var(--cf-nav-offset) + var(--cf-gutter)); max-width: 640px; margin-inline: auto; min-height: 100dvh; background: var(--cf-canvas); }
+.cf-dashboard { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100dvh; }
+.cf-dashboard > * { flex-shrink: 0; }
+.cf-dashboard-free-area { position: relative; flex: 1 0 0; min-height: 0; }
+.cf-dashboard-watermark { position: absolute; z-index: 0; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 20px); color: var(--cf-accent-strong); opacity: .04; filter: blur(4px); pointer-events: none; user-select: none; }
+.cf-dashboard-watermark-symbol { width: clamp(220px, 78vw, 500px); max-width: 90%; aspect-ratio: 48 / 23; background: currentColor; -webkit-mask: url('/brand/coachmode-symbol.svg') center / 133.333% auto no-repeat; mask: url('/brand/coachmode-symbol.svg') center / 133.333% auto no-repeat; }
+.cf-dashboard-watermark-name { font-size: clamp(16px, 2.1vw, 23px); font-weight: 500; letter-spacing: .24em; white-space: nowrap; }
+.dark .cf-dashboard-watermark { color: rgb(var(--cf-primary-300)); }
 .cf-app > [class*="pb-20"], .cf-app > [class*="pb-24"], .cf-workout-screen { padding-bottom: var(--cf-nav-clearance); }
 .cf-app > div > .sticky.top-0 { border-bottom: 0 !important; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: var(--cf-safe-top); }
 .cf-app > div > .sticky.top-0::before { content: ''; position: absolute; inset: 0 0 -28px; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--cf-surface) 10%, transparent); -webkit-backdrop-filter: blur(18px) saturate(135%); backdrop-filter: blur(18px) saturate(135%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%); }
