@@ -26,6 +26,7 @@ async function managed(c,version){await c.query(`
  CREATE SCHEMA auth;CREATE SCHEMA storage;CREATE SCHEMA extensions;CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
  CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,encrypted_password text,email_confirmed_at timestamptz,raw_user_meta_data jsonb DEFAULT '{}',raw_app_meta_data jsonb DEFAULT '{}',created_at timestamptz DEFAULT now());
  CREATE TABLE auth.schema_migrations(version text PRIMARY KEY);INSERT INTO auth.schema_migrations VALUES('${version}');
+ CREATE TYPE auth.qa_challenge_method AS ENUM('plain','s256');CREATE TABLE auth.qa_flow_state(id uuid PRIMARY KEY,method auth.qa_challenge_method);
  CREATE TABLE storage.migrations(id bigint PRIMARY KEY,name text);INSERT INTO storage.migrations VALUES(1,'${version}');
  CREATE TABLE storage.buckets(id text PRIMARY KEY,name text);CREATE TABLE storage.objects(id uuid PRIMARY KEY,bucket_id text REFERENCES storage.buckets(id),name text);
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -55,7 +56,7 @@ try{
  await run('initdb',['-D',data,'-U','postgres','-A','trust','--encoding=UTF8','--locale=C']);
  await run('pg_ctl',['-D',data,'-l',join(data,'server.log'),'-o',`-h 127.0.0.1 -p ${port}`,'-w','start']);started=true;
  admin=await open('postgres');await admin.query('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role BYPASSRLS');
- for(const name of ['cf_source','cf_target','cf_recovery','cf_faulty'])await admin.query('CREATE DATABASE '+name);
+ for(const name of ['cf_source','cf_target','cf_recovery','cf_faulty']){await admin.query('CREATE DATABASE '+name);if(name!=='cf_source')await admin.query('ALTER DATABASE '+name+' SET search_path=auth,public');}
  db=await open('cf_source');await managed(db,'source-auth-version');
  await db.query('CREATE SCHEMA supabase_migrations;CREATE TABLE supabase_migrations.schema_migrations(version text PRIMARY KEY,name text,statements text[])');
  for(const migration of loadMigrations()){
@@ -112,6 +113,9 @@ try{
  const writable=await open('cf_recovery');check((await writable.query("SELECT count(*)::int n FROM pg_trigger WHERE tgname='cf_transfer_freeze'")).rows[0].n===0,'Temporary source freeze is never activated on restored target');
  const original=db;db=writable;
  try{
+  const signupId=randomUUID();await user(signupId);
+  check(Number((await db.query('SELECT count(*) n FROM public.trainer_profiles WHERE id=$1',[signupId])).rows[0].n)===1,'Restored Auth signup still creates exactly one trainer profile');
+  await asUser(signupId);check((await scalar('SELECT public.get_my_entitlement() v')).source==='trial','Restored Auth signup grants Trial without replaying existing users');await asUser(null);
   const savedAgain=await workout(A,own,exercise);check(await scalar('SELECT status v FROM public.workouts WHERE id=$1',[savedAgain])==='completed','Restored target can save, complete and reread another workout');
   await asUser(B);check(!(await db.query('SELECT id FROM public.clients WHERE id=$1',[own])).rowCount,'Restored target still enforces two-trainer RLS');
   await asUser(null);await deny(()=>db.query("UPDATE public.coachflow_ai_beta_state SET payload='{}' WHERE trainer_id=$1",[A]),'Restored frozen legacy writer remains rejected');

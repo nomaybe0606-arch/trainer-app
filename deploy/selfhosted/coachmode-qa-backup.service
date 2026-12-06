@@ -1,0 +1,17 @@
+[Unit]
+Description=CoachMode isolated QA encrypted PostgreSQL backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+Environment=COACHFLOW_STACK=/opt/coachmode/qa
+Environment=COACHFLOW_SOURCE_DIR=/opt/coachmode/source
+Environment=COACHFLOW_NODE=/opt/coachmode/tools/node
+Environment=COACHFLOW_PG_BIN=/opt/coachmode/tools/pg17
+ExecStart=/bin/bash /opt/coachmode/source/deploy/selfhosted/backup-target.sh
+TimeoutStartSec=900
+NoNewPrivileges=true
+PrivateTmp=true

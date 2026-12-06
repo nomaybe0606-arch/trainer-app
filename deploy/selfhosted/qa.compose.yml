@@ -1,0 +1,17 @@
+# Synthetic rehearsal only. Reach these endpoints through verified SSH tunnels.
+# No database/gateway/application QA port is reachable on the public interface.
+services:
+  db:
+    # Exact same path lets pinned PG17 CLI tools verify encrypted backups.
+    # No server env or encryption key is mounted into PostgreSQL.
+    volumes:
+      - /opt/coachmode/qa/backups:/opt/coachmode/qa/backups
+  auth:
+    # Disposable synthetic QA only. Does not prove SMTP delivery.
+    environment:
+      GOTRUE_DISABLE_SIGNUP: 'false'
+      GOTRUE_MAILER_AUTOCONFIRM: 'true'
+  api-gw:
+    ports: !override ['127.0.0.1:55430:8000']
+  coachflow-web:
+    ports: !override ['127.0.0.1:55480:80', '127.0.0.1:55443:443']

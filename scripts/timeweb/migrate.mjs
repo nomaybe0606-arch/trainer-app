@@ -5,7 +5,7 @@ import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {encryptFile,decryptFile,readKey,fileHash,sha256} from './archive.mjs';
-import {inventory,assertM46,compareInventory,applicationSchemas,managedSchemas,ignoredManagedTables,rowSummarySql,tableSql,qi,literal} from './inventory.mjs';
+import {inventory,assertM46,compareInventory,applicationSchemas,managedSchemas,ignoredManagedTables,needsExplicitPlatformTransfer,rowSummarySql,tableSql,qi,literal} from './inventory.mjs';
 
 export function connection(url){
  if(!url)throw Error('Database connection environment variable is missing');
@@ -53,7 +53,7 @@ export async function exportPackage(url,directory,{keyFile=process.env.COACHFLOW
   const state=await inventory(db);assertM46(state);
   const unknown=state.platformTables.filter(t=>!['extensions','vault','realtime','_realtime','_analytics','_supabase','net','cron','graphql','graphql_public','supabase_functions','pgsodium','pgsodium_masks'].includes(t.schema));
   if(unknown.length)throw Error('Unclassified schema data; review inventory before export: '+[...new Set(unknown.map(t=>t.schema))].join(','));
-  if(state.platformTables.some(t=>['vault','cron','net','supabase_functions','pgsodium_masks'].includes(t.schema)&&Number(t.count)>0))throw Error('Nonempty platform secrets/jobs require an explicit key/configuration-preserving migration; no silent omission allowed');
+  if(state.platformTables.some(needsExplicitPlatformTransfer))throw Error('Nonempty platform secrets/jobs require an explicit key/configuration-preserving migration; no silent omission allowed');
   if(state.tables.some(t=>t.schema==='storage'&&t.name==='objects'&&Number(t.count)>0)&&!storageArchive)throw Error('Storage objects exist; a quiesced file archive is required');
   const snapshot=(await db.query('SELECT pg_export_snapshot() id')).rows[0].id;
   const common=['--format=custom','--no-owner','--snapshot='+snapshot];
@@ -82,6 +82,7 @@ async function unpack(directory,key,temp,keep){
  return manifest;
 }
 async function checkManagedCompatibility(db,source){
+ await db.query('SET search_path=public,pg_catalog');
  for(const t of source.tables.filter(t=>managedSchemas.includes(t.schema)&&!ignoredManagedTables.has(t.schema+'.'+t.name))){
   const actual=(await db.query(`SELECT a.attname name,format_type(a.atttypid,a.atttypmod) type,a.attnotnull required,pg_get_expr(d.adbin,d.adrelid) AS default FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE a.attrelid=to_regclass($1) AND a.attnum>0 AND NOT a.attisdropped`,[tableSql(t)])).rows;
   if(!actual.length||t.columns.some(c=>!actual.some(a=>a.name===c.name&&a.type===c.type)))throw Error('Auth/Storage schema incompatible: '+t.schema+'.'+t.name);
@@ -93,6 +94,7 @@ export async function restorePackage(url,directory,targetId,{keyFile=process.env
  const key=await readKey(keyFile);directory=resolve(directory);const temp=await mkdtemp(join(dirname(directory),'.restore-')),files=[],keep=p=>{files.push(p);return p;},db=await connect(url);
  try{
   const manifest=await unpack(directory,key,temp,keep),identity=(await db.query('SELECT id FROM coachflow_migration_control.identity')).rows;
+  if(!Array.isArray(manifest.state.metadata.authApplicationTriggers))throw Error('Archive lacks application Auth triggers; create a fresh read-only export with current tools');
   if(identity.length!==1||identity[0].id!==targetId)throw Error('Target identity mismatch');
   if(!(await db.query('SHOW server_version')).rows[0].server_version.startsWith('17.'))throw Error('Target must use PostgreSQL 17');
   const extensions=(await db.query('SELECT e.extname name,e.extversion version,n.nspname schema FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace')).rows;
@@ -138,7 +140,15 @@ export async function restorePackage(url,directory,targetId,{keyFile=process.env
   }).join('\n');
   const checks=manifest.state.tables.filter(t=>!ignoredManagedTables.has(t.schema+'.'+t.name)).map(t=>`DO $verify$ DECLARE cf_check record;BEGIN SELECT * INTO cf_check FROM (${rowSummarySql(t)}) s; IF cf_check.count<>${literal(t.count)} OR cf_check.checksum<>${literal(t.checksum)} THEN RAISE EXCEPTION 'Transfer checksum mismatch for %',${literal(t.schema+'.'+t.name)};END IF;END $verify$;`).join('\n');
   const guard=`SELECT pg_advisory_xact_lock(hashtext('coachflow-transfer')); DO $guard$ BEGIN IF NOT EXISTS(SELECT 1 FROM coachflow_migration_control.identity WHERE id=${literal(targetId)}) OR EXISTS(SELECT 1 FROM coachflow_migration_control.imports) OR EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r') THEN RAISE EXCEPTION 'Empty guarded target required';END IF;END $guard$; SET LOCAL session_replication_role=replica;SET LOCAL TIME ZONE 'UTC';SET LOCAL datestyle='ISO, YMD';\n`;
-  const sqlPath=keep(join(temp,'restore.sql'));await writeFile(sqlPath,Buffer.concat([Buffer.from(guard),managed,app,Buffer.from('\nSET LOCAL search_path=public,pg_catalog;\n'+definitions+'\n'+permissions+'\n'+columnPermissions+'\n'+checks+`\nINSERT INTO coachflow_migration_control.imports(id,manifest_sha256) VALUES(${literal(manifest.id)},${literal(sha256(JSON.stringify(manifest)))});`)]),{mode:0o600});
+  // pg_dump --schema=public does not include triggers attached to auth.users.
+  // Restore ONLY application-owned triggers after copying Auth rows, so signup
+  // works without issuing duplicate profile, Trial, referral or credit events.
+  const authTriggers=manifest.state.metadata.authApplicationTriggers.map(t=>{
+   const mode={O:'ENABLE',D:'DISABLE',R:'ENABLE REPLICA',A:'ENABLE ALWAYS'}[t.enabled];
+   if(!mode||!/^auth\./.test(t.table))throw Error('Invalid application Auth trigger metadata');
+   return `DROP TRIGGER IF EXISTS ${qi(t.name)} ON ${t.table};\n${t.definition};\nALTER TABLE ${t.table} ${mode} TRIGGER ${qi(t.name)};`;
+  }).join('\n');
+  const sqlPath=keep(join(temp,'restore.sql'));await writeFile(sqlPath,Buffer.concat([Buffer.from(guard),managed,app,Buffer.from('\nSET LOCAL search_path=public,pg_catalog;\n'+definitions+'\n'+permissions+'\n'+columnPermissions+'\n'+authTriggers+'\n'+checks+`\nINSERT INTO coachflow_migration_control.imports(id,manifest_sha256) VALUES(${literal(manifest.id)},${literal(sha256(JSON.stringify(manifest)))});`)]),{mode:0o600});
   await cli('psql',['-X','--single-transaction','--set=ON_ERROR_STOP=on','--file='+sqlPath],{url});
   const actual=await inventory(db,manifest.state),errors=compareInventory(manifest.state,actual);
   if(errors.length){const e=Error('Restore requires investigation; keep target closed: '+errors.join('; '));e.metadataDiff=Object.fromEntries(['functions','tableAcl'].map(kind=>[kind,manifest.state.metadata[kind].filter(a=>!actual.metadata[kind].some(b=>JSON.stringify(a)===JSON.stringify(b))).slice(0,2).map(a=>{const b=actual.metadata[kind].find(b=>(b.signature??b.table)===(a.signature??a.table));const i=a.definition&&b?.definition?[...a.definition].findIndex((c,i)=>b.definition[i]!==c):-1;return{item:a.signature??a.table,sourceGrants:a.grants,targetGrants:b?.grants,definitionEqual:a.definition===b?.definition,sourceAtDifference:i>=0?a.definition.slice(Math.max(0,i-20),i+65):undefined,targetAtDifference:i>=0?b.definition.slice(Math.max(0,i-20),i+65):undefined};})]));throw e;}

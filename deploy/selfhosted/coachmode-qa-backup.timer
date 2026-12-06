@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted backup of synthetic CoachMode QA
+
+[Timer]
+OnCalendar=*-*-* 01:15:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+Unit=coachmode-qa-backup.service
+
+[Install]
+WantedBy=timers.target

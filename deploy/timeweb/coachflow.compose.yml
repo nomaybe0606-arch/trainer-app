@@ -1,9 +1,33 @@
 # Layer on the pinned OFFICIAL docker-compose.yml; Compose >=2.24.4 (!reset).
 services:
+  db:
+    image: supabase/postgres@sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00
+    # First initialization of the pinned PG17 image can exceed normal checks.
+    healthcheck:
+      start_period: 120s
+      retries: 12
   api-gw:
+    image: envoyproxy/envoy@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed
     ports: !reset []
   supavisor:
+    image: supabase/supavisor@sha256:f3b520dbbb6cac7963d82a59c853346e69d0fe1d1900128cfe104a1a0b0832cf
     ports: !reset []
+  auth:
+    image: supabase/gotrue@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
+  rest:
+    image: postgrest/postgrest@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf
+  realtime:
+    image: supabase/realtime@sha256:d7592d8b5dc9dff915ffe4494b32b55cd3e3453f8a60a36ca24e0a97d46b600d
+  storage:
+    image: supabase/storage-api@sha256:4d72e2a446855a8c5e9c91b5772b39a28e9f492ef032bb30f2bb9e9749efca6f
+  imgproxy:
+    image: ghcr.io/imgproxy/imgproxy@sha256:cad8bfc8031d75efaeab622454f62a3e10dd1fe3a21056d40ab67aed812388cb
+  studio:
+    image: supabase/studio@sha256:4f8a96d736c1bfb5a5459c4027961b40ea5d58c8326cf7ccdd161a8f9a818925
+  meta:
+    image: supabase/postgres-meta@sha256:fb86956e979d155e44db9ab3a410177de84030472f71ef9119969c2cd50cc025
+  functions:
+    image: supabase/edge-runtime@sha256:24e7dcf98a5da18ee8bbb2f7ed9de8852bdc482a276d07a4a28312fc12b91deb
   coachflow-api:
     build:
       context: ${COACHFLOW_SOURCE_DIR:?Absolute repository directory required}

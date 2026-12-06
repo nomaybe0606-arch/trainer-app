@@ -6,8 +6,10 @@ export function createCoachflowServer({env=process.env,handler,readiness}={}) {
  const allowed=new Set([env.APP_PUBLIC_URL,env.AI_BETA_ALLOWED_ORIGIN].filter(Boolean).map(v=>new URL(v).origin));
  const ready=readiness??(async()=>{
   if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY)return false;
-  const headers={apikey:env.SUPABASE_ANON_KEY};
-  const results=await Promise.all(['/auth/v1/health','/rest/v1/'].map(path=>fetch(new URL(path,env.SUPABASE_URL),{headers,signal:AbortSignal.timeout(4000)})));
+  const headers={apikey:env.SUPABASE_ANON_KEY,Authorization:'Bearer '+(env.SUPABASE_SERVICE_ROLE_KEY??env.SUPABASE_ANON_KEY)};
+  // The official gateway denies the OpenAPI root by design. A zero-row catalog
+  // query checks REST + DB readiness without loading any personal data.
+  const results=await Promise.all(['/auth/v1/health','/rest/v1/exercise_library?select=id&limit=0'].map(path=>fetch(new URL(path,env.SUPABASE_URL),{headers,signal:AbortSignal.timeout(4000)})));
   return results.every(r=>r.ok);
  });
  const server=createServer(async(req,res)=>{

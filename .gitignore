@@ -48,6 +48,10 @@ output/release-preparation-20261024/
 /output/
 /deploy/timeweb/runtime/
 /deploy/timeweb/backups/
+/deploy/selfhosted/runtime/
+/deploy/selfhosted/backups/
+/deploy/selfhosted/certs/
+/deploy/selfhosted/*.key
 .env.*
 !.env.example
 !.env.timeweb.example
