@@ -1,0 +1,27 @@
+# Append AFTER public-closed.compose.yml. Templates stay on the Docker network.
+services:
+  auth:
+    environment:
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: 'Подтвердите регистрацию в CoachMode'
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: 'Восстановление пароля CoachMode'
+      GOTRUE_MAILER_SUBJECTS_INVITE: 'Приглашение в CoachMode'
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: 'Вход в CoachMode'
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: 'Изменение почты CoachMode'
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: 'http://coachflow-web:8081/confirmation.html'
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: 'http://coachflow-web:8081/recovery.html'
+      GOTRUE_MAILER_TEMPLATES_INVITE: 'http://coachflow-web:8081/invite.html'
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: 'http://coachflow-web:8081/magic-link.html'
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: 'http://coachflow-web:8081/email-change.html'
+      GOTRUE_SMTP_LOGGING_ENABLED: 'false'
+  coachflow-web:
+    volumes:
+      - type: bind
+        source: ./mail-nginx.conf
+        target: /etc/nginx/conf.d/mail.conf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./mail-templates
+        target: /srv/mail-templates
+        read_only: true
+        bind: {create_host_path: false}

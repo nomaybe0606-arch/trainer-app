@@ -1,0 +1,78 @@
+CoachMode — migration runbook, prepared 7 December 2026 (Moscow)
+Status: NOT authorized to move real data or switch the running production.
+
+TARGET
+/opt/coachmode/production-ready; new project beget-coachmode-production.
+Prepared directory/configuration/keys only, no database initialized and no containers
+started. QA is not a production database. Do not copy QA PGDATA or synthetic users.
+Official fixed container names and the 4 GB server prohibit concurrent full stacks.
+
+PRE-FLIGHT / HOLD POINTS
+1. Owner explicitly approves the migration window and real data transfer.
+2. Record source M46/43 public tables, PG17.6, Auth/Storage versions, platform jobs,
+   extensions, roles and grants, object counts/bytes, AI legacy frozen/writer mode.
+   Reuse scripts/timeweb/inventory.mjs and migrate.mjs. Export rejects unknown
+   nonempty platform state, missing Storage files or absent Auth trigger metadata.
+3. Inventory all successful historical paid purchases before enabling billing;
+   absence of billing rows alone is not evidence that an imported user is new.
+4. SMTP confirmation/recovery, DKIM/SPF external receipt, actual mail quota and
+   transactional sending permission, legal draft and provider account reviewed.
+5. Estimate storage: source dump + encrypted archives + target PGDATA + temporary
+   files + independent restore. Minimum 4 GiB free backup guard is not a sizing
+   guarantee. On 40 GB stop if the measured data cannot fit. No service purchase.
+
+CUTOVER (ONLY AFTER APPROVAL)
+1. Put old app into maintenance/write freeze, drain AI operations and preserve
+   financial uncertain records/reserves. Record exact frozen timestamp and source
+   commit. Do not reset counters or replay financial allocations.
+2. Export a consistent AES-GCM package using migrate.mjs export; full archive,
+   application schemas, Auth IDs/password hashes, Storage metadata/files, roles,
+   triggers/RLS/RPC/ACL, migration history, relational AI and immutable legacy.
+   Copy authenticated encrypted package off-server; keep key separately; verify.
+3. Snapshot QA with its encrypted config and exact IP gate. Stop QA backup timer
+   and QA containers (compose down WITHOUT -v). Keep QA volumes intact. Check no
+   remaining container names or ports conflict, no second stack is running.
+4. Start ONLY new target infrastructure first, with empty new volumes and closed
+   signup/IP gate, correct production project ID. No paid AI key, paid/external
+   flags false. Use fresh target JWT keys; users must sign in again after migration.
+   Copy valid TLS certs securely and configure the deploy hook to the NEW directory.
+5. Initialize empty target identity via migrate.mjs init-target, then restore the
+   source package via migrate.mjs restore with exact target ID. Do NOT apply M1–M46
+   first: restore requires empty application tables and empty Auth. Never import
+   QA users. Never run old JSON->relational AI importer or the legacy writer.
+6. migrate.mjs verify: compare counts, row checksums, schema metadata, ACL, RLS,
+   Auth application triggers, password hashes, AI credits/reserves/status links.
+   Check accounts using read-only counters; perform writes only on controlled IDs.
+7. Baseline M46 backup and restore rehearsed BEFORE optional billing schema.
+   supabase/billing/preview.sql remains outside canonical history intentionally.
+   Promotion to the next schema version requires extending the inventory/backup
+   manifest and a new backup/restore test; do not silently bypass assertM46.
+8. Test two-tenant auth/RLS, atomic workout create/edit/finish/history/measurements,
+   Free 3/Trial14/Pro/referrals/deletion, owner AI only WITHOUT generation, PWA,
+   SSE, HTTPS/renewal, host ports and mailbox recovery. Test clean browser session.
+9. Change frontend env/auth redirect/origin allowlist/referral URL only after
+   verification. Keep API keys server-only. Configure new backup and TLS timers
+   explicitly; old QA jobs must not run against production by accident.
+10. Owner signs off GO; remove IP/signup gates only in the separately approved
+    commercial launch. Do not disable Cloud/Vercel just because Beget is ready.
+
+BACKUPS / RETENTION
+Current QA: daily encrypted full package + SHA/GCM verification, key off-host,
+off-host archive copy and real isolated restore have been tested. Existing archives
+are NOT automatically deleted. Production proposed retention: 7 daily + 4 weekly
++ 3 monthly, plus immutable pre-cutover archive for at least 30 days. On 40 GB use
+measured archive sizes; retention must not exhaust disk. Do not prune an archive
+until a newer one is verified, copied independently, and its restore is tested.
+Provider snapshots are additional, not a substitute; none purchased/assumed.
+Target RPO <=24 h for daily backup, proposed RTO <=4 h must be measured, not promised.
+Use check-backup.mjs + restore-qa.mjs on an isolated fresh database. Ensure encryption
+keys/cert/SMTP/config, Storage files and IP gate regeneration are covered. Never
+restore over the active DB. After billing promotion extend export schema allowlist.
+
+ROLLBACK
+Before GO: stop new target without deleting volumes, restore old QA configuration
+or leave old Cloud production serving; no real user writes exist on Beget yet.
+After any real write on Beget: freeze BOTH writers, export new DB+operation receipts,
+reconcile the changed clients/workouts/payments/AI finance and only then return to
+Cloud. Blind DNS rollback loses new writes and is NOT safe. Keep original IDs,
+revision receipts and idempotency keys; no dual write/automatic re-import.
