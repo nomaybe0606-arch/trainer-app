@@ -1,0 +1,23 @@
+# Temporary public TLS, not a production cutover. Private QA stays loopback.
+services:
+  auth:
+    environment:
+      GOTRUE_DISABLE_SIGNUP: 'true'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+  coachflow-web:
+    ports: !override
+      - '0.0.0.0:80:80'
+      - '0.0.0.0:443:443'
+      - '127.0.0.1:55480:80'
+      - '127.0.0.1:55443:8443'
+    volumes:
+      - type: bind
+        source: ./closed-nginx.conf.template
+        target: /etc/nginx/templates/default.conf.template
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./closed-access.conf
+        target: /etc/nginx/closed-access.conf
+        read_only: true
+        bind: {create_host_path: false}

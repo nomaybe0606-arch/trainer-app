@@ -1,7 +1,12 @@
 CoachMode — provider-independent self-hosted deployment / Beget QA
 2026-12-06. Reuses deploy/timeweb and scripts/timeweb; no second application backend.
 Actual deployment and measured results: BEGET-RESULT-20261206.txt.
-The synthetic QA stack is running; public DNS/TLS and SMTP remain owner-gated.
+Public closed HTTPS update: PUBLIC-HTTPS-20261207.txt.
+The synthetic QA stack now uses public Let's Encrypt and an exact-IP gate;
+registration and paid AI remain disabled. SMTP and real-data migration are pending.
+For this active stack use its persisted COMPOSE_FILE with `docker compose --env-file .env`
+from /opt/coachmode/qa. Do not start it with only the old QA overlays: that would
+omit the deliberate public-closed overlay and its registration/access restrictions.
 
 Target: coachmode-production, 85.198.103.95, Moscow, 2 vCPU / 4 GB / 40 GB.
 This target is an ISOLATED SYNTHETIC rehearsal. Vercel and Supabase Cloud stay intact.

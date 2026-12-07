@@ -26,6 +26,8 @@ export async function bootstrap(directory,{cache,fetcher=fetch}={}){
   try{await stat(to);if(!(await readFile(to)).equals(source))throw Error('Existing app configuration differs: '+name);}catch(e){if(e.code!=='ENOENT')throw e;await copyFile(join(root,'deploy/timeweb',name),to);}
  }
  for(const path of ['certs','acme','volumes/storage','volumes/snippets'])await mkdir(join(directory,path),{recursive:true});
+ // HTTP-01 files are public and must be readable by the Nginx worker.
+ await chmod(join(directory,'acme'),0o755);
  await writeFile(join(directory,'.supabase-version'),`ref=${lock.tag}\n`,{mode:0o600});
  return{directory,commit:lock.commit,files:lock.files.length,postgresImage:lock.postgresImage};
 }
