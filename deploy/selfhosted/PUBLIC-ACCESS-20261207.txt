@@ -1,0 +1,65 @@
+COACHMODE — ОТКРЫТЫЙ СЕТЕВОЙ ДОСТУП PRODUCTION, 7 ДЕКАБРЯ 2026
+
+ФАКТИЧЕСКАЯ ПРИЧИНА
+До изменения оба домена отвечали 403 с публичного IP Beget, не включённого в
+whitelist. В агрегированной выборке последних четырёх часов Nginx — 103 ответа
+403 на запросы с iPhone User-Agent. Это подтверждённая блокировка загрузки со
+стороны production IP-gate, а не неисправность DNS или необходимость нового аккаунта.
+На самом физическом iPhone владельца в этой работе проверка не выполнялась.
+
+ИЗМЕНЕНИЯ НА СЕРВЕРЕ
+В production .env COMPOSE_FILE заменён public-closed.compose.yml на
+public-production.compose.yml. Новый bind public-nginx.conf.template не содержит
+geo/map/if для IP-whitelist; удалён mount closed-access.conf. Проверены итоговый
+merged Compose и nginx -t до пересоздания только web-контейнера.
+Сохранены ограничения Origin/CORS, маршрутизация только разрешённых Supabase API,
+SSE без буферизации и автоматических upstream-повторов, HTTPS/TLS 1.2/1.3.
+
+coachmode-acceptance-expire.timer выключен и удалён вместе с service unit.
+Удалены production access-window.py, его операционная копия/тест и временное
+состояние/конфигурация whitelist. Старый production closed overlay также удалён.
+QA overlay остаётся исторической изолированной конфигурацией, к production не подключён.
+Соответствующие локальные production grant/revoke helpers удалены.
+
+ПРОВЕРКИ
+Cloudflare 1.1.1.1 и Google 8.8.8.8: A обоих доменов = 85.198.103.95;
+AAAA отсутствует у обоих доменов, ошибочного IPv6 endpoint нет.
+Публичный HTTPS без IP-разрешения: /app = 200, /readyz = 200,
+db /auth/v1/settings с публичным anon apikey = 200. Без apikey штатный gateway
+возвращает 401: это защита API, не IP-ограничение. Корень db остаётся 404,
+административный интерфейс в нём намеренно не публикуется.
+Обычная проверка сертификатов CA включена, TLS-исключения не применялись.
+
+Chrome через публичный DNS, без прокси и разрешений для IP:
+Последний повтор после перезапуска: мобильный viewport 390x844 + iPhone UA —
+экран входа за 801 мс; desktop 1440x900 — за 283 мс (второй проход с браузерным кешем).
+Это измерение данного запуска Chrome, а не обещание скорости физического Safari.
+Все загруженные assets получили 200, JS/network ошибок и 403 не было.
+Активного Service Worker в проверенном новом домене нет. Изменять/сбрасывать
+локальное хранилище пользователей не потребовалось.
+Артефакты: output/production-cutover-20261207/public-access/browser-result.json
+и iphone-emulated.png / desktop.png. Платных AI-запросов=0.
+
+После пересоздания выполнен отдельный реальный restart coachflow-web и повторная
+проверка публичных хостов, Auth, RLS, signup, финансов и портов.
+Отчёт на сервере: /opt/coachmode/production-ready/public-verification-after-restart.json.
+Наличие правила IP-gate после старта дополнительно проверяется через nginx -T.
+
+СОХРАНЁННАЯ БЕЗОПАСНОСТЬ
+Существующий owner UUID принимается Auth; RLS двух существующих тренеров проверен.
+AI остаётся owner-only, anonymous AI = 401, foreign Origin = 403.
+Регистрация отвергается signup_disabled. Платежи и платное выполнение AI выключены.
+Финансовые/legacy checksum совпадают с исходным снимком, клиентские записи не менялись.
+Наружу опубликованы только SSH/HTTP/HTTPS; DB и gateway — 127.0.0.1,
+Studio/meta/admin ports наружу не открыты. БД/пароли/RLS не изменялись.
+SSL renewal и production backup timers сохранены.
+
+ЛОКАЛЬНЫЕ ПРОВЕРКИ
+public-production 3 + прежний QA closed overlay 4 + mail 2 = 9/9 PASS.
+Frontend/API образ не пересобирался: устранена подтверждённая сетевая блокировка,
+бизнес-логика и механизм авторизации приложения сохранены.
+
+ВЛАДЕЛЬЦУ
+Закройте зависшую вкладку/PWA и снова откройте https://coachmode.ru/app из любой
+сети. Войдите прежним email/паролем. Удалять данные сайта/черновики не нужно.
+Физическая приёмка Safari/PWA остаётся за владельцем: эмуляция Chrome её не заменяет.

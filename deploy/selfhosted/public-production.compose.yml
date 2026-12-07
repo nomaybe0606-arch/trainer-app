@@ -1,0 +1,19 @@
+# Public HTTPS transport; authentication and closed signup remain mandatory.
+# Replaces public-closed.compose.yml, never layer both at once.
+services:
+  auth:
+    environment:
+      GOTRUE_DISABLE_SIGNUP: 'true'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+  coachflow-web:
+    ports: !override
+      - '0.0.0.0:80:80'
+      - '0.0.0.0:443:443'
+      - '127.0.0.1:55480:80'
+      - '127.0.0.1:55443:8443'
+    volumes:
+      - type: bind
+        source: ./public-nginx.conf.template
+        target: /etc/nginx/templates/default.conf.template
+        read_only: true
+        bind: {create_host_path: false}

@@ -34,7 +34,7 @@ try{
  const other=(await db.query('SELECT id FROM auth.users WHERE id<>$1 ORDER BY id LIMIT 1',[owner])).rows[0];assert.ok(other);
  const ordinary=await https('coachmode.ru','/api/coachflow-ai?path=status',{jwt:token(other.id)});check(ordinary.status===404||(ordinary.status===200&&ordinary.data.enabled===false),'Another existing trainer cannot access owner beta');
  const foreign=await https('db.coachmode.ru','/rest/v1/clients?trainer_id=eq.'+owner+'&select=id',{jwt:token(other.id)});check(foreign.status===200&&foreign.data.length===0,'Actual existing trainers remain isolated by RLS');
- for(const host of ['coachmode.ru','db.coachmode.ru'])for(const spoof of [false,true])check((await https(host,'/',{publicPort:true,spoof})).status===403,'Public IP gate rejects server/untrusted XFF: '+host+'/'+spoof);
+ for(const [host,path] of [['coachmode.ru','/app'],['db.coachmode.ru','/auth/v1/settings']])for(const spoof of [false,true])check((await https(host,path,{publicPort:true,spoof})).status===200,'Public HTTPS available without IP whitelist: '+host+'/'+spoof);
  const temporary=await mkdtemp(root+'/operations/.finance-check-'),manifestFile=temporary+'/manifest.json';let financial=[];
  try{
   await decryptFile(root+'/backups/precutover-cloud-20261207/manifest.json.aes',manifestFile,await readKey(root+'/import.key'));

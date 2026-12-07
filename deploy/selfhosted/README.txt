@@ -1,5 +1,9 @@
 CoachMode — provider-independent self-hosted deployment / Beget
 CURRENT PRODUCTION: PRODUCTION-MIGRATION-20261207.txt (actual cutover complete).
+CURRENT ACCESS: PUBLIC-ACCESS-20261207.txt — no production IP whitelist.
+Use public-production.compose.yml, never public-closed.compose.yml, on production.
+The former acceptance-expiry timer/scripts are removed; Auth/RLS and disabled
+signup/payments/paid-AI remain. The QA closed overlay below is historical QA only.
 Owner device access/checklist: OWNER-ACCEPTANCE-20261207.txt.
 Active /opt/coachmode/production-ready; QA stopped with its data retained.
 The legacy Cloud source is write-frozen; do not unfreeze or start a second writer.
