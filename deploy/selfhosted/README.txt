@@ -1,4 +1,12 @@
-CoachMode — provider-independent self-hosted deployment / Beget QA
+CoachMode — provider-independent self-hosted deployment / Beget
+CURRENT PRODUCTION: PRODUCTION-MIGRATION-20261207.txt (actual cutover complete).
+Owner device access/checklist: OWNER-ACCEPTANCE-20261207.txt.
+Active /opt/coachmode/production-ready; QA stopped with its data retained.
+The legacy Cloud source is write-frozen; do not unfreeze or start a second writer.
+Public signup and paid AI remain disabled. No payment integration is active.
+Production timers now use operations/backup-target.sh and operations/tls, with
+independent offsite/restore proofs required before backup retention may delete.
+The following describes the earlier QA preparation; it is NOT the active stack.
 2026-12-06. Reuses deploy/timeweb and scripts/timeweb; no second application backend.
 Actual deployment and measured results: BEGET-RESULT-20261206.txt.
 Public closed HTTPS update: PUBLIC-HTTPS-20261207.txt.
@@ -83,7 +91,7 @@ and actual restore into a NEW isolated database. Include Storage files when
 objects exist. Copy encrypted archives off the host via verified SSH/SCP and
 compare SHA-256 locally. Never restore over production or an occupied target.
 
-SMTP (activated only on the closed QA stack; see current report)
+SMTP (initial QA qualification; subsequently enabled on closed production)
 Official settings: smtp.beget.com, port 2525 with STARTTLS or 465 implicit TLS,
 login is the full mailbox address. Supabase Auth integration already has
 SMTP_HOST/PORT/USER/PASS/ADMIN_EMAIL/SENDER_NAME; sender name is CoachMode.
