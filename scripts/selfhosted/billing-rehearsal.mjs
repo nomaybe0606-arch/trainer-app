@@ -69,8 +69,10 @@ try{
  check(true,'Existing server Free client limit is enforced after paid expiry');
  await db.query('RESET ROLE');
  check(Number(await scalar('SELECT count(*) v FROM public.clients WHERE trainer_id=$1',[expired]))===4,'Paid expiry retains all four existing client records');
+ const beforeManual=await reserve(d,'monthly');
  await db.query("UPDATE public.trainer_entitlements SET pro_source='manual',pro_valid_from=clock_timestamp(),pro_valid_until=NULL WHERE trainer_id=$1",[d]);
- await assert.rejects(settle(await reserve(d,'monthly')),/manual reconciliation/);check(true,'Unlimited manual grant is never silently overwritten');
+ await assert.rejects(reserve(d,'monthly'),/manual reconciliation/);check(true,'Unlimited manual grant blocks a new purchase before any provider charge');
+ await assert.rejects(settle(beforeManual),/manual reconciliation/);check(true,'Concurrent unlimited manual grant is never silently overwritten by payment');
  await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[a]);await db.query('SET ROLE authenticated');
  await assert.rejects(db.query('SELECT * FROM coachmode_billing.orders'),/permission denied/);
  await assert.rejects(db.query('SELECT coachmode_billing.reserve_order($1,$2,\'monthly\')',[c,randomUUID()]),/permission denied/);

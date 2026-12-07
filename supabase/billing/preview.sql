@@ -67,11 +67,13 @@ GRANT EXECUTE ON FUNCTION public.get_my_billing_quote() TO authenticated;
 -- Do not expose service-role credentials or accept an owner UUID from a browser.
 CREATE FUNCTION coachmode_billing.reserve_order(p_trainer uuid,p_request uuid,p_period text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE o coachmode_billing.orders;eligible boolean;BEGIN
+DECLARE o coachmode_billing.orders;e public.trainer_entitlements;eligible boolean;BEGIN
  IF p_period IS NULL OR p_period NOT IN('monthly','semiannual') OR p_request IS NULL THEN
   RAISE EXCEPTION 'Invalid purchase' USING ERRCODE='23514';END IF;
- PERFORM 1 FROM public.trainer_entitlements WHERE trainer_id=p_trainer FOR UPDATE;
+ SELECT * INTO e FROM public.trainer_entitlements WHERE trainer_id=p_trainer FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Unknown trainer' USING ERRCODE='42501';END IF;
+ IF e.pro_source IS NOT NULL AND e.pro_valid_until IS NULL THEN
+  RAISE EXCEPTION 'Unlimited entitlement requires manual reconciliation before purchase' USING ERRCODE='PT409';END IF;
  SELECT * INTO o FROM coachmode_billing.orders WHERE trainer_id=p_trainer AND request_id=p_request;
  IF FOUND THEN
   IF o.period<>p_period THEN RAISE EXCEPTION 'Idempotency payload mismatch' USING ERRCODE='23514';END IF;
