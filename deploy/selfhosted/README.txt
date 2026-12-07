@@ -2,8 +2,12 @@ CoachMode — provider-independent self-hosted deployment / Beget QA
 2026-12-06. Reuses deploy/timeweb and scripts/timeweb; no second application backend.
 Actual deployment and measured results: BEGET-RESULT-20261206.txt.
 Public closed HTTPS update: PUBLIC-HTTPS-20261207.txt.
+SMTP/commercial preparation: COMMERCIAL-PREP-20261207.txt.
+Migration/cutover/retention: PRODUCTION-CUTOVER.txt.
+Billing candidate/provider boundaries: BILLING-PREPARATION.txt.
 The synthetic QA stack now uses public Let's Encrypt and an exact-IP gate;
-registration and paid AI remain disabled. SMTP and real-data migration are pending.
+registration and paid AI remain disabled. SMTP delivery/confirmation/recovery have
+been verified; DKIM/external SPF headers and real-data migration remain pending.
 For this active stack use its persisted COMPOSE_FILE with `docker compose --env-file .env`
 from /opt/coachmode/qa. Do not start it with only the old QA overlays: that would
 omit the deliberate public-closed overlay and its registration/access restrictions.
@@ -79,7 +83,7 @@ and actual restore into a NEW isolated database. Include Storage files when
 objects exist. Copy encrypted archives off the host via verified SSH/SCP and
 compare SHA-256 locally. Never restore over production or an occupied target.
 
-SMTP (not yet activated)
+SMTP (activated only on the closed QA stack; see current report)
 Official settings: smtp.beget.com, port 2525 with STARTTLS or 465 implicit TLS,
 login is the full mailbox address. Supabase Auth integration already has
 SMTP_HOST/PORT/USER/PASS/ADMIN_EMAIL/SENDER_NAME; sender name is CoachMode.
@@ -93,7 +97,15 @@ copy the exact MX/SPF/DKIM records shown there into Timeweb DNS after reviewing
 existing records. Do not switch domain nameservers merely to add mail records.
 Set mailbox password privately in the server stack .env (0600), recreate Auth,
 then test confirmation and recovery delivery to an owner-controlled mailbox.
-Until delivery/redirects are verified, keep public signup disabled.
+Delivery/redirects are now verified for the controlled technical account. Public
+signup nevertheless remains disabled until commercial launch approval. Append
+mail.compose.yml AFTER public-closed.compose.yml. Templates are served only on
+the internal Docker 8081 listener; no host port and no public template proxy.
+Run scripts/selfhosted/set-smtp.mjs interactively for hidden password input;
+scripts/selfhosted/test-mail.py is guarded to the synthetic QA identity and uses
+one temporary loopback-only Auth container, not another full Supabase stack.
+The account is removed afterwards. DKIM and external SPF header checks remain
+separate from successful internal delivery. Do not copy passwords into commands.
 Reference: https://beget.com/ru/kb/how-to/mail/nastrojka-mail-na-mac-os-x
 
 Completion requires measured results on the actual server. Local preparation,

@@ -54,7 +54,7 @@ export interface NavData {
   scheduledTime?: string;
   returnTo?: Screen;
   clientReturnTo?: Screen;
-  billingPeriod?: 'monthly' | 'yearly';
+  billingPeriod?: 'monthly' | 'semiannual';
   sourceScreen?: string;
 }
 

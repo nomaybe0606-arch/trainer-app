@@ -1,14 +1,16 @@
 import { serverHasPro } from './entitlementState.ts';
 
 export type SubscriptionPlanId = 'free' | 'pro' | 'ai';
-export type BillingPeriod = 'monthly' | 'yearly';
+export type BillingPeriod = 'monthly' | 'semiannual';
 
 export const FREE_ACTIVE_CLIENT_LIMIT = 3;
 
 export const SUBSCRIPTION_PRICES = {
   pro: {
     monthly: 199,
-    yearlyMonthlyEquivalent: 159,
+    monthlyWelcome: 139,
+    semiannual: 955,
+    semiannualWelcome: 597,
   },
 } as const;
 
@@ -44,23 +46,17 @@ export const SUBSCRIPTION_PLANS = {
   },
 } as const;
 
-export const getProPrice = (period: BillingPeriod) => {
-  if (period === 'monthly') {
-    return {
-      amount: SUBSCRIPTION_PRICES.pro.monthly,
-      total: SUBSCRIPTION_PRICES.pro.monthly,
-      label: `${SUBSCRIPTION_PRICES.pro.monthly} ₽/мес`,
-      periodLabel: '1 месяц',
-    };
-  }
-
-  const monthly = SUBSCRIPTION_PRICES.pro.yearlyMonthlyEquivalent;
-  const total = monthly * 12;
+// Display only. The server independently checks eligibility and snapshots prices.
+export const getProPrice = (period: BillingPeriod, welcomeEligible = false) => {
+  const prices = SUBSCRIPTION_PRICES.pro;
+  const total = period === 'monthly'
+    ? welcomeEligible ? prices.monthlyWelcome : prices.monthly
+    : welcomeEligible ? prices.semiannualWelcome : prices.semiannual;
   return {
-    amount: monthly,
+    amount: total,
     total,
-    label: `${total.toLocaleString('ru-RU')} ₽/год`,
-    periodLabel: '1 год',
+    label: `${total.toLocaleString('ru-RU')} ₽`,
+    periodLabel: period === 'monthly' ? '1 месяц' : '6 месяцев',
   };
 };
 

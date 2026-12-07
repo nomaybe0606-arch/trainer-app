@@ -2,6 +2,8 @@ import { ArrowLeft, Check, LockKeyhole, Users, Zap } from 'lucide-react';
 import type { Screen } from '../lib/types';
 import { getTrainerId } from '../lib/supabase';
 import { useEntitlement } from '../lib/entitlements';
+import { useBillingPreview } from '../lib/billingPreview';
+import ProPricingCards from './ProPricingCards';
 import {
   getCurrentSubscriptionPlan,
   SUBSCRIPTION_PLANS,
@@ -13,6 +15,7 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
   const backScreen = returnTo ?? 'settings';
   const currentPlan = getCurrentSubscriptionPlan(getTrainerId());
   const { entitlement, remainingDays } = useEntitlement();
+  const { data: billing } = useBillingPreview();
 
   return (
     <div className="pb-24 min-h-screen bg-gray-50">
@@ -44,12 +47,14 @@ export default function SubscriptionScreen({ returnTo, onNavigate }: Props) {
           highlighted
           icon={<Zap className="h-5 w-5" />}
           name={SUBSCRIPTION_PLANS.pro.name}
-          price={currentPlan === 'pro' ? 'Ваш тариф' : 'Pro за приглашения'}
+          price={currentPlan === 'pro' ? 'Ваш тариф' : 'Без ограничения клиентов'}
           actionLabel={currentPlan === 'free' ? 'Оплата пока не подключена' : undefined}
           disabled={currentPlan === 'free'}
           features={[...SUBSCRIPTION_PLANS.pro.features]}
           current={currentPlan === 'pro'}
         />
+
+        <ProPricingCards welcomeEligible={billing?.welcomeEligible ?? null} />
 
         <div className="rounded-xl border border-gray-100 bg-white p-4 text-center">
           <LockKeyhole className="mx-auto h-4 w-4 text-gray-300" />

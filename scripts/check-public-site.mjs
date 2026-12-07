@@ -28,7 +28,7 @@ for (const route of PUBLIC_ROUTES.slice(1)) {
 for (const phrase of [
   'CoachMode — сервис для создания и проведения тренировок, ведения истории клиентов и отслеживания прогрессии.',
   '0 ₽',
-  '99 ₽ / месяц · 949 ₽ / год',
+  '199 ₽ за месяц · 955 ₽ за шесть месяцев',
   'Публичная оферта',
   'Политика конфиденциальности',
   'Контакты и реквизиты',
@@ -39,7 +39,7 @@ for (const value of [
   '260703626187',
   'coachflow2026@proton.me',
   '16 сентября 2026 года',
-  '99 ₽ за месяц или 949 ₽ за год',
+  'первая успешная покупка 139 ₽',
 ]) assert.ok(publicSite.includes(value), `public site includes supplied merchant data: ${value}`);
 assert.doesNotMatch(publicSite, /\[(?:ФИО САМОЗАНЯТОГО|ИНН|EMAIL|ТЕЛЕФОН|ДАТА ВСТУПЛЕНИЯ В СИЛУ|ЦЕНА PRO|УКАЗАТЬ ЦЕНУ)\]/);
 assert.doesNotMatch(publicSite, /Телефон|Phone/);

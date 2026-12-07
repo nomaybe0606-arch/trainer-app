@@ -2,6 +2,7 @@
 declare const __COACHFLOW_BUILD_ID__: string;
 
 interface ImportMetaEnv {
+  readonly VITE_BILLING_PREVIEW_ENABLED?: string;
   readonly VITE_ENABLE_ERROR_MONITORING?: string;
   readonly VITE_SENTRY_DSN?: string;
   readonly VITE_ENABLE_M35_BRIDGE?: string;

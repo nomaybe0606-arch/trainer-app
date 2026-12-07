@@ -1,6 +1,7 @@
-import { ArrowLeft, Check, CreditCard, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowLeft, Check, ShieldCheck, Zap } from 'lucide-react';
 import type { Screen } from '../lib/types';
 import { getProPrice, SUBSCRIPTION_PLANS, type BillingPeriod } from '../lib/subscriptionConfig';
+import { useBillingPreview } from '../lib/billingPreview';
 
 interface Props {
   billingPeriod?: BillingPeriod;
@@ -8,13 +9,8 @@ interface Props {
 }
 
 export default function SubscriptionCheckoutScreen({ billingPeriod = 'monthly', onNavigate }: Props) {
-  const price = getProPrice(billingPeriod);
-
-  const continueToPayment = () => {
-    // Later this transition will be replaced by a backend request that creates
-    // a YooKassa payment and returns its confirmation_url.
-    onNavigate('payment-placeholder', { billingPeriod, returnTo: 'subscription-checkout' });
-  };
+  const { data: billing } = useBillingPreview();
+  const price = getProPrice(billingPeriod, billing?.welcomeEligible === true);
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
@@ -80,9 +76,8 @@ export default function SubscriptionCheckoutScreen({ billingPeriod = 'monthly', 
           </p>
         </div>
 
-        <button type="button" onClick={continueToPayment} className="btn-primary w-full gap-2 py-3.5">
-          <CreditCard className="h-4 w-4" />
-          Перейти к оплате
+        <button type="button" disabled className="btn-primary w-full gap-2 py-3.5 disabled:opacity-50">
+          Оплата пока не подключена
         </button>
         <button type="button" onClick={() => onNavigate('subscription')} className="btn-secondary w-full py-3">
           Вернуться к тарифам

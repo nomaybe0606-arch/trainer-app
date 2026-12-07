@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Clock3, XCircle } from 'lucide-react';
+import { ArrowLeft, Clock3, XCircle } from 'lucide-react';
 import type { Screen } from '../lib/types';
 
 type PaymentState = 'placeholder' | 'success' | 'failed';
@@ -16,9 +16,9 @@ const CONTENT = {
     description: 'Сейчас это тестовый этап оформления. Платёж не создан, деньги не списаны, тариф не изменён.',
   },
   success: {
-    icon: CheckCircle2,
-    iconClass: 'bg-emerald-50 text-emerald-600',
-    title: 'Оплата успешно завершена',
+    icon: Clock3,
+    iconClass: 'bg-primary-50 text-primary-600',
+    title: 'Подтверждение платежа недоступно',
     description: 'После подключения оплаты здесь будет показано подтверждение от сервера. Статус подписки будет обновляться только после проверки платежа.',
   },
   failed: {

@@ -8,6 +8,7 @@ import {Resvg} from '@resvg/resvg-js';
 const checkpoint='69f86c92f33ef323980adc1bbcd5a975760e4cfd';
 const read=file=>fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
 const prior=file=>execFileSync('git',['show',checkpoint+':'+file],{encoding:'utf8',maxBuffer:8e6}).replace(/\r\n/g,'\n');
+const baselineFiles=new Set(execFileSync('git',['ls-tree','-r','--name-only',checkpoint],{encoding:'utf8'}).trim().split('\n'));
 const renamed=text=>text.replace(/\bCoachFlow\b/g,'CoachMode');
 const checks=[];
 function check(name,run){run();checks.push(name);}
@@ -24,7 +25,7 @@ check('Public display strings and translations use CoachMode',()=>{
  assert.match(read('scripts/timeweb/configure.mjs'),/SMTP_SENDER_NAME:'CoachMode'/);
 });
 check('Persisted keys, API routes and native identity literals are unchanged',()=>{
- for(const file of walk('src').filter(f=>/\.tsx?$/.test(f)&&!f.endsWith('.d.ts')))assert.deepEqual(technicalLiterals(file,read(file)),['src/components/BrandLogo.tsx','src/components/CoachModeDumbbellIcon.tsx'].includes(file)?[]:technicalLiterals(file,prior(file)),file);
+ for(const file of walk('src').filter(f=>/\.tsx?$/.test(f)&&!f.endsWith('.d.ts')))assert.deepEqual(technicalLiterals(file,read(file)),baselineFiles.has(file)?technicalLiterals(file,prior(file)):[],file);
  for(const file of ['src/lib/supabase.ts','src/lib/nativeRuntime.ts','src/lib/nativeOta.ts','src/lib/webAppUpdate.ts','vite.config.ts','android/app/build.gradle','api/coachflow-ai.ts'])assert.equal(read(file),prior(file),file);
  assert.equal(read('capacitor.config.ts'),prior('capacitor.config.ts').replace("appName: testing?'CoachFlow Test':'CoachFlow'","appName: testing?'CoachMode Test':'CoachMode'"));
  for(const file of ['android/app/src/main/res/values/strings.xml','android/app/src/trialTest/res/values/strings.xml'])assert.equal(read(file),prior(file).replace(/(<string name="(?:app_name|title_activity_main)">)CoachFlow/g,'$1CoachMode'));
@@ -49,10 +50,23 @@ check('PWA identity is preserved; icons use the newly approved horizontal dumbbe
  }
  for(const file of walk('android/app/src/main/res').filter(f=>/ic_launcher.*\.xml$/.test(f)))assert.equal(read(file),prior(file));
 });
-check('Prices, legal conditions and contact information are unchanged',()=>{
- for(const name of ['offerSections','privacySections'])assert.equal(variable('src/components/PublicSite.tsx',read('src/components/PublicSite.tsx'),name),renamed(variable('src/components/PublicSite.tsx',prior('src/components/PublicSite.tsx'),name)));
- for(const file of ['src/lib/subscriptionConfig.ts','src/lib/entitlementState.ts','src/components/PaymentStatusScreen.tsx'])assert.equal(read(file),renamed(prior(file)),file);
- assert.ok(read('src/components/PublicSite.tsx').includes('99 ₽ / месяц · 949 ₽ / год'));
+check('Only the owner-approved December pricing/periods change in the legal draft; access and contact remain unchanged',()=>{
+ const file='src/components/PublicSite.tsx';
+ assert.equal(variable(file,read(file),'privacySections'),renamed(variable(file,prior(file),'privacySections')));
+ const before=renamed(variable(file,prior(file),'offerSections'));
+ const after=variable(file,read(file),'offerSections');
+ // Compare every other legal paragraph, preserving the existing merchant/terms.
+ const mask=text=>text.replace(/'Тариф Free предоставляется без оплаты[^']*'/,"'APPROVED_PRICING'").replace(/'Срок платного доступа и дата его начала[^']*'/,"'APPROVED_PERIODS'");
+ assert.equal(mask(after),mask(before));
+ assert.ok(after.includes('первая успешная покупка 139 ₽'));
+ assert.ok(after.includes('первая успешная покупка 597 ₽'));
+ assert.equal(read('src/lib/entitlementState.ts'),prior('src/lib/entitlementState.ts'));
+ assert.equal(read('src/components/PaymentStatusScreen.tsx'),renamed(prior('src/components/PaymentStatusScreen.tsx'))
+  .replace('ArrowLeft, CheckCircle2, Clock3','ArrowLeft, Clock3')
+  .replace('icon: CheckCircle2','icon: Clock3')
+  .replace('bg-emerald-50 text-emerald-600','bg-primary-50 text-primary-600')
+  .replace('Оплата успешно завершена','Подтверждение платежа недоступно'));
+ assert.ok(read(file).includes('199 ₽ за месяц · 955 ₽ за шесть месяцев'));
  assert.ok(read('src/components/PublicSite.tsx').includes('coachflow2026@proton.me'));
 });
 check('AI behavioral changes are limited to display copy',()=>{
