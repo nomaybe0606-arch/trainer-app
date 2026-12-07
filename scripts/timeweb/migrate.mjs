@@ -16,10 +16,23 @@ export function connection(url){
 export async function connect(url){
  const{u,local,ca}=connection(url);
  const client=new pg.Client({host:u.hostname,port:Number(u.port||5432),user:decodeURIComponent(u.username),password:decodeURIComponent(u.password),database:decodeURIComponent(u.pathname.slice(1)),connectionTimeoutMillis:10000,ssl:local?false:{rejectUnauthorized:true,...(ca?{ca:await readFile(ca,'utf8')}:{})},application_name:'coachflow-m46-migration'});
- await client.connect();return client;
+ await client.connect();
+ // Supabase's session pooler can ignore role/read-only startup options.
+ // This opt-in applies only to the explicitly identified source, never a target.
+ if(process.env.COACHFLOW_CLOUD_SOURCE_REF){
+  if(!local&&u.hostname.endsWith('.pooler.supabase.com')){
+   if(process.env.COACHFLOW_CLOUD_SOURCE_REF!=='hcmkxgdavtxeeekvucis'||decodeURIComponent(u.username)!=='cli_login_postgres.'+process.env.COACHFLOW_CLOUD_SOURCE_REF)throw Error('Cloud source identity mismatch');
+   await client.query('SET ROLE postgres');await client.query('SET default_transaction_read_only=on');
+  }
+ }
+ return client;
 }
 async function cli(name,args,{url,readonly=false,input}={}){
  const {u,local}=connection(url),exe=join(process.env.COACHFLOW_PG_BIN??'',name+(process.platform==='win32'?'.exe':''));
+ if(readonly&&process.env.COACHFLOW_CLOUD_SOURCE_REF&&!local){
+  if(!u.hostname.endsWith('.pooler.supabase.com')||decodeURIComponent(u.username)!=='cli_login_postgres.'+process.env.COACHFLOW_CLOUD_SOURCE_REF)throw Error('Cloud export identity mismatch');
+  args=['--role=postgres',...args];
+ }
  const env={...process.env,PGHOST:u.hostname,PGPORT:u.port||'5432',PGUSER:decodeURIComponent(u.username),PGPASSWORD:decodeURIComponent(u.password),PGDATABASE:decodeURIComponent(u.pathname.slice(1)),PGSSLMODE:local?'disable':'verify-full',PGCONNECT_TIMEOUT:'10',PGAPPNAME:'coachflow-m46-transfer',PGOPTIONS:readonly?'-c default_transaction_read_only=on':''};
  return new Promise((accept,reject)=>{
   const child=spawn(exe,args,{env,windowsHide:true,stdio:['pipe','pipe','pipe']}),out=[],err=[];

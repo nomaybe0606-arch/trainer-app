@@ -16,8 +16,16 @@ DO $$DECLARE t record;BEGIN
  EXISTS(SELECT 1 FROM public.coachflow_ai_operations WHERE value->>'status' IN('pending','running')) THEN
   RAISE EXCEPTION 'AI operations must settle before freezing; never replay a paid call';
  END IF;
+ -- Cloud protects its unused vector-bucket metadata against application DDL.
+ -- This app does not use it; never waive protection for existing vector data.
+ IF EXISTS(SELECT 1 FROM storage.buckets_vectors) OR EXISTS(SELECT 1 FROM storage.vector_indexes) THEN
+  RAISE EXCEPTION 'Nonempty protected vector storage requires a separate freeze procedure';
+ END IF;
  FOR t IN SELECT n.nspname schema_name,c.relname table_name FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
- WHERE n.nspname IN('public','coachflow_private','auth','storage') AND c.relkind='r' ORDER BY 1,2 LOOP
+ WHERE n.nspname IN('public','coachflow_private','auth','storage') AND c.relkind='r'
+ -- Cloud owns these internal version ledgers and forbids application triggers.
+ -- They are archived, but intentionally never overwrite target service versions.
+ AND (n.nspname,c.relname) NOT IN(('auth','schema_migrations'),('storage','migrations'),('storage','buckets_vectors'),('storage','vector_indexes')) ORDER BY 1,2 LOOP
   EXECUTE format('CREATE TRIGGER cf_transfer_freeze BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION coachflow_migration_control.reject_source_writes()',t.schema_name,t.table_name);
  END LOOP;
 END$$;

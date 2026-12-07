@@ -1,0 +1,5 @@
+# Temporary database-only stage. Do not start a second complete Supabase stack.
+services:
+  db:
+    container_name: coachmode-stage-db
+    ports: !override ['127.0.0.1:55434:5432']
