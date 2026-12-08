@@ -8,6 +8,9 @@ export default function AppBuildInfo() {
   const [checking, setChecking] = useState(false);
   const [serverBuild, setServerBuild] = useState<string | null>(null);
   const [worker, setWorker] = useState<Awaited<ReturnType<typeof readServiceWorkerState>> | null>(null);
+  const [startupDebug, setStartupDebug] = useState(() => {
+    try { return localStorage.getItem('coachmodePwaStartupDebug') === '1'; } catch { return false; }
+  });
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
 
@@ -52,6 +55,14 @@ export default function AppBuildInfo() {
       <p>Загруженная сборка: <span className="break-all select-all" data-loaded-build-id={LOADED_BUILD_ID}>{LOADED_BUILD_ID}</span></p>
       {Capacitor.isNativePlatform() ? <p>Android обновляется отдельно.</p> : <>
         <button type="button" className="btn-ghost text-xs" disabled={checking} onClick={() => { void check(); }}>Проверить сборку</button>
+        <button type="button" className="btn-ghost text-xs" onClick={() => {
+          try {
+            if (startupDebug) localStorage.removeItem('coachmodePwaStartupDebug');
+            else localStorage.setItem('coachmodePwaStartupDebug', '1');
+            setStartupDebug(!startupDebug);
+          } catch { setStatus('Диагностика недоступна: браузер не разрешил локальное хранение.'); }
+        }}>{startupDebug ? 'Выключить диагностику запуска' : 'Включить диагностику запуска'}</button>
+        {startupDebug && <p>Закройте приложение и откройте снова. Панель покажет этап запуска без данных аккаунта.</p>}
         {serverBuild && <p>На сервере: <span className="break-all select-all">{serverBuild}</span></p>}
         <p role="status">{status}</p>
         {worker && <p>{worker === 'none' ? 'Service Worker не используется.' : worker === 'present'

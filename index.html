@@ -15,7 +15,9 @@
   <body>
     <div id="root"></div>
     <script>
-      if (new URLSearchParams(location.search).has('pwa-diagnostic')) {
+      let diagnosticsEnabled = new URLSearchParams(location.search).has('pwa-diagnostic');
+      try { diagnosticsEnabled ||= localStorage.getItem('coachmodePwaStartupDebug') === '1'; } catch { /* Storage can be unavailable on iOS. */ }
+      if (diagnosticsEnabled) {
         const started = performance.now();
         const steps = [];
         const panel = document.createElement('aside');
@@ -24,9 +26,10 @@
         const record = (stage) => {
           steps.push(`${Math.round(performance.now()-started)} мс · ${stage}`);
           if (steps.length > 12) steps.shift();
-          panel.textContent = 'Запуск CoachMode\n' + steps.join('\n');
+          panel.textContent = 'Запуск CoachMode · коснитесь, чтобы скрыть\n' + steps.join('\n');
         };
         document.body.append(panel);
+        panel.addEventListener('click', () => { panel.hidden = true; });
         window.addEventListener('coachmode:startup', event => record(event.detail));
         window.addEventListener('error', () => record('ошибка загрузки ресурса или выполнения'), true);
         window.addEventListener('unhandledrejection', () => record('ошибка асинхронного запуска'));
