@@ -119,7 +119,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const trainerId = getTrainerId();
   const { language } = usePreferences();
   const locale = language === 'en' ? 'en-US' : 'ru-RU';
-  const { clients, loading: clientsLoading, error: clientsError } = useClients();
+  const { clients, loading: clientsLoading, error: clientsError, reload: reloadClients } = useClients();
   const { profile: trainerProfile, loading: trainerNameLoading } = useTrainerProfile();
   const queryClient = useQueryClient();
   const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
@@ -152,7 +152,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const calendarYearMonth = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`;
   const {preview:dayPreview,previewId,instructionsId,bindDatePreview,dismissDatePreview}=useCalendarDayPreview(`${trainerId}:${calendarYearMonth}:${showCalendar}`);
 
-  const { data: todayWorkouts = [], isLoading: todayLoading, error: todayWorkoutsError } = useQuery({
+  const { data: todayWorkouts = [], isLoading: todayLoading, error: todayWorkoutsError, refetch: reloadToday } = useQuery({
     queryKey: dashboardDayWorkoutsQueryKey(trainerId, selectedDate),
     enabled: Boolean(trainerId),
     staleTime: 45_000,
@@ -478,6 +478,11 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
         </div>
         {adminModeControl && <div className="border-t border-gray-100 px-4 py-2.5">{adminModeControl}</div>}
       </div>
+
+      {(clientsError || todayWorkoutsError) && <div role="alert" className="mx-4 mt-3 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-700">
+        Не удалось загрузить данные. Проверьте соединение и повторите запрос.
+        <button type="button" className="ml-2 font-semibold text-primary-700" onClick={() => { void reloadClients(); void reloadToday(); }}>Повторить</button>
+      </div>}
 
       {/* Stats */}
       <div className="mx-4 mt-3 flex items-center justify-center rounded-lg border border-gray-100 bg-white/60 px-2 py-2">

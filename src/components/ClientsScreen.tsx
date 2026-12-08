@@ -100,7 +100,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
       </div>
 
       <div className="cf-client-list px-4 pt-4 space-y-2">
-        {clientError ? <p role="alert" className="card p-3 text-xs text-gray-500">Не удалось проверить доступ к клиентам. Проверьте подключение. Данные сохранены.</p> : loading ? (
+        {clientError ? <p role="alert" className="card p-3 text-xs text-gray-500">Не удалось проверить доступ к клиентам. Проверьте подключение. Данные сохранены. <button type="button" className="font-semibold text-primary-700" onClick={() => { void reload(); }}>Повторить</button></p> : loading ? (
           <div className="space-y-2">{[1,2,3,4].map(i => <div key={i} className="card p-3.5 animate-pulse h-16" />)}</div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12">
