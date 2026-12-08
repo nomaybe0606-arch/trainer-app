@@ -13,5 +13,8 @@ test -d "$dist/assets"
 temporary="$(mktemp -d)"
 trap 'rm -rf -- "$temporary"' EXIT
 docker cp "$container:/usr/share/nginx/html/assets/." "$temporary/"
-cp -a --update=none "$temporary/." "$dist/assets/"
+cp -a --update=none "$temporary/"* "$dist/assets/"
+# docker cp copied from a mode-700 temporary directory must not change the
+# destination directory permissions: the unprivileged Nginx worker reads it.
+chmod 755 "$dist/assets"
 echo 'Previous hashed web assets retained for open clients.'
