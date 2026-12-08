@@ -33,6 +33,10 @@
         window.addEventListener('pageshow', () => record('страница открыта'));
         document.addEventListener('visibilitychange', () => record(document.hidden ? 'приложение в фоне' : 'возврат из фона'));
         record('HTML загружен');
+        record((matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'режим установленного приложения' : 'режим браузера');
+        if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations()
+          .then(registrations => record(`Service Worker: ${navigator.serviceWorker.controller ? 'управляет страницей, ' : ''}${registrations.length} регистраций`))
+          .catch(() => record('Service Worker: состояние недоступно'));
         setTimeout(() => { if (!document.querySelector('.cf-app') && !document.querySelector('input[type=email]')) record('интерфейс ещё не готов через 15 секунд'); }, 15000);
       }
     </script>

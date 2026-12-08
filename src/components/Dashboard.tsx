@@ -13,6 +13,7 @@ import {
   useTrainerProfile,
 } from '../lib/hooks';
 import { supabase, getTrainerId } from '../lib/supabase';
+import { startupStage } from '../lib/startupStage';
 import { hasProAccess } from '../lib/subscriptionConfig';
 import type { Screen } from '../lib/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -118,7 +119,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const trainerId = getTrainerId();
   const { language } = usePreferences();
   const locale = language === 'en' ? 'en-US' : 'ru-RU';
-  const { clients } = useClients();
+  const { clients, loading: clientsLoading, error: clientsError } = useClients();
   const { profile: trainerProfile, loading: trainerNameLoading } = useTrainerProfile();
   const queryClient = useQueryClient();
   const { preview: workoutPreview, bindWorkoutPress } = useWorkoutHoldPreview();
@@ -167,6 +168,10 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
       return (data as unknown as TodayWorkout[] | null) ?? [];
     },
   });
+  useEffect(() => {
+    if (clientsError || todayWorkoutsError) startupStage('ошибка загрузки данных');
+    else if (!clientsLoading && !todayLoading && !trainerNameLoading) startupStage('данные загружены');
+  }, [clientsError, todayWorkoutsError, clientsLoading, todayLoading, trainerNameLoading]);
 
   const monthWorkoutsQuery = useQuery({
     queryKey: dashboardMonthWorkoutsQueryKey(trainerId, calendarYearMonth),
