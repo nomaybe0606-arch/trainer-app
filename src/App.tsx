@@ -1,30 +1,32 @@
 import { getUpdateSafety } from './lib/updateSafety';
+import { recordSafeError } from './lib/diagnostics';
 import NativeOtaNotice from './components/NativeOtaNotice';
 import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 const BetaAssistant=lazy(()=>import('./ai/BetaAssistant'));
 import type { NavData, Screen } from './lib/types';
 import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
-import ReferralScreen from './components/ReferralScreen';
+const ReferralScreen=lazy(()=>import('./components/ReferralScreen'));
 import { captureReferralLocation, codeFromReferralUrl } from './lib/referralLinks';
 import ForgotPasswordScreen from './components/ForgotPasswordScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
 import PrivacyOverlay from './components/PrivacyOverlay';
 import PrivacyPolicyScreen from './components/PrivacyPolicyScreen';
-import Dashboard from './components/Dashboard';
-import ClientsScreen from './components/ClientsScreen';
-import ClientProfile from './components/ClientProfile';
-import WorkoutBuilder, { type WorkoutBuilderDraft } from './components/WorkoutBuilder';
-import ProgressionView from './components/ProgressionView';
-import SettingsScreen from './components/SettingsScreen';
-import TrainerProfile from './components/TrainerProfile';
-import SubscriptionScreen from './components/SubscriptionScreen';
-import SubscriptionCheckoutScreen from './components/SubscriptionCheckoutScreen';
-import PaymentStatusScreen from './components/PaymentStatusScreen';
-import NotificationsScreen from './components/NotificationsScreen';
-import TemplatesScreen from './components/TemplatesScreen';
-import HelpScreen from './components/HelpScreen';
-import AdminDashboard from './components/AdminDashboard';
+const Dashboard=lazy(()=>import('./components/Dashboard'));
+const ClientsScreen=lazy(()=>import('./components/ClientsScreen'));
+const ClientProfile=lazy(()=>import('./components/ClientProfile'));
+const WorkoutBuilder=lazy(()=>import('./components/WorkoutBuilder'));
+import type { WorkoutBuilderDraft } from './components/WorkoutBuilder';
+const ProgressionView=lazy(()=>import('./components/ProgressionView'));
+const SettingsScreen=lazy(()=>import('./components/SettingsScreen'));
+const TrainerProfile=lazy(()=>import('./components/TrainerProfile'));
+const SubscriptionScreen=lazy(()=>import('./components/SubscriptionScreen'));
+const SubscriptionCheckoutScreen=lazy(()=>import('./components/SubscriptionCheckoutScreen'));
+const PaymentStatusScreen=lazy(()=>import('./components/PaymentStatusScreen'));
+const NotificationsScreen=lazy(()=>import('./components/NotificationsScreen'));
+const TemplatesScreen=lazy(()=>import('./components/TemplatesScreen'));
+const HelpScreen=lazy(()=>import('./components/HelpScreen'));
+const AdminDashboard=lazy(()=>import('./components/AdminDashboard'));
 import AdminModeSwitch from './components/AdminModeSwitch';
 import BottomNav from './components/BottomNav';
 import PublicSite from './components/PublicSite';
@@ -153,6 +155,8 @@ function AuthenticatedApp() {
   const [tabMemory, setTabMemory] = useState<TabMemory>(() => createInitialTabMemory());
   const [workoutDrafts, setWorkoutDrafts] = useState<Record<string, WorkoutBuilderDraft>>({});
   const [authReady, setAuthReady] = useState(false);
+  const [startupProblem, setStartupProblem] = useState(false);
+  const [startupAttempt, setStartupAttempt] = useState(0);
   const [activeTrainerId, setActiveTrainerId] = useState('');
   const [aiAvailable,setAiAvailable]=useState(false);
   useEntitlement(activeTrainerId);
@@ -178,15 +182,23 @@ function AuthenticatedApp() {
 
   useEffect(() => {
     let mounted = true;
-
+    setStartupProblem(false);
+    const timer = window.setTimeout(() => { if (mounted && !authReady) setStartupProblem(true); }, 12_000);
     initializeTrainerSession().then(isAuthenticated => {
       if (!mounted) return;
+      window.clearTimeout(timer);
+      setStartupProblem(false);
       setActiveTrainerId(isAuthenticated ? getTrainerId() : '');
       const isRecovery = new URLSearchParams(window.location.search).get('password-recovery') === '1';
       const isPrivacy = new URLSearchParams(window.location.search).get('privacy') === '1';
       const isRootLanding = !Capacitor.isNativePlatform() && resolvePublicRoute(window.location.pathname) === '/';
       setScreen(isRecovery ? 'reset-password' : isPrivacy ? 'privacy' : isAuthenticated ? 'dashboard' : codeFromReferralUrl(window.location.href) ? 'register' : isRootLanding ? 'landing' : 'login');
       setAuthReady(true);
+    }).catch(error => {
+      if (!mounted) return;
+      window.clearTimeout(timer);
+      recordSafeError('Startup', error);
+      setStartupProblem(true);
     });
 
     const unsubscribe = onTrainerAuthStateChange((isAuthenticated, trainerId) => {
@@ -216,9 +228,10 @@ function AuthenticatedApp() {
 
     return () => {
       mounted = false;
+      window.clearTimeout(timer);
       unsubscribe();
     };
-  }, [activeTrainerId, authReady, queryClient]);
+  }, [activeTrainerId, authReady, queryClient, startupAttempt]);
 
   useEffect(() => {
     if (appMode === 'admin' && !isAdmin) {
@@ -400,8 +413,11 @@ function AuthenticatedApp() {
 
   if (!authReady) {
     return (
-      <div className="max-w-lg mx-auto min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
+      <div className="max-w-lg mx-auto min-h-screen bg-gray-50 flex flex-col gap-4 items-center justify-center p-6 text-center">
+        {startupProblem ? <><p className="text-gray-900">Не удалось восстановить сессию. Проверьте соединение и попробуйте ещё раз.</p>
+          <button type="button" className="btn-primary" onClick={() => setStartupAttempt(value => value + 1)}>Повторить</button></>
+          : <><div className="w-6 h-6 border-2 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
+            <p className="text-sm text-gray-600">Открываем CoachMode…</p></>}
       </div>
     );
   }
@@ -411,11 +427,11 @@ function AuthenticatedApp() {
   const trialBlocked = Object.values(workoutDrafts).some(draft => draft.dirty || draft.entries.length > 0)
     || Object.values(tabMemory).some(route => route.screen === 'progression'
       && queryClient.getQueryData<WorkoutDetail>(workoutDetailQueryKey(activeTrainerId,route.data.workoutId ?? ''))?.status !== 'completed');
-  if (screen === 'landing') return <>{renderScreen()}<AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} /></>;
+  if (screen === 'landing') return <><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense><AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} /></>;
 
   return (
     <div key={activeTrainerId || 'anonymous'} className="cf-app">
-      {renderScreen()}
+      <Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense>
       {showPrivacy && <PrivacyOverlay origin={screen} onClose={() => setShowPrivacy(false)} />}
       <AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} />
       <TrialNotice trainerId={activeTrainerId} blocked={showPrivacy || trialBlocked || appMode === 'admin' || !['dashboard','clients','settings','subscription'].includes(screen)} />
