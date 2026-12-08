@@ -228,7 +228,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
             >
               Посмотреть Pro
             </button>
-            <button type="button" onClick={() => { setShowClientLimit(false); onNavigate('referrals', { returnTo: 'clients' }); }} className="btn-secondary mt-2 w-full py-3 text-sm">Пригласи тренера и получи 10 дней Pro бесплатно</button>
+            <button type="button" onClick={() => { setShowClientLimit(false); onNavigate('referrals', { returnTo: 'clients' }); }} className="btn-secondary mt-2 w-full py-3 text-sm">Приглашай коллег — получай Pro</button>
             <button type="button" onClick={() => setShowClientLimit(false)} className="btn-secondary mt-2 w-full py-3">
               Пока остаться на Free
             </button>

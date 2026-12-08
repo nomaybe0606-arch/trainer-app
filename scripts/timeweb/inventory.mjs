@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {loadMigrations} from '../lib/migrations.mjs';
-export const applicationSchemas=['public','coachflow_private','supabase_migrations'];
+export const applicationSchemas=['public','coachflow_private','supabase_migrations','coachmode_billing'];
 export const managedSchemas=['auth','storage'];
 export const ignoredManagedTables=new Set(['auth.schema_migrations','storage.migrations']);
 export const needsExplicitPlatformTransfer=t=>Number(t.count)>0&&['vault','cron','net','supabase_functions','pgsodium_masks'].includes(t.schema)&&!(t.schema==='supabase_functions'&&t.name==='migrations');
@@ -34,7 +34,8 @@ export async function inventory(client,expected){
 }
 export function assertM46(state){
  if(Number(state.postgres.split('.')[0])!==17)throw Error('PostgreSQL 17 required for M46 migration');
- if(state.migrations.length!==46||JSON.stringify(state.migrations)!==JSON.stringify(loadMigrations().map(m=>m.version)))throw Error('Expected exact M46 migration ledger');
+ // Preserve verification/restoration of immutable M46 archives after M47 rollout.
+ if(![46,47].includes(state.migrations.length)||JSON.stringify(state.migrations)!==JSON.stringify(loadMigrations().slice(0,state.migrations.length).map(m=>m.version)))throw Error('Expected exact supported M46/M47 migration ledger');
  if(state.tables.filter(t=>t.schema==='public').length!==43)throw Error('Expected all 43 M46 public tables');
 }
 export function compareInventory(source,target){

@@ -29,9 +29,9 @@ export default function ReferralScreen({ onNavigate, returnTo = 'settings' }: { 
     </header>
     <main className="p-4 space-y-4">
       <section className="card p-4 space-y-2"><Users className="w-5 h-5 text-primary-600" />
-        <h2 className="text-lg font-semibold text-gray-900">Приглашай тренеров — получай Pro</h2>
-        <p className="text-sm text-gray-600">Получи 10 дней Pro за каждого приглашённого тренера, который начнёт работать в CoachMode.</p>
-        <p className="text-xs leading-relaxed text-gray-600">Ему нужно создать 2 клиентов и завершить 5 тренировок в 3 разных дня. Дни считаются по Москве. Приглашённый получает обычный Trial на 14 дней. Бонусы без лимита, расходуются после Trial и другого Pro-доступа.</p>
+        <h2 className="text-lg font-semibold text-gray-900">Приглашай коллег — получай Pro</h2>
+        <p className="text-sm text-gray-600">Получи 10 дополнительных дней Pro за каждого тренера, который оплатит подписку по твоему приглашению.</p>
+        <p className="text-xs leading-relaxed text-gray-600">Приглашённый получает 14 дней Trial Pro. Награда начисляется после его первой успешной оплаты месяца или полугода — один раз за тренера. Дни добавляются к текущему доступу; на Free активируется 10 дней Pro.</p>
       </section>
       {query.isPending && <p role="status" className="text-sm text-gray-600">Загружаем приглашения…</p>}
       {query.isError && <section className="card p-4"><p role="alert" className="text-sm text-gray-600">Реферальная система сейчас недоступна. Проверьте подключение или попробуйте позже.</p><button className="btn-secondary mt-3" onClick={() => { void query.refetch(); }}>Повторить</button></section>}
@@ -44,17 +44,21 @@ export default function ReferralScreen({ onNavigate, returnTo = 'settings' }: { 
               if (!navigator.clipboard) { setMessage('Выделите ссылку и скопируйте вручную.'); return; }
               if (link) void navigator.clipboard.writeText(link).then(() => setMessage('Ссылка скопирована'), () => setMessage('Не удалось скопировать. Выделите ссылку вручную.'));
             }}><Copy className="w-4 h-4" />Скопировать ссылку</button>
+            <button className="btn-secondary text-xs inline-flex min-h-11 items-center gap-2" onClick={() => {
+              if (!navigator.clipboard) { setMessage('Выделите код и скопируйте вручную.'); return; }
+              void navigator.clipboard.writeText(data.code).then(() => setMessage('Код скопирован'), () => setMessage('Не удалось скопировать код.'));
+            }}><Copy className="h-4 w-4" />Скопировать код</button>
             <button className="btn-secondary text-xs inline-flex items-center gap-2" disabled={!link} onClick={() => { void share(); }}><Share2 className="w-4 h-4" />Поделиться</button>
           </div><p role="status" className="text-xs text-gray-600">{message}</p>
         </section>
         <dl className="card p-4 space-y-2 text-sm">
-          {[['Приглашено', data.invited], ['Выполнили условия', data.qualified], ['Заработано дней Pro', data.earned_days], ['Осталось бонусных дней', data.remaining_days]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-gray-600">{label}</dt><dd className="shrink-0 text-right font-semibold tabular-nums text-gray-900">{value}</dd></div>)}
+          {[['Зарегистрировались', data.invited], ['Наград начислено', data.qualified], ['Заработано дней Pro', data.earned_days], ['Осталось бонусных дней', data.remaining_days]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-gray-600">{label}</dt><dd className="shrink-0 text-right font-semibold tabular-nums text-gray-900">{value}</dd></div>)}
         </dl>
-        <p className="text-xs text-gray-600">Показан только прогресс. Имена, контакты и данные клиентов не раскрываются.</p>
+        <p className="text-xs text-gray-600">Показаны только статусы приглашений. Имена, контакты и данные клиентов не раскрываются.</p>
         {data.invited === '0' && <p className="text-sm text-gray-600">Пока нет приглашённых тренеров.</p>}
         {query.data?.pages.flatMap(page => page.items).map((item, index) => <article key={item.id} className="card p-4 space-y-2">
-          <div className="flex justify-between gap-2 text-sm"><h3 className="font-medium text-gray-900">Приглашённый тренер · {index + 1}</h3><span className="text-xs text-gray-600">{item.rewarded ? 'Награда получена' : 'В процессе'}</span></div>
-          <div className="flex flex-wrap gap-3 text-xs text-gray-500"><span>Клиенты: {item.progress.clients}/2</span><span>Тренировки: {item.progress.workouts}/5</span><span>Дни тренировок: {item.progress.days}/3</span></div>
+          <div className="flex flex-wrap justify-between gap-2 text-sm"><h3 className="font-medium text-gray-900">Приглашённый тренер · {index + 1}</h3><span className="text-xs text-gray-600">{item.reversed ? 'Возврат — награда пересмотрена' : item.rewarded ? 'Награда получена' : 'Ожидается первая оплата'}</span></div>
+          <p className="text-xs text-gray-600">Зарегистрировался · {new Date(item.registered_at).toLocaleDateString('ru-RU')}</p>
         </article>)}
         {query.hasNextPage && <button className="btn-secondary w-full" disabled={query.isFetchingNextPage} onClick={() => { void query.fetchNextPage(); }}>Показать ещё</button>}
       </>}

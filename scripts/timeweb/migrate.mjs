@@ -75,7 +75,7 @@ export async function exportPackage(url,directory,{keyFile=process.env.COACHFLOW
   async function dump(name,args){const raw=keep(join(temp,name));await cli('pg_dump',[...common,...args,'--file='+raw],{url,readonly:true});await encryptFile(raw,join(directory,name+'.aes'),key);archiveNames.push(name+'.aes');}
   // Full immutable source archive also retains managed schemas, extensions and their history.
   await dump('full.dump',[]);
-  await dump('application.dump',applicationSchemas.map(s=>'--schema='+s));
+  await dump('application.dump',applicationSchemas.filter(s=>s!=='coachmode_billing'||state.migrations.length>=47).map(s=>'--schema='+s));
   await dump('managed-data.dump',['--data-only',...managedSchemas.map(s=>'--schema='+s),...Array.from(ignoredManagedTables).map(t=>'--exclude-table-data='+t)]);
   const roles=keep(join(temp,'roles.sql'));await writeFile(roles,await cli('pg_dumpall',['--roles-only','--no-role-passwords'],{url,readonly:true}),{mode:0o600});await encryptFile(roles,join(directory,'roles.sql.aes'),key);archiveNames.push('roles.sql.aes');
   if(configDirectory){const config={};for(const file of ['.env','coachflow-api.env','certs/fullchain.pem','certs/privkey.pem'])config[file]=(await readFile(join(configDirectory,file))).toString('base64');const path=keep(join(temp,'configuration.json'));await writeFile(path,JSON.stringify(config),{mode:0o600});await encryptFile(path,join(directory,'configuration.json.aes'),key);archiveNames.push('configuration.json.aes');}

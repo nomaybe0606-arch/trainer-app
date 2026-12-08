@@ -1,0 +1,10 @@
+{
+  "version": "2026-12-08",
+  "currency": "RUB",
+  "monthlyKopecks": 19900,
+  "firstMonthlyKopecks": 13900,
+  "semiannualKopecks": 59700,
+  "monthlyDiscountPercent": 30,
+  "semiannualDiscountPercent": 50,
+  "referralDays": 10
+}

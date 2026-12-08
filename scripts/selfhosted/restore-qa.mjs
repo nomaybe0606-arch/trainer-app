@@ -34,11 +34,11 @@ try{
  const list=String(await pg('pg_restore',['--list',full],source)).split('\n');
  const externalTriggers=new Set(manifest.state.metadata.authApplicationTriggers.map(t=>t.name));
  const schemaList=keep(join(temporary,'managed.list'));
- const applicationEntry=/ (?:public|coachflow_private|supabase_migrations|coachflow_migration_control)(?: |$)/;
+ const applicationEntry=/ (?:public|coachflow_private|supabase_migrations|coachflow_migration_control|coachmode_billing)(?: |$)/;
  await writeFile(schemaList,list.filter(line=>!applicationEntry.test(line)&&!(/ TRIGGER auth /.test(line)&&[...externalTriggers].some(n=>line.includes(' '+n+' ')))).join('\n'));
  await root.query('CREATE DATABASE '+qi(name)+' TEMPLATE template0');
  const schemaSql=keep(join(temporary,'managed.sql'));
- await pg('pg_restore',['--schema-only','--exclude-schema=public','--exclude-schema=coachflow_private','--exclude-schema=supabase_migrations','--exclude-schema=coachflow_migration_control','--use-list='+schemaList,'--file='+schemaSql,full]);
+ await pg('pg_restore',['--schema-only','--exclude-schema=public','--exclude-schema=coachflow_private','--exclude-schema=supabase_migrations','--exclude-schema=coachflow_migration_control','--exclude-schema=coachmode_billing','--use-list='+schemaList,'--file='+schemaSql,full]);
  await pg('psql',['-X','--set=ON_ERROR_STOP=on','--single-transaction','--file='+schemaSql]);
  const versionsList=keep(join(temporary,'versions.list')),versionsSql=keep(join(temporary,'versions.sql'));
  await writeFile(versionsList,list.filter(line=>/ TABLE DATA (?:auth|_realtime|realtime) schema_migrations | TABLE DATA storage migrations /.test(line)).join('\n'));

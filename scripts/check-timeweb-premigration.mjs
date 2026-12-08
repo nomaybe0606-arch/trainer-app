@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {loadMigrations} from './lib/migrations.mjs';
 const read=p=>readFileSync(p,'utf8').replace(/^\uFEFF/,'');
 const manifest=JSON.parse(read('supabase/timeweb/copy-manifest.json'));
-assert.equal(manifest.format,2);assert.equal(manifest.schemaVersion,46);assert.equal(manifest.postgresMajor,17);
+assert.equal(manifest.format,2);assert.equal(manifest.schemaVersion,47);assert.equal(manifest.postgresMajor,17);
 assert.equal(manifest.architecture,'official-self-hosted-supabase');assert.equal(manifest.mode,'copy-not-move');
 assert.equal(manifest.applicationTables.filter(t=>t.startsWith('public.')).length,43);
 for(const name of ['coachflow_private.workout_write_operations','public.coachflow_ai_beta_state','public.coachflow_ai_reservations','public.referral_reward_ledger'])assert.ok(manifest.applicationTables.includes(name));
@@ -19,4 +19,4 @@ assert.match(read('scripts/timeweb/migrate.mjs'),/coalesce\(obj.acl,acldefault/)
 assert.doesNotMatch(read('src/components/SubscriptionScreen.tsx'),/SUBSCRIPTION_PLANS\.ai/);
 const vite=read('vite.config.ts');assert.ok(vite.includes("env.VITE_DATA_PROVIDER?.trim() || 'supabase'"));
 assert.ok(vite.includes("throw new Error('The timeweb-api provider is not production-ready')"));
-console.log('Timeweb M46 pre-migration checks PASS: canonical history, 43 tables, private receipts, financial/legacy AI, official PG17 stack, same Supabase provider.');
+console.log('Self-hosted M47 checks PASS: canonical history, 43 public tables, billing, private receipts, financial/legacy AI, official PG17 stack, same Supabase provider.');

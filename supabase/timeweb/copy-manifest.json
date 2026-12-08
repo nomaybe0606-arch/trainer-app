@@ -2,7 +2,7 @@
   "format": 2,
   "mode": "copy-not-move",
   "architecture": "official-self-hosted-supabase",
-  "schemaVersion": 46,
+  "schemaVersion": 47,
   "postgresMajor": 17,
   "canonicalMigrations": [
     {
@@ -188,16 +188,26 @@
     {
       "version": "20261203010000",
       "sha256": "d29ac3b997c5961ff80df398d7f5925125a3263a4308108559f33cc23b00e78a"
+    },
+    {
+      "version": "20261208110000",
+      "sha256": "e3dabaa1ededd7ed981b7ca5878d128c59a0f503927fb6005486da7a67b27328"
     }
   ],
   "applicationSchemas": [
     "public",
     "coachflow_private",
-    "supabase_migrations"
+    "supabase_migrations",
+    "coachmode_billing"
   ],
   "applicationTables": [
     "coachflow_private.account_deletion_requests",
     "coachflow_private.workout_write_operations",
+    "coachmode_billing.orders",
+    "coachmode_billing.policy",
+    "coachmode_billing.purchase_history",
+    "coachmode_billing.refunds",
+    "coachmode_billing.renewals",
     "public.client_measurements",
     "public.clients",
     "public.coachflow_ai_accounts",

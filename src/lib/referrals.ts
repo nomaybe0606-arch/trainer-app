@@ -2,7 +2,7 @@ import { recordSafeError } from './diagnostics';
 import { supabase, captureTrainerIdentity, assertTrainerIdentityCurrent } from './supabase';
 export interface ReferralItem {
   id: string; registered_at: string; rewarded: boolean;
-  progress: { clients: number; workouts: number; days: number };
+  stage: 'awaiting_payment' | 'rewarded' | 'refunded'; reversed: boolean;
 }
 export interface ReferralDashboard {
   code: string; invited: string; qualified: string; earned_days: string;

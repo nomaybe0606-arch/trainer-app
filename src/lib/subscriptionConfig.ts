@@ -1,4 +1,5 @@
 import { serverHasPro } from './entitlementState.ts';
+import policy from './subscription-policy.json' with { type: 'json' };
 
 export type SubscriptionPlanId = 'free' | 'pro' | 'ai';
 export type BillingPeriod = 'monthly' | 'semiannual';
@@ -7,10 +8,10 @@ export const FREE_ACTIVE_CLIENT_LIMIT = 3;
 
 export const SUBSCRIPTION_PRICES = {
   pro: {
-    monthly: 199,
-    monthlyWelcome: 139,
-    semiannual: 955,
-    semiannualWelcome: 597,
+    monthly: policy.monthlyKopecks / 100,
+    monthlyWelcome: policy.firstMonthlyKopecks / 100,
+    semiannual: policy.semiannualKopecks / 100,
+    semiannualWelcome: policy.semiannualKopecks / 100,
   },
 } as const;
 

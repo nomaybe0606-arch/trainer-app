@@ -27,3 +27,27 @@ export async function reconcilePayment({ order, notification, retrievePayment, c
   const verified = verifiedPayment(order, current, { sandbox });
   return commitVerified(verified);
 }
+
+export function verifiedRefund(order, refund, { sandbox = false, payment } = {}) {
+  // Refund objects do not carry the payment's test flag. Verify the parent too.
+  if (verifiedPayment(order, payment, { sandbox }).status !== 'succeeded') throw Error('Refund parent payment is not successful');
+  if (!refund || typeof refund.id !== 'string' || !refund.id
+    || refund.payment_id !== order.provider_payment_id
+    || refund.amount?.currency !== order.currency
+    || !/^\d+\.\d{2}$/.test(refund.amount?.value ?? '')
+    || !['pending', 'succeeded', 'canceled'].includes(refund.status)) throw Error('Refund identity verification failed');
+  const [whole, fraction] = refund.amount.value.split('.');
+  const amount = Number(whole) * 100 + Number(fraction);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > order.amount_kopecks) throw Error('Refund amount mismatch');
+  return { orderId: order.id, refundId: refund.id, paymentId: refund.payment_id,
+    status: refund.status, amountKopecks: amount, currency: order.currency };
+}
+
+export async function reconcileRefund({ order, notification, retrieveRefund, retrievePayment, commitVerified, sandbox = false }) {
+  const id = notification?.object?.id;
+  if (typeof id !== 'string' || !id) throw Error('Missing refund identifier');
+  const current = await retrieveRefund(id);
+  if (current?.id !== id) throw Error('Refund identifier mismatch');
+  const payment = await retrievePayment(order.provider_payment_id);
+  return commitVerified(verifiedRefund(order, current, { sandbox, payment }));
+}
