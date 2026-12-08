@@ -1,5 +1,7 @@
 import { getUpdateSafety } from './lib/updateSafety';
 import { recordSafeError } from './lib/diagnostics';
+import { startupStage } from './lib/startupStage';
+import SectionLoadBoundary from './components/SectionLoadBoundary';
 import NativeOtaNotice from './components/NativeOtaNotice';
 import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 const BetaAssistant=lazy(()=>import('./ai/BetaAssistant'));
@@ -182,12 +184,14 @@ function AuthenticatedApp() {
 
   useEffect(() => {
     let mounted = true;
+    startupStage('восстанавливается сессия');
     setStartupProblem(false);
-    const timer = window.setTimeout(() => { if (mounted && !authReady) setStartupProblem(true); }, 12_000);
+    const timer = window.setTimeout(() => { if (mounted) { startupStage('сессия не восстановлена за 12 секунд'); setStartupProblem(true); } }, 12_000);
     initializeTrainerSession().then(isAuthenticated => {
       if (!mounted) return;
       window.clearTimeout(timer);
       setStartupProblem(false);
+      startupStage(isAuthenticated ? 'сессия восстановлена' : 'вход не выполнен');
       setActiveTrainerId(isAuthenticated ? getTrainerId() : '');
       const isRecovery = new URLSearchParams(window.location.search).get('password-recovery') === '1';
       const isPrivacy = new URLSearchParams(window.location.search).get('privacy') === '1';
@@ -198,11 +202,19 @@ function AuthenticatedApp() {
       if (!mounted) return;
       window.clearTimeout(timer);
       recordSafeError('Startup', error);
+      startupStage('ошибка восстановления сессии');
       setStartupProblem(true);
     });
 
+    return () => {
+      mounted = false;
+      window.clearTimeout(timer);
+    };
+  }, [startupAttempt]);
+
+  useEffect(() => {
+    if (!authReady) return;
     const unsubscribe = onTrainerAuthStateChange((isAuthenticated, trainerId) => {
-      if (!mounted || !authReady) return;
 
       const nextTrainerId = isAuthenticated ? trainerId : '';
       const trainerChanged = nextTrainerId !== activeTrainerId;
@@ -226,12 +238,8 @@ function AuthenticatedApp() {
       setScreen(isAuthenticated ? 'dashboard' : isRootLanding ? 'landing' : 'login');
     });
 
-    return () => {
-      mounted = false;
-      window.clearTimeout(timer);
-      unsubscribe();
-    };
-  }, [activeTrainerId, authReady, queryClient, startupAttempt]);
+    return unsubscribe;
+  }, [activeTrainerId, authReady, queryClient]);
 
   useEffect(() => {
     if (appMode === 'admin' && !isAdmin) {
@@ -427,11 +435,11 @@ function AuthenticatedApp() {
   const trialBlocked = Object.values(workoutDrafts).some(draft => draft.dirty || draft.entries.length > 0)
     || Object.values(tabMemory).some(route => route.screen === 'progression'
       && queryClient.getQueryData<WorkoutDetail>(workoutDetailQueryKey(activeTrainerId,route.data.workoutId ?? ''))?.status !== 'completed');
-  if (screen === 'landing') return <><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense><AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} /></>;
+  if (screen === 'landing') return <><SectionLoadBoundary><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense></SectionLoadBoundary><AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} /></>;
 
   return (
     <div key={activeTrainerId || 'anonymous'} className="cf-app">
-      <Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense>
+      <SectionLoadBoundary><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense></SectionLoadBoundary>
       {showPrivacy && <PrivacyOverlay origin={screen} onClose={() => setShowPrivacy(false)} />}
       <AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} />
       <TrialNotice trainerId={activeTrainerId} blocked={showPrivacy || trialBlocked || appMode === 'admin' || !['dashboard','clients','settings','subscription'].includes(screen)} />

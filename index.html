@@ -14,6 +14,28 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      if (new URLSearchParams(location.search).has('pwa-diagnostic')) {
+        const started = performance.now();
+        const steps = [];
+        const panel = document.createElement('aside');
+        panel.setAttribute('role', 'status');
+        panel.style.cssText = 'position:fixed;z-index:2147483647;left:8px;right:8px;bottom:env(safe-area-inset-bottom,8px);max-height:35vh;overflow:auto;padding:10px 12px;border-radius:10px;background:#1f2937;color:white;font:12px/1.5 system-ui;white-space:pre-wrap';
+        const record = (stage) => {
+          steps.push(`${Math.round(performance.now()-started)} мс · ${stage}`);
+          if (steps.length > 12) steps.shift();
+          panel.textContent = 'Запуск CoachMode\n' + steps.join('\n');
+        };
+        document.body.append(panel);
+        window.addEventListener('coachmode:startup', event => record(event.detail));
+        window.addEventListener('error', () => record('ошибка загрузки ресурса или выполнения'), true);
+        window.addEventListener('unhandledrejection', () => record('ошибка асинхронного запуска'));
+        window.addEventListener('pageshow', () => record('страница открыта'));
+        document.addEventListener('visibilitychange', () => record(document.hidden ? 'приложение в фоне' : 'возврат из фона'));
+        record('HTML загружен');
+        setTimeout(() => { if (!document.querySelector('.cf-app') && !document.querySelector('input[type=email]')) record('интерфейс ещё не готов через 15 секунд'); }, 15000);
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
