@@ -8,11 +8,13 @@ import type { ExerciseMeasurement } from './exerciseMeasurements';
 export interface WorkoutPreviewSource {
   id: string;
   name: string;
+  notes?: string | null;
   scheduled_date?: string | null;
   completed_at?: string | null;
 }
 
 export interface WorkoutPreviewExercise extends ExerciseMeasurement {
+  notes: string | null;
   id: string;
   prescribed_sets: number;
   prescribed_reps: number;
@@ -30,6 +32,7 @@ async function fetchWorkoutPreview(workoutId: string) {
   const workout = await loadPreviousWorkoutPlan(workoutId);
   return workout.exercises.map(item => ({
     id: item.workoutExerciseId,
+    notes: item.notes,
     prescribed_sets: item.prescribedSets,
     prescribed_reps: item.reps,
     weightUnit:item.weightUnit,measurementType:item.measurementType,durationSeconds:item.durationSeconds,
@@ -51,6 +54,7 @@ export function useWorkoutHoldPreview() {
   const pressElement = useRef<HTMLElement | null>(null);
   const { beginPointerSequence, suppressClickFrom, consumeIfSuppressed } = useGestureClickGuard();
   const previewActive = useRef(false);
+  const stickyPreview = useRef(false);
   const cache = useRef(new Map<string, WorkoutPreviewExercise[]>());
   const pendingLoads = useRef(new Map<string, Promise<WorkoutPreviewExercise[]>>());
 
@@ -62,7 +66,7 @@ export function useWorkoutHoldPreview() {
   const finishPress = useCallback(() => {
     clearTimer();
     previewActive.current = false;
-    setPreview(null);
+    if (!stickyPreview.current) setPreview(null);
   }, [clearTimer]);
 
   const cancelPendingPress = useCallback(() => {
@@ -70,7 +74,7 @@ export function useWorkoutHoldPreview() {
   }, [clearTimer]);
 
   useEffect(() => {
-    if (!preview) return;
+    if (!preview || stickyPreview.current) return;
     const preventHeldTouchScroll = (event: TouchEvent) => event.preventDefault();
     window.addEventListener('pointerup', finishPress);
     window.addEventListener('pointercancel', finishPress);
@@ -128,6 +132,18 @@ export function useWorkoutHoldPreview() {
     setPreview(current => current?.workout.id === workout.id ? { ...current, exercises, loading: false } : current);
   }, []);
 
+  const showPreview = useCallback((workout: WorkoutPreviewSource) => {
+    clearTimer();
+    stickyPreview.current = true;
+    const cached = cache.current.get(workout.id);
+    setPreview({ workout, exercises: cached ?? [], loading: !cached });
+    if (!cached) void loadPreview(workout);
+  }, [clearTimer, loadPreview]);
+  const closePreview = useCallback(() => {
+    stickyPreview.current = false;
+    setPreview(null);
+  }, []);
+
   const bindWorkoutPress = useCallback((workout: WorkoutPreviewSource, onClick?: () => void) => ({
     'data-interactive-gesture': true,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
@@ -167,5 +183,5 @@ export function useWorkoutHoldPreview() {
     },
   }), [beginPointerSequence, cancelPendingPress, clearTimer, consumeIfSuppressed, finishPress, loadPreview, suppressClickFrom]);
 
-  return { preview, bindWorkoutPress };
+  return { preview, bindWorkoutPress, showPreview, closePreview };
 }

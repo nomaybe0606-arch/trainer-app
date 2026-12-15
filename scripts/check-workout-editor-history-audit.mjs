@@ -13,6 +13,7 @@ const workout=(id,rows)=>({id,name:id,scheduled_date:'2026-10-20',completed_at:'
 const repeated=workout('repeated',[row('early','A',0,[set('early',1,40,'narrow'),set('early',2,50,'narrow'),set('early',3,60,'narrow')]),row('late','A',1,[set('late',1,100,'wide')])]);
 const model=buildExerciseHistoryItems([repeated])[0];
 check(model.lastWeight===100,'Later exercise row wins over earlier row with more sets');
+check(JSON.stringify(model.performedSets.map(item=>item.weight))===JSON.stringify([40,50,60,100]),'Previous sets stay ordered and retain differing weights');
 check(JSON.stringify(model.variations.slice().sort())===JSON.stringify(['narrow','wide']),'Mixed parameters are retained instead of selecting one arbitrary value');
 const empty=workout('empty',[row('empty','exercise-A',0,[])]);
 const older=workout('older',[row('old','exercise-A',0,[set('old',1,88,'medium')])]);

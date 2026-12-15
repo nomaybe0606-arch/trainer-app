@@ -3,14 +3,16 @@ import Dumbbell from './CoachModeDumbbellIcon';
 import type { WorkoutPreviewState } from '../lib/useWorkoutHoldPreview';
 import HoldPreviewShell from './HoldPreviewShell';
 import { formatPerformance } from '../lib/exerciseMeasurements';
+import WorkoutHistoryComment from './WorkoutHistoryComment';
 
 const workoutDate = (preview: WorkoutPreviewState) => preview.workout.scheduled_date ?? preview.workout.completed_at?.slice(0, 10) ?? 'Без даты';
 
-export default function WorkoutHoldPreview({ preview }: { preview: WorkoutPreviewState | null }) {
+export default function WorkoutHoldPreview({ preview, onClose }: { preview: WorkoutPreviewState | null; onClose?: () => void }) {
   if (!preview) return null;
 
   return (
-    <HoldPreviewShell title={preview.workout.name || 'Тренировка'} subtitle={`Завершена · ${workoutDate(preview)}`}>
+    <HoldPreviewShell title={preview.workout.name || 'Тренировка'} subtitle={`Завершена · ${workoutDate(preview)}`} onClose={onClose}>
+      <div className="px-2"><WorkoutHistoryComment notes={preview.workout.notes} /></div>
       {preview.loading ? (
         <div className="flex items-center justify-center py-8">
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary-200 border-t-primary-600" />
@@ -32,6 +34,10 @@ export default function WorkoutHoldPreview({ preview }: { preview: WorkoutPrevie
                     ? shownSets.map(set => formatPerformance(set.weight,set.reps,set.duration_seconds,item.weightUnit,item.measurementType)).join(' · ')
                     : `${item.prescribed_sets}×${item.measurementType==='time'?`${item.durationSeconds??'—'} сек`:item.prescribed_reps}`}
                 </p>
+                {item.notes?.trim() && <details className="mt-1 text-xs text-gray-600">
+                  <summary className="cursor-pointer">Комментарий к упражнению</summary>
+                  <p data-no-translate className="mt-1 whitespace-pre-wrap break-words">{item.notes}</p>
+                </details>}
               </div>
             </div>
           );

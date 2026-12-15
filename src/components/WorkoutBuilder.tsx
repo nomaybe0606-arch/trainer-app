@@ -46,7 +46,7 @@ import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
 import { replaceExercisePreservingPlan } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
-import { loadExerciseHistory, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
+import { loadExerciseHistory, loadLatestExercisePerformances, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
@@ -243,6 +243,15 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(new Set());
   const [historyByExercise, setHistoryByExercise] = useState<Record<string, ClientExerciseHistoryItem[]>>({});
+  const historyTargets = [...new Map(entries.map(entry => [entry.exercise.id, { id: entry.exercise.id, name: entry.exercise.name }])).values()];
+  const historyTargetsKey = historyTargets.map(target => target.id).sort().join(',');
+  const { data: latestByExercise = {} } = useQuery({
+    queryKey: ['builder-latest-exercise-performance', trainerId, activeClientId, workoutId, historyTargetsKey],
+    enabled: Boolean(activeClientId && historyTargetsKey),
+    queryFn: () => loadLatestExercisePerformances({ clientId: activeClientId!, targets: historyTargets, excludeWorkoutId: workoutId }),
+    staleTime: 60_000,
+    retry: false,
+  });
   const [historyNextPage, setHistoryNextPage] = useState<Record<string, number | null>>({});
   const [historyLoadingId, setHistoryLoadingId] = useState<string | null>(null);
   const [historyErrorId, setHistoryErrorId] = useState<string | null>(null);
@@ -1235,6 +1244,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
                   <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}×{measurementTypeOf(entry.measurementType)==='time'?`${entry.durationSeconds??'—'} сек`:entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{entry.weight ? ` · ${formatWeight(entry.weight,entry.weightUnit)}` : ''}</p>
+                  {latestByExercise[entry.exercise.id] && <p className="mt-0.5 text-xs text-gray-500" aria-label="Предыдущий результат, только для просмотра">
+                    Ранее: {latestByExercise[entry.exercise.id]!.performedSets.length} подх. · {formatPerformance(latestByExercise[entry.exercise.id]!.lastWeight,latestByExercise[entry.exercise.id]!.lastReps,latestByExercise[entry.exercise.id]!.lastDurationSeconds,latestByExercise[entry.exercise.id]!.weightUnit,latestByExercise[entry.exercise.id]!.measurementType)}
+                  </p>}
                 </button>
               </div>
               {isExp && (
@@ -1266,6 +1278,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       </div>
                     ))}
                   </div>
+                  {latestByExercise[entry.exercise.id] && <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-xs text-gray-600" aria-label="Подходы прошлой тренировки, только для просмотра">
+                    <p className="font-medium text-gray-700">Прошлая тренировка · {latestByExercise[entry.exercise.id]!.date ?? 'без даты'}</p>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">{latestByExercise[entry.exercise.id]!.performedSets.map(set => <span key={set.setNumber}>
+                      {set.setNumber}. {formatPerformance(set.weight,set.reps,set.durationSeconds,latestByExercise[entry.exercise.id]!.weightUnit,latestByExercise[entry.exercise.id]!.measurementType)}
+                    </span>)}</div>
+                  </div>}
                   <details className="cf-disclosure">
                     <summary>
                       {historyByExercise[historyCacheKey(entry.exercise.id)]?.[0]

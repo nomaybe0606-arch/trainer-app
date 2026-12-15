@@ -284,6 +284,21 @@ const textDictionary: Record<string, string> = {
 };
 
 Object.assign(textDictionary, {
+  'Нижняя панель': 'Bottom navigation',
+  'До 5 вкладок.': 'Up to 5 tabs.',
+  'Разделы и их порядок': 'Sections and order',
+  'Настройки остаются доступными всегда.': 'Settings always remain available.',
+  'Сохраняем…': 'Saving…',
+  'Не удалось сохранить настройку панели.': 'Could not save navigation settings.',
+  'Добавить раздел': 'Add a section',
+  'Восстановить стандартную панель': 'Restore default navigation',
+  'Скрытый раздел можно открыть отсюда.': 'Open a hidden section here.',
+  'Всегда': 'Always',
+  'Просмотр или повтор': 'Preview or repeat',
+  'Комментарий к тренировке': 'Workout comment',
+  'Комментарий к упражнению': 'Exercise comment',
+  'Прошлая тренировка': 'Previous workout',
+  'Ранее': 'Previously',
   'Назад': 'Back',
   'Закрыть': 'Close',
   'Удалить': 'Delete',

@@ -10,6 +10,7 @@ import { loadPreviousWorkoutPlan, type PreviousWorkoutPlan } from '../lib/previo
 interface PreviousWorkout {
   id: string;
   name: string;
+  notes: string | null;
   scheduled_date: string | null;
   completed_at: string | null;
   workout_exercises: {
@@ -33,14 +34,14 @@ interface Props {
 }
 
 export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCopyWorkout }: Props) {
-  const { preview, bindWorkoutPress } = useWorkoutHoldPreview();
+  const { preview, showPreview, closePreview } = useWorkoutHoldPreview();
   const [copyingId, setCopyingId] = useState<string | null>(null);
   const { data: workouts = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['previous-workout-previews', getTrainerId(), clientId, excludeWorkoutId],
     queryFn: async () => {
       let query = supabase
         .from('workouts')
-        .select('id, name, scheduled_date, completed_at')
+        .select('id, name, notes, scheduled_date, completed_at')
         .eq('trainer_id', getTrainerId())
         .eq('client_id', clientId)
         .eq('status', 'completed')
@@ -94,7 +95,7 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCo
     <section className="mt-4">
       <div className="mb-2 flex items-center justify-between px-0.5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Предыдущие тренировки</h3>
-        <span className="text-[10px] text-gray-300">Тап — повторить · удержание — просмотр</span>
+        <span className="text-[10px] text-gray-400">Просмотр или повтор</span>
       </div>
       <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 scrollbar-none">
         {isLoading ? [1, 2].map(item => <div key={item} className="h-28 w-56 shrink-0 animate-pulse rounded-xl bg-gray-100" />) : isError ? (
@@ -107,21 +108,17 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCo
             <p className="mt-1 text-xs text-red-500">Нажмите, чтобы повторить</p>
           </button>
         ) : workouts.map(workout => (
-          <button
+          <div
             key={workout.id}
-            type="button"
-            {...bindWorkoutPress(workout, () => void copyWorkout(workout.id))}
-            disabled={Boolean(copyingId)}
-            className="pressable w-56 shrink-0 snap-start select-none rounded-xl border border-gray-100 bg-white p-3 text-left [-webkit-touch-callout:none]"
-            aria-label={`Повторить тренировку ${workout.name || 'Тренировка'}`}
+            className="w-56 shrink-0 snap-start rounded-xl border border-gray-100 bg-white p-3"
           >
+            <button type="button" className="w-full text-left" onClick={() => showPreview(workout)} aria-label={`Посмотреть тренировку ${workout.name || 'Тренировка'}`}>
             <div className="flex items-center gap-1.5 text-[10px] text-gray-400">
               <Calendar className="h-3 w-3" />
               <span>{workout.scheduled_date ?? workout.completed_at?.slice(0, 10) ?? 'Без даты'}</span>
             </div>
             <div className="mt-1 flex items-center gap-1.5">
               <p className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">{workout.name || 'Тренировка'}</p>
-              {copyingId === workout.id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-500" /> : <Copy className="h-3.5 w-3.5 text-gray-300" />}
             </div>
             <div className="mt-2 space-y-1">
               {workout.workout_exercises.slice(0, 3).map((item, index) => (
@@ -132,10 +129,14 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCo
               ))}
               {workout.workout_exercises.length > 3 && <p className="text-[10px] text-gray-300">Ещё {workout.workout_exercises.length - 3}</p>}
             </div>
-          </button>
+            </button>
+            {onCopyWorkout && <button type="button" disabled={Boolean(copyingId)} className="btn-ghost mt-2 min-h-10 w-full gap-1 text-xs text-primary-600" onClick={() => void copyWorkout(workout.id)}>
+              {copyingId === workout.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />} Повторить
+            </button>}
+          </div>
         ))}
       </div>
-      <WorkoutHoldPreview preview={preview} />
+      <WorkoutHoldPreview preview={preview} onClose={closePreview} />
     </section>
   );
 }

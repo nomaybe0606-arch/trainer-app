@@ -1,6 +1,6 @@
 import AppBuildInfo from './AppBuildInfo';
-import { User, Users, Languages, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle, KeyRound, Palette, Check, type LucideIcon } from 'lucide-react';
-import { useState, useEffect, type ReactNode } from 'react';
+import { User, Users, Languages, Shield, HelpCircle, LogOut, Zap, ChevronRight, AlertCircle, KeyRound, Palette, Check, PanelsTopLeft, ArrowUp, ArrowDown, type LucideIcon } from 'lucide-react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import BottomSheet from './BottomSheet';
 import type { Screen } from '../lib/types';
 import { clearTrainerSession, getTrainerId } from '../lib/supabase';
@@ -11,8 +11,14 @@ import { useEntitlement } from '../lib/entitlements';
 import { useTrialActivity } from '../lib/trialActivity';
 import ChangePasswordSheet from './ChangePasswordSheet';
 import ProFeatureNotice from './ProFeatureNotice';
+import { DEFAULT_NAVIGATION, MAX_NAVIGATION_TABS, readNavigation, type NavigationTab } from '../lib/bottomNavigation';
+import { persistAccountNavigation } from '../lib/navigationProfile';
 
-interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
+interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; aiAvailable?: boolean; }
+
+const navigationLabels: Record<NavigationTab, string> = {
+  dashboard: 'Сегодня', clients: 'Клиенты', ai: 'AI', 'workout-builder': 'Создать', settings: 'Настройки',
+};
 
 function SettingsOption({ icon: Icon, title, description, badge, tone = 'default', onClick }: {
   icon: LucideIcon; title: string; description?: ReactNode; badge?: ReactNode;
@@ -30,7 +36,7 @@ function SettingsOption({ icon: Icon, title, description, badge, tone = 'default
   </button>;
 }
 
-export default function SettingsScreen({ onNavigate }: Props) {
+export default function SettingsScreen({ onNavigate, aiAvailable = false }: Props) {
   const [themeError, setThemeError] = useState(false);
   useEffect(() => {
     const failed = () => setThemeError(true);
@@ -38,6 +44,22 @@ export default function SettingsScreen({ onNavigate }: Props) {
     return () => window.removeEventListener('coachflow:preference-error', failed);
   }, []);
   const [preference, setPreference] = useState<'appearance' | 'language' | null>(null);
+  const [showNavigation, setShowNavigation] = useState(false);
+  const [navigation, setNavigation] = useState(() => readNavigation(getTrainerId()).filter(tab => tab !== 'ai' || aiAvailable));
+  const [navigationError, setNavigationError] = useState(false);
+  const [navigationSaving, setNavigationSaving] = useState(false);
+  const navigationSavingRef = useRef(false);
+  const navigationChoices = DEFAULT_NAVIGATION.filter(tab => tab !== 'ai' || aiAvailable);
+  const updateNavigation = async (tabs: NavigationTab[]) => {
+    if (navigationSavingRef.current) return;
+    const trainerId = getTrainerId();
+    navigationSavingRef.current = true;
+    setNavigationSaving(true);
+    setNavigation(tabs);
+    try { await persistAccountNavigation(trainerId, tabs); setNavigation(readNavigation(trainerId).filter(tab => tab !== 'ai' || aiAvailable)); setNavigationError(false); }
+    catch { setNavigation(readNavigation(trainerId).filter(tab => tab !== 'ai' || aiAvailable)); setNavigationError(true); }
+    finally { navigationSavingRef.current = false; setNavigationSaving(false); }
+  };
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState('');
@@ -74,7 +96,27 @@ export default function SettingsScreen({ onNavigate }: Props) {
         <div className="card divide-y divide-gray-50">
           <SettingsOption icon={Palette} title="Оформление" description={<>{ACCENT_THEMES.find(item => item.id === accentTheme)?.label} · {theme === 'dark' ? 'Тёмная' : 'Светлая'}</>} onClick={() => setPreference('appearance')} />
           <SettingsOption icon={Languages} title="Язык" description={language === 'ru' ? 'Русский' : 'English'} onClick={() => setPreference('language')} />
+          <SettingsOption icon={PanelsTopLeft} title="Нижняя панель" description="Разделы и их порядок" onClick={() => { setNavigation(readNavigation(getTrainerId()).filter(tab => tab !== 'ai' || aiAvailable)); setShowNavigation(true); }} />
         </div>
+        {showNavigation && <BottomSheet title="Нижняя панель" onClose={() => setShowNavigation(false)}>
+          <p className="mb-3 text-xs text-gray-600"><span>До {MAX_NAVIGATION_TABS} вкладок.</span> <span>Настройки остаются доступными всегда.</span>{navigationSaving && <span> Сохраняем…</span>}</p>
+          {navigationError && <p role="alert" className="mb-3 text-xs text-red-600">Не удалось сохранить настройку панели.</p>}
+          <div className="space-y-2">
+            {navigation.filter(tab => tab !== 'ai' || aiAvailable).map((tab, index, visible) => <div key={tab} className="flex min-h-12 items-center gap-2 rounded-xl bg-gray-50 px-3 py-1.5">
+              <span className="min-w-0 flex-1 text-sm font-medium text-gray-900">{navigationLabels[tab]}</span>
+              <button type="button" className="btn-ghost min-h-10 min-w-10 p-2" disabled={index === 0} aria-label={`Переместить ${navigationLabels[tab]} выше`} onClick={() => { const next = [...navigation]; const at = next.indexOf(tab); [next[at - 1], next[at]] = [next[at], next[at - 1]]; updateNavigation(next); }}><ArrowUp className="h-4 w-4" /></button>
+              <button type="button" className="btn-ghost min-h-10 min-w-10 p-2" disabled={index === visible.length - 1} aria-label={`Переместить ${navigationLabels[tab]} ниже`} onClick={() => { const next = [...navigation]; const at = next.indexOf(tab); [next[at], next[at + 1]] = [next[at + 1], next[at]]; updateNavigation(next); }}><ArrowDown className="h-4 w-4" /></button>
+              <button type="button" className="btn-ghost min-h-10 px-2 text-xs" disabled={tab === 'settings'} onClick={() => updateNavigation(navigation.filter(item => item !== tab))}>{tab === 'settings' ? 'Всегда' : 'Убрать'}</button>
+            </div>)}
+          </div>
+          {navigationChoices.filter(tab => !navigation.includes(tab)).length > 0 && <div className="mt-4">
+            <p className="mb-2 text-xs font-medium text-gray-600">Добавить раздел</p>
+            <div className="flex flex-wrap gap-2">{navigationChoices.filter(tab => !navigation.includes(tab)).map(tab => <button key={tab} type="button" className="btn-secondary min-h-10 text-xs" disabled={navigation.length >= MAX_NAVIGATION_TABS} onClick={() => updateNavigation([...navigation, tab])}>+ {navigationLabels[tab]}</button>)}</div>
+          </div>}
+          <button type="button" className="btn-ghost mt-4 w-full" onClick={() => updateNavigation(navigationChoices)}>Восстановить стандартную панель</button>
+          <p className="mt-3 text-xs text-gray-600">Скрытый раздел можно открыть отсюда.</p>
+          <div className="mt-2 flex flex-wrap gap-2">{navigationChoices.filter(tab => !navigation.includes(tab)).map(tab => <button key={tab} type="button" className="btn-ghost text-xs" onClick={() => { setShowNavigation(false); onNavigate(tab); }}>Открыть: {navigationLabels[tab]}</button>)}</div>
+        </BottomSheet>}
         {preference && <BottomSheet title={preference === 'appearance' ? 'Оформление' : 'Язык'} onClose={() => setPreference(null)}>
           <div role="group" aria-label={preference === 'appearance' ? 'Оформление' : 'Язык'}>
             {preference === 'appearance'

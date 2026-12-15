@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { holdPreviewPosition } from '../lib/holdPreviewPosition';
+import { X } from 'lucide-react';
 
 interface Props {
   title: string;
@@ -9,15 +10,16 @@ interface Props {
   anchor?: HTMLElement;
   id?: string;
   overflowHint?: string;
+  onClose?: () => void;
 }
 
-export default function HoldPreviewShell({ title, subtitle, children, anchor, id, overflowHint }: Props) {
+export default function HoldPreviewShell({ title, subtitle, children, anchor, id, overflowHint, onClose }: Props) {
   if (anchor) return <AnchoredPreview title={title} subtitle={subtitle} anchor={anchor} id={id} overflowHint={overflowHint}>{children}</AnchoredPreview>;
   return (
-    <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-black/35 p-5 backdrop-blur-[1px]">
-      <div className="max-h-[72vh] w-full max-w-sm overflow-hidden rounded-2xl border border-white/30 bg-white shadow-2xl">
+    <div className={`${onClose ? 'pointer-events-auto' : 'pointer-events-none'} fixed inset-0 z-[90] flex items-center justify-center bg-black/35 p-5 backdrop-blur-[1px]`} onClick={onClose}>
+      <div role={onClose ? 'dialog' : undefined} aria-modal={onClose ? true : undefined} aria-label={onClose ? title : undefined} className="max-h-[72vh] w-full max-w-sm overflow-hidden rounded-2xl border border-white/30 bg-white shadow-2xl" onClick={event => event.stopPropagation()}>
         <div className="border-b border-gray-100 px-4 py-3.5">
-          <p className="truncate text-base font-bold text-gray-900">{title}</p>
+          <div className="flex items-center gap-2"><p className="min-w-0 flex-1 truncate text-base font-bold text-gray-900">{title}</p>{onClose && <button type="button" className="btn-ghost min-h-10 min-w-10" onClick={onClose} aria-label="Закрыть просмотр"><X className="h-4 w-4" /></button>}</div>
           {subtitle && <p className="mt-0.5 line-clamp-2 text-xs text-gray-400">{subtitle}</p>}
         </div>
         <div className="max-h-[calc(72vh-5rem)] overflow-y-auto p-2">{children}</div>

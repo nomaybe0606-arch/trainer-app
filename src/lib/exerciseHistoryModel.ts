@@ -8,6 +8,7 @@ export interface ClientExerciseHistoryItem extends ExerciseMeasurement {
   workoutId: string; workoutName: string; date: string | null;
   setCount: number; avgWeight: number; repsRange: string;
   lastWeight: number; lastReps: number; notes: string | null;
+  performedSets: Array<{ setNumber: number; weight: number | null; reps: number; durationSeconds: number | null }>;
   variations: ExerciseVariationValue[];
 }
 
@@ -35,6 +36,7 @@ const historyItem = (workout: HistoryWorkoutRow): ClientExerciseHistoryItem | nu
     avgWeight: weights.length ? weights.reduce((sum, weight) => sum + weight, 0) / weights.length : 0,
     repsRange: reps.length ? `${Math.min(...reps)}-${Math.max(...reps)}` : '-',
     lastWeight: Number(lastSet.weight) || 0, lastReps: Number(lastSet.reps) || 0,
+    performedSets: performedSets.map(set => ({ setNumber: set.set_number, weight: set.weight == null ? null : Number(set.weight), reps: Number(set.reps) || 0, durationSeconds: set.duration_seconds ?? null })),
     lastDurationSeconds: lastSet.duration_seconds ?? null, lastVariation: lastSet.variation_value ?? null,
     weightUnit: weightUnitOf(rows[0]?.weight_unit), measurementType: measurementTypeOf(rows[0]?.measurement_type),
     notes: rows.map(row => row.notes?.trim()).filter(Boolean).join(' · ') || null,

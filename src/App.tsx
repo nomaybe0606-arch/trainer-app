@@ -378,7 +378,7 @@ function AuthenticatedApp() {
         />
       );
       case 'progression': return <ProgressionView key={routeKey} workoutId={navData.workoutId ?? ''} clientId={navData.clientId ?? ''} returnTo={navData.returnTo} onNavigate={navigate} />;
-      case 'settings': return <SettingsScreen onNavigate={navigate} />;
+      case 'settings': return <SettingsScreen onNavigate={navigate} aiAvailable={aiAvailable} />;
       case 'ai': return <div className="p-6 pb-24"><button onClick={()=>navigate('dashboard')}>Вернуться к тренировкам</button></div>;
       case 'referrals': return <ReferralScreen returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;
       case 'trainer-profile': return <TrainerProfile returnTo={navData.returnTo as Screen | undefined} onNavigate={navigate} />;

@@ -2,18 +2,33 @@ import Dumbbell from './CoachModeDumbbellIcon';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LayoutDashboard, Users, Menu, Sparkles } from 'lucide-react';
 import type { Screen } from '../lib/types';
+import { getTrainerId } from '../lib/supabase';
+import { navigationChangedEvent, readNavigation, type NavigationTab } from '../lib/bottomNavigation';
+import { loadAccountNavigation } from '../lib/navigationProfile';
 
 interface Props { active: Screen; onNavigate: (screen: Screen, data?: Record<string, string>) => void; aiAvailable?:boolean }
 
-const items: { screen: Screen; icon: typeof LayoutDashboard; label: string; isHome?: boolean }[] = [
+const items: { screen: NavigationTab; icon: typeof LayoutDashboard; label: string; isHome?: boolean }[] = [
   { screen: 'dashboard', icon: LayoutDashboard, label: 'Сегодня', isHome: true },
   { screen: 'clients', icon: Users, label: 'Клиенты' },
+  { screen: 'ai', icon: Sparkles, label: 'AI' },
   { screen: 'workout-builder', icon: Dumbbell, label: 'Создать' },
   { screen: 'settings', icon: Menu, label: 'Настройки' },
 ];
 
 export default function BottomNav({ active, onNavigate,aiAvailable=false }: Props) {
-  const visibleItems=aiAvailable?[...items.slice(0,2),{screen:'ai' as Screen,icon:Sparkles,label:'AI'},...items.slice(2)]:items;
+  const trainerId = getTrainerId();
+  const [configured, setConfigured] = useState(() => readNavigation(trainerId));
+  useEffect(() => {
+    setConfigured(readNavigation(trainerId));
+    void loadAccountNavigation(trainerId).catch(() => { /* Keep the saved device layout when offline. */ });
+    const changed = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === trainerId) setConfigured(readNavigation(trainerId));
+    };
+    window.addEventListener(navigationChangedEvent, changed);
+    return () => window.removeEventListener(navigationChangedEvent, changed);
+  }, [trainerId]);
+  const visibleItems = configured.filter(tab => tab !== 'ai' || aiAvailable).map(tab => items.find(item => item.screen === tab)!);
   const navRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
   const lastY = useRef(0);
@@ -79,7 +94,7 @@ export default function BottomNav({ active, onNavigate,aiAvailable=false }: Prop
   }, []);
   return (
     <nav ref={navRef} className="cf-nav" data-compact={compact} aria-label="Основная навигация">
-      <div className="cf-nav-items" style={aiAvailable?{gridTemplateColumns:'repeat(5,minmax(0,1fr))'}:undefined}>
+      <div className="cf-nav-items">
         {visibleItems.map((item, idx) => {
           const isActive = item.isHome ? active === 'dashboard' : active === item.screen;
           return (

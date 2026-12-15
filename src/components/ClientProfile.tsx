@@ -28,6 +28,7 @@ import DatePickerField from './DatePickerField';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import WorkoutHoldPreview from './WorkoutHoldPreview';
+import WorkoutHistoryComment from './WorkoutHistoryComment';
 import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import {
   loadClientMeasurements,
@@ -676,8 +677,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         {lastWorkout && lastWorkout.id !== nextWorkout?.id && (
           <div>
             <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-widest mb-3">Предыдущая тренировка</h3>
-            <ClientWorkoutSurface onDelete={() => requestDeleteWorkout(lastWorkout.id)} disabled={workoutDeleteBusy}><button {...bindWorkoutPress(lastWorkout, () => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id }))}
-              className="card p-4 w-full text-left hover:border-gray-200 data-[pressed=true]:bg-gray-50 transition-colors">
+            <ClientWorkoutSurface onDelete={() => requestDeleteWorkout(lastWorkout.id)} disabled={workoutDeleteBusy}><div className="card p-3"><button {...bindWorkoutPress(lastWorkout, () => onNavigate('progression', { workoutId: lastWorkout.id, clientId: client.id }))}
+              className="w-full text-left data-[pressed=true]:bg-gray-50 transition-colors">
               <div className="flex items-center justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -691,7 +692,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                   </div>
                 </div>
               </div>
-            </button></ClientWorkoutSurface>
+            </button><WorkoutHistoryComment notes={lastWorkout.notes} /></div></ClientWorkoutSurface>
           </div>
         )}
 
@@ -711,9 +712,10 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                     const pressProps = w.status === 'completed' ? bindWorkoutPress(w, openWorkout) : { onClick: openWorkout };
                     return (
                       <ClientWorkoutSurface key={w.id} onDelete={() => requestDeleteWorkout(w.id)} disabled={workoutDeleteBusy}><div className="flex items-center gap-2 p-3.5 hover:bg-gray-50 transition-colors">
+                        <div className="min-w-0 flex-1">
                         <button
                           {...pressProps}
-                          className="flex-1 min-w-0 text-left"
+                          className="w-full min-w-0 text-left"
                         >
                           <div className="flex items-center gap-2">
                             <p className="text-sm font-medium text-gray-900 truncate">{w.name}</p>
@@ -724,7 +726,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                             <p className="text-xs text-gray-400">{w.scheduled_date ?? 'Без даты'}</p>
                           </div>
                         </button>
-
+                        <WorkoutHistoryComment notes={w.notes} />
+                        </div>
                       </div></ClientWorkoutSurface>
                     );
                   })}
@@ -1151,14 +1154,15 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
                 </div>
               ) : (
                 completedWorkouts.map(w => (
-                  <ClientWorkoutSurface key={w.id} onDelete={() => requestDeleteWorkout(w.id)} disabled={workoutDeleteBusy}><div className="card p-3 flex items-center gap-2 group">
+                  <ClientWorkoutSurface key={w.id} onDelete={() => requestDeleteWorkout(w.id)} disabled={workoutDeleteBusy}><div className="card p-3 group">
                     <button
                       {...bindWorkoutPress(w, () => { setShowCompletedModal(false); onNavigate('progression', { workoutId: w.id, clientId: client.id }); })}
-                      className="flex-1 text-left"
+                      className="w-full text-left"
                     >
                       <p className="text-sm font-medium text-gray-900">{w.name}</p>
                       <p className="text-xs text-gray-400 mt-0.5">{w.scheduled_date ?? 'Без даты'}</p>
                     </button>
+                    <WorkoutHistoryComment notes={w.notes} />
                   </div></ClientWorkoutSurface>
                 ))
               )}

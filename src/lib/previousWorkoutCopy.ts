@@ -3,6 +3,7 @@ import type { Exercise } from './types';
 import { weightUnitOf, measurementTypeOf, type ExerciseMeasurement } from './exerciseMeasurements';
 
 export interface PreviousWorkoutPlanExercise extends ExerciseMeasurement {
+  notes: string | null;
   weight?: number | null;
   workoutExerciseId: string;
   exercise: Exercise;
@@ -31,10 +32,12 @@ export interface PreviousWorkoutPerformedSet {
 export interface PreviousWorkoutPlan {
   id: string;
   name: string;
+  notes: string | null;
   exercises: PreviousWorkoutPlanExercise[];
 }
 
 interface WorkoutExerciseRow {
+  notes: string | null;
   weight_unit?: import('./exerciseMeasurements').WeightUnit;
   measurement_type?: import('./exerciseMeasurements').MeasurementType;
   prescribed_weight?: number | null;
@@ -56,6 +59,7 @@ interface WorkoutExerciseRow {
 interface PreviousWorkoutAggregateRow {
   id: string;
   name: string;
+  notes: string | null;
   workout_exercises: WorkoutExerciseRow[];
 }
 
@@ -84,7 +88,7 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
   const { data, error } = await supabase
     .from('workouts')
     .select(`
-      id, name,
+      id, name, notes,
       workout_exercises(
         *,
         group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(group_id, position),
@@ -107,10 +111,12 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
   return {
     id: workout.id,
     name: workout.name || 'Тренировка',
+    notes: workout.notes,
     exercises: rows
       .filter((row): row is WorkoutExerciseRow & { exercise: Exercise } => Boolean(row.exercise))
       .map(row => ({
         workoutExerciseId: row.id,
+        notes: row.notes,
         exercise: row.exercise,
         prescribedSets: Math.max(0, Number(row.prescribed_sets) || 0),
         sets: row.workout_exercise_sets?.length ?? Math.max(0, Number(row.prescribed_sets) || 0),
