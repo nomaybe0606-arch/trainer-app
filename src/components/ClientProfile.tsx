@@ -1,3 +1,4 @@
+import { compareWorkoutHistory } from '../lib/workoutHistoryOrder';
 import Dumbbell from './CoachModeDumbbellIcon';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Plus, Calendar, TrendingUp, AlertTriangle, Weight, FileText, Pencil, X, ChevronDown, ChevronUp, Trash2, Search, Ruler, ChevronRight } from 'lucide-react';
@@ -469,7 +470,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
   };
 
   const scheduledWorkouts = workouts.filter(w => w.status === 'scheduled');
-  const completedWorkouts = workouts.filter(w => w.status === 'completed');
+  const completedWorkouts = workouts.filter(w => w.status === 'completed').sort(compareWorkoutHistory);
   const nextWorkout = scheduledWorkouts[0];
 
   const openScheduleEditor = (workout: { id: string; scheduled_date: string | null; scheduled_time?: string | null }) => {
@@ -570,8 +571,8 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
     </div>
   );
 
-  const lastWorkout = workouts.find(w => w.status === 'completed');
-  const historyWorkouts = workouts.filter(w => w.id !== nextWorkout?.id);
+  const lastWorkout = completedWorkouts[0];
+  const historyWorkouts = workouts.filter(w => w.id !== nextWorkout?.id).sort(compareWorkoutHistory);
 
   return (
     <div className="pb-20 min-h-screen bg-gray-50">

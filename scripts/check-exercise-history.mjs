@@ -110,7 +110,7 @@ assert.deepEqual(performed.map(set => set.set_number), [1], 'unfinished sets mus
 const legacyPerformed = selectPerformedHistorySets([
   { workout_exercise_id: 'old', set_number: 1, weight: 50, reps: 12, variation_value: null, completed: false },
 ]);
-assert.equal(legacyPerformed.length, 1, 'populated legacy sets remain readable when old completed flags are absent');
+assert.equal(legacyPerformed.length, 0, 'unmarked values must not become confirmed results');
 
 const completedWorkout = (id, completed_at, weight, reps) => ({
   id, name: id, scheduled_date: completed_at.slice(0, 10), completed_at,

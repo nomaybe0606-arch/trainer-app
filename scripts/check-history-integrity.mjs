@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { selectPerformedHistorySets, selectLegacyHistorySets } from '../src/lib/exerciseHistoryMatching.ts';
+import { buildExerciseHistoryItems } from '../src/lib/exerciseHistoryModel.ts';
+import { comparableHistorySet } from '../src/lib/exerciseHistoryComparison.ts';
+import { compareWorkoutHistory, workoutHistoryDate } from '../src/lib/workoutHistoryOrder.ts';
+
+const sets = [40,60,80].map((weight,i)=>({workout_exercise_id:'ex',set_number:i+1,weight,reps:[15,12,8][i],completed:false,variation_value:null}));
+const workout=(id,day,rows)=>({id,name:id,scheduled_date:day,completed_at:'2026-12-17T10:00:00Z',workout_exercises:rows});
+const row=(values,id='A')=>({id:'ex',exercise_id:id,notes:null,order_index:0,workout_exercise_sets:values});
+const items=values=>buildExerciseHistoryItems([workout('w','2026-12-10',[row(values)])]);
+assert.equal(items(sets).length,0,'Skipped planned exercise has no factual history');
+assert.equal(items([]).length,0,'Unfilled completed workout has no factual history');
+assert.equal(items([{...sets[0],completed:true},sets[1]])[0].setCount,1,'Partial execution excludes remaining plan');
+const performed=sets.map(s=>({...s,completed:true}));
+const previous=items(performed)[0];
+for (const [i,weight] of [45,65,80].entries()) {
+  const current={...performed[i],weight};
+  const base=comparableHistorySet(current,previous);
+  assert.equal(weight-base.weight,[5,5,0][i],'Corresponding approach retains its own baseline');
+}
+assert.equal(comparableHistorySet({...performed[2],set_number:4},previous),null,'No last-set fallback for extra sets');
+assert.equal(comparableHistorySet({...performed[0],variation_value:'wide'},previous),null);
+assert.equal(comparableHistorySet({...performed[0],weightUnit:'lb'},previous),null);
+assert.equal(comparableHistorySet({...performed[0],measurementType:'time',duration_seconds:15},previous),null);
+assert.equal(comparableHistorySet({...performed[0],reps:14},previous),null,'Different repetition targets do not imply regression');
+assert.equal(items([{...sets[0],weight:45,reps:13,completed:true}])[0].lastReps,13);
+assert.equal(items([{...sets[0],weight:45,reps:13,completed:true}])[0].lastWeight,45);
+assert.equal(items([{...sets[0],weight:0,completed:true}])[0].setCount,1,'Bodyweight execution remains factual');
+const legacy=[{...sets[0],completed:undefined}];
+assert.equal(selectPerformedHistorySets(legacy).length,0);
+assert.equal(selectLegacyHistorySets(legacy).length,1,'Uncertain legacy values preserved separately');
+assert.equal(selectPerformedHistorySets([{...sets[0],completed:false}]).length,0);
+const replaced=buildExerciseHistoryItems([workout('r','2026-12-10',[row([{...sets[0],completed:true}]),row([{...sets[1],completed:true}],'B')])]);
+assert.equal(replaced.length,2,'Replacement identities remain separate');
+const dates=[workout('old','2026-12-09',[]),workout('new','2026-12-11',[])];
+dates[0].completed_at='2026-12-18T10:00:00Z';
+assert.equal(dates.sort(compareWorkoutHistory)[0].id,'new','Backdated completion does not become latest session');
+assert.equal(workoutHistoryDate({...dates[0],updated_at:'2099-01-01'}),'2026-12-11');
+assert.equal(workoutHistoryDate({id:'fallback',completed_at:'2026-12-12T10:00:00Z'}),'2026-12-12');
+assert.equal(workoutHistoryDate({id:'unknown'}),null);
+const frozen=JSON.stringify(sets);items(sets);assert.equal(JSON.stringify(sets),frozen,'No historical mutation');
+const incompatible={...previous,performedSets:previous.performedSets.map(s=>({...s,variation:'wide'})),comparisonHistory:[previous]};
+assert.equal(comparableHistorySet(performed[0],incompatible).workoutId,'w','Searches older comparable execution');
+console.log('History integrity: skipped, partial, actual values, replacement, bodyweight, legacy, dates and set comparisons passed');

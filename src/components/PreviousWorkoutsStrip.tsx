@@ -1,3 +1,4 @@
+import { compareWorkoutHistory, workoutHistoryDate } from '../lib/workoutHistoryOrder';
 import Dumbbell from './CoachModeDumbbellIcon';
 import { Calendar, Copy, Loader2 } from 'lucide-react';
 import { useState } from 'react';
@@ -45,12 +46,16 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCo
         .eq('trainer_id', getTrainerId())
         .eq('client_id', clientId)
         .eq('status', 'completed')
-        .order('completed_at', { ascending: false })
-        .limit(8);
+        .order('id');
       if (excludeWorkoutId) query = query.neq('id', excludeWorkoutId);
-      const { data, error } = await query;
-      if (error) throw error;
-      const previousWorkouts = data ?? [];
+      const all: PreviousWorkout[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await query.range(offset, offset + 499);
+        if (error) throw error;
+        all.push(...(data ?? []) as unknown as PreviousWorkout[]);
+        if (!data || data.length < 500) break;
+      }
+      const previousWorkouts = all.sort(compareWorkoutHistory).slice(0, 8);
       if (previousWorkouts.length === 0) return [];
 
       const { data: exerciseRows, error: exercisesError } = await supabase
@@ -115,7 +120,7 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCo
             <button type="button" className="w-full text-left" onClick={() => showPreview(workout)} aria-label={`Посмотреть тренировку ${workout.name || 'Тренировка'}`}>
             <div className="flex items-center gap-1.5 text-[10px] text-gray-400">
               <Calendar className="h-3 w-3" />
-              <span>{workout.scheduled_date ?? workout.completed_at?.slice(0, 10) ?? 'Без даты'}</span>
+              <span>{workoutHistoryDate(workout) ?? 'Без даты'}</span>
             </div>
             <div className="mt-1 flex items-center gap-1.5">
               <p className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">{workout.name || 'Тренировка'}</p>

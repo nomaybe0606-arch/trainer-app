@@ -1,3 +1,4 @@
+import { compareWorkoutHistory, workoutHistoryDate } from './workoutHistoryOrder';
 import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
 import { recordSafeError } from './diagnostics';
 import { getTrainerId, supabase } from './supabase';
@@ -19,12 +20,26 @@ async function loadHistoryRows(clientId: string, exerciseIds: string[], trainerI
   query = exerciseIds.length === 1 ? query.eq('workout_exercises.exercise_id', exerciseIds[0])
     : query.in('workout_exercises.exercise_id', exerciseIds);
   if (excludeWorkoutId) query = query.neq('id', excludeWorkoutId);
-  const from = page * pageSize;
-  const { data, error } = await withWorkoutRequestTimeout(signal => query.abortSignal(signal).order('completed_at', { ascending: false, nullsFirst: false })
-    .order('scheduled_date', { ascending: false, nullsFirst: false }).order('id', { ascending: false })
-    .range(from, from + pageSize));
-  if (error) { recordSafeError('History',error); throw error; }
-  return (data as unknown as HistoryWorkoutRow[] | null) ?? [];
+  // A full relevant scan allows one coalesced chronology before pagination.
+  const rows: HistoryWorkoutRow[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await withWorkoutRequestTimeout(signal => query.abortSignal(signal)
+      .order('id').range(offset, offset + 499));
+    if (error) { recordSafeError('History', error); throw error; }
+    const chunk = (data as unknown as HistoryWorkoutRow[] | null) ?? [];
+    rows.push(...chunk);
+    if (chunk.length < 500) break;
+  }
+  let eligible = rows;
+  if (excludeWorkoutId) {
+    const { data: current, error } = await supabase.from('workouts').select('id, scheduled_date, completed_at')
+      .eq('trainer_id', trainerId).eq('client_id', clientId).eq('id', excludeWorkoutId).maybeSingle();
+    if (error) throw error;
+    const day = current && workoutHistoryDate(current);
+    if (day) eligible = rows.filter(row => (workoutHistoryDate(row) ?? '') <= day);
+  }
+  eligible.sort(compareWorkoutHistory);
+  return eligible.slice(page * pageSize, (page + 1) * pageSize + 1);
 }
 
 export async function loadExerciseHistory({ clientId, exerciseId, excludeWorkoutId, page = 0, pageSize = 10 }: {
@@ -47,18 +62,12 @@ export async function loadLatestExercisePerformances({ clientId, targets, exclud
   const ids = [...new Set(targets.map(target => target.id).filter(Boolean))];
   const result: Record<string, ClientExerciseHistoryItem | undefined> = Object.fromEntries(ids.map(id => [id, undefined]));
   if (!clientId || !ids.length) return result;
-  const trainerId = getTrainerId(), pageSize = 20;
-  const remaining = new Set(ids);
-  // One client-scoped request per page serves all cards. Skip empty executions
-  // without treating a search limit or network error as "never performed".
-  for (let page = 0; page < 50; page += 1) {
-    const rows = await loadHistoryRows(clientId, ids, trainerId, excludeWorkoutId, page, pageSize);
-    for (const id of remaining) {
-      const item = buildExerciseHistoryItems(rows.slice(0, pageSize).map(workout => ({ ...workout,
-        workout_exercises: workout.workout_exercises.filter(exercise => exercise.exercise_id === id) })))[0];
-      if (item) { result[id] = item; remaining.delete(id); }
-    }
-    if (!remaining.size || rows.length <= pageSize) return result;
+  const trainerId = getTrainerId();
+  const rows = await loadHistoryRows(clientId, ids, trainerId, excludeWorkoutId, 0, Number.MAX_SAFE_INTEGER);
+  for (const id of ids) {
+    const items = buildExerciseHistoryItems(rows.map(workout => ({ ...workout,
+      workout_exercises: workout.workout_exercises.filter(exercise => exercise.exercise_id === id) })));
+    if (items[0]) result[id] = { ...items[0], comparisonHistory: items.slice(1) };
   }
-  throw new Error('Exercise history search limit reached');
+  return result;
 }

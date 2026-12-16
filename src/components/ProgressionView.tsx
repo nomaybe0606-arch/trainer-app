@@ -1,3 +1,4 @@
+import { comparableHistorySet } from '../lib/exerciseHistoryComparison';
 import Dumbbell from './CoachModeDumbbellIcon';
 import {readWorkoutEditSnapshot} from '../lib/workoutService';
 import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
@@ -45,7 +46,7 @@ import ExerciseVariationHistory from './ExerciseVariationHistory';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import WorkoutInputFlow from './WorkoutInputFlow';
 import MeasurementHeading, { type MeasurementChoice } from './MeasurementHeading';
-import { comparableMeasurement, displayWeight, formatPerformance, measurementTypeOf, recommendedMeasurement, weightInKg, weightUnitLabel, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
+import { displayWeight, formatPerformance, measurementTypeOf, recommendedMeasurement, weightInKg, weightUnitLabel, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
 import ExerciseHistorySheet from './ExerciseHistorySheet';
@@ -1102,11 +1103,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const logicalExerciseId = (exercise: Exercise) => exercise.groupSlotId ?? exercise.id;
   const progressForSet = (exercise: Exercise, set: ExerciseSet) => {
-    const previous = exercise.lastPerformance;
-    if (!previous || Number(set.weight)<=0 || previous.lastWeight<=0 || !comparableMeasurement(exercise, previous, set.reps, previous.lastReps, set.duration_seconds, previous.lastDurationSeconds)
-      || (set.variation_value ?? null) !== (previous.lastVariation ?? null)) return null;
-    return calculateProgressPercentage(Number(set.weight), set.reps || set.duration_seconds || 0, previous.lastWeight,
-      previous.lastReps || previous.lastDurationSeconds || 0, exercise.equipment);
+    const previous = comparableHistorySet({ ...set, weightUnit: exercise.weightUnit, measurementType: exercise.measurementType }, exercise.lastPerformance);
+    if (!previous || Number(set.weight) <= 0 || !previous.weight || previous.weight <= 0) return null;
+    return calculateProgressPercentage(Number(set.weight), set.reps || set.duration_seconds || 0, previous.weight,
+      previous.reps || previous.durationSeconds || 0, exercise.equipment);
   };
 
   const saveAggregateSnapshot = (snapshot: Exercise[], nextName = name) => saveWorkoutPlan({

@@ -1,3 +1,5 @@
+import { selectPerformedHistorySets } from '../lib/exerciseHistoryMatching';
+import { workoutHistoryDate } from '../lib/workoutHistoryOrder';
 import Dumbbell from './CoachModeDumbbellIcon';
 
 import type { WorkoutPreviewState } from '../lib/useWorkoutHoldPreview';
@@ -5,7 +7,7 @@ import HoldPreviewShell from './HoldPreviewShell';
 import { formatPerformance } from '../lib/exerciseMeasurements';
 import WorkoutHistoryComment from './WorkoutHistoryComment';
 
-const workoutDate = (preview: WorkoutPreviewState) => preview.workout.scheduled_date ?? preview.workout.completed_at?.slice(0, 10) ?? 'Без даты';
+const workoutDate = (preview: WorkoutPreviewState) => workoutHistoryDate(preview.workout) ?? 'Без даты';
 
 export default function WorkoutHoldPreview({ preview, onClose }: { preview: WorkoutPreviewState | null; onClose?: () => void }) {
   if (!preview) return null;
@@ -19,8 +21,8 @@ export default function WorkoutHoldPreview({ preview, onClose }: { preview: Work
         </div>
       ) : preview.exercises.length > 0 ? (
         preview.exercises.map((item, index) => {
-          const performedSets = item.sets.filter(set => set.completed);
-          const shownSets = performedSets.length > 0 ? performedSets : item.sets.filter(set => Number(set.weight) > 0 || set.reps > 0 || Number(set.duration_seconds)>0);
+          const shownSets = selectPerformedHistorySets(item.sets);
+          const legacySets = item.sets.filter(set => set.completed !== true);
           return (
             <div key={item.id} className="flex items-start gap-3 rounded-xl px-2.5 py-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-400">
@@ -32,8 +34,9 @@ export default function WorkoutHoldPreview({ preview, onClose }: { preview: Work
                   {item.exercise?.muscle_group ? `${item.exercise.muscle_group} · ` : ''}
                   {shownSets.length > 0
                     ? shownSets.map(set => formatPerformance(set.weight,set.reps,set.duration_seconds,item.weightUnit,item.measurementType)).join(' · ')
-                    : `${item.prescribed_sets}×${item.measurementType==='time'?`${item.durationSeconds??'—'} сек`:item.prescribed_reps}`}
+                    : 'Нет подтверждённых выполненных подходов'}
                 </p>
+                {legacySets.length > 0 && <details className="mt-1 text-xs text-gray-500"><summary>Неотмеченные значения · выполнение не подтверждено</summary>{legacySets.map((set, i) => <p key={i}>{formatPerformance(set.weight, set.reps, set.duration_seconds, item.weightUnit, item.measurementType)}</p>)}</details>}
                 {item.notes?.trim() && <details className="mt-1 text-xs text-gray-600">
                   <summary className="cursor-pointer">Комментарий к упражнению</summary>
                   <p data-no-translate className="mt-1 whitespace-pre-wrap break-words">{item.notes}</p>

@@ -1,3 +1,4 @@
+import { compareWorkoutHistory, workoutHistoryDate } from './workoutHistoryOrder.ts';
 import { selectPerformedHistorySets, type HistoricalSetRow } from './exerciseHistoryMatching.ts';
 import type { ExerciseVariationValue } from './types.ts';
 import { measurementTypeOf, weightUnitOf, type ExerciseMeasurement } from './exerciseMeasurements.ts';
@@ -8,8 +9,9 @@ export interface ClientExerciseHistoryItem extends ExerciseMeasurement {
   workoutId: string; workoutName: string; date: string | null;
   setCount: number; avgWeight: number; repsRange: string;
   lastWeight: number; lastReps: number; notes: string | null;
-  performedSets: Array<{ setNumber: number; weight: number | null; reps: number; durationSeconds: number | null }>;
+  performedSets: Array<{ setNumber: number; weight: number | null; reps: number; durationSeconds: number | null; variation?: ExerciseVariationValue | null; sourceExerciseId?: string }>;
   variations: ExerciseVariationValue[];
+  comparisonHistory?: ClientExerciseHistoryItem[];
 }
 
 export interface HistoryWorkoutRow {
@@ -31,12 +33,12 @@ const historyItem = (workout: HistoryWorkoutRow): ClientExerciseHistoryItem | nu
   const lastSet = performedSets[performedSets.length - 1]!;
   return {
     workoutId: workout.id, workoutName: workout.name || 'Тренировка',
-    date: workout.scheduled_date ?? workout.completed_at?.slice(0, 10) ?? null,
+    date: workoutHistoryDate(workout),
     setCount: performedSets.length,
     avgWeight: weights.length ? weights.reduce((sum, weight) => sum + weight, 0) / weights.length : 0,
     repsRange: reps.length ? `${Math.min(...reps)}-${Math.max(...reps)}` : '-',
     lastWeight: Number(lastSet.weight) || 0, lastReps: Number(lastSet.reps) || 0,
-    performedSets: performedSets.map(set => ({ setNumber: set.set_number, weight: set.weight == null ? null : Number(set.weight), reps: Number(set.reps) || 0, durationSeconds: set.duration_seconds ?? null })),
+    performedSets: performedSets.map(set => ({ setNumber: set.set_number, weight: set.weight == null ? null : Number(set.weight), reps: Number(set.reps) || 0, durationSeconds: set.duration_seconds ?? null, variation: set.variation_value, sourceExerciseId: set.workout_exercise_id })),
     lastDurationSeconds: lastSet.duration_seconds ?? null, lastVariation: lastSet.variation_value ?? null,
     weightUnit: weightUnitOf(rows[0]?.weight_unit), measurementType: measurementTypeOf(rows[0]?.measurement_type),
     notes: rows.map(row => row.notes?.trim()).filter(Boolean).join(' · ') || null,
@@ -45,7 +47,7 @@ const historyItem = (workout: HistoryWorkoutRow): ClientExerciseHistoryItem | nu
 };
 
 export const buildExerciseHistoryItems = (workouts: HistoryWorkoutRow[]) =>
-  workouts.flatMap(workout => {
+  [...workouts].sort(compareWorkoutHistory).flatMap(workout => {
     const groups = new Map<string, HistoryWorkoutRow['workout_exercises']>();
     for (const row of workout.workout_exercises) {
       const key = `${row.exercise_id ?? ''}:${measurementTypeOf(row.measurement_type)}:${weightUnitOf(row.weight_unit)}`;

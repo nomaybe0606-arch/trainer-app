@@ -18,7 +18,7 @@ check(JSON.stringify(model.variations.slice().sort())===JSON.stringify(['narrow'
 const empty=workout('empty',[row('empty','exercise-A',0,[])]);
 const older=workout('older',[row('old','exercise-A',0,[set('old',1,88,'medium')])]);
 let dataset=[empty,older],reject=false;const queries=[];
-globalThis.__historyAudit={from:table=>{const filters=[];let from=0,to=0;const q={abortSignal(signal){assert.ok(signal instanceof AbortSignal);return q;},select(){return q;},eq(k,v){filters.push(['eq',k,v]);return q;},in(k,v){filters.push(['in',k,v]);return q;},neq(k,v){filters.push(['neq',k,v]);return q;},order(k,v){filters.push(['order',k,v]);return q;},range(a,b){from=a;to=b;filters.push(['range',a,b]);return q;},then(r){queries.push({table,filters});return Promise.resolve({data:dataset.slice(from,to+1),error:reject?Error('Injected history failure'):null}).then(r);}};return q;}};
+globalThis.__historyAudit={from:table=>{const filters=[];let from=0,to=0;const q={abortSignal(signal){assert.ok(signal instanceof AbortSignal);return q;},select(){return q;},maybeSingle(){return Promise.resolve({data:null,error:reject?Error('Injected history failure'):null});},eq(k,v){filters.push(['eq',k,v]);return q;},in(k,v){filters.push(['in',k,v]);return q;},neq(k,v){filters.push(['neq',k,v]);return q;},order(k,v){filters.push(['order',k,v]);return q;},range(a,b){from=a;to=b;filters.push(['range',a,b]);return q;},then(r){queries.push({table,filters});return Promise.resolve({data:dataset.slice(from,to+1),error:reject?Error('Injected history failure'):null}).then(r);}};return q;}};
 const bundle=await build({stdin:{contents:"export * from './src/lib/exerciseHistoryService';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm',plugins:[{name:'history-query-fixture',setup(b){b.onResolve({filter:/\/supabase$/},()=>({path:'supabase',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const supabase=globalThis.__historyAudit;export const getTrainerId=()=> 'trainer-fixture';",loader:'js'}));}}]});
 const file=resolve(out,'history-service.mjs');writeFileSync(file,bundle.outputFiles[0].text);const service=await import(pathToFileURL(file).href+'?t='+Date.now());
 try{
@@ -31,10 +31,10 @@ try{
  check(queries.length===1,'One client-scoped page serves all distinct exercise cards');
  check(batch.A.lastWeight===111&&batch.A.variations[0]==='wide'&&batch.B.lastWeight===77&&batch.B.variations[0]==='medium'&&batch.C===undefined,'Batched histories retain exact exercise identity and empty-state separation');
  queries.length=0;dataset=[...Array.from({length:25},(_,i)=>({...empty,id:'empty-'+i})),older];
- check((await service.loadLatestExercisePerformance({clientId:'client-a',exerciseId:'exercise-A'}))?.lastWeight===88&&queries.length===2,'Search crosses empty pages without skipping the lookahead row');
+ check((await service.loadLatestExercisePerformance({clientId:'client-a',exerciseId:'exercise-A'}))?.lastWeight===88&&queries.length===1,'Relevant scan crosses empty executions without skipping rows');
  dataset=[];check(await service.loadLatestExercisePerformance({clientId:'client-a',exerciseId:'exercise-A'})===undefined,'No completed performance returns an empty state');
  reject=true;await assert.rejects(()=>service.loadLatestExercisePerformance({clientId:'client-a',exerciseId:'exercise-A'}));check(true,'Network error stays an error instead of becoming empty history');reject=false;
  dataset=Array.from({length:1001},(_,i)=>({...empty,id:'empty-'+i}));queries.length=0;
- await assert.rejects(()=>service.loadLatestExercisePerformance({clientId:'client-a',exerciseId:'exercise-A'}),/search limit/);check(queries.length===50,'Bounded search reports a limit instead of falsely claiming no history');
+ check(await service.loadLatestExercisePerformance({clientId:'client-a',exerciseId:'exercise-A'})===undefined,'Exhausted history has no confirmed performance');check(queries.length===3,'Large relevant history is scanned in bounded pages');
 }finally{delete globalThis.__historyAudit;writeFileSync(resolve(out,'history-fixed.json'),JSON.stringify({results},null,2));}
 console.log(JSON.stringify(results,null,2));
