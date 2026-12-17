@@ -1,6 +1,7 @@
 // Actual React in disposable Chromium. No .env, Supabase, or production requests.
 // Default characterizes known defects; --verify-fixes asserts desired contracts.
 import assert from 'node:assert/strict';
+import {buildExerciseHistoryItems} from '../src/lib/exerciseHistoryModel.ts';
 import {build} from 'esbuild';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
@@ -103,12 +104,26 @@ try{
   await clickText('Проверить замену');check(await evaluate(`document.body.innerText.includes('Exercise B')&&!document.querySelector('input[placeholder="Вес"]').disabled`),'Read-only retry resolves replacement without replaying structural RPC');
  }
  await reset('builder');await until(`document.body.innerText.includes('111 кг × 8')`);
- for(const value of ['15','60','100','120','12.5']){await enter(value,`document.querySelector('input[type="number"]')`);await evaluate('document.activeElement.blur()');await settle();check(await evaluate(`window.audit.lastDraft.entries[0].weight===${Number(value)}`),`Unsaved builder keeps ${value} in retained draft`);}
+ for(const value of ['15','60','100','120','12.5']){await enter(value,`document.querySelector('.cf-builder-fields input')`);await evaluate('document.activeElement.blur()');await settle();check(await evaluate(`window.audit.lastDraft.entries[0].weight===${Number(value)}`),`Unsaved builder keeps ${value} in retained draft`);}
  await reset('builder',{collapsed:true});await evaluate(`window.audit.hold('history')`);await expand();
  await evaluate(`(()=>{const s=[...document.querySelectorAll('select')].find(s=>s.querySelector('option[value="client-b"]'));s.value='client-b';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);await settle();await evaluate(`window.audit.release('history')`);await settle();
  defect(await evaluate(`document.querySelector('select').value==='client-b'&&document.body.innerText.includes('111 кг × 8')&&!document.body.innerText.includes('222 кг × 8')`),'Builder displays client A history under selected client B after delayed response');
  if(stage>=4)check(await evaluate(`document.querySelector('[data-variation-history]').textContent.includes('средний')&&!document.querySelector('[data-variation-history]').textContent.includes('широкий')`),'Client switch isolates parameter history too');
  if(verify)check(await evaluate(`document.body.innerText.includes('222 кг × 8')&&!document.body.innerText.includes('111 кг × 8')`),'Selected client shows only its own history');
+ // Drive current React editor to completion, then feed persisted rows to the real history model.
+ for(const [label,sets,mark,weight,reps] of [
+  ['skipped',[{},{}],false,40,15],
+  ['partial actual',[{},{}],true,45,13],
+  ['bodyweight',[{weight:0}],true,0,15],
+  ['unfilled',[{weight:null,reps:0}],false,null,0],
+ ]){
+  await reset('progression',{historySets:sets});
+  if(mark){if(weight!==0)await enter(String(weight));await enter(String(reps),`document.querySelector('input[placeholder="Повт"]')`);await evaluate(`document.querySelector('.cf-set-row button').click()`);await settle();}
+  await clickText('Завершить тренировку');await clickText('Завершить');await until(`window.audit.persisted().status==='completed'`);
+  const persisted=await evaluate('window.audit.persisted()');const history=buildExerciseHistoryItems([persisted]);
+  check(history.length===(mark?1:0),label+': completion preserves distinction between plan and fact');
+  if(mark)check(history[0].setCount===1&&history[0].lastWeight===weight&&history[0].lastReps===reps,label+': history retains exact performed values');
+ }
  for(const [width,height] of [[320,568],[390,844],[568,320]])for(const type of ['grip_width','stance_width']){
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});await evaluate(`window.audit.picker('${type}',true)`);await settle();await evaluate(`document.querySelector('[data-variation-trigger]').click()`);await settle();
   check(await evaluate(`(()=>{const m=document.querySelector('[data-variation-menu]'),r=m.getBoundingClientRect(),t=document.querySelector('[data-variation-trigger]').getBoundingClientRect();return m.parentElement===document.body&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&t.width>=44&&t.height>=44;})()`),`${type} ${width}x${height}: portal, viewport, touch44`);

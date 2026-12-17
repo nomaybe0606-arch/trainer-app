@@ -23,6 +23,21 @@ const service = {
  saveWorkoutSets:async sets=>{for(const set of sets){for(const field of ['weight','reps','rpe','variation_value','completed'])await backend('/write',{id:set.id,field,value:set[field]});Object.assign(locate(set.id),set);}},
  finishWorkout:async id=>{db.get(id).status='completed';await backend('/finish',{id});},
 };
+// Current editor persistence boundary. Snapshot writes acknowledge the graph,
+// including revision, just as the real service does through its guarded RPC.
+service.readWorkoutEditSnapshot=fetchWorkout;
+service.requireMeasurementContract=async()=>{};
+service.saveWorkoutSnapshot=async(sets,notes,finish,session)=>session.execute('snapshot',{sets,notes,finish},async operation=>{
+ await service.saveWorkoutSets(sets);
+ const workout=db.get(session.workoutId);
+ for(const note of notes){const ex=workout.workout_exercises.find(e=>e.id===note.id);ex.notes=note.notes;await backend('/note',note);}
+ if(finish)await service.finishWorkout(workout.id);
+ workout.edit_revision=String(Number(workout.edit_revision)+1);
+ await backend('/revision',{id:workout.id,revision:workout.edit_revision});
+ const snapshot=await fetchWorkout(workout.id);
+ snapshot.edit_revision=workout.edit_revision;
+ return {workout_id:workout.id,operation_id:operation.operationId,applied_revision:snapshot.edit_revision,replayed:false,result:{},snapshot};
+});
 const supabase={from:()=>{let id,patch;const q={select:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q;},update:v=>{patch=v;return q;},in:()=>q,not:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>{if(patch?.notes!==undefined){const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);ex.notes=patch.notes;await backend('/note',{id,notes:patch.notes});}return {data:{id},error:null};},then:r=>Promise.resolve({data:[],error:null}).then(r)};return q;}};
 let root=createRoot(document.getElementById('root')),cache,generation=0;
 const audit={
@@ -39,7 +54,8 @@ const audit={
  reset:async(mode,options={})=>{
   generation++;gates.forEach(g=>g.release());gates.clear();root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));
   localStorage.clear();sessionStorage.clear();calls.length=0;audit.lastDraft=null;audit.rejectWrite=false;audit.rejectRead=false;audit.rejectReadAfterCommit=false;audit.commitThenReject=false;
-  for(const id of ['a','b'])db.set(id,{id,client_id:`client-${id}`,trainer_id:'fixture',name:`Workout ${id}`,status:'planned',template_id:null,scheduled_date:'2026-10-25',scheduled_time:null,updated_at:'2026-10-25T10:00:00Z',workout_exercises:[{id:`ex-${id}`,exercise_id:'A',order_index:0,notes:'',rest_seconds:90,group_slot_id:null,group_slot:null,continuation_index:0,round_offset:0,exercise:library[0],prescribed_sets:1,prescribed_reps:10,prescribed_rpe:null,workout_exercise_sets:[{id:`set-${id}`,workout_exercise_id:`ex-${id}`,set_number:1,weight:0,reps:10,rpe:null,variation_value:null,completed:false}]}]});
+  for(const id of ['a','b'])db.set(id,{id,client_id:`client-${id}`,trainer_id:'fixture',name:`Workout ${id}`,status:'planned',edit_revision:'1',template_id:null,scheduled_date:'2026-10-25',scheduled_time:null,updated_at:'2026-10-25T10:00:00Z',workout_exercises:[{id:`ex-${id}`,exercise_id:'A',order_index:0,notes:'',rest_seconds:90,group_slot_id:null,group_slot:null,continuation_index:0,round_offset:0,exercise:library[0],prescribed_sets:1,prescribed_reps:10,prescribed_rpe:null,workout_exercise_sets:[{id:`set-${id}`,workout_exercise_id:`ex-${id}`,set_number:1,weight:0,reps:10,rpe:null,variation_value:null,completed:false}]}]});
+  if(options.historySets)for(const w of db.values())w.workout_exercises[0].workout_exercise_sets=options.historySets.map((set,i)=>({id:'set-'+w.id+'-'+i,workout_exercise_id:'ex-'+w.id,set_number:i+1,weight:40,reps:15,rpe:null,variation_value:null,completed:false,...set}));
   await backend('/reset',[...db.values()]);
   cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
   const draft={selectedClientId:'client-a',workoutName:'Unsaved workout',workoutDate:'',workoutTime:'',entries:[{tempId:'entry',exercise:library[0],sets:3,reps:10,rpe:null,rest:90,weight:0}],templateName:'',dirty:false,expanded:options.collapsed?null:'entry'};

@@ -41,6 +41,8 @@ export async function startAuditPostgres(out){
      await db.query('BEGIN');try{const r=await db.query("UPDATE workout_exercises SET exercise_id=$1,document=jsonb_set(document,'{exercise}',$2::jsonb) WHERE id=$3 RETURNING id",[p.exercise.id,p.exercise,p.id]);assert.equal(r.rowCount,1);if(p.clear)await db.query('UPDATE workout_exercise_sets SET variation_value=NULL WHERE workout_exercise_id=$1',[p.id]);await db.query('COMMIT');}catch(e){await db.query('ROLLBACK');throw e;}
     }else if(url.pathname==='/note'){
      await db.query('UPDATE workout_exercises SET notes=$1 WHERE id=$2',[p.notes,p.id]);
+    }else if(url.pathname==='/revision'){
+     await db.query("UPDATE workouts SET document=jsonb_set(document,'{edit_revision}',to_jsonb($2::text)) WHERE id=$1",[p.id,p.revision]);
     }else if(url.pathname==='/finish'){
      await db.query(`UPDATE workouts SET document=jsonb_set(document,'{status}','"completed"') WHERE id=$1`,[p.id]);
     }else throw Error('Unknown isolated endpoint');
