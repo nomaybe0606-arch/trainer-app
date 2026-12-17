@@ -1,4 +1,5 @@
-﻿// Test-only backend. No Supabase client, credentials, or external requests.
+import { builderUxData } from './builderUxData';
+// Test-only backend. No Supabase client, credentials, or external requests.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,7 +13,7 @@ const backend=async(path,body)=>{if(!window.auditPgUrl)return;const r=await fetc
 const library = ['A', 'B', 'C'].map((id, i) => ({id, name: `Exercise ${id}`, muscle_group: i === 1 ? 'Ноги' : 'Грудь', equipment: 'Штанга', variation_type: i === 1 ? 'stance_width' : 'grip_width', is_custom: false}));
 const clients = ['a', 'b'].map(id => ({id: `client-${id}`, first_name: 'Client', last_name: id, access_locked: false}));
 const empty = [], db = new Map(), gates = new Map(), calls = [];
-const historyItem = (client, exercise) => exercise === 'C' ? undefined : ({workoutId: `previous-${client}-${exercise}`, workoutName: `Previous ${client} ${exercise}`, date: '2026-10-20', setCount: 2, avgWeight: 80, repsRange: '8-12', lastWeight: client === 'client-b' ? 222 : exercise === 'A' ? 111 : 77, lastReps: 8, notes: null, performedSets:[{setNumber:1,weight:client === 'client-b'?222:exercise === 'A'?111:77,reps:8,durationSeconds:null,variation:client === 'client-b'?'medium':exercise === 'A'?'wide':'medium'}], variations: client === 'client-b' ? ['medium'] : exercise === 'A' ? ['narrow', 'wide'] : ['medium']});
+const historyItem = (client, exercise) => audit.ux ? audit.ux.history(exercise)[0] : exercise === 'C' ? undefined : ({workoutId: `previous-${client}-${exercise}`, workoutName: `Previous ${client} ${exercise}`, date: '2026-10-20', setCount: 2, avgWeight: 80, repsRange: '8-12', lastWeight: client === 'client-b' ? 222 : exercise === 'A' ? 111 : 77, lastReps: 8, notes: null, performedSets:[{setNumber:1,weight:client === 'client-b'?222:exercise === 'A'?111:77,reps:8,durationSeconds:null,variation:client === 'client-b'?'medium':exercise === 'A'?'wide':'medium'}], variations: client === 'client-b' ? ['medium'] : exercise === 'A' ? ['narrow', 'wide'] : ['medium']});
 const waitGate = async key => {const gate = gates.get(key); if(gate){gates.delete(key);await gate.promise;}};
 const locate = id => [...db.values()].flatMap(w=>w.workout_exercises).flatMap(e=>e.workout_exercise_sets).find(s=>s.id===id);
 const fetchWorkout = async id => {if(audit.rejectRead){audit.rejectRead=false;throw Error('Injected read failure');}const snapshot=window.auditPgUrl?await backend("/workout?id="+id):clone(db.get(id));calls.push({read:id});await waitGate('read');return snapshot;};
@@ -41,10 +42,10 @@ service.saveWorkoutSnapshot=async(sets,notes,finish,session)=>session.execute('s
 const supabase={from:(table)=>{let id,patch;const q={select:()=>q,neq:()=>q,range:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q;},update:v=>{patch=v;return q;},in:()=>q,not:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>{if(patch?.notes!==undefined){const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);ex.notes=patch.notes;await backend('/note',{id,notes:patch.notes});}return {data:audit.copySources?.find(w=>w.id===id)??{id},error:null};},then:r=>Promise.resolve({data:table==='workouts'?audit.copySources??[]:(audit.copySources??[]).flatMap(w=>w.workout_exercises),error:null}).then(r)};return q;}};
 let root=createRoot(document.getElementById('root')),cache,generation=0;
 const audit={
- copySources:[],library,clients,empty,service,supabase,fetchWorkout,calls,rejectWrite:false,rejectRead:false,rejectReadAfterCommit:false,commitThenReject:false,lastDraft:null,
+ ux:null,copySources:[],library,clients,empty,service,supabase,fetchWorkout,calls,rejectWrite:false,rejectRead:false,rejectReadAfterCommit:false,commitThenReject:false,lastDraft:null,
  latest:async args=>{const item=clone(historyItem(args.clientId,args.exerciseId));calls.push({latest:args});await waitGate('latest');return item;},
  batch:async args=>{const items=Object.fromEntries(args.targets.map(t=>[t.id,historyItem(args.clientId,t.id)]));calls.push({batch:args});await waitGate('batch');return clone(items);},
- history:async args=>{const item=clone(historyItem(args.clientId,args.exerciseId));calls.push({history:args});await waitGate('history');return {items:item?[item]:[],nextPage:null};},
+ history:async args=>{if(audit.ux)return {items:audit.ux.history(args.exerciseId),nextPage:null};const item=clone(historyItem(args.clientId,args.exerciseId));calls.push({history:args});await waitGate('history');return {items:item?[item]:[],nextPage:null};},
  hold:key=>{let release;const promise=new Promise(r=>{release=r;});gates.set(key,{promise,release});audit.releases[key]=release;},
  releases:{},release:key=>audit.releases[key]?.(),
  refetch:()=>{void cache.refetchQueries({queryKey:['workouts','fixture','detail','a'],exact:true});},
@@ -57,10 +58,14 @@ const audit={
   for(const id of ['a','b'])db.set(id,{id,client_id:`client-${id}`,trainer_id:'fixture',name:`Workout ${id}`,status:'planned',edit_revision:'1',template_id:null,scheduled_date:'2026-10-25',scheduled_time:null,updated_at:'2026-10-25T10:00:00Z',workout_exercises:[{id:`ex-${id}`,exercise_id:'A',order_index:0,notes:'',rest_seconds:90,group_slot_id:null,group_slot:null,continuation_index:0,round_offset:0,exercise:library[0],prescribed_sets:1,prescribed_reps:10,prescribed_rpe:null,workout_exercise_sets:[{id:`set-${id}`,workout_exercise_id:`ex-${id}`,set_number:1,weight:0,reps:10,rpe:null,variation_value:null,completed:false}]}]});
   if(options.historySets)for(const w of db.values())w.workout_exercises[0].workout_exercise_sets=options.historySets.map((set,i)=>({id:'set-'+w.id+'-'+i,workout_exercise_id:'ex-'+w.id,set_number:i+1,weight:40,reps:15,rpe:null,variation_value:null,completed:false,...set}));
   audit.copySources=options.repeat?[{id:'repeat-source',client_id:'client-a',name:'Нагрузки по подходам',notes:'Old workout comment',status:'completed',scheduled_date:'2026-12-10',workout_exercises:[{id:'source-ex',workout_id:'repeat-source',order_index:0,exercise_id:'A',notes:'Old exercise comment',rest_seconds:90,prescribed_sets:4,prescribed_reps:15,prescribed_weight:40,prescribed_rpe:7,exercise:library[0],workout_exercise_sets:[40,60,80,80].map((weight,i)=>({set_number:i+1,weight,reps:[15,12,8,7][i],rpe:9,variation_value:i<2?'narrow':'wide',completed:true}))}]}]:[];
+  if(options.ux){audit.ux=builderUxData();library.splice(0,library.length,...audit.ux.library);clients[0].first_name='София';clients[0].last_name='Смирнова';clients[1].first_name='Никита';clients[1].last_name='Орлов';audit.copySources=options.noHistory?[]:audit.ux.sources;}else audit.ux=null;
   if(options.repeat){const extra=clone(audit.copySources[0].workout_exercises[0]);extra.id='source-second';extra.exercise_id='B';extra.exercise=library[1];audit.copySources[0].workout_exercises.push(extra);}
   await backend('/reset',[...db.values()]);
   cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
   const draft={selectedClientId:'client-a',workoutName:'Unsaved workout',workoutDate:'',workoutTime:'',entries:options.repeat?[]:[{tempId:'entry',exercise:library[0],sets:3,reps:10,rpe:null,rest:90,weight:0}],templateName:'',dirty:false,expanded:options.collapsed?null:'entry'};
+  if(options.ux){draft.workoutName='План на следующую тренировку';draft.entries=options.empty?[]:audit.ux.entries;draft.expanded=null;}
+  if(options.manySets){draft.entries[1].sets=options.manySets;draft.entries[1].initialSets=Array.from({length:options.manySets},(_,i)=>({...draft.entries[1].initialSets[i%3]}));}
+  if(options.restore)Object.assign(draft,options.restore);
   root.render(<QueryClientProvider client={cache}><div className="cf-app">{mode==='builder'?<WorkoutBuilder key={generation} initialDraft={draft} onDraftChange={d=>{audit.lastDraft=clone(d);}} onNavigate={()=>{}}/>:<ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={()=>{}}/>}</div></QueryClientProvider>);
  },
  picker:(type,bottom=false)=>{root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));function Case(){const [value,setValue]=React.useState('wide');return <div className="cf-app" style={{paddingTop:bottom?innerHeight-64:100,paddingLeft:24}}><ExerciseVariationPicker type={type} value={value} onChange={setValue}/><button id="outside">Outside</button></div>;}root.render(<Case/>);},

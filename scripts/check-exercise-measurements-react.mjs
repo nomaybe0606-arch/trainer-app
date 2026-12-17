@@ -124,15 +124,15 @@ try{
  check(draft.entries[0].weight===60&&draft.entries[0].weightUnit==='lb','Builder shares heading behavior and retains canonical weight in its draft');
  await choose('second','Время (секунды)');await click(button('Отмена'));check(draft.entries[0].reps===10,'Builder cancellation preserves repetitions');
  await choose('second','Время (секунды)');await click(button('Изменить'));check(draft.entries[0].measurementType==='time'&&draft.entries[0].reps===0&&draft.entries[0].measurementClearConfirmed,'Builder confirmation retains clear intent for later versioned plan save');
- const seconds=document.querySelector('input[aria-label="Время, сек"]');await change(seconds,'60');
- await render(true,copy(draft));check(document.querySelector('input[aria-label="Время, сек"]').value==='60'&&heading('weight').textContent.includes('lb'),'Restored builder draft preserves seconds and display unit');
+ const seconds=document.querySelector('input[aria-label="Секунды"]');await change(seconds,'60');
+ await render(true,copy(draft));check(document.querySelector('input[aria-label="Секунды"]').value==='60'&&heading('weight').textContent.includes('lb'),'Restored builder draft preserves seconds and display unit');
  const saves=[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='Сохранить');assert(saves.length,'Builder save button');await click(saves[0]);
  const created=[...db.values()].find(w=>w.name==='Builder fixture');
  check(created?.workout_exercises[0].weight_unit==='lb'&&created.workout_exercises[0].workout_exercise_sets.every(s=>s.weight===60&&s.duration_seconds===60&&s.reps===0),'Actual builder saves canonical values and time through the shared plan RPC');
  const emptyDraft=copy(initial);emptyDraft.entries[0].weight=null;emptyDraft.entries[0].reps=0;
  check(!draft.entries[0].measurementClearConfirmed&&!draft.entries[0].initialSets,'Acknowledged plan retires consumed clear/copy intent from the local draft');
  await render(true,emptyDraft);
- check(document.querySelector('input[aria-label="Вес (кг)"]').value===''&&document.querySelector('input[aria-label="Повторы"]').value==='','Unassigned builder numbers remain visibly empty instead of rendering a hidden zero');
+ check(document.querySelector('input[aria-label="Вес, кг"]').value===''&&document.querySelector('input[aria-label="Повторы"]').value==='','Unassigned builder numbers remain visibly empty instead of rendering a hidden zero');
  // Both entry points seed a new plan without execution flags.
  const emptyCopyDraft={...copy(initial),workoutName:'',entries:[],expanded:null};
  await render(true,emptyCopyDraft);

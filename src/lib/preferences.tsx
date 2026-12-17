@@ -284,6 +284,15 @@ const textDictionary: Record<string, string> = {
 };
 
 Object.assign(textDictionary, {
+  'Одинаковые': 'Same sets',
+  'По подходам': 'Per set',
+  'Прошлый раз': 'Previous performance',
+  'Комментарий тренера': 'Coach comment',
+  'Действия упражнения': 'Exercise actions',
+  'Применить ко всем подходам': 'Apply to all sets',
+  'Выбрать шаблон': 'Choose a template',
+  'Более ранних выполнений нет.': 'No earlier performances.',
+  'Индивидуальные значения сохранены. Общие значения заменят их только после применения.': 'Individual values are retained. Apply shared values explicitly to replace them.',
   'План по подходам': 'Per-set targets',
   'Показатели для нового выполнения': 'Targets for the new session',
   'Использовать прошлые показатели': 'Use previous results',

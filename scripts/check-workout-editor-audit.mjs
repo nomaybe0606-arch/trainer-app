@@ -10,7 +10,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-const out=resolve(process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
+const out=resolve(process.argv.includes('--builder-ui')?'output/builder-ux-20261217':process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
 const pg=process.argv.includes('--postgres')?await (await import('./lib/workoutEditorAuditPostgres.mjs')).startAuditPostgres(out):null;
 const serviceNames=['beginWorkouts','updateWorkoutSetValue','replaceWorkoutExercise','saveWorkoutSets','finishWorkout','addWorkoutSet','addWorkoutExerciseToPlan','deleteWorkoutSet','reorderWorkoutExercises','replaceRemainingWorkoutExerciseSets','rescheduleWorkout','saveWorkoutPlan','deleteWorkoutCompletely','readWorkoutEditSnapshot','changeWorkoutMeasurement','saveWorkoutSnapshot','updateWorkoutExerciseNote','resolveWorkoutPending','requireMeasurementContract'];
 const mocks={
@@ -27,7 +27,7 @@ const mocks={
 };
 const js=await build({entryPoints:['scripts/lib/workoutEditorAuditFixture.tsx'],bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'isolated-audit-boundaries',setup(b){
  b.onResolve({filter:/\/(supabase|hooks|workoutService|workoutDetail|exerciseHistoryService|useAndroidBack|useVisualViewportStyle|preferences|preferencesContext|ExerciseReplacementModal)$/},a=>({path:a.path.split('/').at(-1).replace('preferencesContext','preferences'),namespace:'fixture'}));
- b.onResolve({filter:process.argv.includes('--repeat')?/\/(SimilarExerciseField)$/:/\/(PreviousWorkoutsStrip|SimilarExerciseField)$/},()=>({path:'empty',namespace:'fixture'}));
+ b.onResolve({filter:(process.argv.includes('--repeat')||process.argv.includes('--builder-ui'))?/\/(SimilarExerciseField)$/:/\/(PreviousWorkoutsStrip|SimilarExerciseField)$/},()=>({path:'empty',namespace:'fixture'}));
  b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path],loader:'tsx',resolveDir:process.cwd()}));
 }}]});
 const css=(await postcss([tailwindcss()]).process(readFileSync('src/index.css','utf8').replace(/^@import[^\n]+/gm,''),{from:resolve('src/index.css')})).css;
@@ -52,7 +52,9 @@ try{
  const enter=async(value,selector=input,delay=0)=>{await evaluate(`${selector}.focus();${selector}.select()`);for(const text of value){await call('Input.insertText',{text});if(delay)await sleep(delay);}await settle();};
  const reset=async(mode='progression',options={})=>{await evaluate(`window.audit.reset(${JSON.stringify(mode)},${JSON.stringify(options)})`);await settle();if(mode==='progression')await expand();};
  await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await call('Page.navigate',{url:pathToFileURL(resolve(out,'fixture.html')).href});await until('!!window.audit');await evaluate('window.audit.ready');
- if(process.argv.includes('--repeat')){
+ if(process.argv.includes('--builder-ui')){
+ await (await import('./lib/builderUxAssertions.mjs')).auditBuilderUx({call,evaluate,reset,until,settle,enter,clickText,check,out});
+ }else if(process.argv.includes('--repeat')){
   const path=resolve('output/repeat-workouts-20261217');mkdirSync(path,{recursive:true});
   const shot=async label=>{const screenshot=await call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(path,label+'.png'),Buffer.from(screenshot.data,'base64'));};
   for(const [width,height,theme] of [[440,956,'light'],[320,690,'dark']]){
@@ -63,7 +65,7 @@ try{
    check(await evaluate(`!document.body.innerText.includes('Old exercise comment')&&!document.body.innerText.includes('Old workout comment')`),'Old comments remain historical '+width);
    const sel=`document.querySelector('input[aria-label="Вес подхода 2"]')`;await enter('65',sel);await evaluate('document.activeElement.blur()');
    check(await evaluate(`window.audit.lastDraft.entries[0].initialSets.map(s=>s.weight).join()==='40,65,80,80'`),'One target can be edited independently '+width);
-   await evaluate(`document.querySelector('input[aria-label="Вес подхода 1"]').closest('details').scrollIntoView({block:'start'})`);await shot('repeat-'+theme+'-'+width);
+   await evaluate(`document.querySelector('input[aria-label="Вес подхода 1"]').closest('[data-planned-sets]').scrollIntoView({block:'start'})`);await shot('repeat-'+theme+'-'+width);
    const before=await evaluate('JSON.stringify(window.audit.lastDraft.entries)');
    await evaluate('window.confirm=()=>false');await clickText('Использовать прошлые показатели');
    check(await evaluate('JSON.stringify(window.audit.lastDraft.entries)')===before,'Cancel preserves manually entered draft '+width);
@@ -125,7 +127,7 @@ try{
   await clickText('Проверить замену');check(await evaluate(`document.body.innerText.includes('Exercise B')&&!document.querySelector('input[placeholder="Вес"]').disabled`),'Read-only retry resolves replacement without replaying structural RPC');
  }
  await reset('builder');await until(`document.body.innerText.includes('111 кг × 8')`);
- for(const value of ['15','60','100','120','12.5']){await enter(value,`document.querySelector('.cf-builder-fields input')`);await evaluate('document.activeElement.blur()');await settle();check(await evaluate(`window.audit.lastDraft.entries[0].weight===${Number(value)}`),`Unsaved builder keeps ${value} in retained draft`);}
+ for(const value of ['15','60','100','120','12.5']){await enter(value,`document.querySelector('[data-shared-load] input')`);await evaluate('document.activeElement.blur()');await settle();check(await evaluate(`window.audit.lastDraft.entries[0].weight===${Number(value)}`),`Unsaved builder keeps ${value} in retained draft`);}
  await reset('builder',{collapsed:true});await evaluate(`window.audit.hold('history')`);await expand();
  await evaluate(`(()=>{const s=[...document.querySelectorAll('select')].find(s=>s.querySelector('option[value="client-b"]'));s.value='client-b';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);await settle();await evaluate(`window.audit.release('history')`);await settle();
  defect(await evaluate(`document.querySelector('select').value==='client-b'&&document.body.innerText.includes('111 кг × 8')&&!document.body.innerText.includes('222 кг × 8')`),'Builder displays client A history under selected client B after delayed response');

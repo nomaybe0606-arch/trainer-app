@@ -29,7 +29,7 @@ export default function WorkoutHoldPreview({ preview, onClose }: { preview: Work
                 <Dumbbell className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-gray-800">{item.exercise?.name ?? `Упражнение ${index + 1}`}</p>
+                <p className="break-words text-sm font-medium text-gray-800">{item.exercise?.name ?? `Упражнение ${index + 1}`}</p>
                 <p className="mt-0.5 text-[11px] text-gray-400">
                   {item.exercise?.muscle_group ? `${item.exercise.muscle_group} · ` : ''}
                   {shownSets.length > 0

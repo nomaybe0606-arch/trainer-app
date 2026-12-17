@@ -1,4 +1,6 @@
-import PlannedSetsEditor from './PlannedSetsEditor';
+import BuilderLoadEditor from './BuilderLoadEditor';
+import BuilderHistoryBlock from './BuilderHistoryBlock';
+import { compactPlan, compactHistory, differentPlannedSets, planningHistory, type PlanningMode } from '../lib/workoutPlanning';
 import Dumbbell from './CoachModeDumbbellIcon';
 import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
 import {draftSlots} from '../lib/draftSlots';
@@ -8,7 +10,7 @@ import {readWorkoutEditSnapshot,resolveWorkoutPending} from '../lib/workoutServi
 import { builderDraftKey, clearBuilderDraft, loadBuilderDraft, storeBuilderDraft } from '../lib/builderDraftRecovery';
 import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Clock, Save, AlertCircle, PlusCircle, History, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Clock, Save, AlertCircle, PlusCircle, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
@@ -29,13 +31,10 @@ import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import WorkoutInputFlow from './WorkoutInputFlow';
 import MeasurementHeading, { type MeasurementChoice } from './MeasurementHeading';
-import { displayWeight, formatPerformance, formatWeight, measurementTypeOf, recommendedMeasurement, secondLabel, weightInKg, weightUnitLabel, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
-import ExerciseVariationHistory from './ExerciseVariationHistory';
+import { measurementTypeOf, recommendedMeasurement, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
 import DatePickerField from './DatePickerField';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
-import PerformanceTrend from './PerformanceTrend';
-import { exerciseWeightLabel } from '../lib/progression';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
@@ -64,6 +63,7 @@ import ProFeatureNotice from './ProFeatureNotice';
 export interface WorkoutEntry extends ExerciseMeasurement {
   measurementClearConfirmed?: boolean;
   copySources?: string[];
+  planningMode?: PlanningMode;
   hasPerformedSets?: boolean;
   tempId: string;
   workoutExerciseId?: string;
@@ -613,11 +613,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const applyPreviousValues=(entry:WorkoutEntry)=>{
     const history=latestByExercise[entry.exercise.id];
-    const match=history&&[history,...(history.comparisonHistory??[])].find(h=>weightUnitOf(h.weightUnit)===weightUnitOf(entry.weightUnit)&&measurementTypeOf(h.measurementType)===measurementTypeOf(entry.measurementType)&&new Set(h.performedSets.map(s=>s.sourceExerciseId)).size<=1);
+    const match=planningHistory(history,entry);
     if(!match||entry.hasPerformedSets)return;
     if(!window.confirm('Заменить показатели этого упражнения предыдущими выполненными подходами?'))return;
     const initialSets=match.performedSets.map(set=>({weight:set.weight,reps:set.reps,duration_seconds:set.durationSeconds,rpe:entry.rpe,variation_value:set.variation??null}));
-    markEntriesDirty();setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,sets:initialSets.length,initialSets,weight:initialSets[0]?.weight??null,reps:initialSets[0]?.reps??0,durationSeconds:initialSets[0]?.duration_seconds??null,copySources:initialSets.map(()=>'actual')}:e));
+    markEntriesDirty();setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,sets:initialSets.length,initialSets,planningMode:differentPlannedSets(initialSets)?'individual':'shared',weight:initialSets[0]?.weight??null,reps:initialSets[0]?.reps??0,durationSeconds:initialSets[0]?.duration_seconds??null,copySources:initialSets.map(()=>'actual')}:e));
   };
   const createFallbackEntries = (template: WorkoutTemplate) => {
     const key = template.name.toLowerCase();
@@ -1062,7 +1062,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           )}
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-bold text-gray-900">Конструктор</h1>
-            {client && <p className="text-xs text-gray-400 truncate">Для <span data-no-translate>{client.first_name} {client.last_name}</span></p>}
+            {client && clientId && <p className="text-xs text-gray-400 truncate">Для <span data-no-translate>{client.first_name} {client.last_name}</span></p>}
           </div>
           {entries.length > 0 && <button
             onClick={() => {
@@ -1228,6 +1228,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             (entry.groupId && expandedRow.groupId === entry.groupId) ||
             (entry.groupSlotId && expandedRow.groupSlotId === entry.groupSlotId)
           ));
+          const previous=planningHistory(latestByExercise[entry.exercise.id],entry);
           const logicalId = logicalEntryId(entry);
           const selected = selectedEntryIds.has(logicalId);
           const isLogicalStart = entries.findIndex(candidate => logicalEntryId(candidate) === logicalId) === entries.indexOf(entry);
@@ -1259,108 +1260,25 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>}
                 </div>
                 <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
-                  <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
+                  <p className={`break-words text-sm font-semibold text-gray-900 ${isExp?'':'line-clamp-2'}`} title={entry.exercise.name}>{entry.exercise.name}</p>
                   {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
-                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.initialSets?`${entry.sets} подх. · индивидуальный план`:`${entry.sets}×${measurementTypeOf(entry.measurementType)==='time'?`${entry.durationSeconds??'—'} сек`:entry.reps}`}{!entry.initialSets&&entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{!entry.initialSets&&entry.weight ? ` · ${formatWeight(entry.weight,entry.weightUnit)}` : ''}</p>
-                  {latestByExercise[entry.exercise.id] && <p className="mt-0.5 text-xs text-gray-500" aria-label="Предыдущий результат, только для просмотра">
-                    Ранее: {latestByExercise[entry.exercise.id]!.performedSets.length} подх. · {formatPerformance(latestByExercise[entry.exercise.id]!.lastWeight,latestByExercise[entry.exercise.id]!.lastReps,latestByExercise[entry.exercise.id]!.lastDurationSeconds,latestByExercise[entry.exercise.id]!.weightUnit,latestByExercise[entry.exercise.id]!.measurementType)}
-                  </p>}
+                  <p className="text-xs text-gray-600">{entry.exercise.muscle_group}</p>
+                  <p className="mt-1 text-sm text-gray-800">План · {compactPlan(entry)}</p>
+                  {!isExp&&previous&&<p className="mt-1 truncate text-xs text-gray-600" title={compactHistory(previous)} aria-label="Предыдущий результат, только для просмотра">Ранее · {compactHistory(previous)}</p>}
                 </button>
+                {!selectionMode&&<button type="button" className="btn-ghost min-h-11 min-w-11 shrink-0 text-primary-600" aria-label="Заменить упражнение" title="Заменить упражнение" onClick={()=>setReplacementEntryId(entry.tempId)}><ArrowRightLeft className="h-4 w-4" /></button>}
               </div>
               {isExp && (
                 <WorkoutInputFlow className="cf-workout-inputs px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementEntryId(entry.tempId)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
-                    <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => removeEntry(entry.tempId)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
-                  </div>
-                  {entry.initialSets && <p className="text-xs text-gray-500">Общие значения применяются ко всем подходам. Ниже можно изменить каждый отдельно.</p>}
-                  <div className="cf-builder-fields">
-                    {[
-                      { label: exerciseWeightLabel(entry.exercise.equipment).replace('кг',weightUnitLabel(entry.weightUnit)), val: displayWeight(entry.weight,entry.weightUnit) ?? '', field: 'weight' },
-                      { label: 'Подходы', val: entry.sets || '', field: 'sets' },
-                      { label: secondLabel(entry.measurementType), val: measurementTypeOf(entry.measurementType)==='time'?entry.durationSeconds??'':entry.reps||'', field: measurementTypeOf(entry.measurementType)==='time'?'durationSeconds':'reps' },
-                      { label: 'RPE', val: entry.rpe ?? '', field: 'rpe' },
-                      { label: 'Отдых(с)', val: entry.rest || '', field: 'rest' },
-                    ].map(col => (
-                      <div key={col.field}>
-                        {col.field==='weight'||col.field==='reps'||col.field==='durationSeconds' ?
-                          <MeasurementHeading kind={col.field==='weight'?'weight':'second'} weightUnit={entry.weightUnit} measurementType={entry.measurementType}
-                            hasSecondValues={entry.reps!==0||entry.durationSeconds!=null||!!workoutDetailQuery.data?.workout_exercises.find(row=>row.id===entry.workoutExerciseId)?.workout_exercise_sets.some(set=>set.reps!==0||set.duration_seconds!=null)}
-                            disabled={saving} onChange={(choice,clear)=>changeEntryMeasurement(entry.tempId,choice,clear)} />
-                          : <label className="block truncate text-[9px] text-gray-400 uppercase tracking-wide" title={col.label}>{col.label}</label>}
-                        <ZeroClearingNumberInput value={col.val===''?null:Number(col.val)}
-                          data-set-input
-                          aria-label={col.label}
-                          onValueChange={value => updateEntry(entry.tempId, col.field as keyof WorkoutEntry,
-                            col.field==='weight'?weightInKg(value===''?null:Number(value),entry.weightUnit):col.field==='durationSeconds'?(value===''?null:Number(value)):col.field==='rpe'?(value?Number(value):null):parseInt(value)||0)}
-                          className="input-field cf-number-input text-center mt-0.5" min={0} max={col.field === 'rpe' ? 10 : undefined} step={col.field==='durationSeconds'?'any':col.field === 'rpe' || col.field === 'weight' ? 0.5 : 1} placeholder={col.field === 'rpe' || col.field === 'weight' ? '-' : undefined} />
-                      </div>
-                    ))}
-                  </div>
-                  {entry.initialSets && <PlannedSetsEditor sets={entry.initialSets} measurement={entry} variationType={entry.exercise.variation_type} sources={entry.copySources} disabled={entry.hasPerformedSets||saving} onChange={sets=>{markEntriesDirty();setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,initialSets:sets}:e));}} />}
-                  {latestByExercise[entry.exercise.id] && !entry.hasPerformedSets && <button type="button" className="btn-ghost min-h-11 text-xs text-primary-600" onClick={()=>applyPreviousValues(entry)}>Использовать прошлые показатели</button>}
-                  {latestByExercise[entry.exercise.id] && <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-xs text-gray-600" aria-label="Подходы прошлой тренировки, только для просмотра">
-                    <p className="font-medium text-gray-700">Прошлая тренировка · {latestByExercise[entry.exercise.id]!.date ?? 'без даты'}</p>
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">{latestByExercise[entry.exercise.id]!.performedSets.map(set => <span key={set.setNumber}>
-                      {set.setNumber}. {formatPerformance(set.weight,set.reps,set.durationSeconds,latestByExercise[entry.exercise.id]!.weightUnit,latestByExercise[entry.exercise.id]!.measurementType)}
-                    </span>)}</div>
-                  </div>}
-                  <details className="cf-disclosure">
-                    <summary>
-                      {historyByExercise[historyCacheKey(entry.exercise.id)]?.[0]
-                        ? `Последний раз: ${formatPerformance(historyByExercise[historyCacheKey(entry.exercise.id)][0].lastWeight,historyByExercise[historyCacheKey(entry.exercise.id)][0].lastReps,historyByExercise[historyCacheKey(entry.exercise.id)][0].lastDurationSeconds,historyByExercise[historyCacheKey(entry.exercise.id)][0].weightUnit,historyByExercise[historyCacheKey(entry.exercise.id)][0].measurementType)} · История`
-                        : 'История этого упражнения'}
-                    </summary>
-                  <div className="px-3 pb-3">
-                    <div className="flex items-center gap-1.5 mb-2">
-                      <History className="w-3.5 h-3.5 text-gray-400" />
-                      <span className="text-xs font-semibold text-gray-700">История клиента</span>
-                    </div>
-                    {(historyByExercise[historyCacheKey(entry.exercise.id)] ?? []).length > 0 ? (
-                      <div className="space-y-2">
-                        <PerformanceTrend key={entry.exercise.id} label="Вес последнего подхода · загруженная история" unit="кг"
-                          points={[...(historyByExercise[historyCacheKey(entry.exercise.id)] ?? [])].reverse().filter(item=>item.measurementType!=='time').map(item => ({ date: item.date ?? 'Без даты', value: item.lastWeight, detail: formatPerformance(item.lastWeight,item.lastReps,item.lastDurationSeconds,item.weightUnit,item.measurementType) }))} />
-                        {historyByExercise[historyCacheKey(entry.exercise.id)]!.map((item, historyIndex) => (
-                          <div key={`${item.workoutName}-${item.date}-${historyIndex}`} className="rounded-md bg-white px-2.5 py-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-xs font-medium text-gray-800 truncate">{item.workoutName}</p>
-                              <span className="text-[10px] text-gray-400 shrink-0">{item.date ?? 'Без даты'}</span>
-                            </div>
-                            {historyIndex === 0 && (
-                              <p className="mt-1 text-xs font-medium text-gray-700">
-                                Последний раз: {formatPerformance(item.lastWeight,item.lastReps,item.lastDurationSeconds,item.weightUnit,item.measurementType)}
-                              </p>
-                            )}
-                            <p className="text-xs text-gray-500 mt-1">
-                              {item.setCount} подх. · {item.avgWeight ? `${formatWeight(item.avgWeight,item.weightUnit)} ср.` : 'вес не указан'}{item.measurementType==='time'?` · ${item.lastDurationSeconds??'—'} сек`:` · повт. ${item.repsRange}`}
-                            </p>
-                            <ExerciseVariationHistory type={entry.exercise.variation_type} values={item.variations} />
-                            {item.notes && <p data-no-translate className="text-xs text-gray-400 mt-1 line-clamp-2">{item.notes}</p>}
-                          </div>
-                        ))}
-                        {historyNextPage[historyCacheKey(entry.exercise.id)] !== null && historyNextPage[historyCacheKey(entry.exercise.id)] !== undefined && (
-                          <button type="button" disabled={historyLoadingId === entry.exercise.id}
-                            onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[historyCacheKey(entry.exercise.id)]!)}
-                            className="btn-ghost w-full py-2 text-xs text-primary-600">
-                            {historyLoadingId === entry.exercise.id ? 'Загружаем…' : 'Показать ещё'}
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <p className={`text-xs ${historyErrorId === entry.exercise.id ? 'text-red-400' : 'text-gray-400'}`}>
-                        {historyLoadingId === entry.exercise.id
-                          ? 'Проверяем историю…'
-                          : historyErrorId === entry.exercise.id
-                            ? 'Не удалось загрузить историю'
-                            : !activeClientId ? 'Выберите клиента, чтобы увидеть историю'
-                              : historyByExercise[historyCacheKey(entry.exercise.id)] === undefined ? 'История ещё не загружена'
-                                : 'Ранее не выполнялось'}
-                      </p>
-                    )}
-                    {activeClientId && historyLoadingId !== entry.exercise.id && (historyErrorId === entry.exercise.id || historyByExercise[historyCacheKey(entry.exercise.id)] === undefined) && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, 0)}>{historyErrorId === entry.exercise.id ? 'Повторить загрузку' : 'Загрузить историю'}</button>}
-                    {(historyByExercise[historyCacheKey(entry.exercise.id)] ?? []).length === 0 && historyNextPage[historyCacheKey(entry.exercise.id)] != null && <button type="button" disabled={Boolean(historyLoadingId)} className="btn-ghost text-xs" onClick={() => void fetchExerciseHistoryPage(entry.exercise.id, historyNextPage[historyCacheKey(entry.exercise.id)]!)}>Проверить более ранние тренировки</button>}
-                  </div>
-                  </details>
+                  {activeClientId&&<BuilderHistoryBlock key={historyScope+entry.tempId} previous={previous} items={historyByExercise[historyCacheKey(entry.exercise.id)]??[]} type={entry.exercise.variation_type} loading={historyLoadingId===entry.exercise.id} error={historyErrorId===entry.exercise.id} hasMore={historyNextPage[historyCacheKey(entry.exercise.id)]!=null} onMore={()=>void fetchExerciseHistoryPage(entry.exercise.id,historyNextPage[historyCacheKey(entry.exercise.id)]??0)} onRetry={()=>void fetchExerciseHistoryPage(entry.exercise.id,0)} onApply={!entry.hasPerformedSets?()=>applyPreviousValues(entry):undefined} />}
+                  <BuilderLoadEditor entry={entry} onMode={mode=>setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,planningMode:mode}:e))} onField={(field,value)=>updateEntry(entry.tempId,field as keyof WorkoutEntry,value)} onSets={sets=>{
+                    markEntriesDirty();setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,sets:sets.length,initialSets:sets,copySources:undefined,weight:sets[0]?.weight??null,reps:sets[0]?.reps??0,durationSeconds:sets[0]?.duration_seconds??null}:e));
+                  }} />
+                  <details className="cf-disclosure"><summary className="min-h-11 text-sm">Параметры · {entry.initialSets&&new Set(entry.initialSets.map(set=>set.rpe??null)).size>1?'RPE по подходам · ':entry.rpe!=null?'RPE '+entry.rpe+' · ':''}отдых {entry.rest} с</summary><div className="space-y-3 px-3 pb-3">
+                    <div className="grid grid-cols-2 gap-3"><label className="text-xs text-gray-600">Целевой RPE<ZeroClearingNumberInput value={entry.rpe} min={0} max={10} step={0.5} className="input-field mt-1 text-center" onValueChange={v=>updateEntry(entry.tempId,'rpe',v===''?null:Number(v))} aria-label="Целевой RPE" /></label><label className="text-xs text-gray-600">Отдых, с<ZeroClearingNumberInput value={entry.rest} min={0} className="input-field mt-1 text-center" onValueChange={v=>updateEntry(entry.tempId,'rest',v===''?0:Number(v))} aria-label="Отдых" /></label></div>
+                    <div className="flex flex-wrap gap-3"><MeasurementHeading kind="weight" weightUnit={entry.weightUnit} measurementType={entry.measurementType} hasSecondValues={entry.reps!==0||entry.durationSeconds!=null||Boolean(entry.initialSets?.some(set=>set.reps!==0||set.duration_seconds!=null))} disabled={saving} onChange={(choice,clear)=>changeEntryMeasurement(entry.tempId,choice,clear)} /><MeasurementHeading kind="second" weightUnit={entry.weightUnit} measurementType={entry.measurementType} hasSecondValues={entry.reps!==0||entry.durationSeconds!=null||Boolean(entry.initialSets?.some(set=>set.reps!==0||set.duration_seconds!=null))} disabled={saving} onChange={(choice,clear)=>changeEntryMeasurement(entry.tempId,choice,clear)} /></div>
+                  </div></details>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2"><details className="text-sm text-gray-600"><summary className="min-h-11 cursor-pointer py-3">Действия упражнения</summary><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost min-h-11 px-3" onClick={()=>moveEntry(entry.tempId,'up')}>Выше</button><button type="button" className="btn-ghost min-h-11 px-3" onClick={()=>moveEntry(entry.tempId,'down')}>Ниже</button><button type="button" className="btn-ghost min-h-11 px-3 text-red-600" onClick={()=>{if(window.confirm('Удалить упражнение из текущего плана?'))removeEntry(entry.tempId);}}>Удалить упражнение</button></div></details></div>
                   {client?.limitations && entry.exercise.muscle_group === 'Ноги' && (
                     <div className="flex items-center gap-1.5 p-2 bg-amber-50 rounded-lg border border-amber-100">
                       <AlertCircle className="w-3.5 h-3.5 text-amber-500" /><p className="text-xs text-amber-700">Ограничение клиента: <span data-no-translate>{client.limitations}</span></p>
@@ -1390,22 +1308,10 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div></div>
       )}
 
-      {entries.length === 0 && (
-        <div className="px-4 mt-8">
-          <div className="text-center">
-            <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3"><Dumbbell className="w-7 h-7 text-gray-300" /></div>
-            <p className="text-sm font-medium text-gray-600">Начните создавать тренировку</p>
-            <p className="text-xs text-gray-400 mt-1">Добавьте упражнения или выберите шаблон</p>
-          </div>
-          {activeClientId && (
-            <PreviousWorkoutsStrip
-              clientId={activeClientId}
-              excludeWorkoutId={workoutId}
-              onCopyWorkout={copyPreviousWorkout}
-            />
-          )}
-        </div>
-      )}
+      {entries.length===0&&<div className="px-4 mt-4">
+        {activeClientId?<PreviousWorkoutsStrip variant="builder" clientId={activeClientId} excludeWorkoutId={workoutId} onCopyWorkout={copyPreviousWorkout} />:<p className="text-sm text-gray-600">Выберите клиента, добавьте упражнения или используйте шаблон.</p>}
+        <button type="button" className="btn-ghost min-h-11 mt-2 w-full text-sm text-primary-600" onClick={()=>setShowTplPicker(true)}>Выбрать шаблон</button>
+      </div>}
 
       {(!draftStored||!editSession.recoveryAvailable) && dirty && <p role="alert" className="mx-4 mt-3 text-xs text-amber-700">Не удалось сохранить черновик на устройстве. Не закрывайте приложение до сохранения на сервере. <button type="button" className="underline" onClick={downloadBuilderDraft}>Скачать черновик</button></p>}
 
