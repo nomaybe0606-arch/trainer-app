@@ -13,7 +13,8 @@ let kg=60;for(let i=0;i<1000;i++){m.displayWeight(kg,'lb');m.displayWeight(kg,'k
 check(m.weightInKg(Number(m.normalizeWorkoutNumber('100,25')),'lb')===100.25*0.45359237,'Comma decimal is normalized before a single unit conversion');
 for(const [name,type] of [['Планка на локтях','time'],['Удержание стульчика у стены','time'],['Удержание дисков пальцами','time'],['Планка с движением корпуса назад','reps'],['Жим лёжа','reps'],['Берпи','reps'],['Волны с канатами','reps']])check(m.recommendedMeasurement(name)===type,'Recommendation is explicit for '+name);
 const historyRow=(id,unit,type,weight,reps,seconds)=>({id,name:id,scheduled_date:'2026-11-19',completed_at:null,workout_exercises:[{id:'ex-'+id,exercise_id:'lib',order_index:0,notes:'Note',weight_unit:unit,measurement_type:type,workout_exercise_sets:[{workout_exercise_id:'ex-'+id,set_number:1,weight,reps,duration_seconds:seconds,completed:true,variation_value:null}]}]});
-const records=m.buildExerciseHistoryItems([historyRow('old',undefined,undefined,60,10,null),historyRow('pounds','lb','reps',45.359237,10,null),historyRow('seconds','kg','time',null,0,90)]);
+const historyRecords=m.buildExerciseHistoryItems([historyRow('old',undefined,undefined,60,10,null),historyRow('pounds','lb','reps',45.359237,10,null),historyRow('seconds','kg','time',null,0,90)]);
+const records=['old','pounds','seconds'].map(id=>historyRecords.find(item=>item.workoutId===id));
 check(records[0].weightUnit==='kg'&&records[0].measurementType==='reps'&&records[0].lastWeight===60,'Old history defaults to kg and repetitions without consulting catalog recommendations');
 check(m.formatPerformance(records[1].lastWeight,10,null,records[1].weightUnit,records[1].measurementType)==='100 lb × 10 повт.','History displays pounds in originally selected unit');
 check(m.formatWeight(records[1].avgWeight,'lb')==='100 lb','History averages never round canonical kg before displaying the original unit');

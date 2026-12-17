@@ -1,3 +1,4 @@
+import PlannedSetsEditor from './PlannedSetsEditor';
 import Dumbbell from './CoachModeDumbbellIcon';
 import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
 import {draftSlots} from '../lib/draftSlots';
@@ -53,7 +54,7 @@ import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workout
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
-import { copiedWorkoutExercisePlan } from '../lib/workoutCopy';
+import { copiedWorkoutExercisePlan, updatePlannedSets, type WorkoutCopyMode } from '../lib/workoutCopy';
 import { dissolveExerciseGroup, dissolveSingletonGroups, moveLogicalBlock, normalizeExerciseGroupOrders } from '../lib/exerciseGroups';
 import SwipeActionSurface from './SwipeActionSurface';
 import { orderCatalogForFavorites } from '../lib/personalization';
@@ -62,6 +63,8 @@ import ProFeatureNotice from './ProFeatureNotice';
 
 export interface WorkoutEntry extends ExerciseMeasurement {
   measurementClearConfirmed?: boolean;
+  copySources?: string[];
+  hasPerformedSets?: boolean;
   tempId: string;
   workoutExerciseId?: string;
   exercise: Exercise;
@@ -298,7 +301,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const replaceBuilderExercise = (exercise: Exercise) => {
     if (!replacementEntryId) return;
     setEntries(current => current.map(entry => entry.tempId === replacementEntryId
-      ? replaceExercisePreservingPlan(entry, exercise)
+      ? {...replaceExercisePreservingPlan(entry, exercise),copySources:undefined,initialSets:entry.initialSets?.map(set=>({...set,variation_value:entry.exercise.variation_type===exercise.variation_type?set.variation_value:null}))}
       : entry));
     markEntriesDirty();
     setReplacementEntryId(null);
@@ -516,6 +519,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     const loadedEntries = workout.workout_exercises.map(exercise => ({
       tempId: crypto.randomUUID(),
       workoutExerciseId: exercise.id,
+      hasPerformedSets:exercise.workout_exercise_sets.some(s=>s.completed),
+      initialSets:exercise.workout_exercise_sets.slice().sort((a,b)=>a.set_number-b.set_number).map(s=>({weight:s.weight==null?null:Number(s.weight),reps:s.reps,duration_seconds:s.duration_seconds??null,rpe:s.rpe==null?null:Number(s.rpe),variation_value:s.variation_value})),
       exercise: exercise.exercise!,
       sets: exercise.prescribed_sets,
       reps: exercise.prescribed_reps,
@@ -546,7 +551,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     markEntriesDirty();
     setEntries(current => current.map(entry => entry.tempId === id ? {
       ...entry, ...choice,
-      ...(measurementTypeOf(entry.measurementType)!==choice.measurementType ? {reps:0,durationSeconds:null,initialSets:undefined,measurementClearConfirmed:entry.measurementClearConfirmed||clear} : {}),
+      ...(measurementTypeOf(entry.measurementType)!==choice.measurementType ? {reps:0,durationSeconds:null,initialSets:entry.initialSets?.map(set=>({...set,reps:0,duration_seconds:null})),measurementClearConfirmed:entry.measurementClearConfirmed||clear} : {}),
     } : entry));
   };
 
@@ -603,9 +608,17 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const updateEntry = (tempId: string, field: keyof WorkoutEntry, value: WorkoutEntry[keyof WorkoutEntry]) => {
     markEntriesDirty();
-    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, [field]: value, initialSets:undefined } : e));
+    setEntries(prev => prev.map(e => e.tempId === tempId ? { ...e, [field]: value, initialSets:updatePlannedSets(e,field,value) } : e));
   };
 
+  const applyPreviousValues=(entry:WorkoutEntry)=>{
+    const history=latestByExercise[entry.exercise.id];
+    const match=history&&[history,...(history.comparisonHistory??[])].find(h=>weightUnitOf(h.weightUnit)===weightUnitOf(entry.weightUnit)&&measurementTypeOf(h.measurementType)===measurementTypeOf(entry.measurementType)&&new Set(h.performedSets.map(s=>s.sourceExerciseId)).size<=1);
+    if(!match||entry.hasPerformedSets)return;
+    if(!window.confirm('Заменить показатели этого упражнения предыдущими выполненными подходами?'))return;
+    const initialSets=match.performedSets.map(set=>({weight:set.weight,reps:set.reps,duration_seconds:set.durationSeconds,rpe:entry.rpe,variation_value:set.variation??null}));
+    markEntriesDirty();setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,sets:initialSets.length,initialSets,weight:initialSets[0]?.weight??null,reps:initialSets[0]?.reps??0,durationSeconds:initialSets[0]?.duration_seconds??null,copySources:initialSets.map(()=>'actual')}:e));
+  };
   const createFallbackEntries = (template: WorkoutTemplate) => {
     const key = template.name.toLowerCase();
     const fallback = READY_TEMPLATE_FALLBACKS[key] ?? READY_TEMPLATE_FALLBACKS[template.category.toLowerCase()];
@@ -678,11 +691,16 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     setShowTplPicker(false);
   };
 
-  const copyPreviousWorkout = (workout: PreviousWorkoutPlan) => {
+  const copyPreviousWorkout = (workout: PreviousWorkoutPlan, mode: WorkoutCopyMode = 'repeat') => {
+    if(workout.clientId!==activeClientId)return;
+    if((entriesRef.current.length||dirtyRef.current) && !window.confirm('Заменить текущую программу? Несохранённые изменения будут заменены.'))return;
+    const groupIds=new Map<string,string>(), slotIds=new Map<string,string>();
+    const fresh=(map:Map<string,string>,id:string|null)=>{if(!id)return null;if(!map.has(id))map.set(id,crypto.randomUUID());return map.get(id)!;};
     setEntries(workout.exercises.map(item => ({
       tempId: crypto.randomUUID(),
       exercise: item.exercise,
-      ...copiedWorkoutExercisePlan(item),
+      ...copiedWorkoutExercisePlan(item,mode),
+      groupId:fresh(groupIds,item.groupId),groupSlotId:fresh(slotIds,item.groupSlotId),groupOrder:item.groupOrder,continuationIndex:item.continuationIndex,roundOffset:item.roundOffset,
     })));
     setWorkoutName(workout.name);
     setSelectedTemplateId('');
@@ -874,7 +892,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           const acknowledged=editSession.baseline?.workout_exercises??[];
           const identities=new Map(entriesToSave.map((entry,i)=>[entry.tempId,acknowledged[i]?.id]));
           const next=entriesRef.current.map(entry=>({...entry,workoutExerciseId:identities.get(entry.tempId)??entry.workoutExerciseId,
-            ...(identities.has(entry.tempId)?{measurementClearConfirmed:false,initialSets:undefined}:{})}));
+            ...(identities.has(entry.tempId)?{measurementClearConfirmed:false}:{})}));
           entriesRef.current=next;setEntries(next);
           if (builderRevisionRef.current !== saveRevision || !mountedRef.current || !isTrainerIdentityCurrent(saveIdentity)) return;
           // Save as CLIENT template if requested (from client profile context)
@@ -966,7 +984,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       if(fromAi&&dirtyRef.current)return;
       editSession.acceptServer(detail);
       restoredDraft.current=true;workoutUpdatedAtRef.current=detail.updated_at;
-      const loaded=detail.workout_exercises.map(e=>({tempId:crypto.randomUUID(),workoutExerciseId:e.id,exercise:e.exercise!,sets:e.prescribed_sets,reps:e.prescribed_reps,rpe:e.prescribed_rpe,rest:e.rest_seconds,weight:e.prescribed_weight??null,weightUnit:weightUnitOf(e.weight_unit),measurementType:measurementTypeOf(e.measurement_type),durationSeconds:e.prescribed_duration_seconds??null,groupId:e.group_slot?.group_id??null,groupSlotId:e.group_slot_id,groupOrder:e.group_slot?.position??null,continuationIndex:e.continuation_index,roundOffset:e.round_offset}));
+      const loaded=detail.workout_exercises.map(e=>({tempId:crypto.randomUUID(),workoutExerciseId:e.id,exercise:e.exercise!,hasPerformedSets:e.workout_exercise_sets.some(s=>s.completed),initialSets:e.workout_exercise_sets.slice().sort((a,b)=>a.set_number-b.set_number).map(s=>({weight:s.weight==null?null:Number(s.weight),reps:s.reps,duration_seconds:s.duration_seconds??null,rpe:s.rpe==null?null:Number(s.rpe),variation_value:s.variation_value})),sets:e.prescribed_sets,reps:e.prescribed_reps,rpe:e.prescribed_rpe,rest:e.rest_seconds,weight:e.prescribed_weight??null,weightUnit:weightUnitOf(e.weight_unit),measurementType:measurementTypeOf(e.measurement_type),durationSeconds:e.prescribed_duration_seconds??null,groupId:e.group_slot?.group_id??null,groupSlotId:e.group_slot_id,groupOrder:e.group_slot?.position??null,continuationIndex:e.continuation_index,roundOffset:e.round_offset}));
       entriesRef.current=loaded;setEntries(loaded);setWorkoutName(detail.name);setWorkoutDate(detail.scheduled_date??'');setWorkoutTime(detail.scheduled_time?.substring(0,5)??'');setSelectedClientId(detail.client_id);dirtyRef.current=false;setDirty(false);
       storeBuilderDraft(retainedDraftKey,{...draftNow(),dirty:false});
     }catch{alert('Сверка не завершена. Текущие правки остаются на экране; не закрывайте его до сохранения или скачивания копии.');}
@@ -1243,7 +1261,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
                   <p className="text-sm font-semibold text-gray-900">{entry.exercise.name}</p>
                   {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
-                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.sets}×{measurementTypeOf(entry.measurementType)==='time'?`${entry.durationSeconds??'—'} сек`:entry.reps}{entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{entry.weight ? ` · ${formatWeight(entry.weight,entry.weightUnit)}` : ''}</p>
+                  <p className="text-xs text-gray-400">{entry.exercise.muscle_group} &middot; {entry.initialSets?`${entry.sets} подх. · индивидуальный план`:`${entry.sets}×${measurementTypeOf(entry.measurementType)==='time'?`${entry.durationSeconds??'—'} сек`:entry.reps}`}{!entry.initialSets&&entry.rpe ? ` @ ${entry.rpe} RPE` : ''}{!entry.initialSets&&entry.weight ? ` · ${formatWeight(entry.weight,entry.weightUnit)}` : ''}</p>
                   {latestByExercise[entry.exercise.id] && <p className="mt-0.5 text-xs text-gray-500" aria-label="Предыдущий результат, только для просмотра">
                     Ранее: {latestByExercise[entry.exercise.id]!.performedSets.length} подх. · {formatPerformance(latestByExercise[entry.exercise.id]!.lastWeight,latestByExercise[entry.exercise.id]!.lastReps,latestByExercise[entry.exercise.id]!.lastDurationSeconds,latestByExercise[entry.exercise.id]!.weightUnit,latestByExercise[entry.exercise.id]!.measurementType)}
                   </p>}
@@ -1255,6 +1273,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementEntryId(entry.tempId)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
                     <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => removeEntry(entry.tempId)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
                   </div>
+                  {entry.initialSets && <p className="text-xs text-gray-500">Общие значения применяются ко всем подходам. Ниже можно изменить каждый отдельно.</p>}
                   <div className="cf-builder-fields">
                     {[
                       { label: exerciseWeightLabel(entry.exercise.equipment).replace('кг',weightUnitLabel(entry.weightUnit)), val: displayWeight(entry.weight,entry.weightUnit) ?? '', field: 'weight' },
@@ -1278,6 +1297,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       </div>
                     ))}
                   </div>
+                  {entry.initialSets && <PlannedSetsEditor sets={entry.initialSets} measurement={entry} variationType={entry.exercise.variation_type} sources={entry.copySources} disabled={entry.hasPerformedSets||saving} onChange={sets=>{markEntriesDirty();setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,initialSets:sets}:e));}} />}
+                  {latestByExercise[entry.exercise.id] && !entry.hasPerformedSets && <button type="button" className="btn-ghost min-h-11 text-xs text-primary-600" onClick={()=>applyPreviousValues(entry)}>Использовать прошлые показатели</button>}
                   {latestByExercise[entry.exercise.id] && <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-xs text-gray-600" aria-label="Подходы прошлой тренировки, только для просмотра">
                     <p className="font-medium text-gray-700">Прошлая тренировка · {latestByExercise[entry.exercise.id]!.date ?? 'без даты'}</p>
                     <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">{latestByExercise[entry.exercise.id]!.performedSets.map(set => <span key={set.setNumber}>

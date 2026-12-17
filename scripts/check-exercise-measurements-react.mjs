@@ -29,6 +29,7 @@ const sdk={
    async maybeSingle(){return{data:rows()[0]??null,error:null};},then(resolve){return Promise.resolve({data:rows(),error:null}).then(resolve);}};return query;
  },
  rpc(name,args={}){return{abortSignal:async()=>{
+  if(name==='workout_repeat_contract')return{data:1,error:null};
   if(name==='workout_measurement_contract')return{data:contract,error:null};
   if(name==='begin_workouts')return{data:{server_now:new Date().toISOString(),completion_deadlines:{}},error:null};
   if(name==='get_workout_edit_snapshot')return{data:copy(db.get(args.p_workout_id)),error:null};
@@ -77,7 +78,7 @@ const change=async(el,value)=>{assert(el);await act(async()=>{el.focus();Simulat
 try{
  await render();await click([...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Жим лёжа')));
  check(document.querySelectorAll('[data-measurement-heading]').length===2&&heading('weight').textContent.includes('кг'),'Real running editor adds only the two column headings');
- check(document.body.textContent.includes('100 lb')&&document.body.textContent.includes('132% от базы'),'Microhistory keeps original lb while progress compares 60 kg against normalized 100 lb');
+ check(document.body.textContent.includes('100 lb')&&!document.body.textContent.includes('132% от базы'),'Microhistory keeps original lb without comparison across different unit settings');
  await choose('weight','Фунты (lb)');
  check(db.get('a').workout_exercises[0].weight_unit==='lb'&&db.get('a').workout_exercises[0].workout_exercise_sets[0].weight===60&&input('Вес').value==='132.28','Unit change persists display preference without changing canonical kg');
  await change(input('Вес'),'100');
@@ -106,12 +107,12 @@ try{
  const copySource=workout('copy-source',exercise('copy-old',45.359237));copySource.status='completed';copySource.workout_exercises[0].weight_unit='lb';copySource.workout_exercises[0].workout_exercise_sets[1].weight=54.4310844;copySource.workout_exercises[0].workout_exercise_sets.forEach(s=>s.completed=true);db.set(copySource.id,copySource);
  const previous=await m.loadPreviousWorkoutPlan(copySource.id),previousExercise=previous.exercises[0];
  const copyId=await m.saveWorkoutPlan({clientId:'client',name:'Copied fixture',scheduledDate:'2026-11-21',scheduledTime:null,editSession:new m.WorkoutEditSession('fixture',null),entries:[{exercise:library,...m.copiedWorkoutExercisePlan(previousExercise)}]});
- check(db.get(copyId).workout_exercises[0].weight_unit==='lb'&&db.get(copyId).workout_exercises[0].workout_exercise_sets.every(s=>s.weight===null&&s.reps===0&&s.duration_seconds===null&&s.rpe===null&&!s.completed),'Copy preserves lb display while new sets have no past results');
+ check(db.get(copyId).workout_exercises[0].weight_unit==='lb'&&db.get(copyId).workout_exercises[0].workout_exercise_sets.every((s,i)=>s.weight===previousExercise.performedSets[i].weight&&s.reps===previousExercise.performedSets[i].reps&&s.duration_seconds===null&&!s.completed),'Copy preserves individual targets and lb display with no completed flags');
  check(previousExercise.performedSets[0].weight===45.359237&&previousExercise.performedSets[1].weight===54.4310844,'Copy does not change canonical historical weights');
  for(const weightUnit of ['kg','lb'])for(const measurementType of ['reps','time']){
   const seed={...previousExercise,weightUnit,measurementType,durationSeconds:90};
-  const plan=m.copiedWorkoutExercisePlan(seed);
-  check(plan.weightUnit===weightUnit&&plan.measurementType===measurementType&&plan.sets===2&&plan.weight===null&&plan.reps===0&&plan.durationSeconds===null&&plan.rpe===null&&!plan.initialSets,'Copy clears actual results while preserving '+weightUnit+'/'+measurementType);
+  const plan=m.copiedWorkoutExercisePlan(seed,'structure');
+  check(plan.weightUnit===weightUnit&&plan.measurementType===measurementType&&plan.sets===2&&plan.weight===null&&plan.reps===0&&plan.durationSeconds===null&&plan.rpe===null&&plan.initialSets.every(s=>s.weight===null&&s.reps===0&&s.duration_seconds===null),'Structure copy leaves empty targets while preserving '+weightUnit+'/'+measurementType);
  }
  const template=await m.createWorkoutTemplate('Timed fixture','trainer',[{exercise:library,sets:2,reps:0,rpe:null,rest:90,weight:45.359237,weightUnit:'lb',measurementType:'time',durationSeconds:60}]);
  check(template.ok&&templateRows[0].weight_unit==='lb'&&templateRows[0].target_weight===45.359237&&templateRows[0].target_duration_seconds===60,'Actual template service preserves canonical prescriptions and display units');
@@ -132,24 +133,24 @@ try{
  check(!draft.entries[0].measurementClearConfirmed&&!draft.entries[0].initialSets,'Acknowledged plan retires consumed clear/copy intent from the local draft');
  await render(true,emptyDraft);
  check(document.querySelector('input[aria-label="Вес (кг)"]').value===''&&document.querySelector('input[aria-label="Повторы"]').value==='','Unassigned builder numbers remain visibly empty instead of rendering a hidden zero');
- // Both creation entry points must repeat structure, not actual performances.
+ // Both entry points seed a new plan without execution flags.
  const emptyCopyDraft={...copy(initial),workoutName:'',entries:[],expanded:null};
  await render(true,emptyCopyDraft);
  await click(document.querySelector('button[aria-label="Повторить тренировку Workout copy-source"]'));
- check(draft.entries[0].weightUnit==='lb'&&draft.entries[0].sets===2&&draft.entries[0].reps===0&&draft.entries[0].weight===null&&draft.entries[0].durationSeconds===null&&!draft.entries[0].initialSets,'Real builder copy leaves values empty and preserves lb and set count');
+ check(draft.entries[0].weightUnit==='lb'&&draft.entries[0].sets===2&&draft.entries[0].reps===10&&draft.entries[0].weight===45.359237&&draft.entries[0].initialSets.map(s=>s.weight).join()==='45.359237,54.4310844','Real builder copies individual lb targets');
  const copiedDraft=copy(draft);await render(true,copiedDraft);
- check(draft.entries[0].weight===null&&draft.entries[0].reps===0&&!draft.entries[0].initialSets,'Restoring copied builder draft cannot reintroduce performed values');
+ check(draft.entries[0].initialSets.map(s=>s.weight).join()==='45.359237,54.4310844','Restoring copied draft retains independent targets');
  await click(button('Сохранить'));
  const savedBuilder=[...db.values()].filter(w=>w.id!=='copy-source'&&w.name==='Workout copy-source').at(-1);
- check(savedBuilder?.workout_exercises[0].workout_exercise_sets.every(s=>s.weight===null&&s.reps===0&&s.duration_seconds===null&&!s.completed),'Real builder persists empty copied sets via actual M44 plan service');
+ check(savedBuilder?.workout_exercises[0].workout_exercise_sets.every((s,i)=>s.weight===previousExercise.performedSets[i].weight&&s.reps===10&&!s.completed),'Real builder persists copied targets via actual plan service');
  const activeCopy=workout('a');activeCopy.workout_exercises=[];db.set('a',activeCopy);
  await act(async()=>root.render(null));cache.clear();localStorage.clear();sessionStorage.clear();
  await render();
  for(let i=0;i<20&&!document.querySelector('button[aria-label="Повторить тренировку Workout copy-source"]');i++)await settle();
  await click(document.querySelector('button[aria-label="Повторить тренировку Workout copy-source"]'));
- check(db.get('a').workout_exercises[0].weight_unit==='lb'&&db.get('a').workout_exercises[0].workout_exercise_sets.every(s=>s.weight===null&&s.reps===0&&s.duration_seconds===null&&!s.completed),'Real empty active workout copy persists empty values via actual M44 service');
+ check(db.get('a').workout_exercises[0].weight_unit==='lb'&&db.get('a').workout_exercises[0].workout_exercise_sets.every((s,i)=>s.weight===previousExercise.performedSets[i].weight&&s.reps===10&&!s.completed),'Real empty active workout copies independent targets through actual service');
  await render();await click([...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Жим лёжа')));
- check(input('Вес').value===''&&heading('weight').textContent.includes('lb'),'Reopened copied active workout has empty weight with correct lb heading');
+ check(input('Вес').value==='100'&&heading('weight').textContent.includes('lb'),'Reopened copied workout retains first lb target');
  check(db.get('copy-source').workout_exercises[0].workout_exercise_sets.map(s=>s.weight).join()==='45.359237,54.4310844','Neither copy entry point modifies completed source workout');
  console.log('Measurement editors checks PASS:',checks.length);
 }finally{writeFileSync(resolve(out,'results.json'),JSON.stringify({checks,calls:calls.map(c=>({command:c.p_command,operation:c.p_operation_id})),realEditorsAndServices:true,backend:'in-memory RPC adapter; SQL suite is separate',iphoneHardware:false},null,2));await act(async()=>root.unmount());cache.clear();dom.window.close();}

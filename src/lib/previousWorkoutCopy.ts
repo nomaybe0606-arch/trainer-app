@@ -4,6 +4,9 @@ import { weightUnitOf, measurementTypeOf, type ExerciseMeasurement } from './exe
 
 export interface PreviousWorkoutPlanExercise extends ExerciseMeasurement {
   notes: string | null;
+  plannedWeight?: number | null;
+  plannedReps?: number;
+  plannedDurationSeconds?: number | null;
   weight?: number | null;
   workoutExerciseId: string;
   exercise: Exercise;
@@ -26,10 +29,12 @@ export interface PreviousWorkoutPerformedSet {
   duration_seconds?: number | null;
   reps: number;
   rpe: number | null;
-  completed: boolean;
+  completed?: boolean | null;
+  variation_value?: string | null;
 }
 
 export interface PreviousWorkoutPlan {
+  clientId: string;
   id: string;
   name: string;
   notes: string | null;
@@ -57,6 +62,7 @@ interface WorkoutExerciseRow {
 }
 
 interface PreviousWorkoutAggregateRow {
+  client_id: string;
   id: string;
   name: string;
   notes: string | null;
@@ -88,7 +94,7 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
   const { data, error } = await supabase
     .from('workouts')
     .select(`
-      id, name, notes,
+      id, client_id, name, notes,
       workout_exercises(
         *,
         group_slot:workout_exercise_group_slots!workout_exercises_group_slot_fk(group_id, position),
@@ -110,6 +116,7 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
 
   return {
     id: workout.id,
+    clientId: workout.client_id,
     name: workout.name || 'Тренировка',
     notes: workout.notes,
     exercises: rows
@@ -117,6 +124,9 @@ async function loadPreviousWorkoutPlanUncached(workoutId: string, trainerId: str
       .map(row => ({
         workoutExerciseId: row.id,
         notes: row.notes,
+        plannedWeight: row.prescribed_weight ?? null,
+        plannedReps: row.prescribed_reps,
+        plannedDurationSeconds: row.prescribed_duration_seconds ?? null,
         exercise: row.exercise,
         prescribedSets: Math.max(0, Number(row.prescribed_sets) || 0),
         sets: row.workout_exercise_sets?.length ?? Math.max(0, Number(row.prescribed_sets) || 0),

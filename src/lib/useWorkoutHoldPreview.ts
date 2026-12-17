@@ -19,7 +19,7 @@ export interface WorkoutPreviewExercise extends ExerciseMeasurement {
   prescribed_sets: number;
   prescribed_reps: number;
   exercise: { name: string; muscle_group: string } | null;
-  sets: { set_number: number; weight: number|null; reps: number; duration_seconds?:number|null; completed: boolean }[];
+  sets: { set_number: number; weight: number|null; reps: number; duration_seconds?:number|null; completed?: boolean | null }[];
 }
 
 export interface WorkoutPreviewState {

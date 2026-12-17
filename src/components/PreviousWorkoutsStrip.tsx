@@ -1,9 +1,10 @@
 import { compareWorkoutHistory, workoutHistoryDate } from '../lib/workoutHistoryOrder';
 import Dumbbell from './CoachModeDumbbellIcon';
 import { Calendar, Copy, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import type { WorkoutCopyMode } from '../lib/workoutCopy';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getTrainerId, supabase } from '../lib/supabase';
+import { getTrainerId, supabase, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
 import { useWorkoutHoldPreview } from '../lib/useWorkoutHoldPreview';
 import WorkoutHoldPreview from './WorkoutHoldPreview';
 import { loadPreviousWorkoutPlan, type PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
@@ -31,11 +32,15 @@ interface PreviousWorkoutExercise {
 interface Props {
   clientId: string;
   excludeWorkoutId?: string;
-  onCopyWorkout?: (workout: PreviousWorkoutPlan) => void | Promise<void>;
+  onCopyWorkout?: (workout: PreviousWorkoutPlan, mode?: WorkoutCopyMode) => void | Promise<void>;
 }
 
 export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCopyWorkout }: Props) {
   const { preview, showPreview, closePreview } = useWorkoutHoldPreview();
+  const copyLock = useRef(false);
+  const mounted=useRef(true);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+  const currentClient = useRef(clientId);currentClient.current=clientId;
   const [copyingId, setCopyingId] = useState<string | null>(null);
   const { data: workouts = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['previous-workout-previews', getTrainerId(), clientId, excludeWorkoutId],
@@ -83,16 +88,22 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCo
   if (!clientId) return null;
   if (!isLoading && !isError && workouts.length === 0) return null;
 
-  const copyWorkout = async (workoutId: string) => {
-    if (!onCopyWorkout || copyingId) return;
+  const copyWorkout = async (workoutId: string, mode: WorkoutCopyMode = 'repeat') => {
+    if (!onCopyWorkout || copyLock.current) return;
+    copyLock.current=true;
+    const identity=captureTrainerIdentity();
     setCopyingId(workoutId);
     try {
-      await onCopyWorkout(await loadPreviousWorkoutPlan(workoutId));
+      const source=await loadPreviousWorkoutPlan(workoutId);
+      if(!mounted.current||currentClient.current!==clientId||!isTrainerIdentityCurrent(identity))return;
+      if(source.clientId!==clientId)throw new Error('Client changed');
+      await onCopyWorkout(source, mode);
     } catch (error) {
       console.error('Copy previous workout error:', error);
       alert('Не удалось повторить тренировку. Проверьте подключение и попробуйте ещё раз.');
     } finally {
-      setCopyingId(null);
+      copyLock.current=false;
+      if(mounted.current)setCopyingId(null);
     }
   };
 
@@ -135,9 +146,10 @@ export default function PreviousWorkoutsStrip({ clientId, excludeWorkoutId, onCo
               {workout.workout_exercises.length > 3 && <p className="text-[10px] text-gray-300">Ещё {workout.workout_exercises.length - 3}</p>}
             </div>
             </button>
-            {onCopyWorkout && <button type="button" disabled={Boolean(copyingId)} className="btn-ghost mt-2 min-h-10 w-full gap-1 text-xs text-primary-600" onClick={() => void copyWorkout(workout.id)}>
+            {onCopyWorkout && <button type="button" aria-label={`Повторить тренировку ${workout.name}`} disabled={Boolean(copyingId)} className="btn-ghost mt-2 min-h-10 w-full gap-1 text-xs text-primary-600" onClick={() => void copyWorkout(workout.id)}>
               {copyingId === workout.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />} Повторить
             </button>}
+            {onCopyWorkout && <details className="mt-1 text-xs text-gray-500"><summary className="cursor-pointer py-2">Другие действия</summary><button type="button" className="btn-ghost min-h-11 w-full text-xs" disabled={Boolean(copyingId)} onClick={()=>void copyWorkout(workout.id,'structure')}>Только структура</button></details>}
           </div>
         ))}
       </div>

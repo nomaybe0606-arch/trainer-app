@@ -68,7 +68,7 @@ import { loadLatestExercisePerformance, loadLatestExercisePerformances } from '.
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
-import { copiedWorkoutExercisePlan } from '../lib/workoutCopy';
+import { copiedWorkoutExercisePlan, type WorkoutCopyMode } from '../lib/workoutCopy';
 import {
   appendWorkoutSetState,
   removeWorkoutSetState,
@@ -1537,7 +1537,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
-  const copyPreviousWorkout = async (workout: PreviousWorkoutPlan) => {
+  const copyPreviousWorkout = async (workout: PreviousWorkoutPlan, mode: WorkoutCopyMode = 'repeat') => {
+    if(workout.clientId!==activeClientId)return;
     if (exercisesRef.current.length > 0 || workout.exercises.length === 0) return;
     setAutosaveStatus('saving');
     let copied = false;
@@ -1566,7 +1567,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           scheduledTime,
           entries: workout.exercises.map(item => ({
             exercise: { id: item.exercise.id },
-            ...copiedWorkoutExercisePlan(item),
+            ...copiedWorkoutExercisePlan(item,mode),
             groupId: item.groupId ? runtimeGroupIds.get(item.groupId) ?? null : null,
             groupSlotId: item.groupSlotId ? runtimeSlotIds.get(item.groupSlotId) ?? null : null,
             groupOrder: item.groupOrder,

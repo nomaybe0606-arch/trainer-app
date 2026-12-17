@@ -10,7 +10,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-const out=resolve('output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
+const out=resolve(process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
 const pg=process.argv.includes('--postgres')?await (await import('./lib/workoutEditorAuditPostgres.mjs')).startAuditPostgres(out):null;
 const serviceNames=['beginWorkouts','updateWorkoutSetValue','replaceWorkoutExercise','saveWorkoutSets','finishWorkout','addWorkoutSet','addWorkoutExerciseToPlan','deleteWorkoutSet','reorderWorkoutExercises','replaceRemainingWorkoutExerciseSets','rescheduleWorkout','saveWorkoutPlan','deleteWorkoutCompletely','readWorkoutEditSnapshot','changeWorkoutMeasurement','saveWorkoutSnapshot','updateWorkoutExerciseNote','resolveWorkoutPending','requireMeasurementContract'];
 const mocks={
@@ -27,7 +27,7 @@ const mocks={
 };
 const js=await build({entryPoints:['scripts/lib/workoutEditorAuditFixture.tsx'],bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'isolated-audit-boundaries',setup(b){
  b.onResolve({filter:/\/(supabase|hooks|workoutService|workoutDetail|exerciseHistoryService|useAndroidBack|useVisualViewportStyle|preferences|preferencesContext|ExerciseReplacementModal)$/},a=>({path:a.path.split('/').at(-1).replace('preferencesContext','preferences'),namespace:'fixture'}));
- b.onResolve({filter:/\/(PreviousWorkoutsStrip|SimilarExerciseField)$/},()=>({path:'empty',namespace:'fixture'}));
+ b.onResolve({filter:process.argv.includes('--repeat')?/\/(SimilarExerciseField)$/:/\/(PreviousWorkoutsStrip|SimilarExerciseField)$/},()=>({path:'empty',namespace:'fixture'}));
  b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path],loader:'tsx',resolveDir:process.cwd()}));
 }}]});
 const css=(await postcss([tailwindcss()]).process(readFileSync('src/index.css','utf8').replace(/^@import[^\n]+/gm,''),{from:resolve('src/index.css')})).css;
@@ -52,6 +52,27 @@ try{
  const enter=async(value,selector=input,delay=0)=>{await evaluate(`${selector}.focus();${selector}.select()`);for(const text of value){await call('Input.insertText',{text});if(delay)await sleep(delay);}await settle();};
  const reset=async(mode='progression',options={})=>{await evaluate(`window.audit.reset(${JSON.stringify(mode)},${JSON.stringify(options)})`);await settle();if(mode==='progression')await expand();};
  await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await call('Page.navigate',{url:pathToFileURL(resolve(out,'fixture.html')).href});await until('!!window.audit');await evaluate('window.audit.ready');
+ if(process.argv.includes('--repeat')){
+  const path=resolve('output/repeat-workouts-20261217');mkdirSync(path,{recursive:true});
+  const shot=async label=>{const screenshot=await call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(path,label+'.png'),Buffer.from(screenshot.data,'base64'));};
+  for(const [width,height,theme] of [[440,956,'light'],[320,690,'dark']]){
+   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});await evaluate(`document.documentElement.classList.toggle('dark',${JSON.stringify(theme==='dark')})`);
+   await reset('builder',{repeat:true});await until(`document.body.innerText.includes('Повторить')`);await clickText('Повторить');await expand();
+   check(await evaluate(`window.audit.lastDraft.entries[0].initialSets.map(s=>s.weight).join()==='40,60,80,80'`),'Repeat preserves distinct set weights '+width);
+   check(await evaluate(`window.audit.lastDraft.entries[0].initialSets.map(s=>s.reps).join()==='15,12,8,7'`),'Repeat preserves distinct repetitions '+width);
+   check(await evaluate(`!document.body.innerText.includes('Old exercise comment')&&!document.body.innerText.includes('Old workout comment')`),'Old comments remain historical '+width);
+   const sel=`document.querySelector('input[aria-label="Вес подхода 2"]')`;await enter('65',sel);await evaluate('document.activeElement.blur()');
+   check(await evaluate(`window.audit.lastDraft.entries[0].initialSets.map(s=>s.weight).join()==='40,65,80,80'`),'One target can be edited independently '+width);
+   await evaluate(`document.querySelector('input[aria-label="Вес подхода 1"]').closest('details').scrollIntoView({block:'start'})`);await shot('repeat-'+theme+'-'+width);
+   const before=await evaluate('JSON.stringify(window.audit.lastDraft.entries)');
+   await evaluate('window.confirm=()=>false');await clickText('Использовать прошлые показатели');
+   check(await evaluate('JSON.stringify(window.audit.lastDraft.entries)')===before,'Cancel preserves manually entered draft '+width);
+   await evaluate('window.confirm=()=>true');await clickText('Использовать прошлые показатели');
+   check(await evaluate(`window.audit.lastDraft.entries[0].initialSets[0].weight===111&&JSON.stringify(window.audit.lastDraft.entries[1])===JSON.stringify(JSON.parse(${JSON.stringify(before)})[1])`),'Single exercise copy leaves other exercise unchanged '+width);
+  }
+  await reset('builder',{repeat:true});await evaluate(`[...document.querySelectorAll('summary')].find(s=>s.textContent==='Другие действия').click()`);await clickText('Только структура');
+  check(await evaluate(`window.audit.lastDraft.entries[0].initialSets.every(s=>s.weight===null&&s.reps===0)`),'Structure mode clears load targets');
+ }else{
  await reset();
  for(const delay of [0,100])for(const value of ['15','60','100','120','12.5']){await evaluate('window.audit.calls.length=0');await enter(value,input,delay);if(value==='12.5')check(await evaluate(`!window.audit.calls.some(c=>c.write&&c.value===0)`),'Partial decimal never writes zero');await evaluate('document.activeElement.blur()');await settle();check(await evaluate(`${input}.value===${JSON.stringify(value)}&&window.audit.persisted().workout_exercises[0].workout_exercise_sets[0].weight===${Number(value)}`),`Typing ${value}, delay ${delay}ms: UI and fixture backend agree`);if(pg){const row=(await pg.inspect()).find(r=>r.id==='set-a');check(Number(row.weight)===Number(value),`Independent PostgreSQL readback ${value}, delay ${delay}ms`,{sqlWeight:row.weight});}}
  await evaluate(`window.audit.hold('write')`);await enter('60');check(await evaluate(`${input}.value==='60'&&document.body.innerText.includes('Сохраняем')`),'Pending save preserves complete focused input');await evaluate(`window.audit.release('write')`);await settle();
@@ -134,6 +155,7 @@ try{
  }
  await evaluate(`window.audit.picker('grip_width',false)`);await settle();await evaluate(`document.querySelector('[data-variation-trigger]').click()`);await settle();await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown'});await settle();
  defect(await evaluate(`document.activeElement.textContent==='Широкий'`),'Picker menu does not implement ArrowDown navigation');
+ }
  const screenshot=await call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(out,'picker.png'),Buffer.from(screenshot.data,'base64'));
 }finally{
  writeFileSync(resolve(out,verify?'verify-fixes.json':'audit.json'),JSON.stringify({mode:verify?'contract verification':'known-defect characterization',backend:pg?'native local PostgreSQL 18 via fixture HTTP adapter; not Supabase/Auth/RLS':'in-memory fixture; not PostgreSQL/Supabase',browser:'headless Chromium; not iOS/Android hardware',results},null,2));

@@ -65,7 +65,8 @@
     "timeweb:apply-empty": "node scripts/timeweb/apply-empty.mjs",
     "timeweb:smoke": "node --import ./experiments/coachflow-ai/node-loader.mjs scripts/timeweb/smoke-supabase.mjs",
     "timeweb:runtime-smoke": "node scripts/timeweb/runtime-smoke.mjs",
-    "check:coachmate": "node scripts/check-coachmate-release.mjs"
+    "check:coachmate": "node scripts/check-coachmate-release.mjs",
+    "check:workout-repeat": "node scripts/check-repeat-workout.mjs && node scripts/check-repeat-workout-db.mjs && node scripts/check-workout-editor-audit.mjs --repeat"
   },
   "dependencies": {
     "@capawesome/capacitor-live-update": "8.7.0",

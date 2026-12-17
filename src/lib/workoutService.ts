@@ -66,6 +66,12 @@ async function scheduleTarget(session:WorkoutEditSession,clientId:string,date:st
  if(error)throw error;if(!isTrainerIdentityCurrent(identity))throw Error('Trainer session changed');return data?{target_id:data.id,target_revision:data.edit_revision}:{};
 }
 export async function saveWorkoutPlan(input:WorkoutPlanInput){
+ if(input.entries.some(e=>e.workoutExerciseId&&e.initialSets?.length)){
+  const identity=captureTrainerIdentity();
+  const {data,error}=await withWorkoutRequestTimeout(signal=>supabase.rpc('workout_repeat_contract').abortSignal(signal));
+  if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY');
+  if(error||data!==1)throw new WorkoutWriteError('Для сохранения индивидуального плана требуется обновление сервера M48. Черновик сохранён.','CF_M48_REQUIRED');
+ }
  if(input.entries.some(e=>e.weightUnit==='lb'||e.measurementType==='time'||!!e.initialSets?.length))await requireMeasurementContract();
  await ensureTrainerProfile();const session=required(input.editSession);await session.drain().catch(()=>undefined);
  const time=input.scheduledTime?input.scheduledTime.substring(0,5)+':00':null;

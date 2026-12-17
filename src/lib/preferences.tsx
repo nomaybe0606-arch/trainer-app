@@ -284,6 +284,16 @@ const textDictionary: Record<string, string> = {
 };
 
 Object.assign(textDictionary, {
+  'План по подходам': 'Per-set targets',
+  'Показатели для нового выполнения': 'Targets for the new session',
+  'Использовать прошлые показатели': 'Use previous results',
+  'Только структура': 'Structure only',
+  'Другие действия': 'More actions',
+  'Целевой RPE': 'Target RPE',
+  'на основе выполнения': 'based on performed sets',
+  'на основе плана': 'based on saved plan',
+  'индивидуальный план': 'individual targets',
+  'Общие значения применяются ко всем подходам. Ниже можно изменить каждый отдельно.': 'Shared values apply to all sets. Edit each set separately below.',
   'Нижняя панель': 'Bottom navigation',
   'До 5 вкладок.': 'Up to 5 tabs.',
   'Разделы и их порядок': 'Sections and order',
