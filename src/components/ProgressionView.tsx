@@ -1216,7 +1216,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const removeExercise = async (exerciseId: string) => {
-    if (replacementLockRef.current || finishingRef.current) return;
+    if (replacementLockRef.current || finishingRef.current) return false;
     setAutosaveStatus('saving');
     try {
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
@@ -1235,9 +1235,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       markSavedIfIdle();
       await invalidateWorkoutDetail();
       await markRelatedWorkoutQueriesStale();
+      return true;
     } catch (error) {
       console.error('Delete exercise error:', error);
       setAutosaveStatus('error');
+      return false;
     }
   };
 
@@ -2085,7 +2087,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             return (
               <SwipeActionSurface key={ex.id} selected={selected}
                 disabled={status === 'completed' || selectionMode}
-                onDelete={status === 'completed' ? undefined : () => void removeExercise(ex.id)}
+                onDelete={status === 'completed' ? undefined : () => removeExercise(ex.id)}
                 holdProps={status === 'completed' || selectionMode ? undefined : bindExerciseActions({
                   actions: [
                     { id: 'select', label: 'Выбрать', icon: <Check className="h-4 w-4" />, onSelect: () => { setSelectionMode(true); setSelectedLogicalExerciseIds(new Set([logicalId])); } },

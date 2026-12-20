@@ -607,7 +607,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                   });
               return (
                 <SwipeActionSurface key={w.id} disabled={w.status === 'completed'}
-                  onDelete={w.status === 'completed' ? undefined : () => void deleteWorkout(w.id)} deleteLabel="Убрать">
+                  onDelete={w.status === 'completed' ? undefined : () => deleteWorkout(w.id)} deleteLabel="Убрать">
                 <div className="card overflow-hidden p-2.5 hover:border-gray-200 transition-colors">
                   <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-2">
                     <button

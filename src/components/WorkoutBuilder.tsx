@@ -557,11 +557,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const removeEntry = (tempId: string) => {
     const target = entriesRef.current.find(entry => entry.tempId === tempId);
-    if (!target) return;
+    if (!target) return false;
     const logicalId = logicalEntryId(target);
     markEntriesDirty();
     setEntries(prev => dissolveSingletonGroups(prev.filter(entry => logicalEntryId(entry) !== logicalId)));
     setSelectedEntryIds(current => { const next = new Set(current); next.delete(logicalId); return next; });
+    return true;
   };
 
   const moveEntry = (tempId: string, dir: 'up' | 'down') => setEntries(prev => {

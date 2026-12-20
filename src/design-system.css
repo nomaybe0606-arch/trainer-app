@@ -187,11 +187,16 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-swipe-foreground { position: relative; z-index: 1; background: var(--cf-surface); touch-action: pan-y; transition: transform 180ms cubic-bezier(.2,.8,.2,1), background-color 120ms ease, filter 90ms ease; }
 .cf-swipe-foreground[data-pressed=true]:not([data-swiping=true]) { transform: scale(.985); filter: brightness(.985); }
 /* Shared delete motion; full-swipe confirmation remains the caller's policy. */
-.cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-foreground { transform: translate3d(var(--cf-swipe-offset, 0px),0,0); transition: transform 240ms cubic-bezier(.22,.8,.25,1); }
+.cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-foreground { transform: translate3d(var(--cf-swipe-offset, 0px),0,0) scale(var(--cf-swipe-scale, 1)); opacity: var(--cf-swipe-opacity, 1); transition: transform 200ms cubic-bezier(.22,.8,.25,1), opacity 200ms ease; }
+.cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-foreground::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: var(--cf-swipe-dim, 0); pointer-events: none; }
+.cf-swipe-shell[data-removing=true] { pointer-events: none; background: transparent; transition: height 200ms cubic-bezier(.22,.8,.25,1), margin 200ms ease; }
+.cf-swipe-shell[data-removing=true] > .cf-swipe-foreground { opacity: 0; }
 .cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-delete { visibility: visible; opacity: var(--cf-swipe-action-opacity, 0); transform: translate3d(var(--cf-swipe-action-x, 26px),0,0) scale(var(--cf-swipe-action-scale, .78)); transform-origin: right center; transition: transform 240ms cubic-bezier(.22,.8,.25,1), opacity 240ms ease; }
+.cf-swipe-shell[data-animated-reveal=true][data-removing=true] > .cf-swipe-delete { opacity: 0; pointer-events: none; }
 .cf-swipe-shell[data-animated-reveal=true][data-dragging=true] > .cf-swipe-foreground,
 .cf-swipe-shell[data-animated-reveal=true][data-dragging=true] > .cf-swipe-delete { transition: none; will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
+  .cf-swipe-shell[data-removing=true],
   .cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-foreground,
   .cf-swipe-shell[data-animated-reveal=true] > .cf-swipe-delete { transition: none; }
 }

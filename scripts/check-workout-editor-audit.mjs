@@ -10,7 +10,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-const out=resolve(process.argv.includes('--builder-ui')?'output/builder-ux-20261217':process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
+const out=resolve(process.argv.includes('--swipe-delete')?'output/swipe-deletion-fix':process.argv.includes('--builder-ui')?'output/builder-ux-20261217':process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
 const pg=process.argv.includes('--postgres')?await (await import('./lib/workoutEditorAuditPostgres.mjs')).startAuditPostgres(out):null;
 const serviceNames=['beginWorkouts','updateWorkoutSetValue','replaceWorkoutExercise','saveWorkoutSets','finishWorkout','addWorkoutSet','addWorkoutExerciseToPlan','deleteWorkoutSet','reorderWorkoutExercises','replaceRemainingWorkoutExerciseSets','rescheduleWorkout','saveWorkoutPlan','deleteWorkoutCompletely','readWorkoutEditSnapshot','changeWorkoutMeasurement','saveWorkoutSnapshot','updateWorkoutExerciseNote','resolveWorkoutPending','requireMeasurementContract'];
 const mocks={
@@ -25,7 +25,7 @@ const mocks={
  ExerciseReplacementModal:`import React from 'react';export default function Replacement({onSelect}){return <div role="dialog">{window.audit.library.map(e=><button key={e.id} onClick={()=>onSelect(e)}>Use {e.id}</button>)}</div>}`,
  empty:`export default function Empty(){return null;}`,
 };
-const js=await build({entryPoints:['scripts/lib/workoutEditorAuditFixture.tsx'],bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'isolated-audit-boundaries',setup(b){
+const js=await build({entryPoints:[process.argv.includes('--swipe-delete')?'scripts/lib/swipeDeletionFixture.tsx':'scripts/lib/workoutEditorAuditFixture.tsx'],bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'isolated-audit-boundaries',setup(b){
  b.onResolve({filter:/\/(supabase|hooks|workoutService|workoutDetail|exerciseHistoryService|useAndroidBack|useVisualViewportStyle|preferences|preferencesContext|ExerciseReplacementModal)$/},a=>({path:a.path.split('/').at(-1).replace('preferencesContext','preferences'),namespace:'fixture'}));
  b.onResolve({filter:(process.argv.includes('--repeat')||process.argv.includes('--builder-ui'))?/\/(SimilarExerciseField)$/:/\/(PreviousWorkoutsStrip|SimilarExerciseField)$/},()=>({path:'empty',namespace:'fixture'}));
  b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path],loader:'tsx',resolveDir:process.cwd()}));
@@ -52,7 +52,9 @@ try{
  const enter=async(value,selector=input,delay=0)=>{await evaluate(`${selector}.focus();${selector}.select()`);for(const text of value){await call('Input.insertText',{text});if(delay)await sleep(delay);}await settle();};
  const reset=async(mode='progression',options={})=>{await evaluate(`window.audit.reset(${JSON.stringify(mode)},${JSON.stringify(options)})`);await settle();if(mode==='progression')await expand();};
  await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await call('Page.navigate',{url:pathToFileURL(resolve(out,'fixture.html')).href});await until('!!window.audit');await evaluate('window.audit.ready');
- if(process.argv.includes('--builder-ui')){
+ if(process.argv.includes('--swipe-delete')){
+ await (await import('./lib/swipeDeletionAssertions.mjs')).auditSwipeDeletion({call,evaluate,check,until,out});
+ }else if(process.argv.includes('--builder-ui')){
  await (await import('./lib/builderUxAssertions.mjs')).auditBuilderUx({call,evaluate,reset,until,settle,enter,clickText,check,out});
  }else if(process.argv.includes('--repeat')){
   const path=resolve('output/repeat-workouts-20261217');mkdirSync(path,{recursive:true});

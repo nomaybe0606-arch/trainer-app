@@ -110,7 +110,7 @@ export default function ClientsScreen({ onNavigate }: Props) {
           </div>
         ) : (
           filtered.map(c => (
-            <SwipeActionSurface key={c.id} disabled={c.access_locked} onDelete={c.access_locked ? undefined : () => setDeleteClientId(c.id)}
+            <SwipeActionSurface requestOnly key={c.id} disabled={c.access_locked} onDelete={c.access_locked ? undefined : () => setDeleteClientId(c.id)}
               holdProps={bindClientActions({
                 actions: c.access_locked ? [] : [{ id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => setDeleteClientId(c.id) }],
               })}>

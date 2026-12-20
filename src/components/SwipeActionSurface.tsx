@@ -8,7 +8,9 @@ type HoldProps = Pick<HTMLAttributes<HTMLDivElement>,
 
 interface Props {
   children: ReactNode;
-  onDelete?: () => void;
+  onDelete?: () => void | boolean | Promise<void | boolean>;
+  /** The callback opens a confirmation dialog instead of deleting the record. */
+  requestOnly?: boolean;
   deleteLabel?: string;
   holdProps?: HoldProps;
   disabled?: boolean;
@@ -37,10 +39,18 @@ const suppressClickFromCompletedSwipe = () => {
 };
 
 /** Touch follows the finger: a partial release reveals the action, while a full swipe commits it. */
-export default function SwipeActionSurface({ children, onDelete, deleteLabel = 'Удалить', holdProps, disabled, selected, revealOnly = false }: Props) {
+export default function SwipeActionSurface({ children, onDelete, deleteLabel = 'Удалить', holdProps, disabled, selected, revealOnly = false, requestOnly = false }: Props) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const foregroundRef = useRef<HTMLDivElement>(null);
+  const deletingRef = useRef(false);
+  const mounted = useRef(true);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [fullReady, setFullReady] = useState(false);
   const fullReadyRef = useRef(false);
   const updateFullReady = useCallback((value: boolean) => {
@@ -61,6 +71,10 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
     const shell = root.current;
     if (!shell) return;
     const progress = Math.min(1, Math.abs(value) / ACTION_WIDTH);
+    const distance = Math.min(1, Math.abs(value) / Math.max(1, shell.clientWidth));
+    shell.style.setProperty('--cf-swipe-scale', String(1 - distance * .065));
+    shell.style.setProperty('--cf-swipe-opacity', String(1 - distance * .55));
+    shell.style.setProperty('--cf-swipe-dim', String(distance * .12));
     shell.style.setProperty('--cf-swipe-offset', `${value}px`);
     shell.style.setProperty('--cf-swipe-action-x', `${(1 - progress) * 26}px`);
     shell.style.setProperty('--cf-swipe-action-scale', String(.78 + .22 * progress));
@@ -79,6 +93,7 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
   };
 
   const close = useCallback(() => {
+    if (deletingRef.current) return;
     updateFullReady(false);
     moveTo(0);
   }, [moveTo, updateFullReady]);
@@ -99,7 +114,62 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
     };
   }, [close, id]);
 
+  const requestDeletion = () => {
+    if (deletingRef.current || disabled || !onDelete) return;
+    setDeleteError(false);
+    if (requestOnly || revealOnly) {
+      updateFullReady(false);
+      // Confirmation is owned by the caller. Keep the action exposed while it
+      // opens, without claiming that the underlying record has been removed.
+      void Promise.resolve().then(onDelete).catch(() => {
+        if (mounted.current) setDeleteError(true);
+      });
+      return;
+    }
+    const shell = root.current;
+    if (!shell) return;
+    deletingRef.current = true;
+    setDeleting(true);
+    changeDragging(false);
+    shell.style.height = `${shell.getBoundingClientRect().height}px`;
+    void shell.offsetHeight;
+    shell.dataset.removing = 'true';
+    if (foregroundRef.current) foregroundRef.current.inert = true;
+    moveTo(-(shell.clientWidth + 32));
+    updateFullReady(false);
+    shell.style.height = '0px';
+    shell.style.marginBlockStart = '0px';
+    shell.style.marginBlockEnd = '0px';
+    const restore = (error: boolean) => {
+      if (!mounted.current) return;
+      deletingRef.current = false;
+      setDeleting(false);
+      setDeleteError(error);
+      delete shell.dataset.removing;
+      shell.style.height = '';
+      shell.style.marginBlockStart = '';
+      shell.style.marginBlockEnd = '';
+      if (foregroundRef.current) foregroundRef.current.inert = false;
+      close();
+    };
+    // Finish the exit before invoking a synchronous parent removal, otherwise
+    // React unmounts the card before any visible exit frame can be rendered.
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = null;
+      if (!mounted.current) return;
+      try {
+        Promise.resolve(onDelete()).then(result => {
+          if (result === false) restore(false);
+        }, () => restore(true));
+      } catch {
+        restore(true);
+      }
+    }, delay);
+  };
+
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (deletingRef.current) return;
     holdProps?.onPointerDown?.(event);
     if (disabled || !onDelete || event.pointerType === 'mouse' || event.button !== 0) return;
     if (event.isPrimary === false || tracking.current) return;
@@ -147,13 +217,8 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
       const width = root.current?.clientWidth ?? window.innerWidth;
       const result = resolveSwipeRelease(offsetRef.current, width);
       if (result === 'delete' && !revealOnly) {
-        moveTo(-width);
-        updateFullReady(true);
-        onDelete?.();
-        settleTimer.current = window.setTimeout(() => {
-          settleTimer.current = null;
-          close();
-        }, 160);
+        if (requestOnly) moveTo(-ACTION_WIDTH);
+        requestDeletion();
       } else if (result === 'open' || result === 'delete') {
         moveTo(-ACTION_WIDTH);
         updateFullReady(false);
@@ -175,10 +240,14 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
   };
 
   return <div ref={root} className={`cf-swipe-shell ${selected ? 'cf-selectable-selected' : ''}`}
-    data-animated-reveal data-full-ready={fullReady}>
-    {onDelete && <button type="button" disabled={disabled} className="cf-swipe-delete" aria-label={deleteLabel}
-      onFocus={() => { moveTo(-ACTION_WIDTH); document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id })); }}
-      onClick={() => { close(); onDelete(); }}>
+    data-animated-reveal data-full-ready={fullReady} aria-busy={deleting || undefined}>
+    {onDelete && <button type="button" disabled={disabled || deleting} className="cf-swipe-delete" aria-label={deleteLabel}
+      onFocus={() => {
+        if (deletingRef.current) return;
+        moveTo(-ACTION_WIDTH);
+        document.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: id }));
+      }}
+      onClick={requestDeletion}>
       <span className="cf-swipe-delete-pill"><Trash2 className="h-4 w-4" /><span>{fullReady ? 'Отпустите' : deleteLabel}</span></span>
     </button>}
     <div
@@ -200,5 +269,6 @@ export default function SwipeActionSurface({ children, onDelete, deleteLabel = '
         holdProps?.onClick?.(event);
       }}
     >{children}</div>
+    {deleteError && <p role="alert" className="px-3 py-2 text-sm text-red-600">Не удалось подтвердить удаление. Проверьте подключение.</p>}
   </div>;
 }
