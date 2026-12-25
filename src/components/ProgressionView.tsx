@@ -1,3 +1,5 @@
+import { setSummary, validResult, workoutProgress } from '../lib/activeWorkout';
+import { previousAtPosition } from '../lib/exerciseHistoryComparison';
 import { comparableHistorySet } from '../lib/exerciseHistoryComparison';
 import Dumbbell from './CoachModeDumbbellIcon';
 import {readWorkoutEditSnapshot} from '../lib/workoutService';
@@ -8,7 +10,7 @@ import WorkoutConflictNotice from './WorkoutConflictNotice';
 import { mergeAcknowledgedWorkout, mergeOwnWorkoutReceipt } from '../lib/workoutConflicts';
 import type { WorkoutDetail } from '../lib/workoutDetail';
 import { WorkoutEditSession } from '../lib/workoutEditSession';
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Check, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
 import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
@@ -273,6 +275,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const exercisesRef = useRef<Exercise[]>([]);
   const exercisesRevisionRef = useRef(0);
   const saveScope = `${trainerId}:${workoutId}`;
+  const [editingScope, setEditingScope] = useState('');
+  const locked = status === 'completed' && editingScope !== saveScope;
+  const progress = workoutProgress(exercises);
+  const inputKey = 'coachmode:entered:' + saveScope;
+  const entered = useMemo(() => {
+    try { return new Set<string>(JSON.parse(localStorage.getItem(inputKey) ?? '[]')); }
+    catch { return new Set<string>(); }
+  }, [inputKey]);
   const captureRetryGuard = () => {
     const identity = captureTrainerIdentity();
     return () => isTrainerIdentityCurrent(identity);
@@ -443,7 +453,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       } satisfies LibraryExercise)
     : null;
   const replacementCandidates = useMemo(() => {
-    const usedIds = new Set(exercises.filter(exercise => exercise.id !== replacementExerciseId).map(exercise => exercise.exerciseId));
+    const usedIds = new Set(exercises.filter(exercise => exercise.id !== replacementExerciseId && !exercise.sets.some(set => set.completed)).map(exercise => exercise.exerciseId));
     return libraryExercises.filter(exercise => !usedIds.has(exercise.id));
   }, [exercises, libraryExercises, replacementExerciseId]);
 
@@ -970,6 +980,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const updateSet = (exerciseId: string, setId: string, field: WorkoutSetMutableField, value: number | boolean | ExerciseVariationValue | null) => {
     if (replacementLockRef.current || finishingRef.current || measurementLock.current) return Promise.resolve();
+    const ex = exercisesRef.current.find(row => row.id === exerciseId);
+    const target = ex?.sets.find(row => row.id === setId);
+    if (!ex || !target || locked) return Promise.resolve();
+    if (field === 'completed' && value && !validResult(ex, target)) return Promise.resolve();
+    if (field !== 'completed') {
+      entered.add(ex.exerciseId + ':' + setId);
+      try { localStorage.setItem(inputKey, JSON.stringify([...entered])); } catch { /* Session only */ }
+    }
     updateExercisesState(current => updateWorkoutSetState(
       current,
       exerciseId,
@@ -1288,7 +1306,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           groupOrder: row.group_slot?.position ?? null, continuationIndex: row.continuation_index,
           roundOffset: row.round_offset, restSeconds: row.rest_seconds,
           sets: row.workout_exercise_sets.map(saved => {
-            const local = bySet.get(saved.id);
+            const candidate = bySet.get(saved.id);
+            const local = candidate?.exercise.exerciseId === row.exercise_id ? candidate : undefined;
             return { ...saved, ...local?.set, id: saved.id, set_number: saved.set_number,
               weight: local ? local.set.weight : saved.weight==null?null:Number(saved.weight), rpe: local ? local.set.rpe : (saved.rpe == null ? null : Number(saved.rpe)),
               variation_value: (local?.exercise.variationType === variationType ? local.set.variation_value : saved.variation_value) as ExerciseVariationValue | null,
@@ -1296,7 +1315,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           }) };
       });
       replaceExercisesState(next);
-      const matches = workoutSnapshotMatchesServer(currentSaveSnapshot(), detail);
+      let matches = workoutSnapshotMatchesServer(currentSaveSnapshot(), detail);
+      // A refused replacement can leave neutral rows under the original exercise.
+      // Restore only the retained draft under the verified revision and identity.
+      if (!matches && !editSession.pending && !editSession.conflict &&
+        next.every(ex => ex.sets.every(set => bySet.get(set.id)?.exercise.exerciseId === ex.exerciseId))) {
+        const restored = await saveReplacementValues(next);
+        matches = !!restored.snapshot && workoutSnapshotMatchesServer(currentSaveSnapshot(), restored.snapshot);
+      }
       const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: !matches });
       setRecoveryStored(retained);
       if (matches && !editSession.pending && !editSession.conflict) {
@@ -1321,6 +1347,37 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     acknowledge();
   };
 
+  // The replacement RPC moves the existing set IDs. Neutralize only unconfirmed
+  // rows under their original identity before moving them, including on lost replies.
+  const saveReplacementValues = (all: Exercise[]) => saveWorkoutSnapshot(
+    all.flatMap(row => row.sets), all.map(({id,notes}) => ({id,notes})), false, editSession);
+
+  const prepareRemaining = async (source: Exercise, destination: string) => {
+    const rows = source.sets.filter(set => !set.completed);
+    const key = (id: string, set: ExerciseSet) =>
+      ['coachmode:plan', saveScope, source.measurementType ?? 'reps', source.weightUnit ?? 'kg', id, set.id].join(':');
+    const blank = { weight: null, reps: 0, duration_seconds: null, rpe: null, variation_value: null };
+    const plans = new Map<string, Pick<ExerciseSet, keyof typeof blank>>();
+    for (const set of rows) {
+      const { weight, reps, duration_seconds, rpe, variation_value } = set;
+      sessionStorage.setItem(key(source.exerciseId,set), JSON.stringify({weight,reps,duration_seconds,rpe,variation_value}));
+      const previous = sessionStorage.getItem(key(destination,set));
+      if (previous) {
+        const plan = JSON.parse(previous);
+        plans.set(set.id, { weight: plan.weight, reps: plan.reps, duration_seconds: plan.duration_seconds ?? null,
+          rpe: plan.rpe, variation_value: plan.variation_value });
+      }
+    }
+    const all = exercisesRef.current;
+    if (!saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty:true })) {
+      throw new Error('Cannot retain original workout before replacement');
+    }
+    await saveWorkoutSnapshot(all.flatMap(ex => ex.id === source.id
+      ? ex.sets.map(set => set.completed ? set : {...set,...blank}) : ex.sets),
+      all.map(({id,notes}) => ({id,notes})), false, editSession);
+    return { values: (id: string) => plans.get(id) ?? blank, restoring: plans.size > 0 };
+  };
+
   const replaceAllExerciseSets = async (workoutExerciseId: string, replacement: LibraryExercise) => {
     if (!exercisesRef.current.some(exercise => exercise.id === workoutExerciseId)) return;
     if (replacementLockRef.current || finishingRef.current) return;
@@ -1334,10 +1391,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         await setSaveQueueRef.current.drain();
         await noteSaveQueueRef.current.drain();
         const current = exercisesRef.current.find(exercise => exercise.id === workoutExerciseId);
-        if (!current) return;
+        if (!current || current.sets.some(set => set.completed)) return;
         const latestPerformance = await loadReplacementLatestPerformance(replacement);
         if (!setReplacementPending(trainerId, workoutId, true)) throw new Error('Cannot retain replacement recovery marker');
         attempted = true;
+        const plan = await prepareRemaining(current, replacement.id);
         await replaceWorkoutExercise(workoutExerciseId, replacement.id, {
           exerciseId: current.exerciseId, setIds: current.sets.map(set => set.id),
           completedSetIds: current.sets.filter(set => set.completed).map(set => set.id),
@@ -1356,11 +1414,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           lastPerformance:latestPerformance.item,
           sets: exercise.sets.map(set => ({
             ...set,
-            variation_value: variationType === exercise.variationType ? set.variation_value : null,
+            ...plan.values(set.id),
             baseWeight: latestPerformance.item?.lastWeight || undefined,
             baseReps: latestPerformance.item?.lastReps || undefined,
           })),
         })));
+        if (plan.restoring) await saveReplacementValues(exercisesRef.current);
       });
       const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: true });
       setRecoveryStored(retained);
@@ -1400,11 +1459,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         if (!latestCurrent) return;
         const { completed: latestCompletedSets, remaining: latestRemainingSets } = partitionCompletedExerciseSets(latestCurrent.sets);
         if (latestRemainingSets.length === 0) return;
+        if (latestCompletedSets.some((set,index) => set.set_number !== index + 1)) throw new Error("Non-contiguous completed sets");
         const completedIds = new Set(latestCompletedSets.map(set => set.id));
         const remainingIds = new Set(latestRemainingSets.map(set => set.id));
         const latestPerformance = await loadReplacementLatestPerformance(replacement);
         if (!setReplacementPending(trainerId, workoutId, true)) throw new Error('Cannot retain replacement recovery marker');
         attempted = true;
+        const plan = await prepareRemaining(latestCurrent, replacement.id);
         replacementId = await replaceRemainingWorkoutExerciseSets(
           workoutExerciseId,
           replacement.id,
@@ -1414,6 +1475,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         );
         const variationType = normalizedVariationType(replacement);
 
+        const destination = editSession.baseline?.workout_exercises.find(row => row.id === replacementId);
         updateExercisesState(list => {
           const next = [...list];
           const sourceIndex = next.findIndex(exercise => exercise.id === workoutExerciseId);
@@ -1427,7 +1489,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             .map((set, index) => ({
               ...set,
               set_number: index + 1,
-              variation_value: variationType === source.variationType ? set.variation_value : null,
+              ...plan.values(set.id),
               baseWeight: latestPerformance.item?.lastWeight || undefined,
               baseReps: latestPerformance.item?.lastReps || undefined,
             }));
@@ -1444,14 +1506,16 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
              historyState: latestPerformance.state,
           historyVariations: latestPerformance.item?.variations ?? [],
              groupId: source.groupId,
-             groupSlotId: source.groupSlotId,
+             groupSlotId: destination?.group_slot_id ?? source.groupSlotId,
              groupOrder: source.groupOrder,
-             continuationIndex: (source.continuationIndex ?? 0) + 1,
-             roundOffset: (source.roundOffset ?? 0) + currentCompletedSets.length,
+             continuationIndex: destination?.continuation_index ?? 0,
+             roundOffset: destination?.round_offset ?? 0,
+             restSeconds: destination?.rest_seconds ?? source.restSeconds,
             sets: currentRemainingSets,
           });
           return next;
         });
+        if (plan.restoring) await saveReplacementValues(exercisesRef.current);
       });
       if (replacementId) setExpandedExercise(replacementId);
       const retained = saveWorkoutRecovery(trainerId, workoutId, { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: true });
@@ -1484,14 +1548,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     void replaceAllExerciseSets(current.id, replacement);
   };
 
-  const addExerciseToWorkout = async (exercise: LibraryExercise) => {
+  const addExerciseToWorkout = async (exercise: LibraryExercise, count = 3) => {
     if (replacementLockRef.current || finishingRef.current) return;
     setAutosaveStatus('saving');
     try {
       let addedExerciseId = '';
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
         const mode = recommendedMeasurement(exercise.name);
-        const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length, {sets:3,reps:mode==='time'?0:10,rpe:null,rest:90,measurementType:mode}, editSession);
+        const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length, {sets:count,reps:mode==='time'?0:10,rpe:null,rest:90,measurementType:mode}, editSession);
         if (!workoutExercise) throw new Error('Workout exercise was not created');
         const historyScope = saveScopeRef.current;
         const identity = captureTrainerIdentity();
@@ -1808,7 +1872,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       });
       recoveryRef.current=null;setAutosaveStatus('saved');
       setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{...currentSaveSnapshot(),dirty:false,editState:editSession.serialize()}));
-      if(finish)await invalidateCurrentWorkoutQueries();
+      if(finish) {
+        setEditingScope('');
+        try { localStorage.removeItem(inputKey); } catch { /* Optional display state */ }
+        await invalidateCurrentWorkoutQueries();
+      }
       return{persistedRevision};
     }catch(err){
       setAutosaveStatus('error');
@@ -1936,8 +2004,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           <button onClick={goBack} disabled={saving} aria-label="Назад" className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-bold text-gray-900">{status === 'completed' ? 'Результаты' : 'Тренировка'}</h1>
-            <p className="text-xs text-gray-400 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
-            <p className={`text-[10px] font-medium ${headerStatusClass}`}>{headerStatusText}</p>
+            <p className="text-xs text-gray-700 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
+            <div role="status" className="text-xs truncate">
+              <span className={headerStatusClass}>{autosaveStatus === 'error'
+                ? <button className="underline" onClick={() => document.getElementById('workout-recovery')?.scrollIntoView({block:'center'})}>{headerStatusText}</button>
+                : headerStatusText}</span>
+            </div>
           </div>
           {!loading && !loadError && status !== 'completed' && !activeParallelGroup && (
             <button
@@ -1947,7 +2019,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               aria-label="Добавить тренировку в группу"
             >
               <Users className="h-4 w-4" aria-hidden="true" />
-              <span>Группа</span>
+              <span className="hidden min-[380px]:inline">Группа</span>
             </button>
           )}
           {!loadError && (
@@ -1956,6 +2028,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             </button>
           )}
         </div>
+        {!loading && !loadError && <p className="px-4 pb-2 text-xs text-gray-900">Выполнено подходов · {progress.done} из {progress.total}</p>}
         {status !== 'completed' && activeParallelGroup && (
           <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-t border-gray-100 px-3 py-2">
             {activeParallelGroup.participants.map(participant => {
@@ -2004,13 +2077,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       <DraftArchiveButton label="Другие черновики на устройстве" prefix={'coachflowWorkoutRecovery:'+trainerId+':'+workoutId+':draft:'} excludeKey={draftSlots.owned('coachflowWorkoutRecovery:'+trainerId+':'+workoutId)} revision={editStateRevision} />
       <DraftArchiveButton prefix={'coachflowWorkoutRecoveryArchive:'+trainerId+':'+workoutId+':'} revision={editStateRevision} />
       {(!recoveryStored||!editSession.recoveryAvailable)&&<p role="alert" className="mx-4 mt-2 text-xs text-red-600">Хранилище черновика недоступно. Не закрывайте экран: изменения остаются в памяти; сохраните или скачайте копию.</p>}
-      <WorkoutConflictNotice session={editSession} durable={recoveryStored&&editSession.recoveryAvailable} local={currentSaveSnapshot()}
-        onServer={async detail => {
-          if (!await adoptAcknowledged(detail)) throw new Error('Saved workout could not be confirmed');
-        }}
-        failed={autosaveStatus === 'error'} saving={saving}
-        onRetry={async()=>Boolean(await saveAll(false))}
-        onReviewed={async detail=>{await adoptAcknowledged(detail,'own');if(!await saveAll(false))throw new Error('Reviewed workout save failed');}} />
       {accessMessage && <p role="status" className="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">{recoveryStored ? accessMessage : 'Локальное хранилище недоступно. Не закрывайте экран: изменения остаются здесь, но не сохранены на устройстве.'} <button type="button" className="underline" onClick={() => onNavigate('subscription')}>О Pro</button> · <button type="button" className="underline" onClick={() => { void startQuery.refetch().then(result => { if (!result.error) void refetchWorkoutDetail().then(() => replacementLockRef.current ? reconcileReplacementSnapshot() : markSavedIfIdle()); }); }}>Проверить доступ</button></p>}
 
       {replacementUncertain && <p role="alert" className="mx-4 mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
@@ -2028,6 +2094,26 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             <button type="button" onClick={() => { setLoading(true); setLoadError(null); void startQuery.refetch().then(result => { if (!result.error) void refetchWorkoutDetail(); }); }} className="btn-primary text-sm">Повторить</button>
             <button type="button" onClick={goBack} className="btn-secondary text-sm">Назад</button>
           </div>
+        </div>
+      ) : locked ? (
+        <div className="p-4 space-y-3">
+          <div className="card p-4 text-sm">
+            <h2 className="font-bold">Тренировка завершена</h2>
+            <p>Подходы — {progress.done} из {progress.total} · Объём {progress.kg} кг</p>
+            <button type="button" className="btn-secondary mt-2" onClick={() => setEditingScope(saveScope)}>Исправить результаты</button>
+          </div>
+          {exercises.map(ex => {
+            const counts = workoutProgress([ex]);
+            return <section key={ex.id} className="card p-4 space-y-2 text-sm">
+            <h3 className="font-semibold">{ex.exerciseName}</h3>
+            <p>{counts.remaining || !counts.total ? counts.done ? 'Частично' : 'Пропущено' : 'Выполнено'} · {counts.done} из {ex.sets.length}</p>
+            {ex.sets.map(row => <p key={row.id}>{row.set_number}. {row.completed
+              ? validResult(ex,row) ? formatPerformance(row.weight,row.reps,row.duration_seconds,ex.weightUnit,ex.measurementType) : 'Неполные данные'
+              : 'Пропущен'}</p>)}
+            {ex.notes && <p className="break-words">{ex.notes}</p>}
+            <button className="btn-ghost text-xs" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName, variationType: ex.variationType })}>История упражнения</button>
+            </section>;
+          })}
         </div>
       ) : exercises.length === 0 ? (
         <div className="px-4 pt-12">
@@ -2047,12 +2133,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         </div>
       ) : (
         <div className="px-4 pt-4 space-y-3">
-          {status === 'completed' && autosaveStatus === 'saved' && (
-            <div className="card p-4 bg-emerald-50 border-emerald-100">
-              <div className="flex items-center gap-2"><Check className="w-5 h-5 text-emerald-600" /><h2 className="text-sm font-bold text-emerald-700">Тренировка завершена</h2></div>
-              <p className="text-xs text-emerald-600 mt-1">Все результаты сохранены</p>
-            </div>
-          )}
+          {status === 'completed' && <p className="text-xs text-gray-900">Снимите отметку, исправьте значения и подтвердите подход снова.</p>}
+          {status === 'completed' && <button className="btn-primary w-full" disabled={saving}
+            onClick={async () => { if (await saveAll(false)) setEditingScope(''); }}>Сохранить исправления</button>}
 
           {status !== 'completed' && selectionMode && (
             <div className="cf-selection-bar">
@@ -2066,11 +2149,11 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
           <ExerciseComposition rows={exercises} rowKey={ex => ex.id} expandedKey={expandedExercise}
             onMove={(ex, direction) => moveExercise(ex.id, direction)} onDragEnd={saveExerciseOrder} renderRow={ex => {
-            const baseW = ex.sets[0]?.baseWeight;
-            const baseR = ex.sets[0]?.baseReps;
-            const firstSet = ex.sets[0];
-            const weightPct = firstSet && ex.sets.every(set => set.weight === firstSet.weight && set.reps === firstSet.reps && set.duration_seconds === firstSet.duration_seconds)
-              ? progressForSet(ex, firstSet) : null;
+            const counts = workoutProgress([ex]);
+            const started = ex.sets.some(set => entered.has(ex.exerciseId + ':' + set.id));
+            const state = counts.total && !counts.remaining ? 'Выполнено'
+              : status === 'completed' ? counts.done ? 'Частично' : 'Пропущено'
+              : counts.done || started ? 'В процессе' : 'Не начато';
             const expandedRow = exercises.find(candidate => candidate.id === expandedExercise);
             const isExpanded = expandedExercise === ex.id || Boolean(expandedRow && (
               (ex.groupId && expandedRow.groupId === ex.groupId) ||
@@ -2116,31 +2199,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-1" aria-expanded={selectionMode ? undefined : isExpanded} onClick={selectionMode ? undefined : () => setExpandedExercise(isExpanded ? null : ex.id)}>
                     <p className="text-sm font-semibold text-gray-900">{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
-                    <p className="text-xs text-gray-400">{ex.muscleGroup} &middot; {ex.sets.length}×{measurementTypeOf(ex.measurementType)==='time' ? `${ex.sets[0]?.duration_seconds ?? '—'} сек` : ex.sets[0]?.reps ?? 0}</p>
-                    {isExpanded && (ex.historyState === 'found' ? (
-                      <>
-                      <p className="mt-2 text-xs text-gray-400">
-                        Последний раз: {ex.lastPerformance ? formatPerformance(ex.lastPerformance.lastWeight, ex.lastPerformance.lastReps, ex.lastPerformance.lastDurationSeconds, ex.lastPerformance.weightUnit, ex.lastPerformance.measurementType) : formatPerformance(baseW, baseR ?? 0, null)}
-                      </p>
-                      <ExerciseVariationHistory type={ex.variationType} values={ex.historyVariations} />
-                      </>
-                    ) : ex.historyState === 'loading' ? (
-                      <p className="mt-2 text-xs text-gray-300">Проверяем историю…</p>
-                    ) : ex.historyState === 'empty' ? (
-                      <p className="mt-2 text-xs text-gray-300">Ранее не выполнялось</p>
-                    ) : (
-                      <p className="mt-2 text-xs text-red-400">История временно недоступна</p>
-                    ))}
+                    <p className="text-xs text-gray-900">{state} · {counts.done} из {counts.total}</p>
+                    <p className={isExpanded ? "text-xs text-gray-900 h-8 overflow-auto" : "text-xs text-gray-900"}>{setSummary(ex)}</p>
+                    {isExpanded && <div className="text-xs text-gray-900">
+                      {ex.historyState === 'found' ? <ExerciseVariationHistory type={ex.variationType} values={ex.historyVariations} />
+                        : ex.historyState === 'loading' ? 'Проверяем историю…' : ex.historyState === 'empty' ? 'Ранее не выполнялось' : 'История временно недоступна'}
+                    </div>}
                     {!isExpanded && ex.notes && <p className="mt-1 text-xs text-gray-500 line-clamp-1" data-no-translate>{ex.notes}</p>}
-                    {isExpanded && weightPct !== null && (
-                      <div className={`mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                        weightPct > 100 ? 'bg-emerald-100 text-emerald-700' :
-                        weightPct === 100 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
-                      }`}>
-                        {weightPct > 100 ? <TrendingUp className="w-3 h-3" /> : weightPct < 100 ? <TrendingDown className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
-                        {weightPct}% от базы
-                      </div>
-                    )}
                   </button>
                 </div>
                 {isExpanded && <WorkoutInputFlow className="cf-workout-inputs p-3 space-y-2">
@@ -2155,13 +2220,23 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     </div>
                   )}
                   {ex.sets.map(set => {
-                    const pct = progressForSet(ex, set);
+                    const valid = validResult(ex, set);
+                    const previous = previousAtPosition({ ...set, weightUnit: ex.weightUnit, measurementType: ex.measurementType }, ex.lastPerformance);
+                    const pct = set.completed && valid ? progressForSet(ex, set) : null;
+                    const label = set.completed ? valid ? 'Выполнен' : 'Нет данных'
+                      : status === 'completed' ? 'Пропущен'
+                      : !valid ? ex.measurementType === 'time' ? 'Укажите время' : 'Нужны повторы'
+                      : entered.has(ex.exerciseId + ':' + set.id) ? 'Введено' : 'План';
                     return (
                       <div key={set.id} className="cf-set-row" data-completed={set.completed}>
                         <button
                           type="button"
-                          disabled={replacingExercise}
-                          onClick={() => toggleComplete(ex.id, set.id, !set.completed)}
+                          disabled={replacingExercise || (!set.completed && !valid)}
+                          onClick={event => {
+                            const invalid = event.currentTarget.closest('.cf-set-row')?.querySelector<HTMLInputElement>('input[aria-invalid=true]');
+                            if (!set.completed && invalid) { invalid.focus(); return; }
+                            void toggleComplete(ex.id, set.id, !set.completed);
+                          }}
                           className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1"
                           aria-label={`${set.completed ? 'Снять выполнение' : 'Отметить выполненным'}, подход ${set.set_number}`}
                         >
@@ -2176,13 +2251,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           <div className="cf-set-numbers">
                           {set.id === ex.sets[0]?.id && <>
                             <MeasurementHeading kind="weight" weightUnit={ex.weightUnit} measurementType={ex.measurementType} hasSecondValues={ex.sets.some(s=>s.reps!==0||s.duration_seconds!=null)}
-                              disabled={replacingExercise || measurementBusy} onChange={(choice, clear)=>changeMeasurement(ex.id,choice,clear)} />
+                              disabled={replacingExercise || measurementBusy || counts.done > 0} onChange={(choice, clear)=>changeMeasurement(ex.id,choice,clear)} />
                             <span aria-hidden="true" />
                             <MeasurementHeading kind="second" weightUnit={ex.weightUnit} measurementType={ex.measurementType} hasSecondValues={ex.sets.some(s=>s.reps!==0||s.duration_seconds!=null)}
-                              disabled={replacingExercise || measurementBusy} onChange={(choice, clear)=>changeMeasurement(ex.id,choice,clear)} />
+                              disabled={replacingExercise || measurementBusy || counts.done > 0} onChange={(choice, clear)=>changeMeasurement(ex.id,choice,clear)} />
                           </>}
                           <ZeroClearingNumberInput
-                            disabled={replacingExercise}
+                            disabled={replacingExercise || set.completed}
                             value={displayWeight(set.weight, ex.weightUnit)}
                             onValueChange={value => updateSet(ex.id, set.id, 'weight', weightInKg(value===''?null:Number(value), ex.weightUnit))}
                             className="input-field cf-number-input text-center py-1"
@@ -2195,7 +2270,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           />
                           <span className="shrink-0 self-center text-xs text-gray-400"><span className="hidden sm:inline">{weightUnitLabel(ex.weightUnit)} </span>x</span>
                           <ZeroClearingNumberInput
-                            disabled={replacingExercise}
+                            disabled={replacingExercise || set.completed}
                             value={measurementTypeOf(ex.measurementType)==='time' ? set.duration_seconds ?? null : set.reps}
                             onValueChange={value => updateSet(ex.id, set.id, measurementTypeOf(ex.measurementType)==='time'?'duration_seconds':'reps', measurementTypeOf(ex.measurementType)==='time'?(value===''?null:Number(value)):parseInt(value)||0)}
                             className="input-field cf-number-input text-center py-1"
@@ -2205,9 +2280,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                             data-set-input
                           />
                           </div>
-                          {pct !== null && <span className={`cf-set-progress hidden sm:inline text-xs self-center font-medium ${pct > 100 ? 'text-emerald-600' : pct === 100 ? 'text-blue-600' : 'text-amber-600'}`}>{pct}%</span>}
                           {ex.variationType !== 'none' && (
-                            <ExerciseVariationPicker type={ex.variationType} value={set.variation_value} disabled={replacingExercise}
+                            <ExerciseVariationPicker type={ex.variationType} value={set.variation_value} disabled={replacingExercise || set.completed}
                               onChange={value => { void updateSet(ex.id, set.id, 'variation_value', value); }} />
                           )}
                         </div>
@@ -2218,6 +2292,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
+                        <div className="col-span-full flex justify-between gap-1 text-xs text-gray-900">
+                          <span>{label}{pct !== null && <span className="hidden sm:inline"> · {pct}%</span>}</span>
+                          <span className="text-right" data-previous>Было {previous ? formatPerformance(previous.weight, previous.reps, previous.durationSeconds, ex.weightUnit, ex.measurementType) : '—'}{previous?.variation && <span> · {previous.variation === 'wide' ? 'шир.' : previous.variation === 'medium' ? 'сред.' : 'узк.'}</span>}</span>
+                        </div>
                       </div>
                     );
                   })}
@@ -2278,6 +2356,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         </div>
       )}
 
+      <div id="workout-recovery" className="pb-6"><WorkoutConflictNotice session={editSession} durable={recoveryStored&&editSession.recoveryAvailable} local={currentSaveSnapshot()}
+        onServer={async detail => {
+          if (!await adoptAcknowledged(detail)) throw new Error('Saved workout could not be confirmed');
+        }}
+        failed={autosaveStatus === 'error'} saving={saving}
+        onRetry={async()=>Boolean(await saveAll(false))}
+        onReviewed={async detail=>{await adoptAcknowledged(detail,'own');if(!await saveAll(false))throw new Error('Reviewed workout save failed');}} /></div>
       {historyExercise && <ExerciseHistorySheet clientId={activeClientId} workoutId={workoutId} exerciseId={historyExercise.exerciseId} name={historyExercise.name} variationType={historyExercise.variationType} onClose={() => setHistoryExercise(null)} />}
       <HoldActionMenu menu={exerciseMenu} onClose={closeExerciseMenu} onChoose={chooseExerciseAction} />
       <HoldActionMenu menu={groupMenu} onClose={closeGroupMenu} onChoose={chooseGroupAction} />
@@ -2489,7 +2574,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl p-5 max-w-sm w-full">
             <h3 className="text-base font-bold text-gray-900 mb-2">Завершить тренировку?</h3>
-            <p className="text-sm text-gray-500 mb-4">После подтверждения тренировка будет перенесена в завершенные.</p>
+            <p className="text-sm text-gray-500 mb-4">{progress.remaining ? 'Осталось подходов: ' + progress.remaining + '. Они будут пропущены. Сохраним только подтверждённые результаты.' : 'Все подходы выполнены.'}</p>
             <div className="flex gap-2">
               <button onClick={() => setShowFinishConfirm(false)} className="btn-secondary flex-1">Отмена</button>
               <button onClick={finishWorkout} disabled={saving} className="btn-primary flex-1">
@@ -2510,6 +2595,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       {pendingReplacement && (() => {
         const current = exercises.find(exercise => exercise.id === pendingReplacement.workoutExerciseId);
         const remainingCount = current?.sets.filter(set => !set.completed).length ?? 0;
+        // Splitting renumbers completed rows on the server. Keep gaps intact.
+        const hasGap = current?.sets.filter(set => set.completed).some((set, index) => set.set_number !== index + 1);
+        const split = remainingCount > 0 && !hasGap;
         return (
           <div className="fixed inset-0 z-[80] bg-black/40 flex items-center justify-center p-4">
 
@@ -2519,23 +2607,23 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 Выполненные подходы останутся у «{current?.exerciseName}». Как заменить упражнение на «{pendingReplacement.replacement.name}»?
               </p>
               <div className="space-y-2 mt-4">
-                <button
+                {hasGap && <p className="text-sm text-gray-700">Между подходами есть пропуск. Чтобы сохранить исходные номера, продолжите в отдельном упражнении.</p>}
+                {split && <button
                   onClick={() => void replaceRemainingSets(pendingReplacement.workoutExerciseId, pendingReplacement.replacement)}
-                  disabled={replacingExercise || remainingCount === 0}
+                  disabled={replacingExercise}
                   className="btn-primary w-full py-2.5"
                 >
                   Заменить оставшиеся{remainingCount > 0 ? ` (${remainingCount})` : ''}
-                </button>
-                <button
-                  onClick={() => void replaceAllExerciseSets(pendingReplacement.workoutExerciseId, pendingReplacement.replacement)}
-                  disabled={replacingExercise}
-                  className="btn-secondary w-full py-2.5"
-                >
-                  Перенести все подходы
-                </button>
+                </button>}
+                {!split && <button className="btn-secondary w-full" onClick={() => {
+                  const existing = exercises.find(row => row.exerciseId === pendingReplacement.replacement.id);
+                  setPendingReplacement(null);
+                  if (existing) setExpandedExercise(existing.id);
+                  else void addExerciseToWorkout(pendingReplacement.replacement, remainingCount || 1);
+                }}>Перейти к «{pendingReplacement.replacement.name}»</button>}
                 <button onClick={() => setPendingReplacement(null)} disabled={replacingExercise} className="btn-ghost w-full py-2">Отмена</button>
               </div>
-              <p className="text-[11px] text-gray-400 mt-3">Выполненные данные не удаляются без явного выбора.</p>
+              <p className="text-xs text-gray-700 mt-3">Подтверждённые результаты останутся в исходном упражнении.</p>
             </div>
           </div>
         );

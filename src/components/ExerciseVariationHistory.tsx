@@ -11,7 +11,7 @@ export default function ExerciseVariationHistory({ type, values = [] }: {
   if (!variants.length) return null;
   const names = english ? ['narrow', 'medium', 'wide'] : grip ? ['узкий', 'средний', 'широкий'] : ['узкая', 'средняя', 'широкая'];
   const title = english ? (grip ? 'Previous grip' : 'Previous stance') : (grip ? 'Хват в прошлый раз' : 'Постановка ног в прошлый раз');
-  return <p data-no-translate data-variation-history className="mt-1 text-xs text-gray-400">
+  return <p data-no-translate data-variation-history className="mt-1 text-xs text-gray-900">
     {title}: {variants.map(value => names[['narrow', 'medium', 'wide'].indexOf(value)]).join(', ')}
   </p>;
 }

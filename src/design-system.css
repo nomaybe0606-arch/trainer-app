@@ -169,7 +169,7 @@ button:disabled { opacity: .45; cursor: default; }
 .cf-measurement-menu > button:hover, .cf-measurement-menu > button[aria-checked=true] { background: var(--cf-selected); }
 .cf-variation-trigger { width: 5rem; min-width: 5rem; }
 .cf-set-values > .cf-variation-trigger { width: 3.5rem; min-width: 3.5rem; padding-inline: 4px; }
-.cf-set-row[data-completed=true] { opacity: .85; }
+.cf-set-row[data-completed=true] .cf-number-input { font-weight: 600; }
 .cf-set-row .input-field { background: var(--cf-muted); border-color: transparent; }
 .cf-set-row .cf-number-input { padding-inline: 4px; }
 .cf-set-row > button { min-width: 32px; min-height: 44px; }

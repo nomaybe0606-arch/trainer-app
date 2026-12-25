@@ -21,6 +21,25 @@ const service = {
  beginWorkouts: async()=>({server_now:new Date().toISOString(),completion_deadlines:{}}),
  updateWorkoutSetValue:async(id,field,value)=>{calls.push({write:id,field,value});await waitGate('write');if(audit.rejectWrite){audit.rejectWrite=false;throw Error('Injected write failure');}await backend('/write',{id,field,value});Object.assign(locate(id),{[field]:value});},
  replaceWorkoutExercise:async(id,exerciseId,snapshot)=>{const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);if(snapshot.exerciseId!==ex.exercise_id)throw Error('Changed identity');const exercise=library.find(e=>e.id===exerciseId),clear=exercise.variation_type!==ex.exercise.variation_type;if(clear&&audit.rejectWrite){audit.rejectWrite=false;throw Object.assign(Error('Injected atomic reset failure'),{code:'PT409',status:409});}await backend('/replace',{id,exercise,clear});ex.exercise_id=exerciseId;ex.exercise=exercise;if(clear)ex.workout_exercise_sets.forEach(s=>{s.variation_value=null;});if(audit.commitThenReject){audit.commitThenReject=false;if(audit.rejectReadAfterCommit){audit.rejectReadAfterCommit=false;audit.rejectRead=true;}throw Error('Injected response lost after commit');}},
+ addWorkoutSet:async(id,n)=>{
+   const ex=db.get('a').workout_exercises.find(e=>e.id===id);
+   const set={id:crypto.randomUUID(),workout_exercise_id:id,set_number:n,reps:0,weight:0,completed:false,variation_value:null,rpe:null};
+   ex.workout_exercise_sets.push(set);return set;
+ },
+ deleteWorkoutSet:async(id,exId)=>{
+   const ex=db.get('a').workout_exercises.find(e=>e.id===exId);
+   ex.workout_exercise_sets=ex.workout_exercise_sets.filter(s=>s.id!==id).map((s,i)=>({...s,set_number:i+1}));
+ },
+ replaceRemainingWorkoutExerciseSets:async(id,exerciseId,order,expected)=>{
+   const workout=db.get('a'),index=order.indexOf(id),ex=workout.workout_exercises[index];
+   if(window.auditPgUrl||ex.exercise_id!==expected.exerciseId)throw Error('Invalid split fixture');
+   const next={...ex,id:crypto.randomUUID(),exercise_id:exerciseId,exercise:library.find(row=>row.id===exerciseId)};
+   next.workout_exercise_sets=ex.workout_exercise_sets.filter(row=>!row.completed).map((row,i)=>({...row,set_number:i+1,workout_exercise_id:next.id}));
+   ex.workout_exercise_sets=ex.workout_exercise_sets.filter(row=>row.completed);
+   workout.workout_exercises.splice(index+1,0,next);
+   workout.workout_exercises.forEach((row,i)=>row.order_index=i);
+   return next.id;
+ },
  saveWorkoutSets:async sets=>{for(const set of sets){for(const field of ['weight','reps','rpe','variation_value','completed'])await backend('/write',{id:set.id,field,value:set[field]});Object.assign(locate(set.id),set);}},
  finishWorkout:async id=>{db.get(id).status='completed';await backend('/finish',{id});},
 };
@@ -54,12 +73,13 @@ const audit={
  reopen:()=>{generation++;root.unmount();cache.clear();root=createRoot(document.getElementById('root'));cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});root.render(<QueryClientProvider client={cache}><div className="cf-app"><ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={()=>{}}/></div></QueryClientProvider>);},
  reset:async(mode,options={})=>{
   generation++;gates.forEach(g=>g.release());gates.clear();root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));
-  localStorage.clear();sessionStorage.clear();calls.length=0;audit.lastDraft=null;audit.rejectWrite=false;audit.rejectRead=false;audit.rejectReadAfterCommit=false;audit.commitThenReject=false;
+  if(!options.reload){localStorage.clear();sessionStorage.clear();}calls.length=0;audit.lastDraft=null;audit.rejectWrite=false;audit.rejectRead=false;audit.rejectReadAfterCommit=false;audit.commitThenReject=false;
   for(const id of ['a','b'])db.set(id,{id,client_id:`client-${id}`,trainer_id:'fixture',name:`Workout ${id}`,status:'planned',edit_revision:'1',template_id:null,scheduled_date:'2026-10-25',scheduled_time:null,updated_at:'2026-10-25T10:00:00Z',workout_exercises:[{id:`ex-${id}`,exercise_id:'A',order_index:0,notes:'',rest_seconds:90,group_slot_id:null,group_slot:null,continuation_index:0,round_offset:0,exercise:library[0],prescribed_sets:1,prescribed_reps:10,prescribed_rpe:null,workout_exercise_sets:[{id:`set-${id}`,workout_exercise_id:`ex-${id}`,set_number:1,weight:0,reps:10,rpe:null,variation_value:null,completed:false}]}]});
   if(options.historySets)for(const w of db.values())w.workout_exercises[0].workout_exercise_sets=options.historySets.map((set,i)=>({id:'set-'+w.id+'-'+i,workout_exercise_id:'ex-'+w.id,set_number:i+1,weight:40,reps:15,rpe:null,variation_value:null,completed:false,...set}));
   audit.copySources=options.repeat?[{id:'repeat-source',client_id:'client-a',name:'Нагрузки по подходам',notes:'Old workout comment',status:'completed',scheduled_date:'2026-12-10',workout_exercises:[{id:'source-ex',workout_id:'repeat-source',order_index:0,exercise_id:'A',notes:'Old exercise comment',rest_seconds:90,prescribed_sets:4,prescribed_reps:15,prescribed_weight:40,prescribed_rpe:7,exercise:library[0],workout_exercise_sets:[40,60,80,80].map((weight,i)=>({set_number:i+1,weight,reps:[15,12,8,7][i],rpe:9,variation_value:i<2?'narrow':'wide',completed:true}))}]}]:[];
   if(options.ux){audit.ux=builderUxData();library.splice(0,library.length,...audit.ux.library);clients[0].first_name='София';clients[0].last_name='Смирнова';clients[1].first_name='Никита';clients[1].last_name='Орлов';audit.copySources=options.noHistory?[]:audit.ux.sources;}else audit.ux=null;
   if(options.repeat){const extra=clone(audit.copySources[0].workout_exercises[0]);extra.id='source-second';extra.exercise_id='B';extra.exercise=library[1];audit.copySources[0].workout_exercises.push(extra);}
+  if(options.reload)db.set('a',options.reload);
   await backend('/reset',[...db.values()]);
   cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
   const draft={selectedClientId:'client-a',workoutName:'Unsaved workout',workoutDate:'',workoutTime:'',entries:options.repeat?[]:[{tempId:'entry',exercise:library[0],sets:3,reps:10,rpe:null,rest:90,weight:0}],templateName:'',dirty:false,expanded:options.collapsed?null:'entry'};
@@ -70,4 +90,4 @@ const audit={
  },
  picker:(type,bottom=false)=>{root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));function Case(){const [value,setValue]=React.useState('wide');return <div className="cf-app" style={{paddingTop:bottom?innerHeight-64:100,paddingLeft:24}}><ExerciseVariationPicker type={type} value={value} onChange={setValue}/><button id="outside">Outside</button></div>;}root.render(<Case/>);},
 };
-window.audit=audit;window.alert=message=>calls.push({alert:message});installMobileBehavior();audit.ready=audit.reset('progression');
+window.audit=audit;window.alert=message=>calls.push({alert:message});installMobileBehavior();audit.ready=audit.reset('progression',{reload:JSON.parse(sessionStorage.getItem('fixtureReload')??'null')});

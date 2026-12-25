@@ -30,7 +30,7 @@ export default function WorkoutHoldPreview({ preview, onClose }: { preview: Work
               </div>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-medium text-gray-800">{item.exercise?.name ?? `Упражнение ${index + 1}`}</p>
-                <p className="mt-0.5 text-[11px] text-gray-400">
+                <p className="mt-0.5 text-[11px] text-gray-900">
                   {item.exercise?.muscle_group ? `${item.exercise.muscle_group} · ` : ''}
                   {shownSets.length > 0
                     ? shownSets.map(set => formatPerformance(set.weight,set.reps,set.duration_seconds,item.weightUnit,item.measurementType)).join(' · ')

@@ -23,3 +23,15 @@ export function comparableHistorySet(current: ExerciseMeasurement & {
   }
   return null;
 }
+
+export function previousAtPosition(current: ExerciseMeasurement & {
+  set_number: number; variation_value?: ExerciseVariationValue | null;
+}, history?: ClientExerciseHistoryItem) {
+  if (!history || !Number.isInteger(current.set_number) || current.set_number < 1
+    || measurementTypeOf(current.measurementType) !== measurementTypeOf(history.measurementType)
+    || weightUnitOf(current.weightUnit) !== weightUnitOf(history.weightUnit)
+    || new Set(history.performedSets.map(row => row.sourceExerciseId)).size > 1) return null;
+  const matches = history.performedSets.filter(row => row.setNumber === current.set_number);
+  if (matches.length !== 1) return null;
+  return matches[0];
+}

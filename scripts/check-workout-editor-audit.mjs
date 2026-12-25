@@ -10,7 +10,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-const out=resolve(process.argv.includes('--swipe-delete')?'output/swipe-deletion-fix':process.argv.includes('--builder-ui')?'output/builder-ux-20261217':process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
+const out=resolve(process.argv.includes('--active-fixture')?'output/stage4a':process.argv.includes('--swipe-delete')?'output/swipe-deletion-fix':process.argv.includes('--builder-ui')?'output/builder-ux-20261217':process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
 const pg=process.argv.includes('--postgres')?await (await import('./lib/workoutEditorAuditPostgres.mjs')).startAuditPostgres(out):null;
 const serviceNames=['beginWorkouts','updateWorkoutSetValue','replaceWorkoutExercise','saveWorkoutSets','finishWorkout','addWorkoutSet','addWorkoutExerciseToPlan','deleteWorkoutSet','reorderWorkoutExercises','replaceRemainingWorkoutExerciseSets','rescheduleWorkout','saveWorkoutPlan','deleteWorkoutCompletely','readWorkoutEditSnapshot','changeWorkoutMeasurement','saveWorkoutSnapshot','updateWorkoutExerciseNote','resolveWorkoutPending','requireMeasurementContract'];
 const mocks={
@@ -33,6 +33,7 @@ const js=await build({entryPoints:[process.argv.includes('--swipe-delete')?'scri
 const css=(await postcss([tailwindcss()]).process(readFileSync('src/index.css','utf8').replace(/^@import[^\n]+/gm,''),{from:resolve('src/index.css')})).css;
 writeFileSync(resolve(out,'fixture.js'),js.outputFiles[0].text);
 writeFileSync(resolve(out,'fixture.html'),`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src ${pg?.url??"'none'"}; img-src data:"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}\n${readFileSync('src/design-system.css','utf8')}</style><div id="root"></div><script>window.auditPgUrl=${JSON.stringify(pg?.url??null)}</script><script src="fixture.js"></script>`);
+if(process.argv.includes('--active-fixture')) process.exit(0);
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',profile=resolve(out,`chromium-${randomUUID()}`);
 const browser=spawn(chrome,['--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions','--disable-gpu','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{windowsHide:true,stdio:'ignore'});
 let ws;const results=[],sleep=ms=>new Promise(r=>setTimeout(r,ms)),verify=!process.argv.includes('--baseline'),stage=Number(process.argv.find(a=>a.startsWith('--stage='))?.split('=')[1]??4);

@@ -1,3 +1,4 @@
+import { completionRate } from '../lib/activeWorkout';
 import { compareWorkoutHistory } from '../lib/workoutHistoryOrder';
 import Dumbbell from './CoachModeDumbbellIcon';
 import { useMemo, useRef, useState } from 'react';
@@ -610,7 +611,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
               </span>
             </button>
             <div className="px-2 py-1 text-center">
-              <p className="text-lg font-bold text-emerald-600">{workouts.length > 0 ? Math.round((completedWorkouts.length / workouts.length) * 100) : 0}%</p>
+              <p className="text-lg font-bold text-emerald-600">{completionRate(workouts)}%</p>
               <p className="text-[10px] text-gray-400 uppercase tracking-wider">Выполнение</p>
             </div>
           </div>

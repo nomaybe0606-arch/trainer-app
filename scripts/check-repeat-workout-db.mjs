@@ -54,6 +54,31 @@ try{
  check(!copied.snapshot.workout_exercises[0].workout_exercise_sets.some(s=>originalIds.includes(s.id)),'Copy gets new set identities');
  check(JSON.stringify(await value('SELECT public.get_workout_edit_snapshot($1)',[wid]))===before,'Source remains unchanged after creating another plan');
  check(Number(await value('SELECT public.workout_repeat_contract()'))===1,'Repeat contract advertised for authenticated user');
+ // Active workout: use the real revisioned snapshot + split RPC, then read after finish.
+ let active=copied.snapshot, op=301;
+ const apply=async(command,payload)=>{
+   const receipt=await mutate(copied.workout_id,active.edit_revision,id(op++),command,payload);
+   active=receipt.snapshot;
+ };
+ const save=async(finish=false)=>apply('snapshot',{measurement_version:1,finish,
+   sets:active.workout_exercises.flatMap(row=>row.workout_exercise_sets),
+   notes:active.workout_exercises.map(({id,notes})=>({id,notes:notes??''}))});
+ for(const [from,to,weight] of [[2,3,40],[3,2,30]]){
+   const row=active.workout_exercises.at(-1),sets=row.workout_exercise_sets;
+   check(row.exercise_id===id(from),'Original identity '+from);
+   Object.assign(sets[0],{weight,reps:10,completed:true});
+   await save();
+   for(const set of active.workout_exercises.at(-1).workout_exercise_sets.slice(1))
+     Object.assign(set,{weight:null,reps:0,rpe:null,variation_value:null,duration_seconds:null});
+   await save();
+   await apply('replace',{measurement_version:1,exercise_id:row.id,replacement_id:id(to),expected_exercise_id:id(from),
+     remaining_only:true,order:active.workout_exercises.map(r=>r.id),set_ids:sets.map(s=>s.id),completed_ids:[sets[0].id]});
+   check(active.workout_exercises.at(-1).workout_exercise_sets.every(s=>!s.completed&&!s.weight&&!s.reps),'Destination has no inherited load '+to);
+ }
+ await save(true);
+ const reread=await value('SELECT public.get_workout_edit_snapshot($1)',[copied.workout_id]);
+ const facts=reread.workout_exercises.flatMap(row=>row.workout_exercise_sets.filter(s=>s.completed).map(s=>[row.exercise_id,s.weight*s.reps]));
+ check(reread.status==='completed' && JSON.stringify(facts)===JSON.stringify([[id(2),400],[id(3),300]]),'A → B → A preserves both completed rows after readback');
  await admin();await db.exec('SET ROLE anon');await denied(()=>value('SELECT public.workout_repeat_contract()'),'Anonymous caller cannot access repeat contract');
 }finally{await db.close();mkdirSync('output/repeat-workouts-20261217',{recursive:true});writeFileSync('output/repeat-workouts-20261217/database.json',JSON.stringify({results,productionRequests:0},null,2));}
 console.log(JSON.stringify(results,null,2));

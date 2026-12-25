@@ -12,7 +12,7 @@ const run=(exe,args,extra={})=>new Promise((yes,no)=>{const p=spawn(exe,args,{wi
 const results=[];
 const historicalEvidence='supabase/attestation/evidence/referrals/database.json';
 const evidenceBefore=readFileSync(historicalEvidence);
-for(const [suite,scripts] of [
+for(const [suite,scripts] of process.argv.includes('--active') ? [['active',['check-repeat-workout-db']]] : [
  ['replacement',['check-workout-replacement-db']],
  ['existing-access',['check-pro-trial-db','check-pro-trial-regressions','check-referrals-db']],
 ]){
