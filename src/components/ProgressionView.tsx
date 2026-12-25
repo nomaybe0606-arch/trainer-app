@@ -1998,7 +1998,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   return (
-    <fieldset disabled={(saving && finishingRef.current) || measurementBusy} className="min-w-0 border-0 p-0 m-0"><div className="cf-workout-screen min-h-screen bg-gray-50">
+    <fieldset disabled={(saving && finishingRef.current) || measurementBusy} className="min-w-0 border-0 p-0 m-0"><div className="cf-workout-screen cf-live min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-3 py-3 flex items-center gap-2">
           <button onClick={goBack} disabled={saving} aria-label="Назад" className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
@@ -2006,7 +2006,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             <h1 className="text-lg font-bold text-gray-900">{status === 'completed' ? 'Результаты' : 'Тренировка'}</h1>
             <p className="text-xs text-gray-700 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
             <div role="status" className="text-xs truncate">
-              <span className={headerStatusClass}>{autosaveStatus === 'error'
+              <span data-save={loadError ? "error" : autosaveStatus} className={headerStatusClass}>{autosaveStatus === 'error'
                 ? <button className="underline" onClick={() => document.getElementById('workout-recovery')?.scrollIntoView({block:'center'})}>{headerStatusText}</button>
                 : headerStatusText}</span>
             </div>
@@ -2028,7 +2028,12 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             </button>
           )}
         </div>
-        {!loading && !loadError && <p className="px-4 pb-2 text-xs text-gray-900">Выполнено подходов · {progress.done} из {progress.total}</p>}
+        {!loading && !loadError && <div className="cm-progress">
+          <span>Выполнено подходов · {progress.done} из {progress.total}</span>
+          <div role="progressbar" aria-label="Подходы" aria-valuenow={progress.done} aria-valuemax={progress.total || 1}>
+            <div style={{transform: `scaleX(${progress.done / (progress.total || 1)})`}} />
+          </div>
+        </div>}
         {status !== 'completed' && activeParallelGroup && (
           <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-t border-gray-100 px-3 py-2">
             {activeParallelGroup.participants.map(participant => {
@@ -2104,10 +2109,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           </div>
           {exercises.map(ex => {
             const counts = workoutProgress([ex]);
-            return <section key={ex.id} className="card p-4 space-y-2 text-sm">
+            return <section key={ex.id} data-phase={counts.remaining || !counts.total ? "partial" : "done"} className="card p-4 space-y-2 text-sm">
             <h3 className="font-semibold">{ex.exerciseName}</h3>
             <p>{counts.remaining || !counts.total ? counts.done ? 'Частично' : 'Пропущено' : 'Выполнено'} · {counts.done} из {ex.sets.length}</p>
-            {ex.sets.map(row => <p key={row.id}>{row.set_number}. {row.completed
+            {ex.sets.map(row => <p key={row.id} data-result={row.completed && validResult(ex,row) ? "done" : "skipped"}>{row.set_number}. {row.completed
               ? validResult(ex,row) ? formatPerformance(row.weight,row.reps,row.duration_seconds,ex.weightUnit,ex.measurementType) : 'Неполные данные'
               : 'Пропущен'}</p>)}
             {ex.notes && <p className="break-words">{ex.notes}</p>}
@@ -2179,7 +2184,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     { id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void removeExercise(ex.id) },
                   ],
                 })}>
-              <div className="cf-exercise-row">
+              <div className="cf-exercise-row" data-phase={counts.total && !counts.remaining ? "done" : status === "completed" ? "partial" : counts.done || started ? "active" : "idle"}>
                 <div
                   className="cf-exercise-summary"
                   role={selectionMode ? 'checkbox' : undefined}
@@ -2197,10 +2202,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     {selectionMode && (ex.continuationIndex ?? 0) === 0 && <span className="cf-selection-indicator" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
                   </div>
                   <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-1" aria-expanded={selectionMode ? undefined : isExpanded} onClick={selectionMode ? undefined : () => setExpandedExercise(isExpanded ? null : ex.id)}>
-                    <p className="text-sm font-semibold text-gray-900">{ex.exerciseName}</p>
+                    <p className="text-base font-semibold text-gray-900">{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
-                    <p className="text-xs text-gray-900">{state} · {counts.done} из {counts.total}</p>
-                    <p className={isExpanded ? "text-xs text-gray-900 h-8 overflow-auto" : "text-xs text-gray-900"}>{setSummary(ex)}</p>
+                    <p className="cm-phase">{state} · {counts.done} из {counts.total}</p>
+                    {!isExpanded && <p className="cm-plan">{setSummary(ex)}</p>}
                     {isExpanded && <div className="text-xs text-gray-900">
                       {ex.historyState === 'found' ? <ExerciseVariationHistory type={ex.variationType} values={ex.historyVariations} />
                         : ex.historyState === 'loading' ? 'Проверяем историю…' : ex.historyState === 'empty' ? 'Ранее не выполнялось' : 'История временно недоступна'}
@@ -2208,12 +2213,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     {!isExpanded && ex.notes && <p className="mt-1 text-xs text-gray-500 line-clamp-1" data-no-translate>{ex.notes}</p>}
                   </button>
                 </div>
-                {isExpanded && <WorkoutInputFlow className="cf-workout-inputs p-3 space-y-2">
-                  <div className="flex items-center justify-end gap-1">
-                    <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementExerciseId(ex.id)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
-                    <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => void removeExercise(ex.id)}><Trash2 className="h-3.5 w-3.5" />Удалить</button>
-                  </div>
-                  <button type="button" className="btn-ghost text-xs text-primary-600" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName, variationType: ex.variationType })}>История упражнения</button>
+                {isExpanded && <WorkoutInputFlow className="cf-workout-inputs px-2 pb-2">
                   {ex.sets.length === 0 && (
                     <div className="rounded-lg bg-gray-50 p-3 text-center">
                       <p className="text-xs text-gray-400">Подходы не заданы. Добавьте первый подход перед выполнением.</p>
@@ -2226,9 +2226,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     const label = set.completed ? valid ? 'Выполнен' : 'Нет данных'
                       : status === 'completed' ? 'Пропущен'
                       : !valid ? ex.measurementType === 'time' ? 'Укажите время' : 'Нужны повторы'
-                      : entered.has(ex.exerciseId + ':' + set.id) ? 'Введено' : 'План';
+                      : entered.has(ex.exerciseId + ':' + set.id) ? 'Подтвердите' : 'План';
                     return (
-                      <div key={set.id} className="cf-set-row" data-completed={set.completed}>
+                      <div key={set.id} className="cf-set-row" data-completed={set.completed} data-state={set.completed ? "done" : status === "completed" ? "skipped" : !valid ? "invalid" : entered.has(ex.exerciseId + ":" + set.id) ? "entered" : "plan"}>
                         <button
                           type="button"
                           disabled={replacingExercise || (!set.completed && !valid)}
@@ -2240,12 +2240,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                           className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1"
                           aria-label={`${set.completed ? 'Снять выполнение' : 'Отметить выполненным'}, подход ${set.set_number}`}
                         >
-                          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
-                            set.completed ? 'bg-gray-200 text-gray-700' : 'bg-gray-100 text-gray-400'
-                          }`}>
-                            {set.completed && <Check className="h-3.5 w-3.5" />}
-                          </span>
-                          <span className="min-w-5 text-center text-xs text-gray-500"><span className="hidden sm:inline">Подх </span>{set.set_number}</span>
+                          <span className="cm-check"><Check aria-hidden="true" size={17} strokeWidth={3} /></span>
+                          <span className="text-xs">{set.set_number}</span>
                         </button>
                         <div className="cf-set-values">
                           <div className="cf-set-numbers">
@@ -2287,18 +2283,23 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                         </div>
                         <button
                           onClick={() => void removeSetFromExercise(ex.id, set.id)}
-                          className="p-1.5 text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
+                          className="flex items-center text-gray-300 hover:text-red-500 data-[pressed=true]:text-red-600 transition-colors"
                           aria-label="Удалить подход"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                        <div className="col-span-full flex justify-between gap-1 text-xs text-gray-900">
+                        <div className="cm-caption">
                           <span>{label}{pct !== null && <span className="hidden sm:inline"> · {pct}%</span>}</span>
-                          <span className="text-right" data-previous>Было {previous ? formatPerformance(previous.weight, previous.reps, previous.durationSeconds, ex.weightUnit, ex.measurementType) : '—'}{previous?.variation && <span> · {previous.variation === 'wide' ? 'шир.' : previous.variation === 'medium' ? 'сред.' : 'узк.'}</span>}</span>
+                          <span className="text-right" data-previous>Было {previous ? formatPerformance(previous.weight, previous.reps, previous.durationSeconds, ex.weightUnit, ex.measurementType).replace(' повт.', '') : '—'}{previous?.variation && <span> · {previous.variation === 'wide' ? 'шир.' : previous.variation === 'medium' ? 'ср.' : 'узк.'}</span>}</span>
                         </div>
                       </div>
                     );
                   })}
+                  <div className="cm-actions">
+                    <button type="button" className="btn-ghost gap-1 px-2 text-xs" onClick={() => setReplacementExerciseId(ex.id)}><ArrowRightLeft className="h-3.5 w-3.5" />Заменить</button>
+                    <button type="button" className="btn-ghost gap-1 px-2 text-xs text-red-500" onClick={() => void removeExercise(ex.id)}><Trash2 className="h-3.5 w-3.5" /><span className="sr-only">Удалить</span></button>
+                    <button type="button" className="btn-ghost text-xs text-primary-600" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName, variationType: ex.variationType })}>История упражнения</button>
+                  </div>
                   <div className="border-t border-gray-100 pt-2">
                     <button
                       type="button"

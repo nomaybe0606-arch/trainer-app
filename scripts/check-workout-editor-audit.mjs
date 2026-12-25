@@ -10,7 +10,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-const out=resolve(process.argv.includes('--active-fixture')?'output/stage4a':process.argv.includes('--swipe-delete')?'output/swipe-deletion-fix':process.argv.includes('--builder-ui')?'output/builder-ux-20261217':process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
+const out=resolve(process.argv.includes('--active-fixture')?'output/stage4b/regression':process.argv.includes('--swipe-delete')?'output/swipe-deletion-fix':process.argv.includes('--builder-ui')?'output/builder-ux-20261217':process.argv.includes('--repeat')?'output/repeat-workouts-20261217/browser':'output/workout-editor-audit-20261025');mkdirSync(out,{recursive:true});
 const pg=process.argv.includes('--postgres')?await (await import('./lib/workoutEditorAuditPostgres.mjs')).startAuditPostgres(out):null;
 const serviceNames=['beginWorkouts','updateWorkoutSetValue','replaceWorkoutExercise','saveWorkoutSets','finishWorkout','addWorkoutSet','addWorkoutExerciseToPlan','deleteWorkoutSet','reorderWorkoutExercises','replaceRemainingWorkoutExerciseSets','rescheduleWorkout','saveWorkoutPlan','deleteWorkoutCompletely','readWorkoutEditSnapshot','changeWorkoutMeasurement','saveWorkoutSnapshot','updateWorkoutExerciseNote','resolveWorkoutPending','requireMeasurementContract'];
 const mocks={

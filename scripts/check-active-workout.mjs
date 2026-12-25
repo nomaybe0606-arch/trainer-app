@@ -4,7 +4,7 @@ import {writeFileSync,readFileSync,mkdirSync} from 'node:fs';
 import {completionRate,validResult,workoutProgress,setSummary} from '../src/lib/activeWorkout.ts';
 import {previousAtPosition} from '../src/lib/exerciseHistoryComparison.ts';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const dir='output/stage4a/';
+const dir='output/stage4b/regression/';
 mkdirSync(dir+'shots',{recursive:true});
 const rows=[40,60,80].map((weight,i)=>({id:String(i),weight,reps:[15,12,8][i],completed:false}));
 assert.equal(completionRate(['draft','completed','scheduled'].map(status=>({status}))),50);
@@ -50,7 +50,10 @@ try{
  for(const width of [320,375,390,440]){
   await p.setViewportSize({width,height:width===440?956:812});
   await reset(rows);
+  await expand(); // Summary is now in the collapsed header; expanded rows carry individual targets.
   assert.match(await text(),/40 кг × 15.*60 кг × 12.*80 кг × 8/);
+  await expand();
+  assert.deepEqual(await p.locator('.cf-set-row input').evaluateAll(nodes=>nodes.map(n=>n.value)),['40','15','60','12','80','8']);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const y=await top();
   await shot(width+'-start');
