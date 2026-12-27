@@ -18,7 +18,7 @@ const waitGate = async key => {const gate = gates.get(key); if(gate){gates.delet
 const locate = id => [...db.values()].flatMap(w=>w.workout_exercises).flatMap(e=>e.workout_exercise_sets).find(s=>s.id===id);
 const fetchWorkout = async id => {if(audit.rejectRead){audit.rejectRead=false;throw Error('Injected read failure');}const snapshot=window.auditPgUrl?await backend("/workout?id="+id):clone(db.get(id));calls.push({read:id});await waitGate('read');return snapshot;};
 const service = {
- beginWorkouts: async()=>({server_now:new Date().toISOString(),completion_deadlines:{}}),
+ beginWorkouts: async()=>{calls.push({begin:true});return {server_now:new Date().toISOString(),completion_deadlines:{}};},
  updateWorkoutSetValue:async(id,field,value)=>{calls.push({write:id,field,value});await waitGate('write');if(audit.rejectWrite){audit.rejectWrite=false;throw Error('Injected write failure');}await backend('/write',{id,field,value});Object.assign(locate(id),{[field]:value});},
  replaceWorkoutExercise:async(id,exerciseId,snapshot)=>{const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);if(snapshot.exerciseId!==ex.exercise_id)throw Error('Changed identity');const exercise=library.find(e=>e.id===exerciseId),clear=exercise.variation_type!==ex.exercise.variation_type;if(clear&&audit.rejectWrite){audit.rejectWrite=false;throw Object.assign(Error('Injected atomic reset failure'),{code:'PT409',status:409});}await backend('/replace',{id,exercise,clear});ex.exercise_id=exerciseId;ex.exercise=exercise;if(clear)ex.workout_exercise_sets.forEach(s=>{s.variation_value=null;});if(audit.commitThenReject){audit.commitThenReject=false;if(audit.rejectReadAfterCommit){audit.rejectReadAfterCommit=false;audit.rejectRead=true;}throw Error('Injected response lost after commit');}},
  addWorkoutSet:async(id,n)=>{
@@ -51,26 +51,27 @@ service.saveWorkoutSnapshot=async(sets,notes,finish,session)=>session.execute('s
  await service.saveWorkoutSets(sets);
  const workout=db.get(session.workoutId);
  for(const note of notes){const ex=workout.workout_exercises.find(e=>e.id===note.id);ex.notes=note.notes;await backend('/note',note);}
- if(finish)await service.finishWorkout(workout.id);
+ if(finish){calls.push({finish:workout.id});await waitGate('finish');if(audit.rejectFinish){audit.rejectFinish=false;throw Error('Synthetic completion error');}await service.finishWorkout(workout.id);}
  workout.edit_revision=String(Number(workout.edit_revision)+1);
  await backend('/revision',{id:workout.id,revision:workout.edit_revision});
+ if(finish && audit.failConfirmation){audit.failConfirmation=false;await waitGate('confirmation');}
  const snapshot=await fetchWorkout(workout.id);
  snapshot.edit_revision=workout.edit_revision;
  return {workout_id:workout.id,operation_id:operation.operationId,applied_revision:snapshot.edit_revision,replayed:false,result:{},snapshot};
 });
-const supabase={from:(table)=>{let id,patch;const q={select:()=>q,neq:()=>q,range:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q;},update:v=>{patch=v;return q;},in:()=>q,not:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>{if(patch?.notes!==undefined){const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);ex.notes=patch.notes;await backend('/note',{id,notes:patch.notes});}return {data:audit.copySources?.find(w=>w.id===id)??{id},error:null};},then:r=>Promise.resolve({data:table==='workouts'?audit.copySources??[]:(audit.copySources??[]).flatMap(w=>w.workout_exercises),error:null}).then(r)};return q;}};
+const supabase={from:(table)=>{let id,patch,selection;const q={abortSignal:()=>q,select:value=>{selection=value;return q},neq:()=>q,range:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q;},update:v=>{patch=v;return q;},in:()=>q,not:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>{if(table==='workouts'&&selection==='status')return {data:{status:db.get(id)?.status},error:null};if(patch?.notes!==undefined){const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);ex.notes=patch.notes;await backend('/note',{id,notes:patch.notes});}return {data:audit.copySources?.find(w=>w.id===id)??{id},error:null};},then:r=>Promise.resolve({data:table==='workouts'&&selection?.includes('client:clients')?[...db.values()]:table==='workouts'?audit.copySources??[]:(audit.copySources??[]).flatMap(w=>w.workout_exercises),error:null}).then(r)};return q;}};
 let root=createRoot(document.getElementById('root')),cache,generation=0;
 const audit={
  ux:null,copySources:[],library,clients,empty,service,supabase,fetchWorkout,calls,rejectWrite:false,rejectRead:false,rejectReadAfterCommit:false,commitThenReject:false,lastDraft:null,
  latest:async args=>{const item=clone(historyItem(args.clientId,args.exerciseId));calls.push({latest:args});await waitGate('latest');return item;},
- batch:async args=>{const items=Object.fromEntries(args.targets.map(t=>[t.id,historyItem(args.clientId,t.id)]));calls.push({batch:args});await waitGate('batch');return clone(items);},
+ batch:async args=>{if(args.completedReview && audit.historyFailure)throw Error('Synthetic history error');const items=Object.fromEntries(args.targets.map(t=>[t.id,historyItem(args.clientId,t.id)]));calls.push({batch:args});await waitGate('batch');return clone(items);},
  history:async args=>{if(audit.ux)return {items:audit.ux.history(args.exerciseId),nextPage:null};const item=clone(historyItem(args.clientId,args.exerciseId));calls.push({history:args});await waitGate('history');return {items:item?[item]:[],nextPage:null};},
  hold:key=>{let release;const promise=new Promise(r=>{release=r;});gates.set(key,{promise,release});audit.releases[key]=release;},
  releases:{},release:key=>audit.releases[key]?.(),
  refetch:()=>{void cache.refetchQueries({queryKey:['workouts','fixture','detail','a'],exact:true});},
  retry:()=>pwaSaveSafety.retryUnsaved(),
  persisted:()=>clone(db.get('a')),
- reopen:()=>{generation++;root.unmount();cache.clear();root=createRoot(document.getElementById('root'));cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});root.render(<QueryClientProvider client={cache}><div className="cf-app"><ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={()=>{}}/></div></QueryClientProvider>);},
+ reopen:()=>{generation++;root.unmount();cache.clear();root=createRoot(document.getElementById('root'));cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});root.render(<QueryClientProvider client={cache}><div className="cf-app"><ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={(screen,args)=>calls.push({navigate:screen,args})}/></div></QueryClientProvider>);},
  reset:async(mode,options={})=>{
   generation++;gates.forEach(g=>g.release());gates.clear();root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));
   if(!options.reload){localStorage.clear();sessionStorage.clear();}calls.length=0;audit.lastDraft=null;audit.rejectWrite=false;audit.rejectRead=false;audit.rejectReadAfterCommit=false;audit.commitThenReject=false;
@@ -80,13 +81,16 @@ const audit={
   if(options.ux){audit.ux=builderUxData();library.splice(0,library.length,...audit.ux.library);clients[0].first_name='София';clients[0].last_name='Смирнова';clients[1].first_name='Никита';clients[1].last_name='Орлов';audit.copySources=options.noHistory?[]:audit.ux.sources;}else audit.ux=null;
   if(options.repeat){const extra=clone(audit.copySources[0].workout_exercises[0]);extra.id='source-second';extra.exercise_id='B';extra.exercise=library[1];audit.copySources[0].workout_exercises.push(extra);}
   if(options.reload)db.set('a',options.reload);
+  if(options.parallel)sessionStorage.setItem('coachflowParallelWorkoutGroups:fixture',JSON.stringify([{
+    id:'parallel',participants:['a','b'].map(id=>({workoutId:id,clientId:'client-'+id,clientName:id==='a'?'Алина Крылова':'Михаил Белов',workoutName:'Силовая',scheduledDate:'2026-10-25',scheduledTime:null})),
+  }]));
   await backend('/reset',[...db.values()]);
   cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
   const draft={selectedClientId:'client-a',workoutName:'Unsaved workout',workoutDate:'',workoutTime:'',entries:options.repeat?[]:[{tempId:'entry',exercise:library[0],sets:3,reps:10,rpe:null,rest:90,weight:0}],templateName:'',dirty:false,expanded:options.collapsed?null:'entry'};
   if(options.ux){draft.workoutName='План на следующую тренировку';draft.entries=options.empty?[]:audit.ux.entries;draft.expanded=null;}
   if(options.manySets){draft.entries[1].sets=options.manySets;draft.entries[1].initialSets=Array.from({length:options.manySets},(_,i)=>({...draft.entries[1].initialSets[i%3]}));}
   if(options.restore)Object.assign(draft,options.restore);
-  root.render(<QueryClientProvider client={cache}><div className="cf-app">{mode==='builder'?<WorkoutBuilder key={generation} initialDraft={draft} onDraftChange={d=>{audit.lastDraft=clone(d);}} onNavigate={()=>{}}/>:<ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={()=>{}}/>}</div></QueryClientProvider>);
+  root.render(<QueryClientProvider client={cache}><div className="cf-app">{mode==='builder'?<WorkoutBuilder key={generation} initialDraft={draft} onDraftChange={d=>{audit.lastDraft=clone(d);}} onNavigate={()=>{}}/>:<ProgressionView key={generation} workoutId="a" clientId="client-a" onNavigate={(screen,args)=>calls.push({navigate:screen,args})}/>}</div></QueryClientProvider>);
  },
  picker:(type,bottom=false)=>{root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));function Case(){const [value,setValue]=React.useState('wide');return <div className="cf-app" style={{paddingTop:bottom?innerHeight-64:100,paddingLeft:24}}><ExerciseVariationPicker type={type} value={value} onChange={setValue}/><button id="outside">Outside</button></div>;}root.render(<Case/>);},
 };

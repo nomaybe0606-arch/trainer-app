@@ -106,11 +106,15 @@ try{
  await btn('Отмена');
  await shot('partial-active');await btn('Завершить тренировку');await shot('warning');assert.match(await text(),/Осталось подходов: 1/);
  await btn('Отмена');await btn('Завершить тренировку');await btn('Завершить');
+ await p.locator('[data-workout-summary]').waitFor();
+ assert.match(await text(),/Тренировка завершена/);
  await p.evaluate(()=>window.audit.reopen());await wait();
+ await p.locator('[data-results] summary').tap();
  assert.equal(await p.locator('input').count(),0);assert.match(await text(),/2. Пропущен/);
  await shot('partial');await btn('Исправить результаты');await expand();
  await mark(0);await field('Вес').fill('49');await mark(0);await btn('Сохранить исправления');
- assert.match(await text(),/49 кг/);
+ await p.locator('[data-results] summary').tap();assert.match(await text(),/49 кг/);
+ await p.evaluate(()=>window.audit.reopen());await wait();await p.locator('[data-results] summary').tap();assert.match(await text(),/49 кг/);
  await reset([{weight:40,reps:10},{weight:60,reps:12},{weight:80,reps:8}]);
  await mark(0);await btn('Заменить');await btn('Use B');await btn(/Заменить оставшиеся/);
  assert.match(await text(),/77 кг/);assert.notEqual(await field('Вес').inputValue(),'60');

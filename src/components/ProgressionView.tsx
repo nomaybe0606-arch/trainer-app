@@ -1,3 +1,5 @@
+import { withWorkoutRequestTimeout } from '../lib/workoutRequestTimeout';
+import WorkoutSummary from './WorkoutSummary';
 import { setSummary, validResult, workoutProgress } from '../lib/activeWorkout';
 import { previousAtPosition } from '../lib/exerciseHistoryComparison';
 import { comparableHistorySet } from '../lib/exerciseHistoryComparison';
@@ -258,7 +260,14 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const startReceivedAtRef = useRef(performance.now());
   const startQuery = useQuery({
     queryKey: ['workout-start',trainerId,workoutId],
-    queryFn: () => beginWorkouts([workoutId]),
+    queryFn: async () => {
+      // Opening the result from client history is read-only.
+      const {data,error} = await withWorkoutRequestTimeout(signal => supabase.from('workouts').select('status')
+        .eq('trainer_id',trainerId).eq('id',workoutId).abortSignal(signal).maybeSingle());
+      if (error) throw error;
+      if (data?.status === 'completed') return { server_now:null, trial_ends_at:null, completion_deadlines:{} };
+      return beginWorkouts([workoutId]);
+    },
     enabled: Boolean(trainerId && workoutId), staleTime: Infinity, retry: false, refetchOnMount: 'always',
   });
   useEffect(() => {
@@ -276,6 +285,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const exercisesRevisionRef = useRef(0);
   const saveScope = `${trainerId}:${workoutId}`;
   const [editingScope, setEditingScope] = useState('');
+  // Only a detail read that matches this editor's acknowledged revision may supply facts.
+  const [results, setResults] = useState<WorkoutDetail | null>(null);
+  const nextAfterSummary = useRef<{workoutId:string; clientId:string; clientName:string} | null>(null);
   const locked = status === 'completed' && editingScope !== saveScope;
   const progress = workoutProgress(exercises);
   const inputKey = 'coachmode:entered:' + saveScope;
@@ -481,7 +493,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   }, [activeParallelGroup?.id, client, currentParallelParticipant, workoutDetailQuery.data]);
 
   useEffect(() => {
-    if (!activeParallelGroup || !liveGroupRows) return;
+    if (!activeParallelGroup || !liveGroupRows || finishingRef.current) return;
     const liveIds = new Set(liveGroupRows.filter(row => row.status !== 'completed').map(row => row.id));
     let nextGroups = parallelGroups;
     for (const participant of activeParallelGroup.participants) {
@@ -505,14 +517,18 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   }, [activeParallelGroup?.id, liveGroupRows]);
 
   useEffect(() => {
-    if (status !== 'completed' || !activeParallelGroup) return;
+    if (status !== 'completed' || !activeParallelGroup || finishingRef.current) return;
     commitParallelGroups(removeParallelWorkoutParticipant(parallelGroups, workoutId));
   // Completion through the normal flow removes the tab immediately; this also cleans a session restored after an external completion.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeParallelGroup?.id, status, workoutId]);
 
   const backScreen = returnTo ?? 'client';
+  const resultsConfirmed = () => locked && !loading && !loadError && results?.id === workoutId
+    && results.trainer_id === trainerId && results.status === 'completed' && results.client_id === activeClientId
+    && autosaveStatus === 'saved' && !saving && !editSession.pending && !hasPendingWorkoutSaves() && !editSession.conflict;
   const goBack = async () => {
+    if (resultsConfirmed()) { exitResults(); return; }
     if (leavingRef.current || finishingRef.current || fullSaveInFlight.current) return;
     leavingRef.current = true;
     const scope = saveScopeRef.current;
@@ -611,6 +627,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         setAutosaveStatus('error');
         return false;
       }
+      if (confirmed.status === 'completed') setResults(confirmed);
       valueAcks.forEach(ack => ack());
       // A successful read confirms every value, not merely the last operation.
       const snapshot = { ...currentSaveSnapshot(), editState:editSession.serialize(), dirty: false };
@@ -640,6 +657,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       saveWorkoutRecovery(trainerId,workoutId,{...retained,dirty:false});
       onNavigate('progression',{workoutId:detail.id,clientId:detail.client_id});return;
     }
+    if (detail.status === 'completed' && !next) setResults(detail);
     editSession.acceptServer(detail);
     saveMetadataRef.current={clientId:detail.client_id,name:detail.name,status:detail.status,scheduledDate:detail.scheduled_date,scheduledTime:detail.scheduled_time?.substring(0,5)??null};
     setName(detail.name);setStatus(detail.status);setActiveClientId(detail.client_id);setScheduledDate(detail.scheduled_date);setScheduledTime(detail.scheduled_time?.substring(0,5)??null);
@@ -779,7 +797,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         }
         return;
       }
-      if (workoutDetailQuery.data?.workout_exercises.length === 0 && exerciseLibraryLoading) return;
+      if (workoutDetailQuery.data?.status !== 'completed' && workoutDetailQuery.data?.workout_exercises.length === 0 && exerciseLibraryLoading) return;
 
       try {
       const w = workoutDetailQuery.data;
@@ -815,7 +833,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
       let workoutExercises: any[] = w.workout_exercises;
 
-      if (workoutExercises.length === 0 && w) {
+      if (workoutExercises.length === 0 && w.status !== 'completed') {
         if (cancelled) return;
         const created = await materializeMissingExercises(w.template_id, w.name);
         workoutExercises = editSession.baseline?.workout_exercises ?? created;
@@ -829,6 +847,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const results = editorExercisesFromDetail(workoutExercises);
       if (!cancelled) {
         const recovery = recoveryRef.current;
+        if (w.status === 'completed' && (!recovery || workoutSnapshotMatchesServer(recovery,w))) setResults(w);
         recoveryScopeRef.current = workoutId;
         hydratedScopeRef.current = saveScope;
         if (recovery) {
@@ -870,7 +889,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   // A detail refetch cannot cancel history or overwrite an editor identity.
   const historyTargetsKey = exercises.map(exercise => `${exercise.id}:${exercise.exerciseId}`).sort().join(',');
   useEffect(() => {
-    if (!activeClientId || !historyTargetsKey || hydratedScopeRef.current !== saveScope) return;
+    if (locked || !activeClientId || !historyTargetsKey || hydratedScopeRef.current !== saveScope) return;
     let cancelled = false;
     const targets = [...new Set(exercisesRef.current.map(exercise => exercise.exerciseId))].map(id => ({ id, name: '' }));
     void loadLatestExercisePerformances({ clientId: activeClientId, targets, excludeWorkoutId: workoutId })
@@ -892,7 +911,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     return () => { cancelled = true; };
   // Canonical identities determine the request, never mutable set values.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trainerId, workoutId, activeClientId, historyTargetsKey, saveScope]);
+  }, [trainerId, workoutId, activeClientId, historyTargetsKey, saveScope, locked]);
 
   useEffect(() => {
     if (!loadError || !workoutDetailQuery.error) return;
@@ -1827,6 +1846,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         const confirmed = await loadWorkoutDetail(trainerId, workoutId);
         if (hasPendingWorkoutSaves() || signature !== workoutSnapshotSignature(currentSaveSnapshot())) continue;
         if (confirmed && confirmed.edit_revision === editSession.revision && workoutSnapshotMatchesServer(snapshot, confirmed)) {
+          if (confirmed.status === 'completed') setResults(confirmed);
           valuesSaved.forEach(acknowledge => acknowledge());
           return revision;
         }
@@ -1846,11 +1866,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       }
       const confirmed = await loadWorkoutDetail(trainerId,workoutId);
       if (hasPendingWorkoutSaves() || workoutSnapshotSignature(currentSaveSnapshot()) !== workoutSnapshotSignature(expected)) continue;
-      if (!confirmed || !workoutSnapshotMatchesServer(expected,confirmed) || editSession.conflict
+      if (!confirmed || (finish && confirmed.status !== 'completed')
+        || !workoutSnapshotMatchesServer(expected,confirmed) || editSession.conflict
         || (confirmed.edit_revision && confirmed.edit_revision !== editSession.revision)) {
         if (confirmed?.edit_revision && confirmed.edit_revision !== editSession.revision) editSession.markConflict();
         throw new Error('Workout snapshot was not confirmed');
       }
+      if (confirmed.status === 'completed') setResults(confirmed);
       valuesSaved.forEach(resolve=>resolve());
       return revision;
     }
@@ -1870,6 +1892,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       const persistedRevision = await pwaSaveSafety.track(`${saveScope}:save-all`,async()=>{
         const revision=await persistLatestWorkoutState(finish);reviewedAck();return revision;
       });
+      if (finish && editSession.baseline?.status !== 'completed') throw new Error('Unconfirmed completion');
       recoveryRef.current=null;setAutosaveStatus('saved');
       setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{...currentSaveSnapshot(),dirty:false,editState:editSession.serialize()}));
       if(finish) {
@@ -1918,43 +1941,40 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const headerStatusText = loadError ? loadError : autosaveText;
   const headerStatusClass = loadError ? 'text-red-500' : autosaveClass;
 
+  const exitResults = () => {
+    const next = nextAfterSummary.current;
+    if (next) onNavigate('progression',{workoutId:next.workoutId,clientId:next.clientId,...(returnTo ? {returnTo} : {})});
+    else onNavigate(backScreen,backScreen === 'client' ? {clientId:activeClientId} : undefined);
+  };
+
   const finishWorkout = async () => {
-    if(finishingRef.current)return;finishingRef.current=true;
+    if (status === 'completed' || saving || finishingRef.current) return;
+    finishingRef.current = true;
     if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
     const scope=saveScopeRef.current;
     try {
-    setShowFinishConfirm(false);
-    const finished = await saveAll(true);
-    if (!finished) return;
+      setShowFinishConfirm(false);
+      const finished = await saveAll(true);
+      if (!finished || !saveMountedRef.current || scope !== saveScopeRef.current) return;
 
-    // Navigation may unmount this view before the saving=false effect runs.
-    // Persist the acknowledged revision synchronously; a later edit stays dirty.
-    const recovery = {
-      ...currentSaveSnapshot(),status:'completed',editState:editSession.serialize(),
-      dirty: !editSession.baseline || !workoutSnapshotMatchesServer({...currentSaveSnapshot(),status:'completed'},editSession.baseline) || hasPendingWorkoutSaves(),
-    };
-    recoveryRef.current = recovery.dirty ? recovery : null;
-    const stored = saveWorkoutRecovery(trainerId, workoutId, recovery);
-    setRecoveryStored(stored);
-    if (!stored || !saveMountedRef.current || scope!==saveScopeRef.current) return;
+      // Navigation may unmount this view before the saving=false effect runs.
+      // Persist the acknowledged revision synchronously; a later edit stays dirty.
+      const recovery = {
+        ...currentSaveSnapshot(),status:'completed',editState:editSession.serialize(),
+        dirty: !editSession.baseline || !workoutSnapshotMatchesServer({...currentSaveSnapshot(),status:'completed'},editSession.baseline) || hasPendingWorkoutSaves(),
+      };
+      recoveryRef.current = recovery.dirty ? recovery : null;
+      setRecoveryStored(saveWorkoutRecovery(trainerId, workoutId, recovery));
+      if (!saveMountedRef.current || scope!==saveScopeRef.current) return;
+      if (recovery.dirty) { setAutosaveStatus('error'); return; }
 
-    if (activeParallelGroup) {
-      const currentIndex = activeParallelGroup.participants.findIndex(participant => participant.workoutId === workoutId);
-      const remainingParticipants = activeParallelGroup.participants.filter(participant => participant.workoutId !== workoutId);
-      const nextGroups = removeParallelWorkoutParticipant(parallelGroups, workoutId);
-      commitParallelGroups(nextGroups);
-      const nextParticipant = remainingParticipants[Math.min(currentIndex, remainingParticipants.length - 1)];
-      if (nextParticipant) {
-        onNavigate('progression', {
-          workoutId: nextParticipant.workoutId,
-          clientId: nextParticipant.clientId,
-          ...(returnTo ? { returnTo } : {}),
-        });
-        return;
+      if (activeParallelGroup) {
+        const currentIndex = activeParallelGroup.participants.findIndex(participant => participant.workoutId === workoutId);
+        const others = activeParallelGroup.participants.filter(participant => participant.workoutId !== workoutId);
+        nextAfterSummary.current = others[Math.min(currentIndex, others.length - 1)] ?? null;
+        commitParallelGroups(removeParallelWorkoutParticipant(parallelGroups, workoutId));
       }
-    }
-
-    onNavigate(backScreen, backScreen === 'client' ? { clientId: activeClientId } : undefined);
+      window.scrollTo(0,0);
     } finally { finishingRef.current=false; }
   };
 
@@ -1997,14 +2017,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     }
   };
 
+  const canShowResults = resultsConfirmed();
   return (
     <fieldset disabled={(saving && finishingRef.current) || measurementBusy} className="min-w-0 border-0 p-0 m-0"><div className="cf-workout-screen cf-live min-h-screen bg-gray-50">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-3 py-3 flex items-center gap-2">
           <button onClick={goBack} disabled={saving} aria-label="Назад" className="btn-ghost px-2 py-1.5"><ArrowLeft className="w-5 h-5" /></button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-gray-900">{status === 'completed' ? 'Результаты' : 'Тренировка'}</h1>
-            <p className="text-xs text-gray-700 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>
+            <h1 className="text-lg font-bold text-gray-900">{canShowResults ? 'Результаты' : 'Тренировка'}</h1>
+            {!canShowResults && <p className="text-xs text-gray-700 truncate">{name} {scheduledDate && `- ${scheduledDate}`}</p>}
             <div role="status" className="text-xs truncate">
               <span data-save={loadError ? "error" : autosaveStatus} className={headerStatusClass}>{autosaveStatus === 'error'
                 ? <button className="underline" onClick={() => document.getElementById('workout-recovery')?.scrollIntoView({block:'center'})}>{headerStatusText}</button>
@@ -2022,13 +2043,13 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
               <span className="hidden min-[380px]:inline">Группа</span>
             </button>
           )}
-          {!loadError && (
+          {!loadError && !locked && (
             <button onClick={openEditWorkout} className="btn-ghost p-2 shrink-0" title="Редактировать тренировку">
               <Pencil className="w-4 h-4 text-gray-400" />
             </button>
           )}
         </div>
-        {!loading && !loadError && <div className="cm-progress">
+        {!loading && !loadError && !locked && <div className="cm-progress">
           <span>Выполнено подходов · {progress.done} из {progress.total}</span>
           <div role="progressbar" aria-label="Подходы" aria-valuenow={progress.done} aria-valuemax={progress.total || 1}>
             <div style={{transform: `scaleX(${progress.done / (progress.total || 1)})`}} />
@@ -2101,25 +2122,19 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           </div>
         </div>
       ) : locked ? (
-        <div className="p-4 space-y-3">
-          <div className="card p-4 text-sm">
-            <h2 className="font-bold">Тренировка завершена</h2>
-            <p>Подходы — {progress.done} из {progress.total} · Объём {progress.kg} кг</p>
-            <button type="button" className="btn-secondary mt-2" onClick={() => setEditingScope(saveScope)}>Исправить результаты</button>
-          </div>
-          {exercises.map(ex => {
-            const counts = workoutProgress([ex]);
-            return <section key={ex.id} data-phase={counts.remaining || !counts.total ? "partial" : "done"} className="card p-4 space-y-2 text-sm">
-            <h3 className="font-semibold">{ex.exerciseName}</h3>
-            <p>{counts.remaining || !counts.total ? counts.done ? 'Частично' : 'Пропущено' : 'Выполнено'} · {counts.done} из {ex.sets.length}</p>
-            {ex.sets.map(row => <p key={row.id} data-result={row.completed && validResult(ex,row) ? "done" : "skipped"}>{row.set_number}. {row.completed
-              ? validResult(ex,row) ? formatPerformance(row.weight,row.reps,row.duration_seconds,ex.weightUnit,ex.measurementType) : 'Неполные данные'
-              : 'Пропущен'}</p>)}
-            {ex.notes && <p className="break-words">{ex.notes}</p>}
-            <button className="btn-ghost text-xs" onClick={() => setHistoryExercise({ exerciseId: ex.exerciseId, name: ex.exerciseName, variationType: ex.variationType })}>История упражнения</button>
-            </section>;
-          })}
-        </div>
+        canShowResults && results
+          ? <WorkoutSummary key={workoutId} workout={results}
+              clientName={[client?.first_name,client?.last_name].filter(Boolean).join(' ')}
+              names={new Map([...libraryExercises,...hiddenExercises].map(item=>[item.id,item.name]))}
+              onEdit={()=>setEditingScope(saveScope)}
+              onHistory={id=>{
+                const item=exercises.find(row=>row.id===id);
+                if (item) setHistoryExercise({exerciseId:item.exerciseId,name:item.exerciseName,variationType:item.variationType});
+              }}
+              onDone={exitResults} nextClient={nextAfterSummary.current?.clientName} />
+          : <p className="p-4 text-sm" role="status">{autosaveStatus === 'error'
+            ? 'Сохранение не подтверждено. Проверьте изменения и повторите сохранение.'
+            : 'Проверяем сохранение результатов…'}</p>
       ) : exercises.length === 0 ? (
         <div className="px-4 pt-12">
           <div className="text-center">
@@ -2140,7 +2155,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         <div className="px-4 pt-4 space-y-3">
           {status === 'completed' && <p className="text-xs text-gray-900">Снимите отметку, исправьте значения и подтвердите подход снова.</p>}
           {status === 'completed' && <button className="btn-primary w-full" disabled={saving}
-            onClick={async () => { if (await saveAll(false)) setEditingScope(''); }}>Сохранить исправления</button>}
+            onClick={async () => { if (await saveAll(false)) { setEditingScope(''); window.scrollTo(0,0); } }}>Сохранить исправления</button>}
 
           {status !== 'completed' && selectionMode && (
             <div className="cf-selection-bar">

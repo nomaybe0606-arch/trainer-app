@@ -6,6 +6,9 @@ import type { WeightUnit, MeasurementType } from './exerciseMeasurements';
 export interface WorkoutDetailExercise {
   weight_unit?: WeightUnit;
   measurement_type?: MeasurementType;
+  is_substitution?: boolean;
+  original_exercise_id?: string | null;
+  workout_id?: string;
   prescribed_duration_seconds?: number | null;
   prescribed_weight?: number | null;
   id: string;
@@ -47,6 +50,8 @@ export interface WorkoutDetail {
   scheduled_date: string | null;
   scheduled_time: string | null;
   updated_at: string;
+  completed_at?: string | null;
+  notes?: string | null;
   workout_exercises: WorkoutDetailExercise[];
 }
 

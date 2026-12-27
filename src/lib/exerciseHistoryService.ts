@@ -1,4 +1,4 @@
-import { compareWorkoutHistory, workoutHistoryDate } from './workoutHistoryOrder';
+import { compareWorkoutHistory, strictlyEarlier, workoutHistoryDate } from './workoutHistoryOrder';
 import { withWorkoutRequestTimeout } from './workoutRequestTimeout';
 import { recordSafeError } from './diagnostics';
 import { getTrainerId, supabase } from './supabase';
@@ -9,7 +9,7 @@ export type { ClientExerciseHistoryItem } from './exerciseHistoryModel';
 export interface ExerciseHistoryPage { items: ClientExerciseHistoryItem[]; nextPage: number | null }
 
 async function loadHistoryRows(clientId: string, exerciseIds: string[], trainerId: string,
-  excludeWorkoutId: string | undefined, page: number, pageSize: number) {
+  excludeWorkoutId: string | undefined, page: number, pageSize: number, completedReview = false) {
   let query = supabase.from('workouts').select(`
     id, name, scheduled_date, completed_at,
     workout_exercises!inner(
@@ -32,11 +32,15 @@ async function loadHistoryRows(clientId: string, exerciseIds: string[], trainerI
   }
   let eligible = rows;
   if (excludeWorkoutId) {
-    const { data: current, error } = await supabase.from('workouts').select('id, scheduled_date, completed_at')
-      .eq('trainer_id', trainerId).eq('client_id', clientId).eq('id', excludeWorkoutId).maybeSingle();
+    const { data: current, error } = await withWorkoutRequestTimeout(signal =>
+      supabase.from('workouts').select('id, scheduled_date, completed_at')
+        .eq('trainer_id', trainerId).eq('client_id', clientId).eq('id', excludeWorkoutId)
+        .abortSignal(signal).maybeSingle());
     if (error) throw error;
     const day = current && workoutHistoryDate(current);
-    if (day) eligible = rows.filter(row => (workoutHistoryDate(row) ?? '') <= day);
+    if (completedReview && !current) throw new Error('Workout date unavailable');
+    if (completedReview && current) eligible = rows.filter(row => strictlyEarlier(row, current));
+    else if (day) eligible = rows.filter(row => (workoutHistoryDate(row) ?? '') <= day);
   }
   eligible.sort(compareWorkoutHistory);
   return eligible.slice(page * pageSize, (page + 1) * pageSize + 1);
@@ -56,14 +60,14 @@ export async function loadLatestExercisePerformance({ clientId, exerciseId, excl
   return (await loadLatestExercisePerformances({ clientId, targets: [{ id: exerciseId, name: '' }], excludeWorkoutId }))[exerciseId];
 }
 
-export async function loadLatestExercisePerformances({ clientId, targets, excludeWorkoutId }: {
-  clientId: string; targets: ExerciseHistoryTarget[]; excludeWorkoutId?: string;
+export async function loadLatestExercisePerformances({ clientId, targets, excludeWorkoutId, completedReview }: {
+  clientId: string; targets: ExerciseHistoryTarget[]; excludeWorkoutId?: string; completedReview?: boolean;
 }) {
   const ids = [...new Set(targets.map(target => target.id).filter(Boolean))];
   const result: Record<string, ClientExerciseHistoryItem | undefined> = Object.fromEntries(ids.map(id => [id, undefined]));
   if (!clientId || !ids.length) return result;
   const trainerId = getTrainerId();
-  const rows = await loadHistoryRows(clientId, ids, trainerId, excludeWorkoutId, 0, Number.MAX_SAFE_INTEGER);
+  const rows = await loadHistoryRows(clientId, ids, trainerId, excludeWorkoutId, 0, Number.MAX_SAFE_INTEGER, completedReview);
   for (const id of ids) {
     const items = buildExerciseHistoryItems(rows.map(workout => ({ ...workout,
       workout_exercises: workout.workout_exercises.filter(exercise => exercise.exercise_id === id) })));
