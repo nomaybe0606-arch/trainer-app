@@ -2347,7 +2347,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             <button
               onClick={() => setShowFinishConfirm(true)}
               disabled={saving || replacingExercise || exercises.length === 0}
-              className="btn-primary w-full py-3 gap-2"
+              data-ready={progress.total > 0 && !progress.remaining}
+              className="btn-primary cm-finish w-full py-3 gap-2"
             >
               {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-4 h-4" />}
               Завершить тренировку

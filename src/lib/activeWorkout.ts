@@ -1,4 +1,4 @@
-import { formatPerformance, type ExerciseMeasurement } from './exerciseMeasurements.ts';
+import { displayWeight, weightUnitLabel, formatPerformance, type ExerciseMeasurement } from './exerciseMeasurements.ts';
 
 interface Row {
   id: string;
@@ -6,6 +6,7 @@ interface Row {
   reps: number;
   duration_seconds?: number | null;
   completed: boolean;
+  variation_value?: string | null;
 }
 type Entry = ExerciseMeasurement & { sets: Row[] };
 
@@ -16,10 +17,35 @@ export function validResult(ex: ExerciseMeasurement, row: Row) {
 }
 
 export function setSummary(ex: Entry) {
-  const values = ex.sets.map(row => formatPerformance(row.weight, row.reps, row.duration_seconds, ex.weightUnit, ex.measurementType));
-  if (!values.length) return 'Нет подходов';
-  if (values.every(value => value === values[0])) return values.length + ' × ' + values[0];
-  return values.join(' / ');
+  const rows = ex.sets;
+  if (!rows.length) return 'Нет подходов';
+  const timed = ex.measurementType === 'time';
+  const describe = (group: Row[]) => {
+    const n = group.length;
+    const weights = group.map(s => displayWeight(s.weight, ex.weightUnit));
+    const amounts = group.map(s => timed ? s.duration_seconds ?? null : s.reps);
+    const variants = new Set(group.map(s => s.variation_value ?? null)).size > 1;
+    const range = (list: (number | null)[], unit: string) => {
+      const known = list.filter((v): v is number => v != null);
+      if (!known.length) return '— ' + unit;
+      const lo = Math.min(...known), hi = Math.max(...known);
+      return (lo === hi ? lo : lo + '–' + hi) + ' ' + unit + (known.length < n ? ' / —' : '');
+    };
+    const load = weights.every(w => w === 0) ? '' : range(weights, weightUnitLabel(ex.weightUnit));
+    const target = range(amounts.map(v => v && v > 0 ? v : null), timed ? 'сек' : 'повт.');
+    if (!variants && new Set(weights).size === 1 && new Set(amounts).size === 1) {
+      return [n + ' × ' + target, load].filter(Boolean).join(' · ');
+    }
+    if (!variants && n <= 3 && !weights.includes(null) && amounts.every(v => v && v > 0)) {
+      const details = group.map(s => formatPerformance(s.weight,s.reps,s.duration_seconds,ex.weightUnit,ex.measurementType)).join(' / ');
+      if (details.length <= 56) return details;
+    }
+    const count = n + (n >= 2 && n <= 4 ? ' подхода' : ' подходов');
+    return [load, count, target, variants && 'разные варианты'].filter(Boolean).join(' · ');
+  };
+  const done = rows.filter(s => s.completed);
+  if (!done.length || done.length === rows.length) return describe(rows);
+  return 'Факт: ' + describe(done) + ' · Осталось: ' + describe(rows.filter(s => !s.completed));
 }
 
 export function workoutProgress(entries: Entry[]) {

@@ -9,7 +9,7 @@ mkdirSync(dir+'shots',{recursive:true});
 const rows=[40,60,80].map((weight,i)=>({id:String(i),weight,reps:[15,12,8][i],completed:false}));
 assert.equal(completionRate(['draft','completed','scheduled'].map(status=>({status}))),50);
 assert.equal(completionRate([{status:'draft'}]),0);
-assert.equal(setSummary({sets:[rows[0],rows[0]]}),'2 × 40 кг × 15 повт.');
+assert.equal(setSummary({sets:[rows[0],rows[0]]}),'2 × 15 повт. · 40 кг');
 assert(validResult({measurementType:'time'},{duration_seconds:12,reps:0}));
 assert(!validResult({measurementType:'time'},{duration_seconds:null,reps:12}));
 assert(!validResult({},{reps:0}));

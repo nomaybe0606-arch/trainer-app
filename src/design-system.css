@@ -336,3 +336,16 @@ button:disabled { opacity: .45; cursor: default; }
   .cf-live *, .cf-live *::before, .cf-live *::after { transition:none !important; animation:none !important; }
   .cf-live button:active { transform:none !important; }
 }
+
+.cf-live .cm-finish {
+  box-shadow: inset 0 0 0 1.5px var(--active);
+  transition: background-color 180ms, color 180ms;
+}
+.cf-live .cm-finish[data-ready=false] {
+  background: var(--cf-surface);
+  color: var(--live-accent);
+}
+.cf-live .cm-finish[data-ready=true] {
+  background: var(--cf-accent-strong);
+  color: white;
+}
