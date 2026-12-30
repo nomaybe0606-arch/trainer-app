@@ -77,6 +77,17 @@ export interface Client {
   created_at: string;
 }
 
+export interface ExerciseCatalogMetadata {
+  aliases?: string[];
+  tags?: string[];
+  equipmentKeys?: string[];
+  measurementType?: 'reps' | 'time';
+  previousName?: string;
+  hidden?: boolean;
+  replacementIds?: string[];
+  groupKey?: string;
+  groupTitle?: string;
+}
 export interface Exercise {
   id: string;
   trainer_id: string;
@@ -90,6 +101,7 @@ export interface Exercise {
   notes: string;
   is_custom: boolean;
   is_archived?: boolean;
+  catalog_meta?: ExerciseCatalogMetadata | null;
   similar_exercise_id?: string | null;
   similarity_profile?: ExerciseSimilarityProfile | null;
   created_at: string;

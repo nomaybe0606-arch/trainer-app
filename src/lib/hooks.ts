@@ -176,12 +176,13 @@ export function useExercises() {
       return (data ?? []).map(row => row.exercise_id);
     },
   });
-  const { exercises, hiddenExercises } = useMemo(() => {
-    const catalog = catalogQuery.data ?? [];
+  const { exercises, hiddenExercises, legacyExercises } = useMemo(() => {
+    const catalog = (catalogQuery.data ?? []).filter(exercise => exercise.is_custom || !exercise.catalog_meta?.hidden);
     const hiddenIds = new Set(hiddenQuery.data ?? []);
     return {
       exercises: catalog.filter(exercise => !hiddenIds.has(exercise.id)),
       hiddenExercises: catalog.filter(exercise => hiddenIds.has(exercise.id)),
+      legacyExercises: (catalogQuery.data ?? []).filter(exercise => !exercise.is_custom && exercise.catalog_meta?.hidden),
     };
   }, [catalogQuery.data, hiddenQuery.data]);
 
@@ -203,6 +204,7 @@ export function useExercises() {
   return {
     exercises,
     hiddenExercises,
+    legacyExercises,
     loading: catalogQuery.isLoading || hiddenQuery.isLoading,
     reload: catalogQuery.refetch,
     hideExercise,

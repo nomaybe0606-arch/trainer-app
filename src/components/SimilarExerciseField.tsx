@@ -1,6 +1,6 @@
 import { Check, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { normalizeExerciseSearchText, searchExercises, tokenizeExerciseSearch } from '../lib/exerciseSearch';
+import { normalizeExerciseSearchText, searchExercises, searchExerciseCatalog, tokenizeExerciseSearch } from '../lib/exerciseSearch';
 import { usePreferences } from '../lib/preferencesContext';
 import type { Exercise, ExerciseSimilarityProfile } from '../lib/types';
 
@@ -40,7 +40,7 @@ export default function SimilarExerciseField({
     [exerciseName, exercises, selectedName],
   );
   const results = useMemo(
-    () => searchExercises(exercises, query).slice(0, 30),
+    () => searchExerciseCatalog(exercises, query).slice(0, 30),
     [exercises, query],
   );
 

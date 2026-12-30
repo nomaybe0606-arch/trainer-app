@@ -25,6 +25,7 @@ import {
   useClient,
   useClients,
   useExercises,
+  useFavoriteExercises,
 } from '../lib/hooks';
 import { EXERCISE_EQUIPMENT_OPTIONS, type Exercise as LibraryExercise, type ExerciseEquipment, type ExerciseSimilarityProfile, type ExerciseVariationType, type ExerciseVariationValue, type Screen } from '../lib/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -62,6 +63,8 @@ import { calculateProgressPercentage, exerciseWeightLabel } from '../lib/progres
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExerciseCatalog } from '../lib/exerciseSearch';
+import { useCatalogFilters, matchCatalogFilters, equipmentLabels } from '../lib/catalogFilters';
+import { CatalogPickerFilters, CatalogRows } from './CatalogPickerFilters';
 import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
 import { workoutLoadFailureMessage } from '../lib/workoutLoadRecovery';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
@@ -345,18 +348,23 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [newExerciseSimilarityProfile, setNewExerciseSimilarityProfile] = useState<ExerciseSimilarityProfile | null>(null);
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
+  const catalogFilters = useCatalogFilters(getTrainerId());
+  const [multiAdd, setMultiAdd] = useState(false);
+  const pickerScrollPosition=useRef(0);
+  const pickerScrollElement=useRef<HTMLDivElement|null>(null);
+  useEffect(()=>{if(showExercisePicker) pickerScrollElement.current?.scrollTo({top:pickerScrollPosition.current});},[showExercisePicker]);
+  const { favoriteIds } = useFavoriteExercises();
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   const [showGroupPicker, setShowGroupPicker] = useState(false);
   const [parallelGroups, setParallelGroups] = useState(() => loadParallelWorkoutGroups(trainerId));
   useEffect(() => {
     if (showExercisePicker) return;
-    setExerciseSearch('');
-    setMuscleFilter('all');
     setShowHiddenExercises(false);
   }, [showExercisePicker]);
   const {
     exercises: libraryExercises,
     hiddenExercises,
+    legacyExercises = [],
     loading: exerciseLibraryLoading,
     reload: reloadExercises,
     showExercise,
@@ -449,7 +457,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
 
   const replacementWorkoutExercise = exercises.find(exercise => exercise.id === replacementExerciseId) ?? null;
   const replacementSource = replacementWorkoutExercise
-    ? libraryExercises.find(exercise => exercise.id === replacementWorkoutExercise.exerciseId) ?? ({
+    ? [...libraryExercises,...legacyExercises].find(exercise => exercise.id === replacementWorkoutExercise.exerciseId) ?? ({
         id: replacementWorkoutExercise.exerciseId,
         trainer_id: '',
         name: replacementWorkoutExercise.exerciseName,
@@ -717,9 +725,9 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   ), [libraryExercises, hiddenExercises]);
 
   const filteredExercises = useMemo(() => searchExerciseCatalog(
-    libraryExercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
+    libraryExercises.filter(exercise => (muscleFilter === 'all' || exercise.muscle_group === muscleFilter) && matchCatalogFilters(exercise, catalogFilters.equipment, catalogFilters.scope, favoriteIds, catalogFilters.recentIds)),
     exerciseSearch,
-  ).map(result => result.exercise), [libraryExercises, exerciseSearch, muscleFilter]);
+  ).map(result => result.exercise), [libraryExercises, exerciseSearch, muscleFilter, catalogFilters.equipment, catalogFilters.scope, catalogFilters.recentIds, favoriteIds]);
   const filteredHiddenExercises = useMemo(() => hiddenExercises.filter(exercise =>
     muscleFilter === 'all' || exercise.muscle_group === muscleFilter
   ), [hiddenExercises, muscleFilter]);
@@ -1557,6 +1565,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   };
 
   const chooseExerciseReplacement = (replacement: LibraryExercise) => {
+    catalogFilters.markRecent(replacement.id);
     const current = exercisesRef.current.find(exercise => exercise.id === replacementExerciseId);
     setReplacementExerciseId(null);
     if (!current) return;
@@ -1573,7 +1582,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     try {
       let addedExerciseId = '';
       await structuralSaveQueueRef.current.enqueue('workout-structure', async () => {
-        const mode = recommendedMeasurement(exercise.name);
+        const mode = recommendedMeasurement(exercise.name, exercise.is_custom ? undefined : exercise.catalog_meta?.measurementType);
         const workoutExercise = await addWorkoutExerciseToPlan(workoutId, exercise.id, exercisesRef.current.length, {sets:count,reps:mode==='time'?0:10,rpe:null,rest:90,measurementType:mode}, editSession);
         if (!workoutExercise) throw new Error('Workout exercise was not created');
         const historyScope = saveScopeRef.current;
@@ -1610,9 +1619,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             : row));
         });
       });
-      if (addedExerciseId) setExpandedExercise(addedExerciseId);
-      setShowExercisePicker(false);
-      setExerciseSearch('');
+      if (addedExerciseId) { setExpandedExercise(addedExerciseId); catalogFilters.markRecent(exercise.id); }
+      if (!multiAdd) setShowExercisePicker(false);
       markSavedIfIdle();
       await invalidateCurrentWorkoutQueries();
     } catch (err) {
@@ -2435,7 +2443,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         </BottomSheet>
       )}
       {showExercisePicker && (
-        <div className="fixed inset-x-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
           <div className="bg-white w-full max-h-full min-h-0 rounded-t-2xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3">
@@ -2453,6 +2461,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   autoFocus
                 />
               </div>
+              <CatalogPickerFilters {...catalogFilters} />
+              <label className="mt-2 flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={multiAdd} onChange={event=>setMultiAdd(event.target.checked)} />Добавлять несколько</label>
               <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
                 {muscleGroups.map(group => (
                   <button
@@ -2467,8 +2477,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 ))}
               </div>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
-              {filteredExercises.map(exercise => {
+            <div ref={pickerScrollElement} onScroll={event=>{pickerScrollPosition.current=event.currentTarget.scrollTop;}} className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
+              <CatalogRows exercises={filteredExercises} query={exerciseSearch} renderItem={exercise => {
                 const safety = exerciseSafetyById.get(exercise.id);
                 return (
                   <button
@@ -2481,17 +2491,17 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <p className="truncate text-sm font-medium text-gray-900">{exercise.name}</p>
+                        <p className="line-clamp-2 min-w-0 break-words text-sm font-medium text-gray-900">{exercise.name}</p>
                         {exercise.is_custom && <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">Мои</span>}
                         {safety && <span title={safety.message} className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${safety.severity === 'avoid' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>Проверить</span>}
                       </div>
-                      <p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {exercise.category} &middot; {exercise.equipment}</p>
+                      <p className="text-xs text-gray-400">{exercise.muscle_group} &middot; {equipmentLabels(exercise).join(", ")}</p>
                       {safety && <p className={`mt-0.5 line-clamp-1 text-[10px] ${safety.severity === 'avoid' ? 'text-red-500' : 'text-amber-600'}`}>{safety.profiles.map(profile => profile.label).join(', ')}</p>}
                     </div>
                     <PlusCircle className="w-4 h-4 text-primary-400" />
                   </button>
                 );
-              })}
+              }} />
               {filteredExercises.length === 0 && (
           <p className="text-sm text-gray-400">Упражнений нет</p>
               )}

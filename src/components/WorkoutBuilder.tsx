@@ -39,6 +39,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { inferExercisePattern } from '../lib/exerciseMetadata';
 import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExerciseCatalog } from '../lib/exerciseSearch';
+import { useCatalogFilters, matchCatalogFilters, equipmentLabels } from '../lib/catalogFilters';
+import { CatalogPickerFilters, CatalogRows } from './CatalogPickerFilters';
 import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
 import { reconcileRescheduledWorkouts } from '../lib/workoutCache';
 import TemplateHoldPreview from './TemplateHoldPreview';
@@ -228,11 +230,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const createExerciseScroll = useKeyboardAwareSheetScroll(showNewExercise);
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState('all');
+  const catalogFilters = useCatalogFilters(getTrainerId());
+  const [multiAdd, setMultiAdd] = useState(false);
+  const pickerScrollPosition=useRef(0);
+  const pickerScrollElement=useRef<HTMLDivElement|null>(null);
+  useEffect(()=>{if(showExPicker) pickerScrollElement.current?.scrollTo({top:pickerScrollPosition.current});},[showExPicker]);
   const [showHiddenExercises, setShowHiddenExercises] = useState(false);
   useEffect(() => {
     if (showExPicker) return;
-    setSearch('');
-    setMuscleFilter('all');
     setShowHiddenExercises(false);
   }, [showExPicker]);
   const [saving, setSaving] = useState(false);
@@ -300,8 +305,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const replaceBuilderExercise = (exercise: Exercise) => {
     if (!replacementEntryId) return;
+    catalogFilters.markRecent(exercise.id);
     setEntries(current => current.map(entry => entry.tempId === replacementEntryId
-      ? {...replaceExercisePreservingPlan(entry, exercise),copySources:undefined,initialSets:entry.initialSets?.map(set=>({...set,variation_value:entry.exercise.variation_type===exercise.variation_type?set.variation_value:null}))}
+      ? (entry.exercise.catalog_meta?.hidden && !entry.hasPerformedSets ? {...replaceExercisePreservingPlan(entry, exercise),weight:null,reps:0,durationSeconds:null,initialSets:undefined,copySources:undefined} : {...replaceExercisePreservingPlan(entry, exercise),copySources:undefined,initialSets:entry.initialSets?.map(set=>({...set,variation_value:entry.exercise.variation_type===exercise.variation_type?set.variation_value:null}))})
       : entry));
     markEntriesDirty();
     setReplacementEntryId(null);
@@ -411,9 +417,9 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   );
 
   const filtered = useMemo(() => orderCatalogForFavorites(searchExerciseCatalog(
-    exercises.filter(exercise => muscleFilter === 'all' || exercise.muscle_group === muscleFilter),
+    exercises.filter(exercise => (muscleFilter === 'all' || exercise.muscle_group === muscleFilter) && matchCatalogFilters(exercise, catalogFilters.equipment, catalogFilters.scope, favoriteIds, catalogFilters.recentIds)),
     search,
-  ), isPro ? favoriteIds : new Set<string>(), search), [exercises, favoriteIds, isPro, search, muscleFilter]);
+  ), isPro ? favoriteIds : new Set<string>(), search), [exercises, favoriteIds, isPro, search, muscleFilter, catalogFilters.equipment, catalogFilters.scope, catalogFilters.recentIds]);
   const favoriteQuickAccess = useMemo(() =>
     !search.trim() && isPro ? filtered.filter(exercise => favoriteIds.has(exercise.id)).slice(0, 6) : [],
     [favoriteIds, filtered, isPro, search]);
@@ -539,11 +545,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   }, [scheduledDate, scheduledTime, workoutDetailQuery.data, workoutDetailQuery.isSuccess, workoutId, editSession]);
 
   const addExercise = (exercise: Exercise) => {
-    const mode = recommendedMeasurement(exercise.name);
+    catalogFilters.markRecent(exercise.id);
+    const mode = recommendedMeasurement(exercise.name, exercise.is_custom ? undefined : exercise.catalog_meta?.measurementType);
     setEntries(prev => [...prev, { tempId: crypto.randomUUID(), exercise, sets: 3, reps: mode==='time'?0:10, rpe: null, rest: 90, weight: null, weightUnit:'kg', measurementType:mode, durationSeconds:null }]);
     markEntriesDirty();
-    setShowExPicker(false);
-    setSearch('');
+    if (!multiAdd) setShowExPicker(false);
   };
 
   const changeEntryMeasurement = (id: string, choice: MeasurementChoice, clear: boolean) => {
@@ -1262,6 +1268,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </div>
                 <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
                   <p className={`break-words text-sm font-semibold text-gray-900 ${isExp?'':'line-clamp-2'}`} title={entry.exercise.name}>{entry.exercise.name}</p>
+                  {entry.exercise.catalog_meta?.hidden && <p className="text-[11px] text-gray-500">Прежняя запись. Можно оставить или выбрать уточнённый вариант через замену.</p>}
                   {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
                   <p className="text-xs text-gray-600">{entry.exercise.muscle_group}</p>
                   <p className="mt-1 text-sm text-gray-800">План · {compactPlan(entry)}</p>
@@ -1323,6 +1330,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
             <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
               <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
               <div className="relative"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>
+              <CatalogPickerFilters {...catalogFilters} showFavorites={isPro} />
+              <label className="mt-2 flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={multiAdd} onChange={event=>setMultiAdd(event.target.checked)} />Добавлять несколько</label>
               {favoriteQuickAccess.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto" aria-label="Любимые упражнения">
                 {favoriteQuickAccess.map(exercise => <button key={exercise.id} type="button" onClick={() => addExercise(exercise)}
                   className="shrink-0 rounded-full bg-primary-50 px-2.5 py-1 text-xs text-primary-700">★ {exercise.name}</button>)}
@@ -1332,8 +1341,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 {muscleGroups.map(g => (<button key={g} onClick={() => setMuscleFilter(g)} className={`pressable shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${muscleFilter === g ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{g === 'all' ? 'Все' : g}</button>))}
               </div>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
-              {filtered.map(ex => {
+            <div ref={pickerScrollElement} onScroll={event=>{pickerScrollPosition.current=event.currentTarget.scrollTop;}} className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
+              <CatalogRows exercises={filtered} query={search} renderItem={ex => {
                 const safety = exerciseSafetyById.get(ex.id);
                 return (
                   <div key={ex.id} className="flex items-center border-b border-gray-50">
@@ -1350,11 +1359,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                     <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
                     <div className="flex-1 min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <p className="truncate text-sm font-medium text-gray-900">{ex.name}</p>
+                        <p className="line-clamp-2 min-w-0 break-words text-sm font-medium text-gray-900">{ex.name}</p>
                         {ex.is_custom && <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">Мои</span>}
                         {safety && <span title={safety.message} className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${safety.severity === 'avoid' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>Проверить</span>}
                       </div>
-                      <p className="text-xs text-gray-400">{ex.muscle_group} &middot; {ex.category} &middot; {ex.equipment}</p>
+                      <p className="text-xs text-gray-400">{ex.muscle_group} &middot; {equipmentLabels(ex).join(", ")}</p>
                       {safety && <p className={`mt-0.5 line-clamp-1 text-[10px] ${safety.severity === 'avoid' ? 'text-red-500' : 'text-amber-600'}`}>{safety.profiles.map(profile => profile.label).join(', ')}</p>}
                     </div>
                       <Plus className="h-4 w-4 shrink-0 text-primary-400" />
@@ -1367,7 +1376,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                     </button>
                   </div>
                 );
-              })}
+              }} />
               {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
               {filteredHiddenExercises.length > 0 && (
                 <div className="border-t border-gray-100">

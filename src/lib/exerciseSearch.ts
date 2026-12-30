@@ -1,7 +1,7 @@
 import type { Exercise } from './types';
 
 type SearchableExercise = Pick<Exercise, 'id' | 'name' | 'muscle_group' | 'equipment' | 'pattern' | 'goal' | 'notes'>;
-type CatalogSearchableExercise = SearchableExercise & Pick<Exercise, 'is_custom' | 'is_archived'>;
+type CatalogSearchableExercise = SearchableExercise & Pick<Exercise, 'is_custom' | 'is_archived' | 'catalog_meta'>;
 
 interface SearchToken {
   value: string;
@@ -387,15 +387,84 @@ const scorePredictiveCatalogExercise = (exercise: CatalogSearchableExercise, raw
   return score >= 28 ? Number(score.toFixed(3)) : 0;
 };
 
+
+interface StructuredCatalogIndex {
+  name: string;
+  aliases: string[];
+  nameTokens: string[];
+  tokens: string[];
+}
+const structuredIndex = new WeakMap<object, StructuredCatalogIndex>();
+function structuredIndexOf(exercise: CatalogSearchableExercise): StructuredCatalogIndex {
+  const cached = structuredIndex.get(exercise);
+  if (cached) return cached;
+  const meta = exercise.is_custom ? null : exercise.catalog_meta;
+  const name = normalizeExerciseSearchText(exercise.name);
+  const aliases = (meta?.aliases ?? []).map(normalizeExerciseSearchText).filter(Boolean);
+  const tokensOf = (text: string) => [...tokenizeRawExerciseSearch(text), ...tokenizeExerciseSearch(text)];
+  const nameTokens = [...new Set(tokensOf(name))];
+  const tokens = [...new Set([
+    ...nameTokens,
+    ...aliases.flatMap(tokensOf),
+    ...[exercise.equipment, ...(meta?.equipmentKeys ?? []), ...(meta?.tags ?? [])].flatMap(tokensOf),
+  ])];
+  const index = { name, aliases, nameTokens, tokens };
+  structuredIndex.set(exercise, index);
+  return index;
+}
+function structuredScore(exercise: CatalogSearchableExercise, query: string, fuzzy: boolean): number {
+  const index = structuredIndexOf(exercise);
+  const q = normalizeExerciseSearchText(query);
+  if (index.name === q) return 10000;
+  if (index.aliases.includes(q)) return 9000 + Number(normalizeExerciseSearchText(exercise.catalog_meta?.previousName ?? '') === q);
+  const parts = tokenizeRawExerciseSearch(q);
+  if (!parts.length) return 0;
+  // Bodyweight is not the same as an explicit request for added weight.
+  if (/(?:^| )с (?:дополнительным )?весом(?:$| )/.test(q) && ![index.name,...index.aliases].some(label=>/весом|отягощен/.test(label) && !/собственным весом|без отягощен/.test(label))) return 0;
+  const matches = (part: string, candidate: string) => {
+    const stem = stemToken(part);
+    if (candidate === part || candidate === stem) return 1;
+    if (part.length >= 2 && candidate.startsWith(part)) return 0.88;
+    if (stem.length >= 3 && candidate.startsWith(stem)) return 0.83;
+    if (fuzzy && part.length >= 4 && Math.abs(candidate.length - part.length) <= 1
+        && damerauLevenshteinDistance(part, candidate) === 1) return 0.58;
+    return 0;
+  };
+  const quality = (tokens: string[]) => parts.map(p => Math.max(0, ...tokens.map(c => matches(p, c))));
+  const nameMatch = quality(index.nameTokens);
+  const allMatch = quality(index.tokens);
+  if (allMatch.some(m => m === 0)) return 0;
+  // No query word may silently disappear. Typo fallbacks are only used when
+  // there are no exact, synonym or prefix results anywhere in the catalog.
+  const sum = (values: number[]) => values.reduce((a,b) => a+b, 0);
+  return (nameMatch.every(m => m === 1) ? 7000
+    : allMatch.every(m => m === 1) ? 6000
+    : nameMatch.every(m => m > 0) ? 4000 : 3000)
+    + 100 * sum(allMatch) + 10 * sum(nameMatch);
+}
+function searchStructuredCatalog<T extends CatalogSearchableExercise>(exercises: T[], query: string): ExerciseSearchResult<T>[] {
+  const rank = (fuzzy: boolean) => exercises
+    .map(exercise => ({ exercise, relevanceScore: structuredScore(exercise, query, fuzzy) }))
+    .filter(result => result.relevanceScore > 0)
+    .sort((a,b) => b.relevanceScore-a.relevanceScore ||
+      Number(b.exercise.is_custom) - Number(a.exercise.is_custom) ||
+      a.exercise.name.localeCompare(b.exercise.name,'ru'));
+  const strict = rank(false);
+  return strict.length ? strict : rank(true).slice(0, 20);
+}
+
 export const searchExerciseCatalog = <T extends CatalogSearchableExercise>(
   exercises: T[],
   query: string,
 ): ExerciseSearchResult<T>[] => {
+  exercises = exercises.filter(exercise => !exercise.is_archived && (exercise.is_custom || !exercise.catalog_meta?.hidden));
   if (!normalizeExerciseSearchText(query)) {
     return exercises
       .filter(exercise => !exercise.is_archived)
       .map(exercise => ({ exercise, relevanceScore: 0 }));
   }
+
+  if (exercises.some(exercise => !exercise.is_custom && exercise.catalog_meta)) return searchStructuredCatalog(exercises, query);
 
   const rank = (relaxed: boolean, predictive: boolean) => exercises
     .filter(exercise => !exercise.is_archived)

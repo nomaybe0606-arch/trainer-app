@@ -22,7 +22,8 @@ export const formatPerformance = (kg: number | null | undefined, reps: number, s
   `${kg == null || kg === 0 ? '' : formatWeight(kg, unit) + ' × '}${measurementTypeOf(type) === 'time' ? `${seconds ?? '—'} сек` : `${reps} повт.`}`;
 
 /** Recommendations apply only when adding a new instance, never when reading history. */
-export function recommendedMeasurement(name: string): MeasurementType {
+export function recommendedMeasurement(name: string, catalogMode?: MeasurementType): MeasurementType {
+  if (catalogMode === 'time' || catalogMode === 'reps') return catalogMode;
   const normalized = name.toLowerCase();
   if (/планк|plank/.test(normalized) && !/движени|body saw|подъ[её]м|касани|динамич|шаг/.test(normalized)) return 'time';
   if (/стульчик|wall sit|статическ.*удерж|^удержание|isometric hold|hollow body hold|plate pinch hold/.test(normalized)) return 'time';

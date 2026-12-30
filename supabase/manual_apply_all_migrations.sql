@@ -13,7 +13,7 @@
 
 -- ============================================================================
 -- Migration: 20260526000000_initial_schema.sql
--- Position: 01/48
+-- Position: 01/49
 -- ============================================================================
 
 /*
@@ -264,7 +264,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260526143855_add_client_weight_and_measurements.sql
--- Position: 02/48
+-- Position: 02/49
 -- ============================================================================
 
 /*
@@ -298,7 +298,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260526145349_add_anon_policies_for_demo.sql
--- Position: 03/48
+-- Position: 03/49
 -- ============================================================================
 
 /*
@@ -363,7 +363,7 @@ CREATE POLICY "Anon can delete workout sets" ON workout_exercise_sets FOR DELETE
 
 -- ============================================================================
 -- Migration: 20260526200005_add_exercise_fields_and_russian_data.sql
--- Position: 04/48
+-- Position: 04/49
 -- ============================================================================
 
 /*
@@ -482,7 +482,7 @@ INSERT INTO workout_templates (id, trainer_id, name, description, category, is_g
 
 -- ============================================================================
 -- Migration: 20260527214335_20260527_add_scheduled_time_to_workouts.sql
--- Position: 05/48
+-- Position: 05/49
 -- ============================================================================
 
 /*
@@ -502,7 +502,7 @@ ALTER TABLE workouts ADD COLUMN IF NOT EXISTS scheduled_time time;
 
 -- ============================================================================
 -- Migration: 20260606124401_add_client_id_and_fix_template_categories.sql
--- Position: 06/48
+-- Position: 06/49
 -- ============================================================================
 
 -- Add client_id column to workout_templates
@@ -518,7 +518,7 @@ UPDATE workout_templates SET category = 'trainer' WHERE category = 'Мои ша�
 
 -- ============================================================================
 -- Migration: 20260630120000_add_client_measurement_history.sql
--- Position: 07/48
+-- Position: 07/49
 -- ============================================================================
 
 /*
@@ -567,7 +567,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260630123000_add_domain_integrity_constraints.sql
--- Position: 08/48
+-- Position: 08/49
 -- ============================================================================
 
 /*
@@ -593,7 +593,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workout_exercises_workout_order_idx
 
 -- ============================================================================
 -- Migration: 20260701090000_update_exercise_categories.sql
--- Position: 09/48
+-- Position: 09/49
 -- ============================================================================
 
 /*
@@ -608,7 +608,7 @@ WHERE muscle_group = 'Rear Delts';
 
 -- ============================================================================
 -- Migration: 20260704120000_enable_supabase_auth_rls.sql
--- Position: 10/48
+-- Position: 10/49
 -- ============================================================================
 
 /*
@@ -882,7 +882,7 @@ END $$;
 
 -- ============================================================================
 -- Migration: 20260705130000_add_trainer_profile_contact_fields.sql
--- Position: 11/48
+-- Position: 11/49
 -- ============================================================================
 
 /*
@@ -904,7 +904,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260705143000_enforce_auth_owned_trainer_data.sql
--- Position: 12/48
+-- Position: 12/49
 -- ============================================================================
 
 /*
@@ -1108,7 +1108,7 @@ WHERE profile.id = auth_user.id
 
 -- ============================================================================
 -- Migration: 20260705160000_create_trainer_profile_on_auth_signup.sql
--- Position: 13/48
+-- Position: 13/49
 -- ============================================================================
 
 /*
@@ -1200,7 +1200,7 @@ WHERE NOT EXISTS (
 
 -- ============================================================================
 -- Migration: 20260706120000_delete_trainer_account_rpc.sql
--- Position: 14/48
+-- Position: 14/49
 -- ============================================================================
 
 /*
@@ -1271,7 +1271,7 @@ GRANT EXECUTE ON FUNCTION public.delete_trainer_account() TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260706121000_repair_seed_cyrillic_text.sql
--- Position: 15/48
+-- Position: 15/49
 -- ============================================================================
 
 /*
@@ -1337,7 +1337,7 @@ WHERE template.id = seed.id;
 
 -- ============================================================================
 -- Migration: 20260707190000_seed_global_template_exercises.sql
--- Position: 16/48
+-- Position: 16/49
 -- ============================================================================
 
 /*
@@ -1466,7 +1466,7 @@ WHERE workout.template_id IS NOT NULL
 
 -- ============================================================================
 -- Migration: 20260710160000_add_glute_and_expanded_exercise_pool.sql
--- Position: 17/48
+-- Position: 17/49
 -- ============================================================================
 
 /*
@@ -1648,7 +1648,7 @@ SET
 
 -- ============================================================================
 -- Migration: 20260713120000_archive_custom_exercises.sql
--- Position: 18/48
+-- Position: 18/49
 -- ============================================================================
 
 ALTER TABLE exercise_library
@@ -1659,7 +1659,7 @@ CREATE INDEX IF NOT EXISTS exercise_library_active_pool_idx
 
 -- ============================================================================
 -- Migration: 20260716120000_add_trainer_hidden_exercises.sql
--- Position: 19/48
+-- Position: 19/49
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS trainer_hidden_exercises (
@@ -1684,7 +1684,7 @@ CREATE POLICY "Trainers manage own hidden exercises"
 
 -- ============================================================================
 -- Migration: 20260716130000_default_exercise_equipment.sql
--- Position: 20/48
+-- Position: 20/49
 -- ============================================================================
 
 /*
@@ -1707,7 +1707,7 @@ ALTER TABLE exercise_library
 
 -- ============================================================================
 -- Migration: 20260716131000_add_gravitron_exercises.sql
--- Position: 21/48
+-- Position: 21/49
 -- ============================================================================
 
 /*
@@ -1772,7 +1772,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260718120000_add_exercise_variations.sql
--- Position: 22/48
+-- Position: 22/49
 -- ============================================================================
 
 /*
@@ -1840,7 +1840,7 @@ ALTER TABLE workout_exercise_sets
 
 -- ============================================================================
 -- Migration: 20260723120000_remove_upper_body_dumbbell_grip.sql
--- Position: 23/48
+-- Position: 23/49
 -- ============================================================================
 
 /*
@@ -1865,7 +1865,7 @@ WHERE equipment = 'Гантели'
 
 -- ============================================================================
 -- Migration: 20260729120000_expand_standard_exercise_library_to_200.sql
--- Position: 24/48
+-- Position: 24/49
 -- ============================================================================
 
 /*
@@ -2111,7 +2111,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260809120000_add_feedback_and_admin_roles.sql
--- Position: 25/48
+-- Position: 25/49
 -- ============================================================================
 
 /*
@@ -2258,7 +2258,7 @@ GRANT SELECT, INSERT, UPDATE ON public.feedback TO authenticated;
 
 -- ============================================================================
 -- Migration: 20260809150000_add_feedback_archive.sql
--- Position: 26/48
+-- Position: 26/49
 -- ============================================================================
 
 /*
@@ -2276,7 +2276,7 @@ CREATE INDEX IF NOT EXISTS feedback_inbox_created_idx
 
 -- ============================================================================
 -- Migration: 20260809170000_add_custom_exercise_similarity.sql
--- Position: 27/48
+-- Position: 27/49
 -- ============================================================================
 
 /*
@@ -2304,7 +2304,7 @@ COMMENT ON COLUMN public.exercise_library.similarity_profile IS
 
 -- ============================================================================
 -- Migration: 20260812120000_expand_system_exercise_library.sql
--- Position: 28/48
+-- Position: 28/49
 -- ============================================================================
 
 /*
@@ -2487,7 +2487,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- ============================================================================
 -- Migration: 20260813120000_harden_global_content_rls.sql
--- Position: 29/48
+-- Position: 29/49
 -- ============================================================================
 
 /*
@@ -2951,7 +2951,7 @@ CREATE POLICY "Trainers delete exercises from own private templates"
 
 -- ============================================================================
 -- Migration: 20260904120000_harden_workout_cross_reference_integrity.sql
--- Position: 30/48
+-- Position: 30/49
 -- ============================================================================
 
 /*
@@ -3589,7 +3589,7 @@ CREATE POLICY "Trainers unhide own exercises"
 
 -- ============================================================================
 -- Migration: 20260904130000_harden_similar_exercise_integrity.sql
--- Position: 31/48
+-- Position: 31/49
 -- ============================================================================
 
 /*
@@ -3956,7 +3956,7 @@ $similar_exercise_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260906120000_transactional_workout_mutations.sql
--- Position: 32/48
+-- Position: 32/49
 -- ============================================================================
 
 /*
@@ -4939,7 +4939,7 @@ $migration_32_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260908120000_add_exercise_group_foundation.sql
--- Position: 33/48
+-- Position: 33/49
 -- ============================================================================
 
 /*
@@ -6042,7 +6042,7 @@ $exercise_group_postcondition$;
 
 -- ============================================================================
 -- Migration: 20260910120000_revoke_anon_account_admin_rpc_execute.sql
--- Position: 34/48
+-- Position: 34/49
 -- ============================================================================
 
 REVOKE EXECUTE ON FUNCTION public.delete_trainer_account() FROM anon;
@@ -6050,7 +6050,7 @@ REVOKE EXECUTE ON FUNCTION public.is_admin() FROM anon;
 
 -- ============================================================================
 -- Migration: 20260914120000_add_pro_personalization.sql
--- Position: 35/48
+-- Position: 35/49
 -- ============================================================================
 
 -- Additive personalization data. Entitlement remains application-level preview until billing exists.
@@ -6103,7 +6103,7 @@ GRANT SELECT, INSERT, DELETE ON public.trainer_favorite_exercises TO authenticat
 
 -- ============================================================================
 -- Migration: 20261010120000_pro_trial_entitlements.sql
--- Position: 36/48
+-- Position: 36/49
 -- ============================================================================
 
 -- M36. Add server-owned entitlement sources; do not issue trials to existing users.
@@ -6286,7 +6286,7 @@ GRANT EXECUTE ON FUNCTION public.get_my_entitlement(),public.set_my_accent_theme
 
 -- ============================================================================
 -- Migration: 20261010130000_enforce_pro_trial_access.sql
--- Position: 37/48
+-- Position: 37/49
 -- ============================================================================
 
 
@@ -6707,7 +6707,7 @@ CREATE POLICY "Trainers update own workouts" ON public.workouts FOR UPDATE TO au
 
 -- ============================================================================
 -- Migration: 20261024120000_referral_entitlements.sql
--- Position: 38/48
+-- Position: 38/49
 -- ============================================================================
 
 -- M38: referral time is an entitlement source, never a separate plan.
@@ -6862,7 +6862,7 @@ REVOKE ALL ON FUNCTION coachflow_private.uncovered_seconds(public.trainer_entitl
 
 -- ============================================================================
 -- Migration: 20261024130000_referral_activity.sql
--- Position: 39/48
+-- Position: 39/49
 -- ============================================================================
 
 -- M39: registration-only referral attribution and transactionally earned rewards.
@@ -7044,7 +7044,7 @@ REVOKE ALL ON FUNCTION coachflow_private.referral_create_code(uuid),coachflow_pr
 
 -- ============================================================================
 -- Migration: 20261026120000_atomic_exercise_replacement.sql
--- Position: 40/48
+-- Position: 40/49
 -- ============================================================================
 
 -- Atomic replacement, preserving the existing all/remaining set semantics.
@@ -7140,7 +7140,7 @@ COMMENT ON FUNCTION public.replace_workout_exercise_atomic(uuid,uuid,uuid,boolea
 
 -- ============================================================================
 -- Migration: 20261028130000_editor_conflict_http409.sql
--- Position: 41/48
+-- Position: 41/49
 -- ============================================================================
 
 -- M41: deterministic editor conflicts must not request transaction retries.
@@ -7226,7 +7226,7 @@ $m41$;
 
 -- ============================================================================
 -- Migration: 20261029200000_versioned_atomic_workout_writes.sql
--- Position: 42/48
+-- Position: 42/49
 -- ============================================================================
 
 -- M42: one versioned, idempotent write boundary for the workout aggregate.
@@ -7484,7 +7484,7 @@ NOTIFY pgrst,'reload schema';
 
 -- ============================================================================
 -- Migration: 20261030090000_restrict_finished_workout_grace.sql
--- Position: 43/48
+-- Position: 43/49
 -- ============================================================================
 
 -- M43: grace reads apply only to workouts still unfinished when Pro expired.
@@ -7507,7 +7507,7 @@ NOTIFY pgrst,'reload schema';
 
 -- ============================================================================
 -- Migration: 20261119120000_exercise_measurements.sql
--- Position: 44/48
+-- Position: 44/49
 -- ============================================================================
 
 -- PENDING M44. Local rehearsal only. Do not run in production without separate release approval.
@@ -7801,7 +7801,7 @@ NOTIFY pgrst,'reload schema';
 
 -- ============================================================================
 -- Migration: 20261130120000_ai_beta_state.sql
--- Position: 45/48
+-- Position: 45/49
 -- ============================================================================
 
 -- Owner-approved AI beta storage. Transaction is controlled by the migration runner.
@@ -7854,7 +7854,7 @@ comment on table public.coachflow_ai_beta_state is 'Private closed AI beta: synt
 
 -- ============================================================================
 -- Migration: 20261203010000_ai_relational_store.sql
--- Position: 46/48
+-- Position: 46/49
 -- ============================================================================
 
 -- AI operational records. Existing clients, workouts and their atomic RPCs are unchanged.
@@ -8126,7 +8126,7 @@ comment on table public.coachflow_ai_accounts is 'Closed beta AI relational swit
 
 -- ============================================================================
 -- Migration: 20261208110000_subscription_payment_referrals.sql
--- Position: 47/48
+-- Position: 47/49
 -- ============================================================================
 
 -- M47. Commercial policy and payment-qualified referrals. Real payments stay off.
@@ -8381,7 +8381,7 @@ NOTIFY pgrst,'reload schema';
 
 -- ============================================================================
 -- Migration: 20261217120000_repeat_workout_planned_sets.sql
--- Position: 48/48
+-- Position: 48/49
 -- ============================================================================
 
 -- M48. Allow explicit per-set plan edits on uncompleted rows inside the
@@ -8406,3 +8406,778 @@ BEGIN
 END $function$;
 REVOKE ALL ON FUNCTION public.workout_repeat_contract() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.workout_repeat_contract() TO authenticated;
+
+-- ============================================================================
+-- Migration: 20261231010000_coachmode_exercise_catalog.sql
+-- Position: 49/49
+-- ============================================================================
+
+-- CoachMode stage 6C. Only system exercise rows; no historical rows modified.
+ALTER TABLE public.exercise_library ADD COLUMN IF NOT EXISTS catalog_meta jsonb;
+-- Verify audited identities/current names, reject drift and conflicts; keep old UUIDs intact.
+DO $guard$
+BEGIN
+ IF EXISTS (
+ SELECT 1 FROM (VALUES
+('44444444-4444-4444-8444-000000000050'::uuid,'W-подъёмы лёжа','W-подъёмы лёжа','{"aliases":["Prone W Raise"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000048'::uuid,'Y-подъёмы лёжа на наклонной скамье','Y-подъёмы лёжа на наклонной скамье','{"aliases":[],"tags":["Наклонная скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000027'::uuid,'Австралийские подтягивания','Австралийские подтягивания','{"aliases":["австралийская тяга","inverted row"],"tags":["Низкая перекладина"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222204'::uuid,'Армейский жим','Армейский жим со штангой','{"aliases":["Армейский жим","военный жим","military press"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Армейский жим"}'::jsonb),
+('44444444-4444-4444-8444-000000000054'::uuid,'Байесовские сгибания рук на блоке','Байесовские сгибания рук на блоке','{"aliases":["Bayesian Cable Curl","байесовские сгибания","bayesian curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000133'::uuid,'Берд-дог','Берд-дог','{"aliases":["bird dog","птица собака"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000095'::uuid,'Бёрпи','Бёрпи','{"aliases":["Burpee","бурпи"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000130'::uuid,'Боковая планка','Боковая планка','{"aliases":["боковой мост","side plank"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000127'::uuid,'Боковая планка Копенгаген','Боковая планка Копенгаген','{"aliases":["копенгагенская планка"],"tags":["Опора для ноги"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000131'::uuid,'Боковая планка с колен','Боковая планка с колен','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000021'::uuid,'Боковая планка с отведением ноги','Боковая планка с отведением ноги','{"aliases":["Side Plank Hip Abduction"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000018'::uuid,'Боковая ходьба с резинкой','Боковая ходьба с резинкой','{"aliases":["Lateral Band Walk"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000124'::uuid,'Боковые выпады','Боковые выпады с гантелями','{"aliases":["Боковые выпады"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Боковые выпады"}'::jsonb),
+('22222222-2222-2222-2222-222222222231'::uuid,'Болгарские выпады','Болгарские выпады с гантелями','{"aliases":["Болгарские выпады","болгарка","болгарские приседания","болгарские сплит приседы","болгарские"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Болгарские выпады"}'::jsonb),
+('33333333-3333-4333-8333-000000000153'::uuid,'Велотренажёр','Велотренажёр','{"aliases":["вело","велосипед тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222218'::uuid,'Вертикальная тяга','Вертикальная тяга верхнего блока','{"aliases":["Вертикальная тяга","верхний блок","lat pulldown","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Вертикальная тяга","groupKey":"16-246","groupTitle":"Вертикальная тяга верхнего блока"}'::jsonb),
+('44444444-4444-4444-8444-000000000085'::uuid,'Взятие гири на грудь','Взятие гири на грудь','{"aliases":["Kettlebell Clean"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000068'::uuid,'Вис на перекладине','Вис на перекладине','{"aliases":["Dead Hang","вис на турнике"],"tags":["Турник"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000069'::uuid,'Вис на полотенце','Вис на полотенце','{"aliases":["Towel Hang"],"tags":["Турник / полотенце"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000050'::uuid,'Внешняя ротация плеча лёжа с гантелью','Внешняя ротация плеча лёжа с гантелью','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000049'::uuid,'Внешняя ротация плеча на блоке','Внешняя ротация плеча на блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000052'::uuid,'Внутренняя ротация плеча на блоке','Внутренняя ротация плеча на блоке','{"aliases":["Cable Shoulder Internal Rotation"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000091'::uuid,'Волны с канатами','Волны с канатами','{"aliases":["Battle Ropes","Rope Waves"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000066'::uuid,'Вращение кистевого роллера','Вращение кистевого роллера','{"aliases":["Wrist Roller"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000080'::uuid,'Вращение лэндмайн','Вращения корпуса со штангой в лэндмайне','{"aliases":["Вращение лэндмайн","Landmine Rotation","Landmine 180"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Вращение лэндмайн"}'::jsonb),
+('44444444-4444-4444-8444-000000000074'::uuid,'Выкатывание на фитболе','Выкатывание на фитболе','{"aliases":["Stability Ball Rollout"],"tags":["Фитбол"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000073'::uuid,'Выкатывание ролика','Выкатывание ролика','{"aliases":["Ab Wheel Rollout","ролик для пресса","ab wheel"],"tags":["Ролик для пресса"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000081'::uuid,'Выпады в ходьбе','Выпады в ходьбе с гантелями','{"aliases":["Выпады в ходьбе"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады в ходьбе"}'::jsonb),
+('33333333-3333-4333-8333-000000000079'::uuid,'Выпады вперёд','Выпады вперёд с гантелями','{"aliases":["Выпады вперёд"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады вперёд"}'::jsonb),
+('33333333-3333-4333-8333-000000000080'::uuid,'Выпады назад','Выпады назад с гантелями','{"aliases":["Выпады назад"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады назад"}'::jsonb),
+('44444444-4444-4444-8444-000000000088'::uuid,'Выпады назад с гирями у груди','Выпады назад с гирями у груди','{"aliases":["Kettlebell Front Rack Reverse Lunge"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000109'::uuid,'Выпады реверанс','Выпады реверанс с гантелями','{"aliases":["Выпады реверанс"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады реверанс"}'::jsonb),
+('33333333-3333-4333-8333-000000000030'::uuid,'Высокая тяга в тренажёре','Высокая тяга в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000071'::uuid,'Гакк-приседания','Гакк-приседания','{"aliases":["гакк","гак присед","hack squat","гаккеншмидт","гакк машина"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000012'::uuid,'Гиперэкстензия под углом 45°','Гиперэкстензия под углом 45°','{"aliases":["45 Degree Back Extension","45 Degree Hyperextension","гиперэкстензия 45","гипер 45"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222219'::uuid,'Горизонтальная тяга','Горизонтальная тяга блока к поясу','{"aliases":["Горизонтальная тяга","нижний блок к поясу","горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Горизонтальная тяга","groupKey":"36-242","groupTitle":"Горизонтальная тяга блока"}'::jsonb),
+('44444444-4444-4444-8444-000000000043'::uuid,'Горизонтальная тяга в петлях TRX','Горизонтальная тяга в петлях TRX','{"aliases":["TRX Row","Suspension Row","тяга трх","горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000041'::uuid,'Горизонтальная тяга с резинкой','Горизонтальная тяга с резинкой','{"aliases":["Resistance Band Row","Standing Tubing Row","горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000079'::uuid,'Горизонтальное вращение корпуса на блоке','Горизонтальное вращение корпуса на блоке','{"aliases":["Cable Core Rotation","Horizontal Cable Rotation"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000156'::uuid,'Гребной тренажёр','Гребной тренажёр','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000093'::uuid,'Гудморнинг в Смите','Гудморнинг в Смите','{"aliases":["доброе утро смит","наклоны в смите"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000092'::uuid,'Гудморнинг со штангой','Гудморнинг со штангой','{"aliases":["доброе утро","good morning","наклоны со штангой"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000148'::uuid,'Диафрагмальное дыхание лёжа','Диафрагмальное дыхание лёжа','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000145'::uuid,'Дровосек на верхнем блоке','Дровосек на верхнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000146'::uuid,'Дровосек на нижнем блоке','Дровосек на нижнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000038'::uuid,'Жим Арнольда сидя','Жим Арнольда сидя','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000001'::uuid,'Жим в тренажёре на грудь','Жим от груди в тренажёре','{"aliases":["Жим в тренажёре на грудь"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Жим в тренажёре на грудь"}'::jsonb),
+('33333333-3333-4333-8333-000000000037'::uuid,'Жим в тренажёре на плечи','Жим в тренажёре на плечи','{"aliases":["жим плечи тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000002'::uuid,'Жим в хаммере на грудь','Жим в хаммере на грудь','{"aliases":["хаммер грудь"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000003'::uuid,'Жим в хаммере на наклонной скамье','Жим в хаммере на наклонной скамье','{"aliases":["хаммер наклонный"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222203'::uuid,'Жим гантелей лёжа','Жим гантелей лёжа','{"aliases":["жим гантелей горизонтально","dumbbell bench press"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000006'::uuid,'Жим гантелей лёжа на полу','Жим гантелей лёжа на полу','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222227'::uuid,'Жим гантелей на наклонной скамье','Жим гантелей на наклонной скамье','{"aliases":["наклонный жим гантелей"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000005'::uuid,'Жим гантелей на скамье с отрицательным наклоном','Жим гантелей на скамье с отрицательным наклоном','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000014'::uuid,'Жим гантелей с прижатием друг к другу','Жим гантелей с прижатием друг к другу','{"aliases":["жим гантелей вместе","squeeze press"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222205'::uuid,'Жим гантелей сидя','Жим гантелей над головой сидя','{"aliases":["Жим гантелей сидя","жим сидя гантели"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Жим гантелей сидя"}'::jsonb),
+('33333333-3333-4333-8333-000000000036'::uuid,'Жим гантелей сидя нейтральным хватом','Жим гантелей сидя нейтральным хватом','{"aliases":["параллельный жим гантелей сидя"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000033'::uuid,'Жим гантели лёжа одной рукой','Жим гантели лёжа одной рукой','{"aliases":["Single Arm Dumbbell Bench Press"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000053'::uuid,'Жим гири над головой','Жим гири над головой','{"aliases":["Kettlebell Overhead Press"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222201'::uuid,'Жим лёжа','Жим штанги лёжа','{"aliases":["Жим лёжа","жим лежа штанга","bench press"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Жим лёжа","groupKey":"60-74","groupTitle":"Жим штанги лёжа"}'::jsonb),
+('44444444-4444-4444-8444-000000000045'::uuid,'Жим лэндмайн одной рукой','Жим лэндмайн одной рукой','{"aliases":["Single Arm Landmine Press"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222202'::uuid,'Жим на наклонной скамье','Жим штанги на наклонной скамье','{"aliases":["Жим на наклонной скамье","наклонный жим штанги"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Жим на наклонной скамье"}'::jsonb),
+('33333333-3333-4333-8333-000000000082'::uuid,'Жим ногами горизонтальный','Жим ногами горизонтальный','{"aliases":["жим ногами сидя горизонтально","Жим ногами"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000083'::uuid,'Жим ногами одной ногой','Жим ногами одной ногой','{"aliases":["жим одной ногой","Жим ногами"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000009'::uuid,'Жим одной рукой в кроссовере','Жим одной рукой в кроссовере','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000034'::uuid,'Жим одной рукой в тренажёре на грудь','Жим одной рукой в тренажёре на грудь','{"aliases":["Single Arm Machine Chest Press"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000039'::uuid,'Жим одной рукой на блоке вверх','Жим одной рукой на блоке вверх','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000035'::uuid,'Жим от груди в петлях TRX','Жим от груди в петлях TRX','{"aliases":["TRX Chest Press","Suspension Chest Press"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000135'::uuid,'Жим Паллофа на коленях','Жим Паллофа на коленях','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000134'::uuid,'Жим Паллофа стоя','Жим Паллофа стоя','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000068'::uuid,'Жим узким хватом в Смите','Жим лёжа узким хватом в Смите','{"aliases":["Жим узким хватом в Смите","узкий жим смит"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps","previousName":"Жим узким хватом в Смите"}'::jsonb),
+('33333333-3333-4333-8333-000000000007'::uuid,'Жим штанги лёжа в Смите','Жим штанги лёжа в Смите','{"aliases":["жим смита лежа"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000059'::uuid,'Жим штанги лёжа узким хватом','Жим штанги лёжа узким хватом','{"aliases":["Close Grip Barbell Bench Press","узкий жим","жим на трицепс"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","groupKey":"60-74","groupTitle":"Жим штанги лёжа"}'::jsonb),
+('33333333-3333-4333-8333-000000000008'::uuid,'Жим штанги на наклонной скамье в Смите','Жим штанги на наклонной скамье в Смите','{"aliases":["наклонный жим смит"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000004'::uuid,'Жим штанги на скамье с отрицательным наклоном','Жим штанги на скамье с отрицательным наклоном','{"aliases":[],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000108'::uuid,'Зашагивания на низкую платформу','Зашагивания на низкую платформу с гантелями','{"aliases":["Зашагивания на низкую платформу"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Зашагивания на низкую платформу"}'::jsonb),
+('22222222-2222-2222-2222-222222222232'::uuid,'Зашагивания на платформу','Зашагивания на платформу','{"aliases":["подъемы на тумбу","степ ап"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000120'::uuid,'Инверсия стопы на нижнем блоке','Инверсия стопы на нижнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000004'::uuid,'Испанские приседания с резинкой','Испанские приседания с резинкой','{"aliases":["Spanish Squat"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000125'::uuid,'Казачьи приседания','Казачьи приседания','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000056'::uuid,'Концентрированные сгибания с гантелью','Концентрированные сгибания с гантелью','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000012'::uuid,'Кроссовер сверху вниз','Сведение рук в кроссовере сверху вниз','{"aliases":["Кроссовер сверху вниз","кроссовер верхние блоки","кроссовер сверху","кроссовер"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Кроссовер сверху вниз"}'::jsonb),
+('33333333-3333-4333-8333-000000000011'::uuid,'Кроссовер снизу вверх','Сведение рук в кроссовере снизу вверх','{"aliases":["Кроссовер снизу вверх","кроссовер нижние блоки","кроссовер снизу","кроссовер"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Кроссовер снизу вверх"}'::jsonb),
+('33333333-3333-4333-8333-000000000010'::uuid,'Кроссовер стоя','Сведение рук в кроссовере стоя','{"aliases":["Кроссовер стоя","кроссовер","сведения в кроссовере"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Кроссовер стоя"}'::jsonb),
+('33333333-3333-4333-8333-000000000074'::uuid,'Кубковые приседания','Кубковые приседания с гантелью','{"aliases":["Кубковые приседания","гоблет присед","goblet squat","гоблет"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Кубковые приседания"}'::jsonb),
+('33333333-3333-4333-8333-000000000151'::uuid,'Лёгкий бег на дорожке','Лёгкий бег на дорожке','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000051'::uuid,'Лопаточные отжимания','Лопаточные отжимания','{"aliases":["Scapular Push Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000035'::uuid,'Лопаточные подтягивания','Лопаточные подтягивания','{"aliases":[],"tags":[],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000023'::uuid,'Марш с резинкой на сгибатели бедра','Марш с резинкой на сгибатели бедра','{"aliases":["Banded Psoas March","Banded Hip Flexor March"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000042'::uuid,'Махи в стороны в тренажёре','Разведение рук в стороны в тренажёре','{"aliases":["Махи в стороны в тренажёре","махи тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Махи в стороны в тренажёре"}'::jsonb),
+('22222222-2222-2222-2222-222222222206'::uuid,'Махи гантелей в стороны','Махи гантелей в стороны','{"aliases":["махи на среднюю дельту","разведение гантелей в стороны"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000040'::uuid,'Махи гантелей в стороны сидя','Махи гантелей в стороны сидя','{"aliases":["махи сидя"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000084'::uuid,'Махи гирей','Махи гирей','{"aliases":["Kettlebell Swing","свинг","свинги","свинги гирей","махи гири","кб свинг"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000047'::uuid,'Махи на блоке из-за корпуса','Махи на блоке из-за корпуса','{"aliases":["Behind The Back Cable Lateral Raise"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222229'::uuid,'Махи на заднюю дельту','Разведение гантелей в наклоне на заднюю дельту','{"aliases":["Махи на заднюю дельту","махи в наклоне","разводка задняя дельта"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Махи на заднюю дельту"}'::jsonb),
+('33333333-3333-4333-8333-000000000041'::uuid,'Махи одной рукой на нижнем блоке','Махи одной рукой на нижнем блоке','{"aliases":["махи в кроссовере"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000002'::uuid,'Маятниковые приседания','Маятниковые приседания','{"aliases":["Pendulum Squat","маятник"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000071'::uuid,'Медвежья планка','Медвежья планка','{"aliases":["Bear Plank"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000082'::uuid,'Медвежья ходьба','Медвежья ходьба','{"aliases":["Bear Crawl"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222225'::uuid,'Мёртвая тяга','Тяга штанги на прямых ногах','{"aliases":["Мёртвая тяга","тяга прямые ноги","stiff leg deadlift"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Мёртвая тяга"}'::jsonb),
+('33333333-3333-4333-8333-000000000132'::uuid,'Мёртвый жук','Мёртвый жук','{"aliases":["dead bug"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222222'::uuid,'Молотки','Молотковые сгибания рук с гантелями','{"aliases":["Молотки","молот","hammer curl"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Молотки"}'::jsonb),
+('44444444-4444-4444-8444-000000000055'::uuid,'Молотковые сгибания к противоположному плечу','Молотковые сгибания с гантелями к противоположному плечу','{"aliases":["Молотковые сгибания к противоположному плечу","Cross Body Hammer Curl"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Молотковые сгибания к противоположному плечу"}'::jsonb),
+('33333333-3333-4333-8333-000000000031'::uuid,'Низкая тяга в тренажёре','Низкая тяга в тренажёре','{"aliases":["low row"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000094'::uuid,'Нордические сгибания','Нордические сгибания','{"aliases":["нордик","скандинавские сгибания"],"tags":["Фиксатор стоп"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000043'::uuid,'Обратная бабочка','Обратная бабочка на заднюю дельту','{"aliases":["Обратная бабочка","реверс пек дек"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Обратная бабочка"}'::jsonb),
+('33333333-3333-4333-8333-000000000097'::uuid,'Обратная гиперэкстензия','Обратная гиперэкстензия','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000008'::uuid,'Обратные нордические разгибания','Обратные нордические разгибания','{"aliases":["Reverse Nordic Curl"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000060'::uuid,'Обратные отжимания от скамьи','Обратные отжимания от скамьи','{"aliases":["Bench Dips"],"tags":["Скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000058'::uuid,'Обратные сгибания рук на блоке','Обратные сгибания рук на блоке','{"aliases":["Reverse Cable Curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000059'::uuid,'Обратные сгибания рук со штангой','Обратные сгибания рук со штангой','{"aliases":["обратный подъем на бицепс"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000140'::uuid,'Обратные скручивания','Обратные скручивания','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000117'::uuid,'Ослиные подъёмы на носки','Ослиные подъёмы на носки','{"aliases":["Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000103'::uuid,'Отведение ног сидя в тренажёре','Отведение ног сидя в тренажёре','{"aliases":["разведение ног сидя","отведение бедер сидя"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000105'::uuid,'Отведение ноги в сторону в кроссовере','Отведение ноги в сторону в кроссовере','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000106'::uuid,'Отведение ноги лёжа на боку','Отведение ноги лёжа на боку','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000104'::uuid,'Отведение ноги назад в кроссовере','Отведение ноги назад в кроссовере','{"aliases":["кикбэк на ягодицы","мах назад блок"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000020'::uuid,'Отведение ноги стоя с резинкой','Отведение ноги стоя с резинкой','{"aliases":["Standing Band Hip Abduction"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222226'::uuid,'Отжимания на брусьях','Отжимания на брусьях','{"aliases":["брусья","dips"],"tags":[],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222235'::uuid,'Отжимания на брусьях в гравитроне','Отжимания на брусьях в гравитроне','{"aliases":["брусья с противовесом"],"tags":[],"equipmentKeys":["Тренажёр","Брусья"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000015'::uuid,'Отжимания от возвышения','Отжимания от возвышения','{"aliases":[],"tags":["Возвышение"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000028'::uuid,'Отжимания от пола','Отжимания от пола','{"aliases":["Push Up","Push-Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000029'::uuid,'Отжимания с колен','Отжимания с колен','{"aliases":["Knee Push Up","Modified Push Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000030'::uuid,'Отжимания с ногами на возвышении','Отжимания с ногами на возвышении','{"aliases":["Decline Push Up","Feet Elevated Push Up"],"tags":["Возвышение"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000046'::uuid,'Отжимания уголком','Отжимания уголком','{"aliases":["Pike Push Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000069'::uuid,'Отжимания узким хватом от возвышения','Отжимания узким хватом от возвышения','{"aliases":[],"tags":["Возвышение"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000058'::uuid,'Паучьи сгибания с гантелями','Паучьи сгибания с гантелями','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000056'::uuid,'Паучьи сгибания со штангой','Паучьи сгибания со штангой','{"aliases":["Barbell Spider Curl"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000076'::uuid,'Переноска гантели над головой','Переноска гантели над головой','{"aliases":["Dumbbell Overhead Carry","Waiter Carry"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000077'::uuid,'Переноска гири у груди','Переноска гири у груди','{"aliases":["Kettlebell Front Rack Carry"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000075'::uuid,'Переноска чемодана','Переноска чемодана','{"aliases":["Suitcase Carry"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000070'::uuid,'Планка на локтях','Планка на локтях','{"aliases":["Forearm Plank","Elbow Plank","планка на предплечьях"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000129'::uuid,'Планка на прямых руках','Планка на прямых руках','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000072'::uuid,'Планка с движением корпуса назад','Планка с движением корпуса назад','{"aliases":["Body Saw Plank","Body Saw"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222220'::uuid,'Подтягивания','Подтягивания','{"aliases":["подтягивания турник","pull up"],"tags":["Турник"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222234'::uuid,'Подтягивания в гравитроне','Подтягивания в гравитроне','{"aliases":["подтягивания с противовесом"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000025'::uuid,'Подтягивания нейтральным хватом','Подтягивания нейтральным хватом','{"aliases":["подтягивания параллельный хват"],"tags":["Турник"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000026'::uuid,'Подтягивания обратным хватом','Подтягивания обратным хватом','{"aliases":["подтягивания снизу","chin up"],"tags":["Турник"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000047'::uuid,'Подъём гантелей перед собой поочерёдно','Подъём гантелей перед собой поочерёдно','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000046'::uuid,'Подъём гантелей перед собой сидя','Подъём гантелей перед собой сидя','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000143'::uuid,'Подъём коленей в висе','Подъём коленей в висе','{"aliases":[],"tags":["Турник"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000026'::uuid,'Подъём на носок сидя одной ногой с гантелью','Подъём на носок сидя одной ногой с гантелью','{"aliases":["Single Leg Seated Calf Raise","Подъёмы на носки"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000164'::uuid,'Подъём плеч лёжа грудью на скамье','Подъём плеч лёжа грудью на скамье','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000144'::uuid,'Подъём прямых ног в висе','Подъём прямых ног в висе','{"aliases":[],"tags":["Турник"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000142'::uuid,'Подъём прямых ног лёжа','Подъём прямых ног лёжа','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000141'::uuid,'Подъём согнутых ног лёжа','Подъём согнутых ног лёжа','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000115'::uuid,'Подъёмы на носки в жиме ногами','Подъёмы на носки в жиме ногами','{"aliases":["икры в жиме ногами","Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000114'::uuid,'Подъёмы на носки в Смите','Подъёмы на носки в Смите','{"aliases":["икры смит","Подъёмы на носки"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222228'::uuid,'Подъёмы на носки сидя','Подъёмы на носки сидя в тренажёре','{"aliases":["Подъёмы на носки сидя","икры сидя","Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Подъёмы на носки сидя"}'::jsonb),
+('44444444-4444-4444-8444-000000000025'::uuid,'Подъёмы на носки сидя в Смите','Подъёмы на носки сидя в Смите','{"aliases":["Smith Seated Calf Raise","Подъёмы на носки"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000113'::uuid,'Подъёмы на носки стоя в тренажёре','Подъёмы на носки стоя в тренажёре','{"aliases":["икры стоя","Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000116'::uuid,'Подъёмы на носок одной ногой','Подъёмы на носок одной ногой','{"aliases":["Подъёмы на носки"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000118'::uuid,'Подъёмы носков сидя','Подъёмы носков сидя','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000119'::uuid,'Подъёмы носков у стены','Подъёмы носков у стены','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000075'::uuid,'Полуприседы с собственным весом','Полуприседы с собственным весом','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000121'::uuid,'Приведение ног сидя в тренажёре','Приведение ног сидя в тренажёре','{"aliases":["сведение ног сидя"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000122'::uuid,'Приведение ноги в кроссовере','Приведение ноги в кроссовере','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000123'::uuid,'Приведение ноги лёжа на боку','Приведение ноги лёжа на боку','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000005'::uuid,'Приседания «пистолет»','Приседания «пистолет»','{"aliases":["Pistol Squat","Single Leg Squat"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000076'::uuid,'Приседания на стул','Приседания на стул','{"aliases":[],"tags":["Стул"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000073'::uuid,'Приседания на ящик','Приседания со штангой на ящик','{"aliases":["Приседания на ящик"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Приседания на ящик"}'::jsonb),
+('44444444-4444-4444-8444-000000000001'::uuid,'Приседания с поясом','Приседания с поясом','{"aliases":["Belt Squat","белт скват"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222209'::uuid,'Приседания со штангой','Приседания со штангой','{"aliases":["присед штанга"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000065'::uuid,'Пронация и супинация предплечья с гантелью','Пронация и супинация предплечья с гантелью','{"aliases":["Dumbbell Forearm Pronation Supination"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000158'::uuid,'Прыжки на скакалке','Прыжки на скакалке','{"aliases":[],"tags":["Скакалка"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000096'::uuid,'Прыжки на тумбу','Прыжки на тумбу','{"aliases":["Box Jump"],"tags":["Тумба"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000024'::uuid,'Пуловер в тренажёре','Пуловер в тренажёре','{"aliases":["пулловер тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000040'::uuid,'Пуловер с гантелью','Пуловер с гантелью','{"aliases":["Dumbbell Pullover","пулловер гантель"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000031'::uuid,'Разведение гантелей лёжа','Разведение гантелей лёжа','{"aliases":["Dumbbell Fly","Dumbbell Chest Fly","разводка лёжа"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000049'::uuid,'Разведение резинки перед собой','Разведение резинки перед собой','{"aliases":["Band Pull Apart"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000044'::uuid,'Разведение рук на блоках на заднюю дельту','Разведение рук на блоках на заднюю дельту','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000017'::uuid,'Разгибание бедра на четвереньках с резинкой','Разгибание бедра на четвереньках с резинкой','{"aliases":["Banded Donkey Kick"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000062'::uuid,'Разгибание гантели из-за головы двумя руками','Разгибание гантели из-за головы двумя руками','{"aliases":["Two Hand Dumbbell Overhead Triceps Extension","французский жим гантель двумя руками"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000063'::uuid,'Разгибание руки на блоке одной рукой','Разгибание одной руки на блоке на трицепс','{"aliases":["Разгибание руки на блоке одной рукой","трицепс одной рукой на блоке","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Разгибание руки на блоке одной рукой"}'::jsonb),
+('44444444-4444-4444-8444-000000000061'::uuid,'Разгибание руки с гантелью в наклоне','Разгибание руки с гантелью в наклоне','{"aliases":["Dumbbell Triceps Kickback"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000067'::uuid,'Разгибание руки с гантелью из-за головы сидя','Разгибание руки с гантелью из-за головы сидя','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000064'::uuid,'Разгибания кистей со штангой','Разгибания кистей со штангой','{"aliases":["Reverse Barbell Wrist Curl","Barbell Wrist Extension"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222214'::uuid,'Разгибания ног','Разгибания ног в тренажёре','{"aliases":["Разгибания ног","разгибание ног сидя"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Разгибания ног"}'::jsonb),
+('33333333-3333-4333-8333-000000000084'::uuid,'Разгибания ног поочерёдно','Поочерёдные разгибания ног в тренажёре','{"aliases":["Разгибания ног поочерёдно"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Разгибания ног поочерёдно"}'::jsonb),
+('44444444-4444-4444-8444-000000000093'::uuid,'Разгибания рук в петлях TRX','Разгибания рук в петлях TRX','{"aliases":["TRX Triceps Extension","Suspension Triceps Extension"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000070'::uuid,'Разгибания рук в тренажёре','Разгибания рук в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000064'::uuid,'Разгибания рук из-за головы с канатом','Разгибания рук из-за головы с канатом','{"aliases":["трицепс канат из-за головы","французский жим канат","разгибание на трицепс"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000062'::uuid,'Разгибания рук на блоке обратным хватом','Разгибания рук на блоке обратным хватом','{"aliases":["трицепс обратный хват","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000061'::uuid,'Разгибания рук на блоке с канатом','Разгибание рук на блоке с канатной рукоятью','{"aliases":["Разгибания рук на блоке с канатом","трицепс канат вниз","трицепс канат","разгибание на трицепс с канатом","разгибание с веревкой","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Разгибания рук на блоке с канатом"}'::jsonb),
+('33333333-3333-4333-8333-000000000107'::uuid,'Ракушка лёжа на боку','Ракушка лёжа на боку','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222212'::uuid,'Румынская тяга','Румынская тяга со штангой','{"aliases":["Румынская тяга","румынка штанга","rdl штанга","barbell rdl","rdl","румынка","romanian deadlift","румынская штанга"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Румынская тяга"}'::jsonb),
+('33333333-3333-4333-8333-000000000091'::uuid,'Румынская тяга в Смите','Румынская тяга в Смите','{"aliases":["румынка смит","rdl смит","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000011'::uuid,'Румынская тяга на нижнем блоке','Румынская тяга на нижнем блоке','{"aliases":["Cable Romanian Deadlift","Cable RDL","румынка блок","rdl блок","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000090'::uuid,'Румынская тяга на одной ноге','Румынская тяга на одной ноге с гантелями','{"aliases":["Румынская тяга на одной ноге","румынка одна нога","single leg rdl","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Румынская тяга на одной ноге"}'::jsonb),
+('33333333-3333-4333-8333-000000000089'::uuid,'Румынская тяга с гантелями','Румынская тяга с гантелями','{"aliases":["румынка гантели","rdl гантели","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000078'::uuid,'Русские скручивания','Русские скручивания','{"aliases":["Russian Twist"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000086'::uuid,'Рывок гири','Рывок гири','{"aliases":["Kettlebell Snatch"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000154'::uuid,'Сайклинг с низким сопротивлением','Сайклинг с низким сопротивлением','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000165'::uuid,'Сведение лопаток в тренажёре','Сведение лопаток в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000128'::uuid,'Сведение ног с мячом лёжа','Сведение ног с мячом лёжа','{"aliases":[],"tags":["Мяч"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000013'::uuid,'Сведение рук в тренажёре бабочка','Сведение рук в тренажёре «Бабочка»','{"aliases":["Сведение рук в тренажёре бабочка","бабочка","пек дек","pec deck"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Сведение рук в тренажёре бабочка"}'::jsonb),
+('44444444-4444-4444-8444-000000000032'::uuid,'Сведение рук на блоках лёжа','Сведение рук на блоках лёжа','{"aliases":["Lying Cable Fly"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000022'::uuid,'Сгибание бедра на нижнем блоке','Сгибание бедра на нижнем блоке','{"aliases":["Cable Hip Flexion"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000014'::uuid,'Сгибание ног лёжа с резинкой','Сгибание ног лёжа с резинкой','{"aliases":["Banded Lying Leg Curl"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000013'::uuid,'Сгибание ноги на нижнем блоке лёжа','Сгибание ноги на нижнем блоке лёжа','{"aliases":["Lying Cable Leg Curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000088'::uuid,'Сгибание ноги стоя в тренажёре','Сгибание ноги стоя в тренажёре','{"aliases":["сгибание ног стоя","Сгибания ног"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222223'::uuid,'Сгибание рук с гантелями (супинация)','Сгибание рук с гантелями (супинация)','{"aliases":["бицепс гантели супинация"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000060'::uuid,'Сгибания Зоттмана','Сгибания Зоттмана','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000063'::uuid,'Сгибания кистей со штангой','Сгибания кистей со штангой','{"aliases":["Barbell Wrist Curl"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000094'::uuid,'Сгибания ног в петлях TRX','Сгибания ног в петлях TRX','{"aliases":["TRX Hamstring Curl","Suspension Leg Curl"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000086'::uuid,'Сгибания ног лёжа','Сгибание ног лёжа в тренажёре','{"aliases":["Сгибания ног лёжа","сгибание ног лёжа","сгибание голени лежа","lying leg curl","Сгибания ног"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Сгибания ног лёжа"}'::jsonb),
+('33333333-3333-4333-8333-000000000096'::uuid,'Сгибания ног на скользящей опоре','Сгибания ног на скользящей опоре','{"aliases":[],"tags":["Скользящая опора"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000095'::uuid,'Сгибания ног с фитболом','Сгибания ног с фитболом','{"aliases":[],"tags":["Фитбол"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000087'::uuid,'Сгибания ног сидя','Сгибание ног сидя в тренажёре','{"aliases":["Сгибания ног сидя","сгибание ног сидя","сгибание голени сидя","seated leg curl","Сгибания ног"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Сгибания ног сидя"}'::jsonb),
+('44444444-4444-4444-8444-000000000092'::uuid,'Сгибания рук в петлях TRX','Сгибания рук в петлях TRX','{"aliases":["TRX Biceps Curl","Suspension Biceps Curl"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000053'::uuid,'Сгибания рук в тренажёре','Сгибания рук в тренажёре','{"aliases":["бицепс машина"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000057'::uuid,'Сгибания рук на наклонной скамье','Сгибания рук с гантелями на наклонной скамье','{"aliases":["Сгибания рук на наклонной скамье"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сгибания рук на наклонной скамье"}'::jsonb),
+('33333333-3333-4333-8333-000000000054'::uuid,'Сгибания рук на нижнем блоке','Сгибания рук на нижнем блоке','{"aliases":["бицепс блок"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000057'::uuid,'Сгибания рук на скамье Скотта с блоком','Сгибания рук на скамье Скотта с блоком','{"aliases":["Cable Preacher Curl","скотт блок","скотт","preacher curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000052'::uuid,'Сгибания рук на скамье Скотта с гантелью','Сгибания рук на скамье Скотта с гантелью','{"aliases":["скотт гантель","скотт","preacher curl"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000051'::uuid,'Сгибания рук на скамье Скотта со штангой','Сгибания рук на скамье Скотта со штангой','{"aliases":["скотт штанга","скотт","preacher curl"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000055'::uuid,'Сгибания рук с канатом на блоке','Сгибания рук с канатом на блоке','{"aliases":["молотки канат"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222221'::uuid,'Сгибания рук со штангой','Сгибания рук со штангой','{"aliases":["подъем штанги на бицепс"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000003'::uuid,'Сисси-приседания','Сисси-приседания','{"aliases":["Sissy Squat"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000138'::uuid,'Скручивания в тренажёре','Скручивания в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000139'::uuid,'Скручивания на верхнем блоке','Скручивания на верхнем блоке','{"aliases":["молитва на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000137'::uuid,'Скручивания на полу','Скручивания на полу','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000078'::uuid,'Сплит-приседания в Смите','Сплит-приседания в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000077'::uuid,'Сплит-приседания на месте','Сплит-приседания с гантелями на месте','{"aliases":["Сплит-приседания на месте"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сплит-приседания на месте"}'::jsonb),
+('44444444-4444-4444-8444-000000000007'::uuid,'Сплит-приседания с передней ногой на возвышении','Сплит-приседания с гантелями с передней ногой на возвышении','{"aliases":["Сплит-приседания с передней ногой на возвышении","Front Foot Elevated Split Squat"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сплит-приседания с передней ногой на возвышении"}'::jsonb),
+('33333333-3333-4333-8333-000000000152'::uuid,'Спринт на дорожке','Спринт на дорожке','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000006'::uuid,'Спуск с платформы одной ногой','Спуск с платформы одной ногой','{"aliases":["Step Down","Single Leg Step Down"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222216'::uuid,'Становая тяга','Становая тяга со штангой','{"aliases":["Становая тяга","становая","deadlift"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Становая тяга"}'::jsonb),
+('44444444-4444-4444-8444-000000000010'::uuid,'Становая тяга с гирей','Становая тяга с гирей','{"aliases":["Kettlebell Deadlift"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000009'::uuid,'Становая тяга с трэп-грифом','Становая тяга с трэп-грифом','{"aliases":["Trap Bar Deadlift","Hex Bar Deadlift","трап гриф","гекс гриф"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000111'::uuid,'Становая тяга сумо','Становая тяга сумо со штангой','{"aliases":["Становая тяга сумо","становая сумо"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Становая тяга сумо"}'::jsonb),
+('33333333-3333-4333-8333-000000000157'::uuid,'Степпер','Степпер','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000126'::uuid,'Сумо-приседания в Смите','Сумо-приседания в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000110'::uuid,'Сумо-приседания с гантелью','Приседания сумо с гантелью','{"aliases":["Сумо-приседания с гантелью"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сумо-приседания с гантелью"}'::jsonb),
+('44444444-4444-4444-8444-000000000089'::uuid,'Толкание саней','Толкание саней','{"aliases":["Sled Push","Prowler Push"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000083'::uuid,'Турецкий подъём','Турецкий подъём','{"aliases":["Turkish Get Up"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000033'::uuid,'Тяга блока к поясу узким параллельным хватом','Тяга блока к поясу узким параллельным хватом','{"aliases":["тяга нижнего блока узкий хват"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000034'::uuid,'Тяга блока к поясу широким хватом','Тяга блока к поясу широким хватом','{"aliases":["тяга нижнего блока широкий хват"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","groupKey":"36-242","groupTitle":"Горизонтальная тяга блока"}'::jsonb),
+('33333333-3333-4333-8333-000000000020'::uuid,'Тяга верхнего блока нейтральным хватом','Тяга верхнего блока нейтральным хватом','{"aliases":["верхний блок параллельный хват","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000021'::uuid,'Тяга верхнего блока обратным хватом','Тяга верхнего блока обратным хватом','{"aliases":["верхний блок обратный хват","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000036'::uuid,'Тяга верхнего блока одной рукой','Тяга верхнего блока одной рукой','{"aliases":["Single Arm Lat Pulldown","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000022'::uuid,'Тяга верхнего блока широким хватом к груди','Тяга верхнего блока широким хватом к груди','{"aliases":["верхний блок широкий хват","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","groupKey":"16-246","groupTitle":"Вертикальная тяга верхнего блока"}'::jsonb),
+('22222222-2222-2222-2222-222222222230'::uuid,'Тяга гантелей в наклоне на спину','Тяга гантели одной рукой с опорой на скамью','{"aliases":["Тяга гантелей в наклоне на спину","тяга одной гантели к поясу"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Тяга гантелей в наклоне на спину"}'::jsonb),
+('33333333-3333-4333-8333-000000000017'::uuid,'Тяга гантелей лёжа грудью на наклонной скамье','Тяга гантелей лёжа грудью на наклонной скамье','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000048'::uuid,'Тяга гантелей на заднюю дельту','Тяга гантелей на заднюю дельту','{"aliases":["Dumbbell Rear Delt Row"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000019'::uuid,'Тяга горизонтального блока одной рукой','Тяга горизонтального блока одной рукой','{"aliases":["горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000018'::uuid,'Тяга горизонтального блока с упором грудью','Тяга горизонтального блока с упором грудью','{"aliases":["горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000032'::uuid,'Тяга каната к груди сидя','Тяга каната к груди сидя','{"aliases":["тяга веревки сидя"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000045'::uuid,'Тяга каната к лицу','Тяга каната к лицу','{"aliases":["фейс пул","face pull","тяга к лицу"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000112'::uuid,'Тяга каната между ног','Тяга каната между ног','{"aliases":["пул тру","pull through"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000029'::uuid,'Тяга лэндмайн одной рукой','Тяга лэндмайн одной рукой','{"aliases":[],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000039'::uuid,'Тяга одной рукой в тренажёре','Тяга одной рукой в тренажёре','{"aliases":["Single Arm Machine Row"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000037'::uuid,'Тяга Пендли','Тяга Пендли','{"aliases":["Pendlay Row"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000023'::uuid,'Тяга прямыми руками на блоке','Тяга прямыми руками на блоке','{"aliases":["пуловер на блоке","тяга блока прямыми руками"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000044'::uuid,'Тяга прямыми руками с резинкой','Тяга прямыми руками с резинкой','{"aliases":["Band Straight Arm Pulldown"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000090'::uuid,'Тяга саней','Тяга саней','{"aliases":["Sled Pull","Sled Drag"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000042'::uuid,'Тяга сверху с резинкой','Тяга сверху с резинкой','{"aliases":["Band Lat Pulldown","Resistance Band Pulldown"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000016'::uuid,'Тяга Т-грифа с упором грудью','Тяга Т-грифа с упором грудью','{"aliases":["т гриф с опорой"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222217'::uuid,'Тяга штанги в наклоне','Тяга штанги в наклоне','{"aliases":["тяга штанги к поясу"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000028'::uuid,'Тяга штанги к поясу в Смите','Тяга штанги к поясу в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000038'::uuid,'Тяга штанги лёжа на скамье','Тяга штанги лёжа на скамье','{"aliases":["Seal Row","Prone Barbell Row"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000067'::uuid,'Удержание дисков пальцами','Удержание дисков пальцами','{"aliases":["Plate Pinch Hold"],"tags":["Диски"],"equipmentKeys":["Штанга"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000136'::uuid,'Удержание корпуса hollow body','Удержание корпуса hollow body','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000085'::uuid,'Удержание стульчика у стены','Удержание стульчика у стены','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000147'::uuid,'Фермерская прогулка','Фермерская прогулка с гантелями','{"aliases":["Фермерская прогулка"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Фермерская прогулка"}'::jsonb),
+('22222222-2222-2222-2222-222222222208'::uuid,'Французский жим лёжа','Французский жим со штангой лёжа','{"aliases":["Французский жим лёжа","французский со штангой","французский"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Французский жим лёжа"}'::jsonb),
+('33333333-3333-4333-8333-000000000065'::uuid,'Французский жим с EZ-грифом лёжа','Французский жим с EZ-грифом лёжа','{"aliases":["французский изогнутый гриф","французский"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000066'::uuid,'Французский жим с гантелями нейтральным хватом','Французский жим с гантелями нейтральным хватом','{"aliases":["французский"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222210'::uuid,'Фронтальные приседания','Фронтальные приседания со штангой','{"aliases":["Фронтальные приседания"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Фронтальные приседания"}'::jsonb),
+('44444444-4444-4444-8444-000000000087'::uuid,'Фронтальные приседания с двумя гирями','Фронтальные приседания с двумя гирями','{"aliases":["Double Kettlebell Front Squat"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000099'::uuid,'Хип-траст в Смите','Хип-траст в Смите','{"aliases":["ягодичный мост в смите","hip thrust","хип траст","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000100'::uuid,'Хип-траст в тренажёре','Хип-траст в тренажёре','{"aliases":["ягодичный мост в тренажёре","hip thrust","хип траст","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000016'::uuid,'Хип-траст на одной ноге','Хип-траст на одной ноге','{"aliases":["Single Leg Hip Thrust","hip thrust","хип траст","ягодичный мост одна нога с опорой","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000098'::uuid,'Хип-траст со штангой','Хип-траст со штангой','{"aliases":["ягодичный мост со штангой","hip thrust barbell","hip thrust","хип траст","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000019'::uuid,'Ходьба «монстр» с резинкой','Ходьба «монстр» с резинкой','{"aliases":["Monster Walk"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000149'::uuid,'Ходьба на беговой дорожке','Ходьба на беговой дорожке','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000150'::uuid,'Ходьба на дорожке под уклоном','Ходьба на дорожке под уклоном','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000161'::uuid,'Шраги в Смите','Шраги в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000163'::uuid,'Шраги в тренажёре','Шраги в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000162'::uuid,'Шраги на нижнем блоке','Шраги на нижнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000159'::uuid,'Шраги с гантелями','Шраги с гантелями','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000160'::uuid,'Шраги со штангой','Шраги со штангой','{"aliases":[],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000027'::uuid,'Эверсия стопы на нижнем блоке','Эверсия стопы на нижнем блоке','{"aliases":["Cable Foot Eversion","Cable Ankle Eversion"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222224'::uuid,'Экстензия на бицепс бедра','Разгибание корпуса на скамье с акцентом на заднюю поверхность бедра','{"aliases":["Экстензия на бицепс бедра"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps","previousName":"Экстензия на бицепс бедра"}'::jsonb),
+('33333333-3333-4333-8333-000000000155'::uuid,'Эллиптический тренажёр','Эллиптический тренажёр','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000015'::uuid,'Ягодичный мост «лягушка»','Ягодичный мост «лягушка»','{"aliases":["Frog Pump","Frog Bridge","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000102'::uuid,'Ягодичный мост на одной ноге','Ягодичный мост на одной ноге','{"aliases":["ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000101'::uuid,'Ягодичный мост с гантелью','Ягодичный мост с гантелью','{"aliases":["ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222233'::uuid,'Ягодичный мостик','Ягодичный мост с опорой спиной на скамью','{"aliases":["Ягодичный мостик","хип траст на скамье","ягодичный мост на лавке","ягодичный мост","мостик","hip thrust","хип траст"],"tags":["Скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps","previousName":"Ягодичный мостик"}'::jsonb),
+('22222222-2222-2222-2222-222222222211'::uuid,'Жим ногами','Жим ногами','{"hidden":true,"aliases":["Жим ногами"],"previousName":"Жим ногами","replacementIds":["c779dd31-2f3b-5246-856e-4f2b3d133dfa","33333333-3333-4333-8333-000000000082","33333333-3333-4333-8333-000000000083"]}'::jsonb),
+('22222222-2222-2222-2222-222222222215'::uuid,'Подъёмы на носки','Подъёмы на носки','{"hidden":true,"aliases":["Подъёмы на носки"],"previousName":"Подъёмы на носки","replacementIds":["33333333-3333-4333-8333-000000000113","22222222-2222-2222-2222-222222222228","33333333-3333-4333-8333-000000000114","44444444-4444-4444-8444-000000000025","33333333-3333-4333-8333-000000000115","33333333-3333-4333-8333-000000000116","33333333-3333-4333-8333-000000000117","44444444-4444-4444-8444-000000000026","b9052ace-d853-525d-80bd-106b336ff6c1"]}'::jsonb),
+('22222222-2222-2222-2222-222222222207'::uuid,'Разгибания на блоке','Разгибания на блоке','{"hidden":true,"aliases":["Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"previousName":"Разгибания на блоке","replacementIds":["af36784a-d6f8-5092-84c7-ea26c4c1f8ca","2ce46f6b-af27-5523-8a19-3b48693f1819","33333333-3333-4333-8333-000000000061","33333333-3333-4333-8333-000000000062","33333333-3333-4333-8333-000000000063","e161b689-1ec1-5195-8452-200534489ebb"]}'::jsonb),
+('22222222-2222-2222-2222-222222222213'::uuid,'Сгибания ног','Сгибания ног','{"hidden":true,"aliases":["Сгибания ног"],"previousName":"Сгибания ног","replacementIds":["33333333-3333-4333-8333-000000000086","33333333-3333-4333-8333-000000000087","33333333-3333-4333-8333-000000000088","9dafc11e-e80a-5444-875d-cb30cbbde16f","951b8579-8236-5b1b-874e-98157b47c259","9fe56026-6ddf-590d-8304-d04cb68cb45c"]}'::jsonb)
+ ) v(id,old_name,new_name,meta)
+ LEFT JOIN public.exercise_library e ON e.id=v.id
+ WHERE e.id IS NULL OR e.trainer_id IS NOT NULL OR e.is_custom OR e.is_archived OR e.name NOT IN (v.old_name,v.new_name)
+ ) THEN RAISE EXCEPTION 'Stage 6C baseline mismatch: system catalog changed'; END IF;
+ IF EXISTS (
+ SELECT 1 FROM (VALUES
+('af36784a-d6f8-5092-84c7-ea26c4c1f8ca'::uuid,NULL,'Разгибание рук на верхнем блоке с прямой рукоятью','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс прямая ручка","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('2ce46f6b-af27-5523-8a19-3b48693f1819'::uuid,NULL,'Разгибание рук на верхнем блоке с V-рукоятью','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс уголок","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000072'::uuid,NULL,'Приседания в Смите','Квадрицепс','Силовое','Тренажёр','приседание','','','stance_width',false,false,'{"aliases":["присед смит","Приседания в Смите с обычной постановкой ног","smith squat"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('7155c964-ae02-5b77-82f2-bbfe4309273e'::uuid,NULL,'Приседания с собственным весом','Квадрицепс','Силовое','Без оборудования','приседание','','','none',false,false,'{"aliases":["воздушные приседания"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('851947d2-c51c-5775-8463-c203b9156c9d'::uuid,NULL,'Болгарские выпады в Смите','Ягодичные','Силовое','Тренажёр','выпад','','','none',false,false,'{"aliases":["болгарка смит","болгарка","болгарские"],"tags":["Смит, скамья"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('3494174f-3bdd-573c-822c-9fd9b5cc225f'::uuid,NULL,'Ягодичный мост на полу двумя ногами','Ягодичные','Силовое','Без оборудования','мост','','','none',false,false,'{"aliases":["мост лёжа на полу","ягодичный мост","мостик"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('ec1b4aa7-893d-52cf-8198-32f832126ad7'::uuid,NULL,'Ягодичный мост со штангой на полу','Ягодичные','Силовое','Штанга','мост','','','none',false,false,'{"aliases":["barbell floor bridge","ягодичный мост","мостик"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('58bce8a0-d602-5182-8ae9-9a7e9c791838'::uuid,NULL,'Отведение ноги назад в тренажёре','Ягодичные','Силовое','Тренажёр','отведение','','','none',false,false,'{"aliases":["глют машина"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('2d34f4e8-0006-5f73-8605-5759d44fe758'::uuid,NULL,'Тяга Т-грифа без упора грудью в тренажёре','Спина','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["тяга т грифа в наклоне"],"tags":["Т-гриф"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('46ccf59f-2f96-5ab2-8316-f1518c2d3c0f'::uuid,NULL,'Тяга двух гантелей в наклоне без опоры','Спина','Силовое','Гантели','тяга','','','none',false,false,'{"aliases":["тяга гантелей стоя в наклоне"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ad150597-459d-5b21-817a-4edbfd7bc060'::uuid,NULL,'Подтягивания с резинкой','Спина','Силовое','Резинка','тяга','','','none',false,false,'{"aliases":["подтягивания с петлей"],"tags":["Резинка, турник"],"equipmentKeys":["Резинка","Турник"],"measurementType":"reps"}'::jsonb),
+('5d61b25e-2fe1-596d-83bd-a8e73d8a5d5f'::uuid,NULL,'Разведение гантелей на наклонной скамье головой вверх','Грудь','Силовое','Гантели','разведение','','','none',false,false,'{"aliases":["наклонная разводка"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('7a06949e-01dc-5cdb-885d-b03792d58a88'::uuid,NULL,'Жим гантелей над головой стоя','Плечи','Силовое','Гантели','жим','','','none',false,false,'{"aliases":["жим гантелей стоя"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('65bee26a-2ba1-5873-84cf-c3ddff9a0d6e'::uuid,NULL,'Тяга штанги к подбородку','Плечи','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["протяжка со штангой"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('c8c634f2-6918-5f17-8ac2-05eeadd842dd'::uuid,NULL,'Сгибание рук с EZ-грифом стоя','Бицепс','Силовое','Штанга','сгибание','','','none',false,false,'{"aliases":["бицепс кривой гриф"],"tags":["EZ-гриф"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('9dafc11e-e80a-5444-875d-cb30cbbde16f'::uuid,NULL,'Сгибание одной ноги лёжа в тренажёре','Бицепс бедра','Силовое','Тренажёр','сгибание','','','none',false,false,'{"aliases":["сгибание лёжа по одной","Сгибания ног"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('951b8579-8236-5b1b-874e-98157b47c259'::uuid,NULL,'Сгибание одной ноги сидя в тренажёре','Бицепс бедра','Силовое','Тренажёр','сгибание','','','none',false,false,'{"aliases":["сгибание сидя по одной","Сгибания ног"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('87d57dc5-aeda-5e0e-854c-ee7274aec42f'::uuid,NULL,'Разгибание одной ноги в тренажёре','Квадрицепс','Силовое','Тренажёр','разгибание','','','none',false,false,'{"aliases":["разгибание по одной"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('c779dd31-2f3b-5246-856e-4f2b3d133dfa'::uuid,NULL,'Жим ногами под углом 45°','Квадрицепс','Силовое','Тренажёр','приседание','','','none',false,false,'{"aliases":["наклонный жим ногами","Жим ногами"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('7f431ae3-f8dd-511c-859e-955f801627c5'::uuid,NULL,'Обратные выпады со штангой','Ягодичные','Силовое','Штанга','выпад','','','none',false,false,'{"aliases":["выпады назад штанга"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('d8945801-d49b-58c2-8f16-d25ca56159d8'::uuid,NULL,'Выпады назад в Смите','Ягодичные','Силовое','Тренажёр','выпад','','','none',false,false,'{"aliases":["обратные выпады смит"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('2c063430-6db5-5c92-82f5-6febbc47108b'::uuid,NULL,'Отведение ноги назад стоя с резинкой','Ягодичные','Силовое','Резинка','отведение','','','none',false,false,'{"aliases":["кикбэк стоя резинка"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('99a8e817-4f25-5319-803b-d7488c1d0fe9'::uuid,NULL,'Жим штанги лёжа на полу','Грудь','Силовое','Штанга','жим','','','none',false,false,'{"aliases":["floor press"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('1a8f635d-1be2-53dd-8fb4-2798ef4b7d1f'::uuid,NULL,'Узкие отжимания от пола','Грудь','Силовое','Без оборудования','жим','','','none',false,false,'{"aliases":["отжимания узкая постановка"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('7c881102-0511-5a61-862d-26d2a600b1e4'::uuid,NULL,'Тяга гири одной рукой в наклоне','Спина','Силовое','Гиря','тяга','','','none',false,false,'{"aliases":["тяга гири к поясу"],"tags":["Гиря"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('a6ab0791-c9cf-5961-8a55-72443ca682b3'::uuid,NULL,'Жим над головой сидя в Смите','Плечи','Силовое','Тренажёр','жим','','','none',false,false,'{"aliases":["жим смит плечи"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('3ad22338-dde4-5875-8c8a-b05c33c563e9'::uuid,NULL,'Тяга нижнего блока к подбородку','Плечи','Силовое','Блок','тяга','','','none',false,false,'{"aliases":["протяжка в кроссовере"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('9f720653-ace3-5adb-8c4b-548e53ff395f'::uuid,NULL,'Молотковые сгибания на наклонной скамье','Бицепс','Силовое','Гантели','сгибание','','','none',false,false,'{"aliases":["молотки на наклонной"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ebb5884e-6b6e-568b-8358-6b45b8042500'::uuid,NULL,'Разгибание руки в наклоне на нижнем блоке','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["кикбэк на трицепс","разгибание на трицепс"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('c11d0d00-6665-57e4-8760-e0fbd68b388f'::uuid,NULL,'Подъём коленей в упоре на предплечьях','Пресс','Силовое','Без оборудования','подъём','','','none',false,false,'{"aliases":["пресс на локтях в тренажёре"],"tags":["Брусья с упорами"],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('70d432fe-bf62-5e5c-8f4c-79c00d5d6752'::uuid,NULL,'Скручивания на наклонной скамье','Пресс','Силовое','Без оборудования','скручивание','','','none',false,false,'{"aliases":["пресс на наклонной"],"tags":["Наклонная скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('fb949a1b-7dc8-50d5-8864-4310d6325727'::uuid,NULL,'Складка лёжа','Пресс','Силовое','Без оборудования','скручивание','','','none',false,false,'{"aliases":["v ups"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('b9052ace-d853-525d-80bd-106b336ff6c1'::uuid,NULL,'Подъёмы на носки стоя с гантелями','Икры','Силовое','Гантели','подъём','','','none',false,false,'{"aliases":["икры стоя с гантелями","Подъёмы на носки"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('cd03f1bb-2ffb-54cb-8fd1-4e21ee685057'::uuid,NULL,'Велотренажёр с воздушным сопротивлением','Кардио','Кардио','Тренажёр','кардио','','','none',false,false,'{"aliases":["эйрбайк"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"time"}'::jsonb),
+('fc297a8e-6028-51f1-8195-f3023200df4d'::uuid,NULL,'Лыжный эргометр','Кардио','Кардио','Тренажёр','кардио','','','none',false,false,'{"aliases":["skierg"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"time"}'::jsonb),
+('24436730-915e-5b15-80aa-b7119c0ba15e'::uuid,NULL,'Прыжки с разведением рук и ног','Кардио','Кардио','Без оборудования','разведение','','','none',false,false,'{"aliases":["джампинг джек"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('0454796d-2787-5793-846a-715dda09b591'::uuid,NULL,'Шраги с гирями','Трапеция','Силовое','Гиря','подъём','','','none',false,false,'{"aliases":["трапеция гири"],"tags":["Гири"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('17f3d030-e1fb-51fc-8f5c-5b2f66bd0568'::uuid,NULL,'Сгибания кистей с гантелями','Предплечья','Силовое','Гантели','сгибание','','','none',false,false,'{"aliases":["кисти гантели"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('6c9f96b3-1763-5781-8b7d-285aebfb8e03'::uuid,NULL,'Приведение ноги стоя с резинкой','Приводящие','Силовое','Резинка','приведение','','','none',false,false,'{"aliases":["приведение бедра резинка"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('c79c6b9b-b3f3-54bd-8893-4de3a827b1b6'::uuid,NULL,'Разведение коленей сидя с резинкой','Отводящие','Силовое','Резинка','разведение','','','none',false,false,'{"aliases":["разведение ног петля"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('32b9bd55-d87b-544e-8302-97acd5f3e5ba'::uuid,NULL,'Сгибание бедра лёжа с резинкой','Сгибатели бедра','Силовое','Резинка','сгибание','','','none',false,false,'{"aliases":["марш лёжа резинка"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('08b6c116-dad0-5d9b-81ac-3844994f2460'::uuid,NULL,'Кубковые приседания с гирей','Квадрицепс','Силовое','Гиря','приседание','','','none',false,false,'{"aliases":["гоблет гиря","гоблет","goblet squat"],"tags":["Гиря"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('da43f1eb-55f3-5908-8d87-dbba95cdb925'::uuid,NULL,'Болгарские выпады со штангой','Ягодичные','Силовое','Штанга','выпад','','','none',false,false,'{"aliases":["болгарка штанга","болгарка","болгарские"],"tags":["Штанга, скамья"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('aba0c4fa-5dfe-54ca-884f-8e4bc0d12571'::uuid,NULL,'Болгарские выпады без отягощения','Ягодичные','Силовое','Без оборудования','выпад','','','none',false,false,'{"aliases":["болгарка свой вес","болгарка","болгарские"],"tags":["Скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('66c8dcfd-eaef-5f34-89ee-bcf2a02a8570'::uuid,NULL,'Зашагивания на тумбу с гантелями','Ягодичные','Силовое','Гантели','выпад','','','none',false,false,'{"aliases":["степ ап гантели"],"tags":["Гантели, тумба"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('e610d570-014b-5931-89c0-836d5c7694b0'::uuid,NULL,'Обратные гакк-приседания лицом к спинке','Квадрицепс','Силовое','Тренажёр','приседание','','','none',false,false,'{"aliases":["обратный гакк","гакк","hack squat"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('6fe78582-6ae2-55d3-8059-bba0f4064997'::uuid,NULL,'Фронтальные приседания в Смите','Квадрицепс','Силовое','Тренажёр','приседание','','','none',false,false,'{"aliases":["фронтальный присед смит"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('248421ef-c262-5cfd-80aa-2be6844bb7ba'::uuid,NULL,'Тяга Т-грифа со штангой и V-рукоятью','Спина','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["тяга штанги в углу двумя руками"],"tags":["Штанга, лэндмайн"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('b461d020-a89e-58b9-89b0-73be90182e36'::uuid,NULL,'Тяга штанги в наклоне обратным хватом','Спина','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["тяга штанги к поясу обратным хватом"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('a62dc30d-4ec3-5455-8a6a-1cd92d5e479f'::uuid,NULL,'Тяга верхнего блока прямыми руками с канатом','Спина','Силовое','Блок','тяга','','','none',false,false,'{"aliases":["пуловер с канатом","вертикальная тяга","тяга вертикальная"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('2389c3ac-c811-52db-8842-a4639e161e55'::uuid,NULL,'Тяга одной гантели с упором грудью на наклонной скамье','Спина','Силовое','Гантели','тяга','','','none',false,false,'{"aliases":["тяга одной рукой грудью на скамье"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('f80225ec-7dc4-5a48-85b3-30c60a730d0b'::uuid,NULL,'Подтягивания с дополнительным весом','Спина','Силовое','Без оборудования','тяга','','','none',false,false,'{"aliases":["подтягивания с блином"],"tags":["Турник, пояс"],"equipmentKeys":["Турник"],"measurementType":"reps"}'::jsonb),
+('5eef01cf-23ce-5b52-8d62-4b231f12054c'::uuid,NULL,'Отжимания на брусьях с дополнительным весом','Грудь','Силовое','Без оборудования','жим','','','none',false,false,'{"aliases":["брусья с блином"],"tags":["Брусья, пояс"],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('35fba20a-fb54-5b11-8bd3-5200755bbba9'::uuid,NULL,'Жим от груди двумя руками в кроссовере стоя','Грудь','Силовое','Блок','жим','','','none',false,false,'{"aliases":["жим в кроссовере"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('576cf60d-c020-51de-8d0b-b95821af007f'::uuid,NULL,'Разведение гантелей на скамье с отрицательным наклоном','Грудь','Силовое','Гантели','разведение','','','none',false,false,'{"aliases":["разводка вниз головой"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('cb9d1815-a28e-53ef-8b90-3efc8389ef92'::uuid,NULL,'Подъём прямых рук перед собой на нижнем блоке','Плечи','Силовое','Блок','подъём','','','none',false,false,'{"aliases":["фронтальный подъем на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('d24f68b1-38f1-5f9a-8688-3ff55388ef26'::uuid,NULL,'Разведение гантелей на заднюю дельту с упором грудью','Плечи','Силовое','Гантели','разведение','','','none',false,false,'{"aliases":["махи на заднюю дельту на скамье"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ec582848-a1e0-57f8-8416-b59957650334'::uuid,NULL,'Подъём диска перед собой','Плечи','Силовое','Без оборудования','подъём','','','none',false,false,'{"aliases":["подъем блина"],"tags":["Диск"],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('78393a6a-8fd7-5fc8-8ca6-8e42ca4cbdc6'::uuid,NULL,'Жим штанги над головой сидя','Плечи','Силовое','Штанга','жим','','','none',false,false,'{"aliases":["жим сидя штанга"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('b2147548-ccd4-5999-8f1a-77c0c61e91cf'::uuid,NULL,'Сгибание рук с EZ-грифом на скамье Скотта','Бицепс','Силовое','Штанга','сгибание','','','none',false,false,'{"aliases":["скотт изогнутый гриф","скотт","preacher curl"],"tags":["Штанга EZ, скамья"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('317f86d6-2ca0-59a3-8297-923ab10d297d'::uuid,NULL,'Разгибание одной руки с гантелью лёжа','Трицепс','Силовое','Гантели','разгибание','','','none',false,false,'{"aliases":["французский жим одной гантелью лежа"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ade650bd-869a-5205-8a6d-7c4a26bc81e5'::uuid,NULL,'Разгибание одной руки из-за головы на блоке','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс одной рукой из за головы","разгибание на трицепс"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('e161b689-1ec1-5195-8452-200534489ebb'::uuid,NULL,'Разгибание рук на верхнем блоке с двумя отдельными рукоятями','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс две ручки","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('fb3646df-a774-59b5-8fd7-7d264f71178a'::uuid,NULL,'Скручивания на фитболе','Пресс','Силовое','Без оборудования','скручивание','','','none',false,false,'{"aliases":["пресс на мяче"],"tags":["Фитбол"],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('a9002700-faf4-5e49-89ac-9ac15bf8fb04'::uuid,NULL,'Подъём прямых ног в упоре на предплечьях','Пресс','Силовое','Без оборудования','подъём','','','none',false,false,'{"aliases":["прямые ноги в капитанском кресле"],"tags":["Брусья с упорами"],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('9fe56026-6ddf-590d-8304-d04cb68cb45c'::uuid,NULL,'Сгибание ноги стоя на нижнем блоке','Бицепс бедра','Силовое','Блок','сгибание','','','none',false,false,'{"aliases":["сгибание голени стоя в кроссовере","Сгибания ног"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('f957e210-6010-50f1-86ef-88454697b440'::uuid,NULL,'Румынская тяга с гирей','Бицепс бедра','Силовое','Гиря','наклон','','','none',false,false,'{"aliases":["румынка гиря","rdl гиря","rdl","румынка","kettlebell rdl"],"tags":["Гиря"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('d6810d06-d386-5ae5-8494-a28f83eee85a'::uuid,NULL,'Разгибание бедра на четвереньках без отягощения','Ягодичные','Силовое','Без оборудования','мост','','','none',false,false,'{"aliases":["мах назад на четвереньках"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('7d0a8852-6bc9-5175-895c-05a1d99b0957'::uuid,NULL,'Выпады назад без отягощения','Квадрицепс','Силовое','Без оборудования','выпад','','','none',false,false,'{"aliases":["обратный выпад свой вес"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('ce1bbab7-a69e-58d3-8c85-4d8eec443928'::uuid,NULL,'Скалолаз','Кардио','Кардио','Без оборудования','кардио','','','none',false,false,'{"aliases":["mountain climber"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('66ea2810-3b64-563c-8f26-8b41ff78af49'::uuid,NULL,'Бег на месте с высоким подниманием коленей','Кардио','Кардио','Без оборудования','кардио','','','none',false,false,'{"aliases":["высокие колени"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb)
+ ) a(id,trainer_id,name,muscle_group,category,equipment,pattern,goal,notes,variation_type,is_custom,is_archived,catalog_meta)
+ JOIN public.exercise_library e ON e.id=a.id OR (
+ e.trainer_id IS NULL AND NOT e.is_custom AND lower(replace(e.name,'ё','е'))=lower(replace(a.name,'ё','е')))
+ WHERE e.id<>a.id OR e.trainer_id IS NOT NULL OR e.is_custom OR (e.is_archived AND e.id<>'33333333-3333-4333-8333-000000000072'::uuid) OR e.name<>a.name
+ ) THEN RAISE EXCEPTION 'Stage 6C new UUID or system-name collision'; END IF;
+END $guard$;
+UPDATE public.exercise_library e SET name=v.new_name,catalog_meta=v.meta
+FROM (VALUES
+('44444444-4444-4444-8444-000000000050'::uuid,'W-подъёмы лёжа','W-подъёмы лёжа','{"aliases":["Prone W Raise"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000048'::uuid,'Y-подъёмы лёжа на наклонной скамье','Y-подъёмы лёжа на наклонной скамье','{"aliases":[],"tags":["Наклонная скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000027'::uuid,'Австралийские подтягивания','Австралийские подтягивания','{"aliases":["австралийская тяга","inverted row"],"tags":["Низкая перекладина"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222204'::uuid,'Армейский жим','Армейский жим со штангой','{"aliases":["Армейский жим","военный жим","military press"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Армейский жим"}'::jsonb),
+('44444444-4444-4444-8444-000000000054'::uuid,'Байесовские сгибания рук на блоке','Байесовские сгибания рук на блоке','{"aliases":["Bayesian Cable Curl","байесовские сгибания","bayesian curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000133'::uuid,'Берд-дог','Берд-дог','{"aliases":["bird dog","птица собака"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000095'::uuid,'Бёрпи','Бёрпи','{"aliases":["Burpee","бурпи"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000130'::uuid,'Боковая планка','Боковая планка','{"aliases":["боковой мост","side plank"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000127'::uuid,'Боковая планка Копенгаген','Боковая планка Копенгаген','{"aliases":["копенгагенская планка"],"tags":["Опора для ноги"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000131'::uuid,'Боковая планка с колен','Боковая планка с колен','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000021'::uuid,'Боковая планка с отведением ноги','Боковая планка с отведением ноги','{"aliases":["Side Plank Hip Abduction"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000018'::uuid,'Боковая ходьба с резинкой','Боковая ходьба с резинкой','{"aliases":["Lateral Band Walk"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000124'::uuid,'Боковые выпады','Боковые выпады с гантелями','{"aliases":["Боковые выпады"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Боковые выпады"}'::jsonb),
+('22222222-2222-2222-2222-222222222231'::uuid,'Болгарские выпады','Болгарские выпады с гантелями','{"aliases":["Болгарские выпады","болгарка","болгарские приседания","болгарские сплит приседы","болгарские"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Болгарские выпады"}'::jsonb),
+('33333333-3333-4333-8333-000000000153'::uuid,'Велотренажёр','Велотренажёр','{"aliases":["вело","велосипед тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222218'::uuid,'Вертикальная тяга','Вертикальная тяга верхнего блока','{"aliases":["Вертикальная тяга","верхний блок","lat pulldown","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Вертикальная тяга","groupKey":"16-246","groupTitle":"Вертикальная тяга верхнего блока"}'::jsonb),
+('44444444-4444-4444-8444-000000000085'::uuid,'Взятие гири на грудь','Взятие гири на грудь','{"aliases":["Kettlebell Clean"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000068'::uuid,'Вис на перекладине','Вис на перекладине','{"aliases":["Dead Hang","вис на турнике"],"tags":["Турник"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000069'::uuid,'Вис на полотенце','Вис на полотенце','{"aliases":["Towel Hang"],"tags":["Турник / полотенце"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000050'::uuid,'Внешняя ротация плеча лёжа с гантелью','Внешняя ротация плеча лёжа с гантелью','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000049'::uuid,'Внешняя ротация плеча на блоке','Внешняя ротация плеча на блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000052'::uuid,'Внутренняя ротация плеча на блоке','Внутренняя ротация плеча на блоке','{"aliases":["Cable Shoulder Internal Rotation"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000091'::uuid,'Волны с канатами','Волны с канатами','{"aliases":["Battle Ropes","Rope Waves"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000066'::uuid,'Вращение кистевого роллера','Вращение кистевого роллера','{"aliases":["Wrist Roller"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000080'::uuid,'Вращение лэндмайн','Вращения корпуса со штангой в лэндмайне','{"aliases":["Вращение лэндмайн","Landmine Rotation","Landmine 180"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Вращение лэндмайн"}'::jsonb),
+('44444444-4444-4444-8444-000000000074'::uuid,'Выкатывание на фитболе','Выкатывание на фитболе','{"aliases":["Stability Ball Rollout"],"tags":["Фитбол"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000073'::uuid,'Выкатывание ролика','Выкатывание ролика','{"aliases":["Ab Wheel Rollout","ролик для пресса","ab wheel"],"tags":["Ролик для пресса"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000081'::uuid,'Выпады в ходьбе','Выпады в ходьбе с гантелями','{"aliases":["Выпады в ходьбе"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады в ходьбе"}'::jsonb),
+('33333333-3333-4333-8333-000000000079'::uuid,'Выпады вперёд','Выпады вперёд с гантелями','{"aliases":["Выпады вперёд"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады вперёд"}'::jsonb),
+('33333333-3333-4333-8333-000000000080'::uuid,'Выпады назад','Выпады назад с гантелями','{"aliases":["Выпады назад"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады назад"}'::jsonb),
+('44444444-4444-4444-8444-000000000088'::uuid,'Выпады назад с гирями у груди','Выпады назад с гирями у груди','{"aliases":["Kettlebell Front Rack Reverse Lunge"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000109'::uuid,'Выпады реверанс','Выпады реверанс с гантелями','{"aliases":["Выпады реверанс"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Выпады реверанс"}'::jsonb),
+('33333333-3333-4333-8333-000000000030'::uuid,'Высокая тяга в тренажёре','Высокая тяга в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000071'::uuid,'Гакк-приседания','Гакк-приседания','{"aliases":["гакк","гак присед","hack squat","гаккеншмидт","гакк машина"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000012'::uuid,'Гиперэкстензия под углом 45°','Гиперэкстензия под углом 45°','{"aliases":["45 Degree Back Extension","45 Degree Hyperextension","гиперэкстензия 45","гипер 45"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222219'::uuid,'Горизонтальная тяга','Горизонтальная тяга блока к поясу','{"aliases":["Горизонтальная тяга","нижний блок к поясу","горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Горизонтальная тяга","groupKey":"36-242","groupTitle":"Горизонтальная тяга блока"}'::jsonb),
+('44444444-4444-4444-8444-000000000043'::uuid,'Горизонтальная тяга в петлях TRX','Горизонтальная тяга в петлях TRX','{"aliases":["TRX Row","Suspension Row","тяга трх","горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000041'::uuid,'Горизонтальная тяга с резинкой','Горизонтальная тяга с резинкой','{"aliases":["Resistance Band Row","Standing Tubing Row","горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000079'::uuid,'Горизонтальное вращение корпуса на блоке','Горизонтальное вращение корпуса на блоке','{"aliases":["Cable Core Rotation","Horizontal Cable Rotation"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000156'::uuid,'Гребной тренажёр','Гребной тренажёр','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000093'::uuid,'Гудморнинг в Смите','Гудморнинг в Смите','{"aliases":["доброе утро смит","наклоны в смите"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000092'::uuid,'Гудморнинг со штангой','Гудморнинг со штангой','{"aliases":["доброе утро","good morning","наклоны со штангой"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000148'::uuid,'Диафрагмальное дыхание лёжа','Диафрагмальное дыхание лёжа','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000145'::uuid,'Дровосек на верхнем блоке','Дровосек на верхнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000146'::uuid,'Дровосек на нижнем блоке','Дровосек на нижнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000038'::uuid,'Жим Арнольда сидя','Жим Арнольда сидя','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000001'::uuid,'Жим в тренажёре на грудь','Жим от груди в тренажёре','{"aliases":["Жим в тренажёре на грудь"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Жим в тренажёре на грудь"}'::jsonb),
+('33333333-3333-4333-8333-000000000037'::uuid,'Жим в тренажёре на плечи','Жим в тренажёре на плечи','{"aliases":["жим плечи тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000002'::uuid,'Жим в хаммере на грудь','Жим в хаммере на грудь','{"aliases":["хаммер грудь"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000003'::uuid,'Жим в хаммере на наклонной скамье','Жим в хаммере на наклонной скамье','{"aliases":["хаммер наклонный"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222203'::uuid,'Жим гантелей лёжа','Жим гантелей лёжа','{"aliases":["жим гантелей горизонтально","dumbbell bench press"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000006'::uuid,'Жим гантелей лёжа на полу','Жим гантелей лёжа на полу','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222227'::uuid,'Жим гантелей на наклонной скамье','Жим гантелей на наклонной скамье','{"aliases":["наклонный жим гантелей"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000005'::uuid,'Жим гантелей на скамье с отрицательным наклоном','Жим гантелей на скамье с отрицательным наклоном','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000014'::uuid,'Жим гантелей с прижатием друг к другу','Жим гантелей с прижатием друг к другу','{"aliases":["жим гантелей вместе","squeeze press"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222205'::uuid,'Жим гантелей сидя','Жим гантелей над головой сидя','{"aliases":["Жим гантелей сидя","жим сидя гантели"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Жим гантелей сидя"}'::jsonb),
+('33333333-3333-4333-8333-000000000036'::uuid,'Жим гантелей сидя нейтральным хватом','Жим гантелей сидя нейтральным хватом','{"aliases":["параллельный жим гантелей сидя"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000033'::uuid,'Жим гантели лёжа одной рукой','Жим гантели лёжа одной рукой','{"aliases":["Single Arm Dumbbell Bench Press"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000053'::uuid,'Жим гири над головой','Жим гири над головой','{"aliases":["Kettlebell Overhead Press"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222201'::uuid,'Жим лёжа','Жим штанги лёжа','{"aliases":["Жим лёжа","жим лежа штанга","bench press"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Жим лёжа","groupKey":"60-74","groupTitle":"Жим штанги лёжа"}'::jsonb),
+('44444444-4444-4444-8444-000000000045'::uuid,'Жим лэндмайн одной рукой','Жим лэндмайн одной рукой','{"aliases":["Single Arm Landmine Press"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222202'::uuid,'Жим на наклонной скамье','Жим штанги на наклонной скамье','{"aliases":["Жим на наклонной скамье","наклонный жим штанги"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Жим на наклонной скамье"}'::jsonb),
+('33333333-3333-4333-8333-000000000082'::uuid,'Жим ногами горизонтальный','Жим ногами горизонтальный','{"aliases":["жим ногами сидя горизонтально","Жим ногами"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000083'::uuid,'Жим ногами одной ногой','Жим ногами одной ногой','{"aliases":["жим одной ногой","Жим ногами"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000009'::uuid,'Жим одной рукой в кроссовере','Жим одной рукой в кроссовере','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000034'::uuid,'Жим одной рукой в тренажёре на грудь','Жим одной рукой в тренажёре на грудь','{"aliases":["Single Arm Machine Chest Press"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000039'::uuid,'Жим одной рукой на блоке вверх','Жим одной рукой на блоке вверх','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000035'::uuid,'Жим от груди в петлях TRX','Жим от груди в петлях TRX','{"aliases":["TRX Chest Press","Suspension Chest Press"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000135'::uuid,'Жим Паллофа на коленях','Жим Паллофа на коленях','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000134'::uuid,'Жим Паллофа стоя','Жим Паллофа стоя','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000068'::uuid,'Жим узким хватом в Смите','Жим лёжа узким хватом в Смите','{"aliases":["Жим узким хватом в Смите","узкий жим смит"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps","previousName":"Жим узким хватом в Смите"}'::jsonb),
+('33333333-3333-4333-8333-000000000007'::uuid,'Жим штанги лёжа в Смите','Жим штанги лёжа в Смите','{"aliases":["жим смита лежа"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000059'::uuid,'Жим штанги лёжа узким хватом','Жим штанги лёжа узким хватом','{"aliases":["Close Grip Barbell Bench Press","узкий жим","жим на трицепс"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","groupKey":"60-74","groupTitle":"Жим штанги лёжа"}'::jsonb),
+('33333333-3333-4333-8333-000000000008'::uuid,'Жим штанги на наклонной скамье в Смите','Жим штанги на наклонной скамье в Смите','{"aliases":["наклонный жим смит"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000004'::uuid,'Жим штанги на скамье с отрицательным наклоном','Жим штанги на скамье с отрицательным наклоном','{"aliases":[],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000108'::uuid,'Зашагивания на низкую платформу','Зашагивания на низкую платформу с гантелями','{"aliases":["Зашагивания на низкую платформу"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Зашагивания на низкую платформу"}'::jsonb),
+('22222222-2222-2222-2222-222222222232'::uuid,'Зашагивания на платформу','Зашагивания на платформу','{"aliases":["подъемы на тумбу","степ ап"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000120'::uuid,'Инверсия стопы на нижнем блоке','Инверсия стопы на нижнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000004'::uuid,'Испанские приседания с резинкой','Испанские приседания с резинкой','{"aliases":["Spanish Squat"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000125'::uuid,'Казачьи приседания','Казачьи приседания','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000056'::uuid,'Концентрированные сгибания с гантелью','Концентрированные сгибания с гантелью','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000012'::uuid,'Кроссовер сверху вниз','Сведение рук в кроссовере сверху вниз','{"aliases":["Кроссовер сверху вниз","кроссовер верхние блоки","кроссовер сверху","кроссовер"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Кроссовер сверху вниз"}'::jsonb),
+('33333333-3333-4333-8333-000000000011'::uuid,'Кроссовер снизу вверх','Сведение рук в кроссовере снизу вверх','{"aliases":["Кроссовер снизу вверх","кроссовер нижние блоки","кроссовер снизу","кроссовер"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Кроссовер снизу вверх"}'::jsonb),
+('33333333-3333-4333-8333-000000000010'::uuid,'Кроссовер стоя','Сведение рук в кроссовере стоя','{"aliases":["Кроссовер стоя","кроссовер","сведения в кроссовере"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Кроссовер стоя"}'::jsonb),
+('33333333-3333-4333-8333-000000000074'::uuid,'Кубковые приседания','Кубковые приседания с гантелью','{"aliases":["Кубковые приседания","гоблет присед","goblet squat","гоблет"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Кубковые приседания"}'::jsonb),
+('33333333-3333-4333-8333-000000000151'::uuid,'Лёгкий бег на дорожке','Лёгкий бег на дорожке','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000051'::uuid,'Лопаточные отжимания','Лопаточные отжимания','{"aliases":["Scapular Push Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000035'::uuid,'Лопаточные подтягивания','Лопаточные подтягивания','{"aliases":[],"tags":[],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000023'::uuid,'Марш с резинкой на сгибатели бедра','Марш с резинкой на сгибатели бедра','{"aliases":["Banded Psoas March","Banded Hip Flexor March"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000042'::uuid,'Махи в стороны в тренажёре','Разведение рук в стороны в тренажёре','{"aliases":["Махи в стороны в тренажёре","махи тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Махи в стороны в тренажёре"}'::jsonb),
+('22222222-2222-2222-2222-222222222206'::uuid,'Махи гантелей в стороны','Махи гантелей в стороны','{"aliases":["махи на среднюю дельту","разведение гантелей в стороны"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000040'::uuid,'Махи гантелей в стороны сидя','Махи гантелей в стороны сидя','{"aliases":["махи сидя"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000084'::uuid,'Махи гирей','Махи гирей','{"aliases":["Kettlebell Swing","свинг","свинги","свинги гирей","махи гири","кб свинг"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000047'::uuid,'Махи на блоке из-за корпуса','Махи на блоке из-за корпуса','{"aliases":["Behind The Back Cable Lateral Raise"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222229'::uuid,'Махи на заднюю дельту','Разведение гантелей в наклоне на заднюю дельту','{"aliases":["Махи на заднюю дельту","махи в наклоне","разводка задняя дельта"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Махи на заднюю дельту"}'::jsonb),
+('33333333-3333-4333-8333-000000000041'::uuid,'Махи одной рукой на нижнем блоке','Махи одной рукой на нижнем блоке','{"aliases":["махи в кроссовере"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000002'::uuid,'Маятниковые приседания','Маятниковые приседания','{"aliases":["Pendulum Squat","маятник"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000071'::uuid,'Медвежья планка','Медвежья планка','{"aliases":["Bear Plank"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000082'::uuid,'Медвежья ходьба','Медвежья ходьба','{"aliases":["Bear Crawl"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222225'::uuid,'Мёртвая тяга','Тяга штанги на прямых ногах','{"aliases":["Мёртвая тяга","тяга прямые ноги","stiff leg deadlift"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Мёртвая тяга"}'::jsonb),
+('33333333-3333-4333-8333-000000000132'::uuid,'Мёртвый жук','Мёртвый жук','{"aliases":["dead bug"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222222'::uuid,'Молотки','Молотковые сгибания рук с гантелями','{"aliases":["Молотки","молот","hammer curl"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Молотки"}'::jsonb),
+('44444444-4444-4444-8444-000000000055'::uuid,'Молотковые сгибания к противоположному плечу','Молотковые сгибания с гантелями к противоположному плечу','{"aliases":["Молотковые сгибания к противоположному плечу","Cross Body Hammer Curl"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Молотковые сгибания к противоположному плечу"}'::jsonb),
+('33333333-3333-4333-8333-000000000031'::uuid,'Низкая тяга в тренажёре','Низкая тяга в тренажёре','{"aliases":["low row"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000094'::uuid,'Нордические сгибания','Нордические сгибания','{"aliases":["нордик","скандинавские сгибания"],"tags":["Фиксатор стоп"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000043'::uuid,'Обратная бабочка','Обратная бабочка на заднюю дельту','{"aliases":["Обратная бабочка","реверс пек дек"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Обратная бабочка"}'::jsonb),
+('33333333-3333-4333-8333-000000000097'::uuid,'Обратная гиперэкстензия','Обратная гиперэкстензия','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000008'::uuid,'Обратные нордические разгибания','Обратные нордические разгибания','{"aliases":["Reverse Nordic Curl"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000060'::uuid,'Обратные отжимания от скамьи','Обратные отжимания от скамьи','{"aliases":["Bench Dips"],"tags":["Скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000058'::uuid,'Обратные сгибания рук на блоке','Обратные сгибания рук на блоке','{"aliases":["Reverse Cable Curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000059'::uuid,'Обратные сгибания рук со штангой','Обратные сгибания рук со штангой','{"aliases":["обратный подъем на бицепс"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000140'::uuid,'Обратные скручивания','Обратные скручивания','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000117'::uuid,'Ослиные подъёмы на носки','Ослиные подъёмы на носки','{"aliases":["Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000103'::uuid,'Отведение ног сидя в тренажёре','Отведение ног сидя в тренажёре','{"aliases":["разведение ног сидя","отведение бедер сидя"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000105'::uuid,'Отведение ноги в сторону в кроссовере','Отведение ноги в сторону в кроссовере','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000106'::uuid,'Отведение ноги лёжа на боку','Отведение ноги лёжа на боку','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000104'::uuid,'Отведение ноги назад в кроссовере','Отведение ноги назад в кроссовере','{"aliases":["кикбэк на ягодицы","мах назад блок"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000020'::uuid,'Отведение ноги стоя с резинкой','Отведение ноги стоя с резинкой','{"aliases":["Standing Band Hip Abduction"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222226'::uuid,'Отжимания на брусьях','Отжимания на брусьях','{"aliases":["брусья","dips"],"tags":[],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222235'::uuid,'Отжимания на брусьях в гравитроне','Отжимания на брусьях в гравитроне','{"aliases":["брусья с противовесом"],"tags":[],"equipmentKeys":["Тренажёр","Брусья"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000015'::uuid,'Отжимания от возвышения','Отжимания от возвышения','{"aliases":[],"tags":["Возвышение"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000028'::uuid,'Отжимания от пола','Отжимания от пола','{"aliases":["Push Up","Push-Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000029'::uuid,'Отжимания с колен','Отжимания с колен','{"aliases":["Knee Push Up","Modified Push Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000030'::uuid,'Отжимания с ногами на возвышении','Отжимания с ногами на возвышении','{"aliases":["Decline Push Up","Feet Elevated Push Up"],"tags":["Возвышение"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000046'::uuid,'Отжимания уголком','Отжимания уголком','{"aliases":["Pike Push Up"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000069'::uuid,'Отжимания узким хватом от возвышения','Отжимания узким хватом от возвышения','{"aliases":[],"tags":["Возвышение"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000058'::uuid,'Паучьи сгибания с гантелями','Паучьи сгибания с гантелями','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000056'::uuid,'Паучьи сгибания со штангой','Паучьи сгибания со штангой','{"aliases":["Barbell Spider Curl"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000076'::uuid,'Переноска гантели над головой','Переноска гантели над головой','{"aliases":["Dumbbell Overhead Carry","Waiter Carry"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000077'::uuid,'Переноска гири у груди','Переноска гири у груди','{"aliases":["Kettlebell Front Rack Carry"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000075'::uuid,'Переноска чемодана','Переноска чемодана','{"aliases":["Suitcase Carry"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000070'::uuid,'Планка на локтях','Планка на локтях','{"aliases":["Forearm Plank","Elbow Plank","планка на предплечьях"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000129'::uuid,'Планка на прямых руках','Планка на прямых руках','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('44444444-4444-4444-8444-000000000072'::uuid,'Планка с движением корпуса назад','Планка с движением корпуса назад','{"aliases":["Body Saw Plank","Body Saw"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222220'::uuid,'Подтягивания','Подтягивания','{"aliases":["подтягивания турник","pull up"],"tags":["Турник"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222234'::uuid,'Подтягивания в гравитроне','Подтягивания в гравитроне','{"aliases":["подтягивания с противовесом"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000025'::uuid,'Подтягивания нейтральным хватом','Подтягивания нейтральным хватом','{"aliases":["подтягивания параллельный хват"],"tags":["Турник"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000026'::uuid,'Подтягивания обратным хватом','Подтягивания обратным хватом','{"aliases":["подтягивания снизу","chin up"],"tags":["Турник"],"equipmentKeys":["Турник","Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000047'::uuid,'Подъём гантелей перед собой поочерёдно','Подъём гантелей перед собой поочерёдно','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000046'::uuid,'Подъём гантелей перед собой сидя','Подъём гантелей перед собой сидя','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000143'::uuid,'Подъём коленей в висе','Подъём коленей в висе','{"aliases":[],"tags":["Турник"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000026'::uuid,'Подъём на носок сидя одной ногой с гантелью','Подъём на носок сидя одной ногой с гантелью','{"aliases":["Single Leg Seated Calf Raise","Подъёмы на носки"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000164'::uuid,'Подъём плеч лёжа грудью на скамье','Подъём плеч лёжа грудью на скамье','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000144'::uuid,'Подъём прямых ног в висе','Подъём прямых ног в висе','{"aliases":[],"tags":["Турник"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000142'::uuid,'Подъём прямых ног лёжа','Подъём прямых ног лёжа','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000141'::uuid,'Подъём согнутых ног лёжа','Подъём согнутых ног лёжа','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000115'::uuid,'Подъёмы на носки в жиме ногами','Подъёмы на носки в жиме ногами','{"aliases":["икры в жиме ногами","Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000114'::uuid,'Подъёмы на носки в Смите','Подъёмы на носки в Смите','{"aliases":["икры смит","Подъёмы на носки"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222228'::uuid,'Подъёмы на носки сидя','Подъёмы на носки сидя в тренажёре','{"aliases":["Подъёмы на носки сидя","икры сидя","Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Подъёмы на носки сидя"}'::jsonb),
+('44444444-4444-4444-8444-000000000025'::uuid,'Подъёмы на носки сидя в Смите','Подъёмы на носки сидя в Смите','{"aliases":["Smith Seated Calf Raise","Подъёмы на носки"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000113'::uuid,'Подъёмы на носки стоя в тренажёре','Подъёмы на носки стоя в тренажёре','{"aliases":["икры стоя","Подъёмы на носки"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000116'::uuid,'Подъёмы на носок одной ногой','Подъёмы на носок одной ногой','{"aliases":["Подъёмы на носки"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000118'::uuid,'Подъёмы носков сидя','Подъёмы носков сидя','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000119'::uuid,'Подъёмы носков у стены','Подъёмы носков у стены','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000075'::uuid,'Полуприседы с собственным весом','Полуприседы с собственным весом','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000121'::uuid,'Приведение ног сидя в тренажёре','Приведение ног сидя в тренажёре','{"aliases":["сведение ног сидя"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000122'::uuid,'Приведение ноги в кроссовере','Приведение ноги в кроссовере','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000123'::uuid,'Приведение ноги лёжа на боку','Приведение ноги лёжа на боку','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000005'::uuid,'Приседания «пистолет»','Приседания «пистолет»','{"aliases":["Pistol Squat","Single Leg Squat"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000076'::uuid,'Приседания на стул','Приседания на стул','{"aliases":[],"tags":["Стул"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000073'::uuid,'Приседания на ящик','Приседания со штангой на ящик','{"aliases":["Приседания на ящик"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Приседания на ящик"}'::jsonb),
+('44444444-4444-4444-8444-000000000001'::uuid,'Приседания с поясом','Приседания с поясом','{"aliases":["Belt Squat","белт скват"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222209'::uuid,'Приседания со штангой','Приседания со штангой','{"aliases":["присед штанга"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000065'::uuid,'Пронация и супинация предплечья с гантелью','Пронация и супинация предплечья с гантелью','{"aliases":["Dumbbell Forearm Pronation Supination"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000158'::uuid,'Прыжки на скакалке','Прыжки на скакалке','{"aliases":[],"tags":["Скакалка"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000096'::uuid,'Прыжки на тумбу','Прыжки на тумбу','{"aliases":["Box Jump"],"tags":["Тумба"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000024'::uuid,'Пуловер в тренажёре','Пуловер в тренажёре','{"aliases":["пулловер тренажер"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000040'::uuid,'Пуловер с гантелью','Пуловер с гантелью','{"aliases":["Dumbbell Pullover","пулловер гантель"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000031'::uuid,'Разведение гантелей лёжа','Разведение гантелей лёжа','{"aliases":["Dumbbell Fly","Dumbbell Chest Fly","разводка лёжа"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000049'::uuid,'Разведение резинки перед собой','Разведение резинки перед собой','{"aliases":["Band Pull Apart"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000044'::uuid,'Разведение рук на блоках на заднюю дельту','Разведение рук на блоках на заднюю дельту','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000017'::uuid,'Разгибание бедра на четвереньках с резинкой','Разгибание бедра на четвереньках с резинкой','{"aliases":["Banded Donkey Kick"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000062'::uuid,'Разгибание гантели из-за головы двумя руками','Разгибание гантели из-за головы двумя руками','{"aliases":["Two Hand Dumbbell Overhead Triceps Extension","французский жим гантель двумя руками"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000063'::uuid,'Разгибание руки на блоке одной рукой','Разгибание одной руки на блоке на трицепс','{"aliases":["Разгибание руки на блоке одной рукой","трицепс одной рукой на блоке","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Разгибание руки на блоке одной рукой"}'::jsonb),
+('44444444-4444-4444-8444-000000000061'::uuid,'Разгибание руки с гантелью в наклоне','Разгибание руки с гантелью в наклоне','{"aliases":["Dumbbell Triceps Kickback"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000067'::uuid,'Разгибание руки с гантелью из-за головы сидя','Разгибание руки с гантелью из-за головы сидя','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000064'::uuid,'Разгибания кистей со штангой','Разгибания кистей со штангой','{"aliases":["Reverse Barbell Wrist Curl","Barbell Wrist Extension"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222214'::uuid,'Разгибания ног','Разгибания ног в тренажёре','{"aliases":["Разгибания ног","разгибание ног сидя"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Разгибания ног"}'::jsonb),
+('33333333-3333-4333-8333-000000000084'::uuid,'Разгибания ног поочерёдно','Поочерёдные разгибания ног в тренажёре','{"aliases":["Разгибания ног поочерёдно"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Разгибания ног поочерёдно"}'::jsonb),
+('44444444-4444-4444-8444-000000000093'::uuid,'Разгибания рук в петлях TRX','Разгибания рук в петлях TRX','{"aliases":["TRX Triceps Extension","Suspension Triceps Extension"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000070'::uuid,'Разгибания рук в тренажёре','Разгибания рук в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000064'::uuid,'Разгибания рук из-за головы с канатом','Разгибания рук из-за головы с канатом','{"aliases":["трицепс канат из-за головы","французский жим канат","разгибание на трицепс"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000062'::uuid,'Разгибания рук на блоке обратным хватом','Разгибания рук на блоке обратным хватом','{"aliases":["трицепс обратный хват","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000061'::uuid,'Разгибания рук на блоке с канатом','Разгибание рук на блоке с канатной рукоятью','{"aliases":["Разгибания рук на блоке с канатом","трицепс канат вниз","трицепс канат","разгибание на трицепс с канатом","разгибание с веревкой","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","previousName":"Разгибания рук на блоке с канатом"}'::jsonb),
+('33333333-3333-4333-8333-000000000107'::uuid,'Ракушка лёжа на боку','Ракушка лёжа на боку','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222212'::uuid,'Румынская тяга','Румынская тяга со штангой','{"aliases":["Румынская тяга","румынка штанга","rdl штанга","barbell rdl","rdl","румынка","romanian deadlift","румынская штанга"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Румынская тяга"}'::jsonb),
+('33333333-3333-4333-8333-000000000091'::uuid,'Румынская тяга в Смите','Румынская тяга в Смите','{"aliases":["румынка смит","rdl смит","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000011'::uuid,'Румынская тяга на нижнем блоке','Румынская тяга на нижнем блоке','{"aliases":["Cable Romanian Deadlift","Cable RDL","румынка блок","rdl блок","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000090'::uuid,'Румынская тяга на одной ноге','Румынская тяга на одной ноге с гантелями','{"aliases":["Румынская тяга на одной ноге","румынка одна нога","single leg rdl","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Румынская тяга на одной ноге"}'::jsonb),
+('33333333-3333-4333-8333-000000000089'::uuid,'Румынская тяга с гантелями','Румынская тяга с гантелями','{"aliases":["румынка гантели","rdl гантели","rdl","румынка","romanian deadlift"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000078'::uuid,'Русские скручивания','Русские скручивания','{"aliases":["Russian Twist"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000086'::uuid,'Рывок гири','Рывок гири','{"aliases":["Kettlebell Snatch"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000154'::uuid,'Сайклинг с низким сопротивлением','Сайклинг с низким сопротивлением','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000165'::uuid,'Сведение лопаток в тренажёре','Сведение лопаток в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000128'::uuid,'Сведение ног с мячом лёжа','Сведение ног с мячом лёжа','{"aliases":[],"tags":["Мяч"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000013'::uuid,'Сведение рук в тренажёре бабочка','Сведение рук в тренажёре «Бабочка»','{"aliases":["Сведение рук в тренажёре бабочка","бабочка","пек дек","pec deck"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Сведение рук в тренажёре бабочка"}'::jsonb),
+('44444444-4444-4444-8444-000000000032'::uuid,'Сведение рук на блоках лёжа','Сведение рук на блоках лёжа','{"aliases":["Lying Cable Fly"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000022'::uuid,'Сгибание бедра на нижнем блоке','Сгибание бедра на нижнем блоке','{"aliases":["Cable Hip Flexion"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000014'::uuid,'Сгибание ног лёжа с резинкой','Сгибание ног лёжа с резинкой','{"aliases":["Banded Lying Leg Curl"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000013'::uuid,'Сгибание ноги на нижнем блоке лёжа','Сгибание ноги на нижнем блоке лёжа','{"aliases":["Lying Cable Leg Curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000088'::uuid,'Сгибание ноги стоя в тренажёре','Сгибание ноги стоя в тренажёре','{"aliases":["сгибание ног стоя","Сгибания ног"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222223'::uuid,'Сгибание рук с гантелями (супинация)','Сгибание рук с гантелями (супинация)','{"aliases":["бицепс гантели супинация"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000060'::uuid,'Сгибания Зоттмана','Сгибания Зоттмана','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000063'::uuid,'Сгибания кистей со штангой','Сгибания кистей со штангой','{"aliases":["Barbell Wrist Curl"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000094'::uuid,'Сгибания ног в петлях TRX','Сгибания ног в петлях TRX','{"aliases":["TRX Hamstring Curl","Suspension Leg Curl"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000086'::uuid,'Сгибания ног лёжа','Сгибание ног лёжа в тренажёре','{"aliases":["Сгибания ног лёжа","сгибание ног лёжа","сгибание голени лежа","lying leg curl","Сгибания ног"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Сгибания ног лёжа"}'::jsonb),
+('33333333-3333-4333-8333-000000000096'::uuid,'Сгибания ног на скользящей опоре','Сгибания ног на скользящей опоре','{"aliases":[],"tags":["Скользящая опора"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000095'::uuid,'Сгибания ног с фитболом','Сгибания ног с фитболом','{"aliases":[],"tags":["Фитбол"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000087'::uuid,'Сгибания ног сидя','Сгибание ног сидя в тренажёре','{"aliases":["Сгибания ног сидя","сгибание ног сидя","сгибание голени сидя","seated leg curl","Сгибания ног"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps","previousName":"Сгибания ног сидя"}'::jsonb),
+('44444444-4444-4444-8444-000000000092'::uuid,'Сгибания рук в петлях TRX','Сгибания рук в петлях TRX','{"aliases":["TRX Biceps Curl","Suspension Biceps Curl"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000053'::uuid,'Сгибания рук в тренажёре','Сгибания рук в тренажёре','{"aliases":["бицепс машина"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000057'::uuid,'Сгибания рук на наклонной скамье','Сгибания рук с гантелями на наклонной скамье','{"aliases":["Сгибания рук на наклонной скамье"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сгибания рук на наклонной скамье"}'::jsonb),
+('33333333-3333-4333-8333-000000000054'::uuid,'Сгибания рук на нижнем блоке','Сгибания рук на нижнем блоке','{"aliases":["бицепс блок"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000057'::uuid,'Сгибания рук на скамье Скотта с блоком','Сгибания рук на скамье Скотта с блоком','{"aliases":["Cable Preacher Curl","скотт блок","скотт","preacher curl"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000052'::uuid,'Сгибания рук на скамье Скотта с гантелью','Сгибания рук на скамье Скотта с гантелью','{"aliases":["скотт гантель","скотт","preacher curl"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000051'::uuid,'Сгибания рук на скамье Скотта со штангой','Сгибания рук на скамье Скотта со штангой','{"aliases":["скотт штанга","скотт","preacher curl"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000055'::uuid,'Сгибания рук с канатом на блоке','Сгибания рук с канатом на блоке','{"aliases":["молотки канат"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222221'::uuid,'Сгибания рук со штангой','Сгибания рук со штангой','{"aliases":["подъем штанги на бицепс"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000003'::uuid,'Сисси-приседания','Сисси-приседания','{"aliases":["Sissy Squat"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000138'::uuid,'Скручивания в тренажёре','Скручивания в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000139'::uuid,'Скручивания на верхнем блоке','Скручивания на верхнем блоке','{"aliases":["молитва на блоке"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000137'::uuid,'Скручивания на полу','Скручивания на полу','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000078'::uuid,'Сплит-приседания в Смите','Сплит-приседания в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000077'::uuid,'Сплит-приседания на месте','Сплит-приседания с гантелями на месте','{"aliases":["Сплит-приседания на месте"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сплит-приседания на месте"}'::jsonb),
+('44444444-4444-4444-8444-000000000007'::uuid,'Сплит-приседания с передней ногой на возвышении','Сплит-приседания с гантелями с передней ногой на возвышении','{"aliases":["Сплит-приседания с передней ногой на возвышении","Front Foot Elevated Split Squat"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сплит-приседания с передней ногой на возвышении"}'::jsonb),
+('33333333-3333-4333-8333-000000000152'::uuid,'Спринт на дорожке','Спринт на дорожке','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000006'::uuid,'Спуск с платформы одной ногой','Спуск с платформы одной ногой','{"aliases":["Step Down","Single Leg Step Down"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222216'::uuid,'Становая тяга','Становая тяга со штангой','{"aliases":["Становая тяга","становая","deadlift"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Становая тяга"}'::jsonb),
+('44444444-4444-4444-8444-000000000010'::uuid,'Становая тяга с гирей','Становая тяга с гирей','{"aliases":["Kettlebell Deadlift"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000009'::uuid,'Становая тяга с трэп-грифом','Становая тяга с трэп-грифом','{"aliases":["Trap Bar Deadlift","Hex Bar Deadlift","трап гриф","гекс гриф"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000111'::uuid,'Становая тяга сумо','Становая тяга сумо со штангой','{"aliases":["Становая тяга сумо","становая сумо"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Становая тяга сумо"}'::jsonb),
+('33333333-3333-4333-8333-000000000157'::uuid,'Степпер','Степпер','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000126'::uuid,'Сумо-приседания в Смите','Сумо-приседания в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000110'::uuid,'Сумо-приседания с гантелью','Приседания сумо с гантелью','{"aliases":["Сумо-приседания с гантелью"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Сумо-приседания с гантелью"}'::jsonb),
+('44444444-4444-4444-8444-000000000089'::uuid,'Толкание саней','Толкание саней','{"aliases":["Sled Push","Prowler Push"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000083'::uuid,'Турецкий подъём','Турецкий подъём','{"aliases":["Turkish Get Up"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000033'::uuid,'Тяга блока к поясу узким параллельным хватом','Тяга блока к поясу узким параллельным хватом','{"aliases":["тяга нижнего блока узкий хват"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000034'::uuid,'Тяга блока к поясу широким хватом','Тяга блока к поясу широким хватом','{"aliases":["тяга нижнего блока широкий хват"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","groupKey":"36-242","groupTitle":"Горизонтальная тяга блока"}'::jsonb),
+('33333333-3333-4333-8333-000000000020'::uuid,'Тяга верхнего блока нейтральным хватом','Тяга верхнего блока нейтральным хватом','{"aliases":["верхний блок параллельный хват","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000021'::uuid,'Тяга верхнего блока обратным хватом','Тяга верхнего блока обратным хватом','{"aliases":["верхний блок обратный хват","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000036'::uuid,'Тяга верхнего блока одной рукой','Тяга верхнего блока одной рукой','{"aliases":["Single Arm Lat Pulldown","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000022'::uuid,'Тяга верхнего блока широким хватом к груди','Тяга верхнего блока широким хватом к груди','{"aliases":["верхний блок широкий хват","вертикальная тяга","тяга вертикальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps","groupKey":"16-246","groupTitle":"Вертикальная тяга верхнего блока"}'::jsonb),
+('22222222-2222-2222-2222-222222222230'::uuid,'Тяга гантелей в наклоне на спину','Тяга гантели одной рукой с опорой на скамью','{"aliases":["Тяга гантелей в наклоне на спину","тяга одной гантели к поясу"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Тяга гантелей в наклоне на спину"}'::jsonb),
+('33333333-3333-4333-8333-000000000017'::uuid,'Тяга гантелей лёжа грудью на наклонной скамье','Тяга гантелей лёжа грудью на наклонной скамье','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000048'::uuid,'Тяга гантелей на заднюю дельту','Тяга гантелей на заднюю дельту','{"aliases":["Dumbbell Rear Delt Row"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000019'::uuid,'Тяга горизонтального блока одной рукой','Тяга горизонтального блока одной рукой','{"aliases":["горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000018'::uuid,'Тяга горизонтального блока с упором грудью','Тяга горизонтального блока с упором грудью','{"aliases":["горизонтальная тяга","тяга горизонтальная"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000032'::uuid,'Тяга каната к груди сидя','Тяга каната к груди сидя','{"aliases":["тяга веревки сидя"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000045'::uuid,'Тяга каната к лицу','Тяга каната к лицу','{"aliases":["фейс пул","face pull","тяга к лицу"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000112'::uuid,'Тяга каната между ног','Тяга каната между ног','{"aliases":["пул тру","pull through"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000029'::uuid,'Тяга лэндмайн одной рукой','Тяга лэндмайн одной рукой','{"aliases":[],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000039'::uuid,'Тяга одной рукой в тренажёре','Тяга одной рукой в тренажёре','{"aliases":["Single Arm Machine Row"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000037'::uuid,'Тяга Пендли','Тяга Пендли','{"aliases":["Pendlay Row"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000023'::uuid,'Тяга прямыми руками на блоке','Тяга прямыми руками на блоке','{"aliases":["пуловер на блоке","тяга блока прямыми руками"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000044'::uuid,'Тяга прямыми руками с резинкой','Тяга прямыми руками с резинкой','{"aliases":["Band Straight Arm Pulldown"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000090'::uuid,'Тяга саней','Тяга саней','{"aliases":["Sled Pull","Sled Drag"],"tags":[],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000042'::uuid,'Тяга сверху с резинкой','Тяга сверху с резинкой','{"aliases":["Band Lat Pulldown","Resistance Band Pulldown"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000016'::uuid,'Тяга Т-грифа с упором грудью','Тяга Т-грифа с упором грудью','{"aliases":["т гриф с опорой"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222217'::uuid,'Тяга штанги в наклоне','Тяга штанги в наклоне','{"aliases":["тяга штанги к поясу"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000028'::uuid,'Тяга штанги к поясу в Смите','Тяга штанги к поясу в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000038'::uuid,'Тяга штанги лёжа на скамье','Тяга штанги лёжа на скамье','{"aliases":["Seal Row","Prone Barbell Row"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000067'::uuid,'Удержание дисков пальцами','Удержание дисков пальцами','{"aliases":["Plate Pinch Hold"],"tags":["Диски"],"equipmentKeys":["Штанга"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000136'::uuid,'Удержание корпуса hollow body','Удержание корпуса hollow body','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000085'::uuid,'Удержание стульчика у стены','Удержание стульчика у стены','{"aliases":[],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('33333333-3333-4333-8333-000000000147'::uuid,'Фермерская прогулка','Фермерская прогулка с гантелями','{"aliases":["Фермерская прогулка"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps","previousName":"Фермерская прогулка"}'::jsonb),
+('22222222-2222-2222-2222-222222222208'::uuid,'Французский жим лёжа','Французский жим со штангой лёжа','{"aliases":["Французский жим лёжа","французский со штангой","французский"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Французский жим лёжа"}'::jsonb),
+('33333333-3333-4333-8333-000000000065'::uuid,'Французский жим с EZ-грифом лёжа','Французский жим с EZ-грифом лёжа','{"aliases":["французский изогнутый гриф","французский"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000066'::uuid,'Французский жим с гантелями нейтральным хватом','Французский жим с гантелями нейтральным хватом','{"aliases":["французский"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222210'::uuid,'Фронтальные приседания','Фронтальные приседания со штангой','{"aliases":["Фронтальные приседания"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps","previousName":"Фронтальные приседания"}'::jsonb),
+('44444444-4444-4444-8444-000000000087'::uuid,'Фронтальные приседания с двумя гирями','Фронтальные приседания с двумя гирями','{"aliases":["Double Kettlebell Front Squat"],"tags":[],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000099'::uuid,'Хип-траст в Смите','Хип-траст в Смите','{"aliases":["ягодичный мост в смите","hip thrust","хип траст","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000100'::uuid,'Хип-траст в тренажёре','Хип-траст в тренажёре','{"aliases":["ягодичный мост в тренажёре","hip thrust","хип траст","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000016'::uuid,'Хип-траст на одной ноге','Хип-траст на одной ноге','{"aliases":["Single Leg Hip Thrust","hip thrust","хип траст","ягодичный мост одна нога с опорой","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000098'::uuid,'Хип-траст со штангой','Хип-траст со штангой','{"aliases":["ягодичный мост со штангой","hip thrust barbell","hip thrust","хип траст","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000019'::uuid,'Ходьба «монстр» с резинкой','Ходьба «монстр» с резинкой','{"aliases":["Monster Walk"],"tags":[],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000149'::uuid,'Ходьба на беговой дорожке','Ходьба на беговой дорожке','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000150'::uuid,'Ходьба на дорожке под уклоном','Ходьба на дорожке под уклоном','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000161'::uuid,'Шраги в Смите','Шраги в Смите','{"aliases":[],"tags":[],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000163'::uuid,'Шраги в тренажёре','Шраги в тренажёре','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000162'::uuid,'Шраги на нижнем блоке','Шраги на нижнем блоке','{"aliases":[],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000159'::uuid,'Шраги с гантелями','Шраги с гантелями','{"aliases":[],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000160'::uuid,'Шраги со штангой','Шраги со штангой','{"aliases":[],"tags":[],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000027'::uuid,'Эверсия стопы на нижнем блоке','Эверсия стопы на нижнем блоке','{"aliases":["Cable Foot Eversion","Cable Ankle Eversion"],"tags":[],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222224'::uuid,'Экстензия на бицепс бедра','Разгибание корпуса на скамье с акцентом на заднюю поверхность бедра','{"aliases":["Экстензия на бицепс бедра"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps","previousName":"Экстензия на бицепс бедра"}'::jsonb),
+('33333333-3333-4333-8333-000000000155'::uuid,'Эллиптический тренажёр','Эллиптический тренажёр','{"aliases":[],"tags":[],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('44444444-4444-4444-8444-000000000015'::uuid,'Ягодичный мост «лягушка»','Ягодичный мост «лягушка»','{"aliases":["Frog Pump","Frog Bridge","ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000102'::uuid,'Ягодичный мост на одной ноге','Ягодичный мост на одной ноге','{"aliases":["ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000101'::uuid,'Ягодичный мост с гантелью','Ягодичный мост с гантелью','{"aliases":["ягодичный мост","мостик"],"tags":[],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('22222222-2222-2222-2222-222222222233'::uuid,'Ягодичный мостик','Ягодичный мост с опорой спиной на скамью','{"aliases":["Ягодичный мостик","хип траст на скамье","ягодичный мост на лавке","ягодичный мост","мостик","hip thrust","хип траст"],"tags":["Скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps","previousName":"Ягодичный мостик"}'::jsonb),
+('22222222-2222-2222-2222-222222222211'::uuid,'Жим ногами','Жим ногами','{"hidden":true,"aliases":["Жим ногами"],"previousName":"Жим ногами","replacementIds":["c779dd31-2f3b-5246-856e-4f2b3d133dfa","33333333-3333-4333-8333-000000000082","33333333-3333-4333-8333-000000000083"]}'::jsonb),
+('22222222-2222-2222-2222-222222222215'::uuid,'Подъёмы на носки','Подъёмы на носки','{"hidden":true,"aliases":["Подъёмы на носки"],"previousName":"Подъёмы на носки","replacementIds":["33333333-3333-4333-8333-000000000113","22222222-2222-2222-2222-222222222228","33333333-3333-4333-8333-000000000114","44444444-4444-4444-8444-000000000025","33333333-3333-4333-8333-000000000115","33333333-3333-4333-8333-000000000116","33333333-3333-4333-8333-000000000117","44444444-4444-4444-8444-000000000026","b9052ace-d853-525d-80bd-106b336ff6c1"]}'::jsonb),
+('22222222-2222-2222-2222-222222222207'::uuid,'Разгибания на блоке','Разгибания на блоке','{"hidden":true,"aliases":["Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"previousName":"Разгибания на блоке","replacementIds":["af36784a-d6f8-5092-84c7-ea26c4c1f8ca","2ce46f6b-af27-5523-8a19-3b48693f1819","33333333-3333-4333-8333-000000000061","33333333-3333-4333-8333-000000000062","33333333-3333-4333-8333-000000000063","e161b689-1ec1-5195-8452-200534489ebb"]}'::jsonb),
+('22222222-2222-2222-2222-222222222213'::uuid,'Сгибания ног','Сгибания ног','{"hidden":true,"aliases":["Сгибания ног"],"previousName":"Сгибания ног","replacementIds":["33333333-3333-4333-8333-000000000086","33333333-3333-4333-8333-000000000087","33333333-3333-4333-8333-000000000088","9dafc11e-e80a-5444-875d-cb30cbbde16f","951b8579-8236-5b1b-874e-98157b47c259","9fe56026-6ddf-590d-8304-d04cb68cb45c"]}'::jsonb)
+) v(id,old_name,new_name,meta)
+WHERE e.id=v.id AND e.trainer_id IS NULL AND NOT e.is_custom AND NOT e.is_archived
+AND (e.name IS DISTINCT FROM v.new_name OR e.catalog_meta IS DISTINCT FROM v.meta);
+INSERT INTO public.exercise_library(id,trainer_id,name,muscle_group,category,equipment,pattern,goal,notes,variation_type,is_custom,is_archived,catalog_meta)
+VALUES
+('af36784a-d6f8-5092-84c7-ea26c4c1f8ca'::uuid,NULL,'Разгибание рук на верхнем блоке с прямой рукоятью','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс прямая ручка","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('2ce46f6b-af27-5523-8a19-3b48693f1819'::uuid,NULL,'Разгибание рук на верхнем блоке с V-рукоятью','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс уголок","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('33333333-3333-4333-8333-000000000072'::uuid,NULL,'Приседания в Смите','Квадрицепс','Силовое','Тренажёр','приседание','','','stance_width',false,false,'{"aliases":["присед смит","Приседания в Смите с обычной постановкой ног","smith squat"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('7155c964-ae02-5b77-82f2-bbfe4309273e'::uuid,NULL,'Приседания с собственным весом','Квадрицепс','Силовое','Без оборудования','приседание','','','none',false,false,'{"aliases":["воздушные приседания"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('851947d2-c51c-5775-8463-c203b9156c9d'::uuid,NULL,'Болгарские выпады в Смите','Ягодичные','Силовое','Тренажёр','выпад','','','none',false,false,'{"aliases":["болгарка смит","болгарка","болгарские"],"tags":["Смит, скамья"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('3494174f-3bdd-573c-822c-9fd9b5cc225f'::uuid,NULL,'Ягодичный мост на полу двумя ногами','Ягодичные','Силовое','Без оборудования','мост','','','none',false,false,'{"aliases":["мост лёжа на полу","ягодичный мост","мостик"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('ec1b4aa7-893d-52cf-8198-32f832126ad7'::uuid,NULL,'Ягодичный мост со штангой на полу','Ягодичные','Силовое','Штанга','мост','','','none',false,false,'{"aliases":["barbell floor bridge","ягодичный мост","мостик"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('58bce8a0-d602-5182-8ae9-9a7e9c791838'::uuid,NULL,'Отведение ноги назад в тренажёре','Ягодичные','Силовое','Тренажёр','отведение','','','none',false,false,'{"aliases":["глют машина"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('2d34f4e8-0006-5f73-8605-5759d44fe758'::uuid,NULL,'Тяга Т-грифа без упора грудью в тренажёре','Спина','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["тяга т грифа в наклоне"],"tags":["Т-гриф"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('46ccf59f-2f96-5ab2-8316-f1518c2d3c0f'::uuid,NULL,'Тяга двух гантелей в наклоне без опоры','Спина','Силовое','Гантели','тяга','','','none',false,false,'{"aliases":["тяга гантелей стоя в наклоне"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ad150597-459d-5b21-817a-4edbfd7bc060'::uuid,NULL,'Подтягивания с резинкой','Спина','Силовое','Резинка','тяга','','','none',false,false,'{"aliases":["подтягивания с петлей"],"tags":["Резинка, турник"],"equipmentKeys":["Резинка","Турник"],"measurementType":"reps"}'::jsonb),
+('5d61b25e-2fe1-596d-83bd-a8e73d8a5d5f'::uuid,NULL,'Разведение гантелей на наклонной скамье головой вверх','Грудь','Силовое','Гантели','разведение','','','none',false,false,'{"aliases":["наклонная разводка"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('7a06949e-01dc-5cdb-885d-b03792d58a88'::uuid,NULL,'Жим гантелей над головой стоя','Плечи','Силовое','Гантели','жим','','','none',false,false,'{"aliases":["жим гантелей стоя"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('65bee26a-2ba1-5873-84cf-c3ddff9a0d6e'::uuid,NULL,'Тяга штанги к подбородку','Плечи','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["протяжка со штангой"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('c8c634f2-6918-5f17-8ac2-05eeadd842dd'::uuid,NULL,'Сгибание рук с EZ-грифом стоя','Бицепс','Силовое','Штанга','сгибание','','','none',false,false,'{"aliases":["бицепс кривой гриф"],"tags":["EZ-гриф"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('9dafc11e-e80a-5444-875d-cb30cbbde16f'::uuid,NULL,'Сгибание одной ноги лёжа в тренажёре','Бицепс бедра','Силовое','Тренажёр','сгибание','','','none',false,false,'{"aliases":["сгибание лёжа по одной","Сгибания ног"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('951b8579-8236-5b1b-874e-98157b47c259'::uuid,NULL,'Сгибание одной ноги сидя в тренажёре','Бицепс бедра','Силовое','Тренажёр','сгибание','','','none',false,false,'{"aliases":["сгибание сидя по одной","Сгибания ног"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('87d57dc5-aeda-5e0e-854c-ee7274aec42f'::uuid,NULL,'Разгибание одной ноги в тренажёре','Квадрицепс','Силовое','Тренажёр','разгибание','','','none',false,false,'{"aliases":["разгибание по одной"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('c779dd31-2f3b-5246-856e-4f2b3d133dfa'::uuid,NULL,'Жим ногами под углом 45°','Квадрицепс','Силовое','Тренажёр','приседание','','','none',false,false,'{"aliases":["наклонный жим ногами","Жим ногами"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('7f431ae3-f8dd-511c-859e-955f801627c5'::uuid,NULL,'Обратные выпады со штангой','Ягодичные','Силовое','Штанга','выпад','','','none',false,false,'{"aliases":["выпады назад штанга"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('d8945801-d49b-58c2-8f16-d25ca56159d8'::uuid,NULL,'Выпады назад в Смите','Ягодичные','Силовое','Тренажёр','выпад','','','none',false,false,'{"aliases":["обратные выпады смит"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('2c063430-6db5-5c92-82f5-6febbc47108b'::uuid,NULL,'Отведение ноги назад стоя с резинкой','Ягодичные','Силовое','Резинка','отведение','','','none',false,false,'{"aliases":["кикбэк стоя резинка"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('99a8e817-4f25-5319-803b-d7488c1d0fe9'::uuid,NULL,'Жим штанги лёжа на полу','Грудь','Силовое','Штанга','жим','','','none',false,false,'{"aliases":["floor press"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('1a8f635d-1be2-53dd-8fb4-2798ef4b7d1f'::uuid,NULL,'Узкие отжимания от пола','Грудь','Силовое','Без оборудования','жим','','','none',false,false,'{"aliases":["отжимания узкая постановка"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('7c881102-0511-5a61-862d-26d2a600b1e4'::uuid,NULL,'Тяга гири одной рукой в наклоне','Спина','Силовое','Гиря','тяга','','','none',false,false,'{"aliases":["тяга гири к поясу"],"tags":["Гиря"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('a6ab0791-c9cf-5961-8a55-72443ca682b3'::uuid,NULL,'Жим над головой сидя в Смите','Плечи','Силовое','Тренажёр','жим','','','none',false,false,'{"aliases":["жим смит плечи"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('3ad22338-dde4-5875-8c8a-b05c33c563e9'::uuid,NULL,'Тяга нижнего блока к подбородку','Плечи','Силовое','Блок','тяга','','','none',false,false,'{"aliases":["протяжка в кроссовере"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('9f720653-ace3-5adb-8c4b-548e53ff395f'::uuid,NULL,'Молотковые сгибания на наклонной скамье','Бицепс','Силовое','Гантели','сгибание','','','none',false,false,'{"aliases":["молотки на наклонной"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ebb5884e-6b6e-568b-8358-6b45b8042500'::uuid,NULL,'Разгибание руки в наклоне на нижнем блоке','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["кикбэк на трицепс","разгибание на трицепс"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('c11d0d00-6665-57e4-8760-e0fbd68b388f'::uuid,NULL,'Подъём коленей в упоре на предплечьях','Пресс','Силовое','Без оборудования','подъём','','','none',false,false,'{"aliases":["пресс на локтях в тренажёре"],"tags":["Брусья с упорами"],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('70d432fe-bf62-5e5c-8f4c-79c00d5d6752'::uuid,NULL,'Скручивания на наклонной скамье','Пресс','Силовое','Без оборудования','скручивание','','','none',false,false,'{"aliases":["пресс на наклонной"],"tags":["Наклонная скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('fb949a1b-7dc8-50d5-8864-4310d6325727'::uuid,NULL,'Складка лёжа','Пресс','Силовое','Без оборудования','скручивание','','','none',false,false,'{"aliases":["v ups"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('b9052ace-d853-525d-80bd-106b336ff6c1'::uuid,NULL,'Подъёмы на носки стоя с гантелями','Икры','Силовое','Гантели','подъём','','','none',false,false,'{"aliases":["икры стоя с гантелями","Подъёмы на носки"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('cd03f1bb-2ffb-54cb-8fd1-4e21ee685057'::uuid,NULL,'Велотренажёр с воздушным сопротивлением','Кардио','Кардио','Тренажёр','кардио','','','none',false,false,'{"aliases":["эйрбайк"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"time"}'::jsonb),
+('fc297a8e-6028-51f1-8195-f3023200df4d'::uuid,NULL,'Лыжный эргометр','Кардио','Кардио','Тренажёр','кардио','','','none',false,false,'{"aliases":["skierg"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"time"}'::jsonb),
+('24436730-915e-5b15-80aa-b7119c0ba15e'::uuid,NULL,'Прыжки с разведением рук и ног','Кардио','Кардио','Без оборудования','разведение','','','none',false,false,'{"aliases":["джампинг джек"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('0454796d-2787-5793-846a-715dda09b591'::uuid,NULL,'Шраги с гирями','Трапеция','Силовое','Гиря','подъём','','','none',false,false,'{"aliases":["трапеция гири"],"tags":["Гири"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('17f3d030-e1fb-51fc-8f5c-5b2f66bd0568'::uuid,NULL,'Сгибания кистей с гантелями','Предплечья','Силовое','Гантели','сгибание','','','none',false,false,'{"aliases":["кисти гантели"],"tags":["Гантели"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('6c9f96b3-1763-5781-8b7d-285aebfb8e03'::uuid,NULL,'Приведение ноги стоя с резинкой','Приводящие','Силовое','Резинка','приведение','','','none',false,false,'{"aliases":["приведение бедра резинка"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('c79c6b9b-b3f3-54bd-8893-4de3a827b1b6'::uuid,NULL,'Разведение коленей сидя с резинкой','Отводящие','Силовое','Резинка','разведение','','','none',false,false,'{"aliases":["разведение ног петля"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('32b9bd55-d87b-544e-8302-97acd5f3e5ba'::uuid,NULL,'Сгибание бедра лёжа с резинкой','Сгибатели бедра','Силовое','Резинка','сгибание','','','none',false,false,'{"aliases":["марш лёжа резинка"],"tags":["Резинка"],"equipmentKeys":["Резинка"],"measurementType":"reps"}'::jsonb),
+('08b6c116-dad0-5d9b-81ac-3844994f2460'::uuid,NULL,'Кубковые приседания с гирей','Квадрицепс','Силовое','Гиря','приседание','','','none',false,false,'{"aliases":["гоблет гиря","гоблет","goblet squat"],"tags":["Гиря"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('da43f1eb-55f3-5908-8d87-dbba95cdb925'::uuid,NULL,'Болгарские выпады со штангой','Ягодичные','Силовое','Штанга','выпад','','','none',false,false,'{"aliases":["болгарка штанга","болгарка","болгарские"],"tags":["Штанга, скамья"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('aba0c4fa-5dfe-54ca-884f-8e4bc0d12571'::uuid,NULL,'Болгарские выпады без отягощения','Ягодичные','Силовое','Без оборудования','выпад','','','none',false,false,'{"aliases":["болгарка свой вес","болгарка","болгарские"],"tags":["Скамья"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('66c8dcfd-eaef-5f34-89ee-bcf2a02a8570'::uuid,NULL,'Зашагивания на тумбу с гантелями','Ягодичные','Силовое','Гантели','выпад','','','none',false,false,'{"aliases":["степ ап гантели"],"tags":["Гантели, тумба"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('e610d570-014b-5931-89c0-836d5c7694b0'::uuid,NULL,'Обратные гакк-приседания лицом к спинке','Квадрицепс','Силовое','Тренажёр','приседание','','','none',false,false,'{"aliases":["обратный гакк","гакк","hack squat"],"tags":["Тренажёр"],"equipmentKeys":["Тренажёр"],"measurementType":"reps"}'::jsonb),
+('6fe78582-6ae2-55d3-8059-bba0f4064997'::uuid,NULL,'Фронтальные приседания в Смите','Квадрицепс','Силовое','Тренажёр','приседание','','','none',false,false,'{"aliases":["фронтальный присед смит"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb),
+('248421ef-c262-5cfd-80aa-2be6844bb7ba'::uuid,NULL,'Тяга Т-грифа со штангой и V-рукоятью','Спина','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["тяга штанги в углу двумя руками"],"tags":["Штанга, лэндмайн"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('b461d020-a89e-58b9-89b0-73be90182e36'::uuid,NULL,'Тяга штанги в наклоне обратным хватом','Спина','Силовое','Штанга','тяга','','','none',false,false,'{"aliases":["тяга штанги к поясу обратным хватом"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('a62dc30d-4ec3-5455-8a6a-1cd92d5e479f'::uuid,NULL,'Тяга верхнего блока прямыми руками с канатом','Спина','Силовое','Блок','тяга','','','none',false,false,'{"aliases":["пуловер с канатом","вертикальная тяга","тяга вертикальная"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('2389c3ac-c811-52db-8842-a4639e161e55'::uuid,NULL,'Тяга одной гантели с упором грудью на наклонной скамье','Спина','Силовое','Гантели','тяга','','','none',false,false,'{"aliases":["тяга одной рукой грудью на скамье"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('f80225ec-7dc4-5a48-85b3-30c60a730d0b'::uuid,NULL,'Подтягивания с дополнительным весом','Спина','Силовое','Без оборудования','тяга','','','none',false,false,'{"aliases":["подтягивания с блином"],"tags":["Турник, пояс"],"equipmentKeys":["Турник"],"measurementType":"reps"}'::jsonb),
+('5eef01cf-23ce-5b52-8d62-4b231f12054c'::uuid,NULL,'Отжимания на брусьях с дополнительным весом','Грудь','Силовое','Без оборудования','жим','','','none',false,false,'{"aliases":["брусья с блином"],"tags":["Брусья, пояс"],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('35fba20a-fb54-5b11-8bd3-5200755bbba9'::uuid,NULL,'Жим от груди двумя руками в кроссовере стоя','Грудь','Силовое','Блок','жим','','','none',false,false,'{"aliases":["жим в кроссовере"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('576cf60d-c020-51de-8d0b-b95821af007f'::uuid,NULL,'Разведение гантелей на скамье с отрицательным наклоном','Грудь','Силовое','Гантели','разведение','','','none',false,false,'{"aliases":["разводка вниз головой"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('cb9d1815-a28e-53ef-8b90-3efc8389ef92'::uuid,NULL,'Подъём прямых рук перед собой на нижнем блоке','Плечи','Силовое','Блок','подъём','','','none',false,false,'{"aliases":["фронтальный подъем на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('d24f68b1-38f1-5f9a-8688-3ff55388ef26'::uuid,NULL,'Разведение гантелей на заднюю дельту с упором грудью','Плечи','Силовое','Гантели','разведение','','','none',false,false,'{"aliases":["махи на заднюю дельту на скамье"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ec582848-a1e0-57f8-8416-b59957650334'::uuid,NULL,'Подъём диска перед собой','Плечи','Силовое','Без оборудования','подъём','','','none',false,false,'{"aliases":["подъем блина"],"tags":["Диск"],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('78393a6a-8fd7-5fc8-8ca6-8e42ca4cbdc6'::uuid,NULL,'Жим штанги над головой сидя','Плечи','Силовое','Штанга','жим','','','none',false,false,'{"aliases":["жим сидя штанга"],"tags":["Штанга"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('b2147548-ccd4-5999-8f1a-77c0c61e91cf'::uuid,NULL,'Сгибание рук с EZ-грифом на скамье Скотта','Бицепс','Силовое','Штанга','сгибание','','','none',false,false,'{"aliases":["скотт изогнутый гриф","скотт","preacher curl"],"tags":["Штанга EZ, скамья"],"equipmentKeys":["Штанга"],"measurementType":"reps"}'::jsonb),
+('317f86d6-2ca0-59a3-8297-923ab10d297d'::uuid,NULL,'Разгибание одной руки с гантелью лёжа','Трицепс','Силовое','Гантели','разгибание','','','none',false,false,'{"aliases":["французский жим одной гантелью лежа"],"tags":["Гантели, скамья"],"equipmentKeys":["Гантели"],"measurementType":"reps"}'::jsonb),
+('ade650bd-869a-5205-8a6d-7c4a26bc81e5'::uuid,NULL,'Разгибание одной руки из-за головы на блоке','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс одной рукой из за головы","разгибание на трицепс"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('e161b689-1ec1-5195-8452-200534489ebb'::uuid,NULL,'Разгибание рук на верхнем блоке с двумя отдельными рукоятями','Трицепс','Силовое','Блок','разгибание','','','none',false,false,'{"aliases":["трицепс две ручки","Разгибания на блоке","разгибание на трицепс","трицепс на блоке"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('fb3646df-a774-59b5-8fd7-7d264f71178a'::uuid,NULL,'Скручивания на фитболе','Пресс','Силовое','Без оборудования','скручивание','','','none',false,false,'{"aliases":["пресс на мяче"],"tags":["Фитбол"],"equipmentKeys":["Прочее оборудование"],"measurementType":"reps"}'::jsonb),
+('a9002700-faf4-5e49-89ac-9ac15bf8fb04'::uuid,NULL,'Подъём прямых ног в упоре на предплечьях','Пресс','Силовое','Без оборудования','подъём','','','none',false,false,'{"aliases":["прямые ноги в капитанском кресле"],"tags":["Брусья с упорами"],"equipmentKeys":["Брусья"],"measurementType":"reps"}'::jsonb),
+('9fe56026-6ddf-590d-8304-d04cb68cb45c'::uuid,NULL,'Сгибание ноги стоя на нижнем блоке','Бицепс бедра','Силовое','Блок','сгибание','','','none',false,false,'{"aliases":["сгибание голени стоя в кроссовере","Сгибания ног"],"tags":["Блок"],"equipmentKeys":["Блочный тренажёр"],"measurementType":"reps"}'::jsonb),
+('f957e210-6010-50f1-86ef-88454697b440'::uuid,NULL,'Румынская тяга с гирей','Бицепс бедра','Силовое','Гиря','наклон','','','none',false,false,'{"aliases":["румынка гиря","rdl гиря","rdl","румынка","kettlebell rdl"],"tags":["Гиря"],"equipmentKeys":["Гиря"],"measurementType":"reps"}'::jsonb),
+('d6810d06-d386-5ae5-8494-a28f83eee85a'::uuid,NULL,'Разгибание бедра на четвереньках без отягощения','Ягодичные','Силовое','Без оборудования','мост','','','none',false,false,'{"aliases":["мах назад на четвереньках"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('7d0a8852-6bc9-5175-895c-05a1d99b0957'::uuid,NULL,'Выпады назад без отягощения','Квадрицепс','Силовое','Без оборудования','выпад','','','none',false,false,'{"aliases":["обратный выпад свой вес"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"reps"}'::jsonb),
+('ce1bbab7-a69e-58d3-8c85-4d8eec443928'::uuid,NULL,'Скалолаз','Кардио','Кардио','Без оборудования','кардио','','','none',false,false,'{"aliases":["mountain climber"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb),
+('66ea2810-3b64-563c-8f26-8b41ff78af49'::uuid,NULL,'Бег на месте с высоким подниманием коленей','Кардио','Кардио','Без оборудования','кардио','','','none',false,false,'{"aliases":["высокие колени"],"tags":["Собственный вес"],"equipmentKeys":["Собственный вес"],"measurementType":"time"}'::jsonb)
+ON CONFLICT(id) DO NOTHING;
+
+-- Canonical Smith squat exists in a clean migration replay but was absent from the
+-- active audit export. Reuse its historical UUID when present, preserving metadata
+-- and variation schema. If absent, the insert above restores this same identifier.
+UPDATE public.exercise_library SET catalog_meta='{"aliases":["присед смит","Приседания в Смите с обычной постановкой ног","smith squat"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb,is_archived=false
+WHERE id='33333333-3333-4333-8333-000000000072'::uuid AND trainer_id IS NULL AND NOT is_custom AND name='Приседания в Смите'
+AND (catalog_meta IS DISTINCT FROM '{"aliases":["присед смит","Приседания в Смите с обычной постановкой ног","smith squat"],"tags":["Смит"],"equipmentKeys":["Машина Смита"],"measurementType":"reps"}'::jsonb OR is_archived);
+-- Refuse an inconsistent total before leaving this migration.
+DO $verify$
+BEGIN
+ IF (SELECT count(*) FROM public.exercise_library WHERE trainer_id IS NULL AND NOT is_custom AND NOT is_archived) <> 364 OR
+    (SELECT count(*) FROM public.exercise_library WHERE trainer_id IS NULL AND NOT is_custom AND NOT is_archived AND coalesce(catalog_meta->>'hidden','false')='true') <> 4
+ THEN RAISE EXCEPTION 'Stage 6C catalog count mismatch; reconcile system rows before release'; END IF;
+END $verify$;
