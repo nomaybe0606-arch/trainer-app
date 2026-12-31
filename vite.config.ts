@@ -1,3 +1,4 @@
+import { exerciseMediaBuildGuard } from './scripts/exerciseMediaBuildGuard';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { randomUUID } from 'node:crypto';
@@ -46,7 +47,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     define: { __COACHFLOW_BUILD_ID__: JSON.stringify(buildId) },
-    plugins: [react(), {
+    plugins: [react(), exerciseMediaBuildGuard(), {
       name: 'coachflow-web-release',
       generateBundle() {
         this.emitFile({ type: 'asset', fileName: 'app-version.json', source: JSON.stringify({ app: 'coachflow', buildId }) });

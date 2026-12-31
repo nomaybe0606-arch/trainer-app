@@ -1,4 +1,5 @@
-import { ArrowRightLeft, Search } from 'lucide-react';
+import { ExerciseMediaRow } from './ExerciseMediaRow';
+import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { exerciseReplacementTierLabel, findExerciseReplacements, searchExerciseReplacements, type ExerciseSimilarityTier } from '../lib/exerciseSimilarity';
 import { searchExerciseCatalog } from '../lib/exerciseSearch';
@@ -6,6 +7,8 @@ import { useCatalogFilters, matchCatalogFilters, equipmentLabels } from '../lib/
 import { useFavoriteExercises } from '../lib/hooks';
 import { getTrainerId } from '../lib/supabase';
 import { CatalogPickerFilters, CatalogRows } from './CatalogPickerFilters';
+import CatalogPickerControls from './CatalogPickerControls';
+import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import type { Exercise } from '../lib/types';
 import BottomSheet from './BottomSheet';
 
@@ -20,6 +23,7 @@ const TIER_ORDER: ExerciseSimilarityTier[] = ['direct', 'same_movement', 'close'
 
 export default function ExerciseReplacementModal({ source, candidates, onClose, onSelect }: Props) {
   const [query, setQuery] = useState('');
+  const pickerViewport=useVisualViewportStyle();
   const [muscle, setMuscle] = useState('all');
   const catalogFilters = useCatalogFilters(getTrainerId());
   const { favoriteIds } = useFavoriteExercises();
@@ -41,12 +45,12 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
 
   return (
     <BottomSheet title={source.name} eyebrow="Заменить упражнение" onClose={onClose} tall headerContent={
-      <div><div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+      <CatalogPickerControls viewport={pickerViewport} hasFilters={catalogFilters.equipment!=='all'||catalogFilters.scope!=='all'||muscle!=='all'} search={<div className="relative cf-motion-search">
+        <Search className="cf-motion-search-icon absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
         <input type="search" value={query} onChange={event => setQuery(event.target.value)}
           placeholder="Найти другое упражнение" aria-label="Поиск замены" className="input-field pl-9 w-full" />
-      </div><CatalogPickerFilters {...catalogFilters} />
-      <select aria-label="Мышечная группа" className="input-field mt-2 text-xs py-1.5" value={muscle} onChange={event=>setMuscle(event.target.value)}><option value="all">Все мышцы</option>{muscles.map(group=><option key={group}>{group}</option>)}</select></div>
+      </div>}><CatalogPickerFilters {...catalogFilters} />
+      <select aria-label="Мышечная группа" className="input-field mt-2 text-xs py-1.5" value={muscle} onChange={event=>setMuscle(event.target.value)}><option value="all">Все мышцы</option>{muscles.map(group=><option key={group}>{group}</option>)}</select></CatalogPickerControls>
     }>
           {query.trim() ? (
             <section className="py-2">
@@ -54,13 +58,12 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
                 <div className="mb-4">
                   <h3 className="text-xs font-semibold text-gray-500 mb-2">Рекомендуемые замены</h3>
                   {recommendedSearchResults.map(item => (
-                    <button key={item.exercise.id} onClick={() => onSelect(item.exercise)} className="pressable w-full flex items-center gap-3 py-3 text-left border-b border-gray-50 last:border-0">
-                      <span className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center shrink-0"><ArrowRightLeft className="w-4 h-4 text-primary-500" /></span>
+                    <ExerciseMediaRow key={item.exercise.id} exercise={item.exercise} onSelect={()=>onSelect(item.exercise)} action="replace" fallback="replacement" outerClassName="border-b border-gray-50 last:border-0">
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-gray-900 line-clamp-2 break-words">{item.exercise.name}</span>
                         <span className="block text-xs text-gray-400 truncate">{item.reasons.join(' · ')}</span>
                       </span>
-                    </button>
+                    </ExerciseMediaRow>
                   ))}
                 </div>
               )}
@@ -68,13 +71,12 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
                 <div>
                   <h3 className="text-xs font-semibold text-gray-500 mb-2">Все подходящие упражнения</h3>
                   {generalSearchResults.map(exercise => (
-                    <button key={exercise.id} onClick={() => onSelect(exercise)} className="pressable w-full flex items-center gap-3 py-3 text-left border-b border-gray-50 last:border-0">
-                      <span className="w-9 h-9 rounded-lg bg-gray-50 flex items-center justify-center shrink-0"><ArrowRightLeft className="w-4 h-4 text-primary-500" /></span>
+                    <ExerciseMediaRow key={exercise.id} exercise={exercise} onSelect={()=>onSelect(exercise)} action="replace" fallback="replacement" outerClassName="border-b border-gray-50 last:border-0">
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-gray-900 line-clamp-2 break-words">{exercise.name}</span>
                         <span className="block text-xs text-gray-400 truncate">{exercise.muscle_group} · {equipmentLabels(exercise).join(", ")}</span>
                       </span>
-                    </button>
+                    </ExerciseMediaRow>
                   ))}
                 </div>
               )}
@@ -83,7 +85,7 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
           ) : route.length > 0 ? (
             <section className="py-2">
               <p className="text-xs text-gray-500 px-2 mb-2">Уточните вариант. Чтобы оставить прежнюю запись, закройте окно.</p>
-              <CatalogRows exercises={route} query="" renderItem={exercise=><button type="button" className="pressable w-full text-left px-3 py-3 border-b border-gray-50 text-sm" onClick={()=>onSelect(exercise)}>{exercise.name}</button>} />
+              <CatalogRows exercises={route} query="" renderItem={exercise=><ExerciseMediaRow exercise={exercise} onSelect={()=>onSelect(exercise)} action="replace" fallback="replacement"><span className="text-sm">{exercise.name}</span></ExerciseMediaRow>} />
             </section>
           ) : recommendations.length > 0 ? (
             TIER_ORDER.map(tier => {
@@ -93,14 +95,13 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
                 <section key={tier} className="pt-4">
                   <h3 className="text-xs font-semibold text-gray-500 mb-1">{exerciseReplacementTierLabel[tier]}</h3>
                   {items.slice(0, tier === 'direct' ? 6 : 4).map(item => (
-                    <button key={item.exercise.id} onClick={() => onSelect(item.exercise)} className="pressable w-full flex items-center gap-3 py-3 text-left border-b border-gray-50 last:border-0">
-                      <span className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center shrink-0"><ArrowRightLeft className="w-4 h-4 text-primary-500" /></span>
+                    <ExerciseMediaRow key={item.exercise.id} exercise={item.exercise} onSelect={()=>onSelect(item.exercise)} action="replace" fallback="replacement" outerClassName="border-b border-gray-50 last:border-0">
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-gray-900 line-clamp-2 break-words">{item.exercise.name}</span>
                         <span className="block text-xs text-gray-400 truncate">{item.reasons.join(' · ') || `${item.exercise.muscle_group} · ${item.exercise.equipment}`}</span>
                       </span>
                       <span className="text-[10px] text-gray-300 tabular-nums">{Math.round(item.score)}</span>
-                    </button>
+                    </ExerciseMediaRow>
                   ))}
                 </section>
               );

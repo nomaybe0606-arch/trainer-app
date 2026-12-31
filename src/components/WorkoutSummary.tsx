@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CompletionMark, MotionNumber } from './MotionFeedback';
 import { loadLatestExercisePerformances, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
 import { resultChanges, resultRows, resultTotals, setResult } from '../lib/workoutResults';
 import { workoutHistoryDate } from '../lib/workoutHistoryOrder';
@@ -13,6 +13,8 @@ interface Props {
   onHistory: (id: string) => void;
   onDone: () => void;
   nextClient?: string;
+  animateCompletion?:boolean;
+  onCompletionMotionShown?:()=>void;
 }
 
 function Note({title,body}: {title:string;body:string}) {
@@ -26,7 +28,10 @@ function Note({title,body}: {title:string;body:string}) {
   </div>;
 }
 
-export default function WorkoutSummary({workout,clientName,names,onEdit,onHistory,onDone,nextClient}: Props) {
+export default function WorkoutSummary({workout,clientName,names,onEdit,onHistory,onDone,nextClient,animateCompletion=false,onCompletionMotionShown}: Props) {
+  const animate=useRef(animateCompletion).current;
+  const shown=useRef(onCompletionMotionShown);
+  useEffect(()=>{if(animate)shown.current?.();},[animate]);
   const rows = useMemo(()=>resultRows(workout),[workout]);
   const totals = resultTotals(rows);
   const day = workoutHistoryDate(workout);
@@ -52,15 +57,15 @@ export default function WorkoutSummary({workout,clientName,names,onEdit,onHistor
   const date = day && new Date(day+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
   return <div data-workout-summary className="mx-auto max-w-2xl p-4 pb-[var(--cf-nav-clearance)] space-y-3 text-gray-900 text-sm [overflow-wrap:anywhere]">
     <section className="card p-4 space-y-2">
-      <p className="flex items-center gap-2 font-semibold text-[var(--success)]"><Check size={18}/>Тренировка завершена</p>
+      <p className="flex items-center gap-2 font-semibold text-[var(--success)]"><CompletionMark animate={animate}/>Тренировка завершена</p>
       <h2 className="text-lg font-bold">{workout.name || 'Тренировка'}</h2>
       <p>{[clientName,date].filter(Boolean).join(' · ')}</p>
-      <div className="border-t border-gray-100 pt-2 grid grid-cols-3 text-xs gap-2">
+      <div className={`border-t border-gray-100 pt-2 grid grid-cols-3 text-xs gap-2 ${animate?'cf-motion-stagger':''}`}>
         {[[totals.exercises,'Упражнений'],[totals.done,'Подходов выполнено'],[totals.skipped,'Пропущено']].map(([value,label])=>
-          <div key={label}><strong className="block text-xl tabular-nums">{value}</strong>{label}</div>)}
+          <div key={label}><strong className="block text-xl tabular-nums"><MotionNumber value={value} minChars={1} animateInitial={animate}/></strong>{label}</div>)}
       </div>
       {totals.unknown>0 && <p>Без полных данных · {totals.unknown}</p>}
-      {totals.kg>0 && <p>Тоннаж · {totals.kg.toLocaleString("ru-RU")} кг</p>}
+      {totals.kg>0 && <p>Тоннаж · <MotionNumber value={totals.kg} minChars={5} animateInitial={animate}/> кг</p>}
       {!totals.done && <p>Нет подтверждённых результатов.</p>}
     </section>
     {hasTargets && <section className="card p-4 space-y-2">

@@ -1,0 +1,898 @@
+[
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222201",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222201/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222201/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222201/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-bench-press.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222203",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222203/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222203/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222203/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/dumbbell-bench-press.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222227",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222227/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222227/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222227/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/incline-dumbbell-press.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "44444444-4444-4444-8444-000000000028",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/44444444-4444-4444-8444-000000000028/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/44444444-4444-4444-8444-000000000028/openreps-r1/start.webp",
+    "endImage": "/exercise-media/44444444-4444-4444-8444-000000000028/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/push-ups.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000013",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000013/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000013/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000013/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/butterfly.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000022",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000022/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000022/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000022/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/lat-pulldown.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222220",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222220/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222220/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222220/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/pullups.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222217",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222217/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222217/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222217/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/bent-over-barbell-row.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222230",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222230/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222230/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222230/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/one-arm-dumbbell-row.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222209",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222209/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222209/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222209/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-squat.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "c779dd31-2f3b-5246-856e-4f2b3d133dfa",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/c779dd31-2f3b-5246-856e-4f2b3d133dfa/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/c779dd31-2f3b-5246-856e-4f2b3d133dfa/openreps-r1/start.webp",
+    "endImage": "/exercise-media/c779dd31-2f3b-5246-856e-4f2b3d133dfa/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/leg-press.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222212",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222212/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222212/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222212/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/romanian-deadlift.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222214",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222214/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222214/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222214/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/leg-extensions.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000086",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000086/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000086/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000086/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/lying-leg-curl.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000087",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000087/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000087/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000087/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/seated-leg-curl.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000098",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000098/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000098/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000098/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-hip-thrust.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000113",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000113/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000113/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000113/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/standing-calf-raise.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222205",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222205/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222205/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222205/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/dumbbell-shoulder-press.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222206",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222206/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222206/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222206/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/side-lateral-raise.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222229",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222229/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222229/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222229/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/reverse-flyes.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222221",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222221/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222221/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222221/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-curl.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222223",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222223/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222223/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222223/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/dumbbell-curl.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222222",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222222/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222222/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222222/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/hammer-curl.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000061",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000061/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000061/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000061/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/rope-pushdown.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000065",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000065/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000065/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000065/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/ez-bar-skullcrusher.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000137",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000137/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000137/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000137/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/crunches.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "22222222-2222-2222-2222-222222222231",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/22222222-2222-2222-2222-222222222231/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/22222222-2222-2222-2222-222222222231/openreps-r1/start.webp",
+    "endImage": "/exercise-media/22222222-2222-2222-2222-222222222231/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/split-squat.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000133",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000133/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000133/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000133/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/bird-dog.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "33333333-3333-4333-8333-000000000045",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/33333333-3333-4333-8333-000000000045/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/33333333-3333-4333-8333-000000000045/openreps-r1/start.webp",
+    "endImage": "/exercise-media/33333333-3333-4333-8333-000000000045/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/face-pull.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "44444444-4444-4444-8444-000000000084",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/44444444-4444-4444-8444-000000000084/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/44444444-4444-4444-8444-000000000084/openreps-r1/start.webp",
+    "endImage": "/exercise-media/44444444-4444-4444-8444-000000000084/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/two-hand-kettlebell-swing.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "3494174f-3bdd-573c-822c-9fd9b5cc225f",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/3494174f-3bdd-573c-822c-9fd9b5cc225f/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/3494174f-3bdd-573c-822c-9fd9b5cc225f/openreps-r1/start.webp",
+    "endImage": "/exercise-media/3494174f-3bdd-573c-822c-9fd9b5cc225f/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/glute-bridge.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  },
+  {
+    "exerciseId": "b9052ace-d853-525d-80bd-106b336ff6c1",
+    "revision": "openreps-r1",
+    "status": "review",
+    "thumbnail": "/exercise-media/b9052ace-d853-525d-80bd-106b336ff6c1/openreps-r1/thumb.webp",
+    "startImage": "/exercise-media/b9052ace-d853-525d-80bd-106b336ff6c1/openreps-r1/start.webp",
+    "endImage": "/exercise-media/b9052ace-d853-525d-80bd-106b336ff6c1/openreps-r1/end.webp",
+    "source": "OpenReps",
+    "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/dumbbell-calf-raise.webp",
+    "author": "OpenReps / Murillo Welsi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Иллюстрации: OpenReps / Murillo Welsi (CC BY 4.0). Из оригинальной анимации извлечены, кадрированы и масштабированы два кадра.",
+    "anatomicalReview": {
+      "status": "pending"
+    },
+    "technicalReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "Automated file verification"
+    },
+    "rightsReview": {
+      "status": "approved",
+      "reviewedAt": "2026-12-31T00:00:00Z",
+      "reviewer": "OpenReps LICENSE-MEDIA + source URL checked"
+    },
+    "updatedAt": "2026-12-31T00:00:00Z"
+  }
+]
