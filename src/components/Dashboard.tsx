@@ -1,3 +1,4 @@
+import { getEntitlementSnapshot } from '../lib/entitlementState';
 import Dumbbell from './CoachModeDumbbellIcon';
 import {usePublishAiContext} from '../lib/aiWorkspaceContext';
 import {toLocalDateValue as toDateValue} from '../lib/localCalendarDate';
@@ -147,6 +148,9 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
   const [changingClientWorkoutId, setChangingClientWorkoutId] = useState<string | null>(null);
   useTrialActivity(showScheduleModal || Boolean(editingTimeId) || Boolean(changingClientWorkoutId));
   const isPro = hasProAccess(trainerId);
+  const entitlement = getEntitlementSnapshot();
+  const isTrial = isPro && entitlement?.trainer_id === trainerId && entitlement.source === 'trial';
+  const hasNoClients = !clientsLoading && !clientsError && clients.length === 0;
   const [dashboardGreeting, setDashboardGreeting] = useState(buildDashboardGreeting);
   const trainerName = trainerProfile?.first_name.trim() ?? '';
   const calendarYearMonth = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`;
@@ -473,7 +477,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                 : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
             }`}
           >
-            {isPro ? 'Pro' : 'Free'}
+            {isTrial ? 'Trial Pro' : isPro ? 'Pro' : 'Free'}
           </button>
         </div>
         {adminModeControl && <div className="border-t border-gray-100 px-4 py-2.5">{adminModeControl}</div>}
@@ -660,7 +664,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
               );
             })}
 
-            <button
+            {hasNoClients ? <div className="card p-4 text-left"><p className="font-semibold text-sm text-gray-900">Начните с клиента</p><p className="mt-1 text-sm text-gray-600">Добавьте клиента, проведите первую тренировку и используйте её результаты при составлении следующей.</p><button type="button" className="btn-primary w-full mt-3 min-h-11 gap-2" onClick={() => onNavigate('clients')}><Plus className="h-4 w-4"/>Добавить первого клиента</button></div> : <button
               onClick={() => setShowScheduleModal(true)}
               className="pressable w-full rounded-2xl border border-dashed border-gray-200 bg-white/60 p-3 text-left transition-colors hover:border-primary-200 hover:bg-primary-50/40"
             >
@@ -669,7 +673,7 @@ export default function Dashboard({ onNavigate, adminModeControl }: Props) {
                 <Plus className="h-4 w-4 text-primary-500" />
                 <span className="text-sm text-gray-500">Записать на дату</span>
               </div>
-            </button>
+            </button>}
           </div>
         )}
       </div>

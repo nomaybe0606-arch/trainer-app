@@ -83,5 +83,34 @@ try {
  }finally{await restored.close()}
  mkdirSync('output/stage8/8g',{recursive:true});writeFileSync('output/stage8/8g/restore-results.json',JSON.stringify({backupChecks,archiveBytes:plain.length,encryptedBytes:encrypted.length,sha256:hash(encrypted),actualProductionBackup:false,syntheticOnly:true,ephemeralKey:true},null,2));console.log('8G restore checks',backupChecks.length);key.fill(0);
  }
+ if(process.argv.includes('--billing')){
+ const b=[];
+ const bc=(v,label)=>{assert(v,label);b.push({label,status:'PASS'})};
+ const ent=async user=>{await role(user);return await val('SELECT public.get_my_entitlement()')};
+ const quote=async user=>{await role(user);return await val('SELECT public.get_my_billing_quote()')};
+ const priv=()=>role(null,'');
+ await priv();const code=await val('SELECT code FROM trainer_referral_codes WHERE trainer_id=$1',[id(1)]);
+ await q('INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES($1,$2,$3)',[id(3),'referred@example.invalid',JSON.stringify({referral_code:code})]);
+ let e=await ent(id(3));bc(e.source==='trial'&&Date.parse(e.trial_ends_at)-Date.parse(e.trial_started_at)===14*86400000,'New referred trainer has exact 14 days Trial');
+ let qt=await quote(id(3));bc(qt.welcome_eligible&&qt.monthly_kopecks===13900&&qt.semiannual_kopecks===59700&&!qt.payments_enabled,'Authoritative prices, live payments disabled');
+ let forbidden=false;try{await q("SELECT public.billing_reserve_order($1,$2,'monthly')",[id(3),id(900)])}catch(err){forbidden=err.code==='42501'}bc(forbidden,'Browser role cannot reserve provider payment directly');
+ await priv();const reserve=async(period,n)=>await val('SELECT coachmode_billing.reserve_order($1,$2,$3)',[id(3),id(n),period]);
+ const pay=async(order,status)=>await val("SELECT coachmode_billing.apply_verified_payment($1,$2,$3,$4,'RUB')",[order.id,'synthetic-'+order.id,status,order.amount_kopecks]);
+ const reward=async()=>await val('SELECT count(*)::int FROM referral_reward_ledger WHERE trainer_id=$1',[id(1)]);
+ bc(await reward()===0,'Registration no reward');
+ const first=await reserve('monthly',901);bc(first.amount_kopecks===13900,'First month 139');await pay(first,'pending');bc(await reward()===0,'Pending payment no reward');await pay(first,'canceled');
+ bc((await quote(id(3))).welcome_eligible,'Canceled payment does not use eligibility');await priv();const paid=await pay(await reserve('monthly',902),'succeeded');bc(await reward()===1,'First verified synthetic payment awards once');const repeat=await pay(paid,'succeeded');bc(repeat.access_until===paid.access_until&&await reward()===1,'Duplicate payment does not duplicate grant or access');
+ e=await ent(id(1));bc(Number(e.referral_remaining_seconds)>863990&&Number(e.referral_remaining_seconds)<=864000,'Referrer receives 10 days');
+ qt=await quote(id(3));bc(qt.monthly_kopecks===19900&&!qt.welcome_eligible&&qt.semiannual_kopecks===59700,'Subsequent month 199 and half-year 597');bc((await ent(id(3))).plan==='pro'&&qt.paid_active,'Paid synthetic Pro recorded during Trial');await priv();await q("UPDATE trainer_entitlements SET trial_started_at=now()-interval '15 days',trial_ends_at=now()-interval '1 day' WHERE trainer_id=$1",[id(3)]);bc((await ent(id(3))).source==='billing','Paid Pro active after Trial expires');
+ await priv();await q("UPDATE trainer_entitlements SET trial_started_at=now()-interval '31 days',trial_ends_at=now()-interval '17 days',pro_valid_from=now()-interval '15 days',pro_valid_until=now()-interval '1 day' WHERE trainer_id=$1",[id(3)]);
+ bc((await ent(id(3))).plan==='free'&&!(await quote(id(3))).welcome_eligible,'Expired paid plan returns to Free without restoring discount');
+ await priv();await q("UPDATE trainer_entitlements SET trial_started_at=now()-interval '15 days',trial_ends_at=now()-interval '1 day' WHERE trainer_id=$1",[id(2)]);
+ await role(id(2));bc((await val('SELECT public.get_my_entitlement()')).plan==='free','Expired Trial returns to Free');
+ for(let i=0;i<2;i++)await q('INSERT INTO clients(first_name,trainer_id) VALUES($1,$2)',['Extra synthetic '+i,id(2)]);
+ let fourth=false;try{await q('INSERT INTO clients(first_name,trainer_id) VALUES($1,$2)',['Fourth synthetic',id(2)])}catch(e){fourth=['42501','23514','PT409'].includes(e.code)}bc(fourth,'Free fourth client denied');
+ bc(await val('SELECT count(*)::int FROM clients WHERE trainer_id=$1',[id(2)])===3,'Free limit has exactly three and existing record remains');
+ await priv();bc(await val('SELECT count(*)::int FROM workout_exercise_sets WHERE id=$1',[id(205)])===1,'Old actual workout data survives expiration');
+ mkdirSync('output/stage8/8e',{recursive:true});writeFileSync('output/stage8/8e/billing-results.json',JSON.stringify({checks:b,productionRequests:0,providerCalls:0},null,2));console.log('8E current M47/Free checks',b.length);
+ }
  console.log('8V checks',results.length);
 } finally {mkdirSync('output/stage8/8v',{recursive:true});writeFileSync('output/stage8/8v/isolation-results.json',JSON.stringify(results,null,2));await db.close()}

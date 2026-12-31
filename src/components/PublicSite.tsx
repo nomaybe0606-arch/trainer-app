@@ -355,6 +355,7 @@ function PricingPage() {
         <p className="mt-3 text-sm leading-relaxed text-gray-600">
           Платёжная функция пока не подключена. До её запуска сайт не принимает оплату.
         </p>
+          <p className="mt-2 text-sm leading-relaxed text-gray-700">Для новых тренеров предусмотрены 14 дней Trial Pro. После запуска оплаты: первый оплаченный месяц при наличии скидки — 139 ₽, следующие — 199 ₽. Полгода — 597 ₽.</p>
       </div>
 
       <div className="mt-9 grid gap-4 lg:grid-cols-2">

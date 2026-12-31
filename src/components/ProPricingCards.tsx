@@ -37,7 +37,7 @@ export default function ProPricingCards({ quote, welcomeEligible = null, onChoos
       </div>
       <ul className="my-5 space-y-3">{SUBSCRIPTION_PLANS.pro.features.map(feature => <li key={feature} className="flex items-start gap-2 text-sm text-gray-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" /><span>{feature}</span></li>)}</ul>
       {onChoose ? <button type="button" className="btn-primary min-h-12 w-full py-3" disabled={loading || !quote} onClick={() => onChoose(period)}>{loading ? 'Проверяем предложение…' : renewing ? 'Продлить Pro' : 'Подключить Pro'}</button>
-        : <a className="btn-primary flex min-h-12 w-full items-center justify-center py-3" href="/app">Подключить Pro</a>}
+        : <a className="btn-primary flex min-h-12 w-full items-center justify-center py-3" href="/app">Войти в CoachMode</a>}
       <p className="mt-3 text-xs leading-relaxed text-gray-600">{period === 'semiannual' ? `${rubles(total)} за каждые 6 месяцев. Скидка первой покупки дополнительно не применяется.`
         : eligible ? `${rubles(total)} только за первую платную подписку при выборе месяца. Следующие покупки — ${standardMonth}.` : `${standardMonth} за каждый месяц доступа.`} Автоматических списаний сейчас нет.</p>
     </div>
