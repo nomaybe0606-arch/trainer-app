@@ -92,8 +92,8 @@ export default function ClientsScreen({ onNavigate }: Props) {
           </button>
         </div>
         <div className="px-4 pb-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative cf-motion-search">
+            <Search className="cf-motion-search-icon w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск клиентов..." className="input-field pl-9" />
           </div>
         </div>

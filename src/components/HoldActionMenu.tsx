@@ -32,7 +32,7 @@ export default function HoldActionMenu({ menu, onClose, onChoose }: Props) {
       <div
         role="menu"
         aria-label="Действия"
-        className={`absolute w-[208px] overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 shadow-xl ${menu.closing ? 'hold-action-menu--closing' : 'hold-action-menu'}`}
+        className={`absolute w-[208px] overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 shadow-xl ${menu.closing ? 'hold-action-menu--closing' : 'hold-action-menu cf-motion-stagger'}`}
         style={{ left, top }}
       >
         {menu.actions.map(action => {

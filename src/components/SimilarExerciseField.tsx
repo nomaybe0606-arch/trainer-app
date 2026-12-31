@@ -1,3 +1,4 @@
+import { ExerciseMediaRow } from './ExerciseMediaRow';
 import { Check, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { normalizeExerciseSearchText, searchExercises, searchExerciseCatalog, tokenizeExerciseSearch } from '../lib/exerciseSearch';
@@ -101,10 +102,10 @@ export default function SimilarExerciseField({
           </div>
           <div className="max-h-48 overflow-y-auto overscroll-contain">
             {results.map(({ exercise }) => (
-              <button key={exercise.id} type="button" onClick={() => choose(exercise)} className="pressable block w-full border-b border-gray-50 px-3 py-2.5 text-left last:border-b-0">
+              <ExerciseMediaRow key={exercise.id} exercise={exercise} action="choose" onSelect={()=>choose(exercise)}><span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-gray-800">{exercise.name}</span>
                 <span className="block truncate text-xs text-gray-400">{exercise.muscle_group} · {exercise.equipment}</span>
-              </button>
+              </span></ExerciseMediaRow>
             ))}
             {normalizeExerciseSearchText(query) && results.length === 0 && (
               <p className="px-3 py-4 text-center text-xs text-gray-400">Ничего не найдено</p>
