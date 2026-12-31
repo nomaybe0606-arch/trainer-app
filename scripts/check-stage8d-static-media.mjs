@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import{createExerciseMediaIndex,mediaEntryProblems,findReleaseApproval}from'../src/lib/exerciseMediaPolicy.ts';
 const current=JSON.parse(readFileSync('src/lib/exerciseMediaManifest.json','utf8')), approvals=JSON.parse(readFileSync('src/lib/exerciseMediaReleaseApproval.json','utf8')).entries;
-assert.equal(createExerciseMediaIndex(current,approvals).size,32,'Original owner-approved set stays exactly 32');
+assert.equal(createExerciseMediaIndex(current,approvals).size,117,'Owner-approved releases: 32 existing and 85 additional');
+assert.equal(current.filter(x=>x.revision==='openreps-r1').length,32);
+assert.equal(current.filter(x=>x.displayMode==='static').length,2);
+assert.ok(current.every(x=>x.status==='review'&&x.anatomicalReview.status==='pending'));
 const sample=current[0],release=findReleaseApproval(approvals,sample),{endImage,...base}=sample;const staticReview={...base,displayMode:'static'};
 assert.equal(createExerciseMediaIndex([staticReview],approvals).size,0,'Existing two-phase approval cannot approve a static variant');
 assert.ok(mediaEntryProblems(staticReview,true,release).includes('not verified or explicitly released'));

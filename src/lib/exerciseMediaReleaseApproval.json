@@ -1,6 +1,6 @@
 {
-  "batch": "openreps-batch1-2026-12-31",
-  "ownerApprovedAt": "2026-12-31T12:45:57Z",
+  "batch": "openreps-batch1-and-2-2026-12-31",
+  "ownerApprovedAt": "2026-12-31T15:57:08Z",
   "licenseSource": "https://github.com/murillowelsi/openreps/blob/main/LICENSE-MEDIA",
   "licenseSha256": "fb772691eb64c76bdd9c786b58d7aaa21070e63432de28891726b5e222cb830c",
   "entries": [
@@ -355,6 +355,1036 @@
         "end": "a8fa339c4c4fc9ed6dfb871fd6ce2bb32f9090180a40e705dc8bf1c0970c9ef2"
       },
       "originalSha256": "4f210e18d0c148923d35a2e066d3fedfd9d705f76ac08e29c6fe3a3343bcb4af"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000027",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/inverted-row.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "7be268bc8333cf75732e9901748641e8766ac4f2a4eb8624966b4427d1571a7b",
+      "sha256": {
+        "end": "1ee4fafa86156e2315d337ea57ccf2c112cd6874a87a3a812bbe0058bcf98b99",
+        "start": "1263e49226ac2f069d2358dffaa23bf6234794e3aa03142400d47d7e15b2b4d1",
+        "thumb": "c5b7adf7dd862fff7a2dc48bf8e2bd6acc29ab75881e9147982f529ba3b10b2f"
+      }
+    },
+    {
+      "exerciseId": "22222222-2222-2222-2222-222222222204",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/standing-military-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "08677430f01aa6068c7f75de3edcfba1276553123ceba53a964ae36d1c2bacd2",
+      "sha256": {
+        "end": "4ad1640e95c6291ed678b278f74c9e9b35b48d40a776b02a7f5c4ba82794bb12",
+        "start": "9b5b839988b7aa51d5eab80b4762e7aa39cf81f83d3e786d11f0367218dc63aa",
+        "thumb": "6f50957dcb54ccb53fffb60b70d5d4fbd962f5df6afde0b78302e292e85d92d2"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000130",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/side-plank.webp",
+      "displayMode": "static",
+      "originalSha256": "92e7e73f94e008b2ac48ba3aabc03ef7c038f53926722195845aa2ec5a9c9615",
+      "sha256": {
+        "start": "6f9968ad61ba571f9c9afa08e4d4799d4a0ee525aadc7b675286a5a4eb1dfe0e",
+        "thumb": "058ec4979e2e5feb8457e403cb3d88ba73d8833415691a577ed02d0ad2509a60"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000127",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/copenhagen-plank.webp",
+      "displayMode": "static",
+      "originalSha256": "e48cce5eec72208f7f4a601e2fb0e65a198d0b6e6083a718a75f1517ff289d14",
+      "sha256": {
+        "start": "dcd0f76c24e1bdae64450a47a8a02ebd7eda410471b1d3c8c67d00df13d80fee",
+        "thumb": "6c2319ad3305a275a7beae1ad64ef737b2ed6d894dd52e8a35804d563325b07a"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000073",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/ab-roller.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "b3bdbb1439cc2af4efc7352b5f737057d3a45bb6f3ac88158417cefd18ecd4ea",
+      "sha256": {
+        "end": "6bfa3256fa374b9cee002f14005f40927e54876746e8fbc29afd936d3c1e216f",
+        "start": "f5bf798740b0f11b1bda5f8d3991423912cb44009ad54939daeb308465e750ca",
+        "thumb": "de77cf3697a66d7068690593e53f954e811c607819334dfe41a7aff26d4cb998"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000071",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/hack-squat.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "f137aca6c0ddf29d268c5832af15857f0e4cf4b3f68a556152987faaef868c9e",
+      "sha256": {
+        "end": "f4c651a32ff9325fc3f449d685d8fa9a5ca1d95a713ce2e97040209088779b50",
+        "start": "2bd5214b929876491128ad196a48afb38810dd25e68907b7c2760658ce8556f9",
+        "thumb": "49a44ba9b0508345380399f17fc194f301f91a5f8004c3b7fbda9b71600c891c"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000092",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/good-morning.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "7770e78f1eda91b87b7d9e420e9f7b133f4d2cf73f678bca9b7a5829ff2ac529",
+      "sha256": {
+        "end": "004ec7a51bbefe22b25ecf311e7dfdc521071eef99522f5ae4fd905cb4f6f103",
+        "start": "ac5a09b36d9c54b721fd2c892a227aad94324ebb13202ce74a94b0738f2d01d2",
+        "thumb": "52962d1ea3189bb9a24d24105b96a69c5eedeb6f1de1b85c7c37cfde82b705be"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000038",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/arnold-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "619aff5f4fd4fbff9ec9d7db4904635696006ffbde75259f39aeaee515b746dc",
+      "sha256": {
+        "end": "739ae04e007a115d7a76344b7a4f991a857fef726db1f7c313f01581c20bfec6",
+        "start": "5cbe13350756621022af00a35591960c18e1a269888398130c97ee788eb04cda",
+        "thumb": "37f63433e5327c5051a47d5f7fead2ad4402a72d6603535974e0210bc4fad943"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000001",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/machine-chest-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "ccaa00ac29cd788cf95b2333fda933eeaa814f0f8724e3e40e8affc5c4d8a6b3",
+      "sha256": {
+        "end": "31bc553db66ffa3a1a5ebd16512a4f3d6dcbae88dd6f1e016b3258127e13268c",
+        "start": "4f51f200bd5f9d6c3d23d5f4e6f2dceb79d6d374b244cf69d7086eef6b56c069",
+        "thumb": "31b20a8026acb95a8136b5b804ed986e8d3d560029aec8979f4564fbaf164fc8"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000037",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/machine-shoulder-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "cb333df97917b65ee66d60796b6d4e1f2a1026d512f3553480d00b2e086013b1",
+      "sha256": {
+        "end": "19ea23b190a7626a1225e27a17d91202517929a4e31e8f0c91955c0eeb3f5284",
+        "start": "a48515d5b69c362d27278a4ea79e969a07390a8bcdfc9f7a6e8656dfe55f43cf",
+        "thumb": "0424d2f0d063cf0511e981d9c898c6914a2e2e6df2d06405aa33948cbd9eb608"
+      }
+    },
+    {
+      "exerciseId": "22222222-2222-2222-2222-222222222202",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/incline-barbell-bench-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "a8f88eb27fabb054f6df735310ec1104e3f23bec1b4ba052f0dbf1993f01f89e",
+      "sha256": {
+        "end": "674cb1e390e612836d7f7e56c149338d601dff843d945bebcd6a5ec509775464",
+        "start": "7e308d2c0a48034beace2aba660d2a85dc134d90c0c1dc85d7dda56ffaddad4c",
+        "thumb": "c06b2547ce3039dc9b1c6b5596c102a3c671b292af5fb3063f6a56a0993c35c9"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000134",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/pallof-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "943c390d95a59d57d60c402852b0ae22fd23945b2db56ce4efd5104cd92ca19d",
+      "sha256": {
+        "end": "67f79e9759b04a9e7280214456b2f25c8df8fc7f944e99265fc10c530722af77",
+        "start": "d7bf7c04557a3e4bfb343e1d8e18005a38139ddc4a6468fbdb57a39c1a5f61cb",
+        "thumb": "5ea1c0c4754c6e7ca654c13e03b040ed077b6d76703eb60d2e18b38e59b6b01b"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000068",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/smith-machine-close-grip-bench-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5bd8337eb4229f6546345f04467642f36eaf1c2b13abf7c9fcf0dbad2f054247",
+      "sha256": {
+        "end": "eb9f17b8fa9fdd5b081390a63c7d1c4a42dc568eb61c90b0b7fa58ca7f3ea5e5",
+        "start": "3c63b59777d46a7d3fa9b712b73349c06839ab564c273115ea20f8624ce42b34",
+        "thumb": "01e0f49f3db4b580cbe85e2eb43f9fbb149e11fa82c1cf3b2073a1c8df973e9c"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000007",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/smith-machine-bench-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "072ab63eab6986756ffe6a6d3e1b0fe3ae01495743bd03bd67b6c6ab95d5fd0f",
+      "sha256": {
+        "end": "aa1a248ca075aaa60dc0f3bfd669c6c84dbda930f1c5759619a5db1a89d52f39",
+        "start": "dc6440e3663dd9f05de22892fb06f34e86aab16147640401c23a18feb96daa38",
+        "thumb": "94b2044bc643ed9290b8eb5d9ad77f0635dbe32fc161fe84ed930b58e50525a5"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000059",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/close-grip-bench-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "194a5abe43d1f60690dae5944fc66d6f99e5b5ba4db85958bab886d87b9483e3",
+      "sha256": {
+        "end": "2bdb1eff9911567431d8674f33e4f551073bce6caea459ef93a3214ab4cc5055",
+        "start": "c96199e7661564fdd24956444c220d98aa5d9a8d1cdfc1e98eaccfd0460fa993",
+        "thumb": "cefefac6c4d7f7167d7dcc7ed4d39bdfa30c1dec9464f9ce9b81f3efad182c2b"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000008",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/smith-machine-incline-bench-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "62b7f3142fa3aecd0e0a66c8e50c4d31595c9d5e8a9e770a56ed65d1a0763ff9",
+      "sha256": {
+        "end": "293cd53f2831c4a83e83c57da6c1b4844c6395faf7f1d678b31a60d99fa11433",
+        "start": "19690355d5ce2bad6070db7ad89574ffd5c4cd013ce6c0d44523438ce2cb2a95",
+        "thumb": "7d3880694d25c2561342c092f4b443ff4a4b605d9165a35783ff2672c3677c5a"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000004",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/decline-barbell-bench-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "b8cf98c00af64d3adaece43748694a6faf70667b4f21a230d280149d88402245",
+      "sha256": {
+        "end": "a40cc7d21051e42e7494bbf4942f1d7ba36866ec86516b8777fc87fcb9008f9e",
+        "start": "415133dcbf524737c228a3e19d27808d52b5dee5a08b70a23b8879317460c22a",
+        "thumb": "b4ba502248cc37cf7b5506aef7cb79784bcb1f0b5a3014fd321d7c19203b7427"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000056",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/concentration-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "44132fdfd524dba369a22449923f037cfeafc1453abb918fbbe75bfa6c999591",
+      "sha256": {
+        "end": "12ab28c000c8a41837c44a2dcc253f7d802264f7103c102fc3147c6f134591a0",
+        "start": "444367659f67763ac77ab6009d8b19605c483174d01cfefc883656a733805f36",
+        "thumb": "15c70e4a9e7fe7769f04ad9314a48119528088cd97c74680a97c8de1b58130d1"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000011",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/low-cable-crossover.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "091cecc8a975b8694b1b1fd11492de58340e1d8487195103b45b729d45cee1ab",
+      "sha256": {
+        "end": "69eeeb263074e0842af405ac072a930e3ee1e57d4297fdb752b8a2c4709fdb15",
+        "start": "797f11bad7eade0ca706fc8f1d71916e782580040af34b081699bd88eb356019",
+        "thumb": "fb6d47b40a048530ecf39a9ff3ead95a1b11ef617410bfefa83838c6f3f77ac4"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000010",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-crossover.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "9b554bc38aceb2aacf1d9631a83d55f18798d6246f9d6e1638c8795486995be8",
+      "sha256": {
+        "end": "882449180ffc1533e280432d780a0cb6b5761c77eb27b411be8a6735c1bf8ac5",
+        "start": "93f5c92fe82119d656715e23980561d97a541acf61501d2a99885691d205de89",
+        "thumb": "e5676881161189dcdc069f1df7bfb699d603aa4b1e8d4069222f046d9044f9cc"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000035",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/scapular-pull-up.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "2387f4d4b8863431e262be904277f0e5a4689f766998fc6a6c69e1281f809733",
+      "sha256": {
+        "end": "5e3debf6ddc0c2f071684ee47fbc8c9e1c9146f59251fc0c4a79b2c91984162b",
+        "start": "2c59d18164d91146ffca4ad570ed6165359b0045f63971a196e5e3a3fa6bf37a",
+        "thumb": "3b1e9a368751867d31f8ef8b35db978823022abead6dda89d403896f4415e91f"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000040",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/seated-side-lateral-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "dca1eb125b37ff692c07a3cdf228f208e5794d0b13818937737f67e5357c8b72",
+      "sha256": {
+        "end": "46e16242e4f7e80b1d55f0c808f7dbfc0bf54ccb6650df42b03a5bee05a26aed",
+        "start": "da516e8065fe4dc5416d329da3983bbbc4650ee9adfe29d468a62f57dea7c7c0",
+        "thumb": "d4c0cdaba6f961a27c07ede2b9dcd9ee845725ca80f8ee5e669a78a4fe7abb0b"
+      }
+    },
+    {
+      "exerciseId": "22222222-2222-2222-2222-222222222225",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-stiff-leg-deadlift.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "c9d6589bb5e72161f85a8eed78aa750b34159d2d24a393c7724ce5915c1b04a3",
+      "sha256": {
+        "end": "6354d0adaf2bf04b718a5fe3dabe9a24cdc52214479eb0452a88402b065e0040",
+        "start": "977b404fe3c7d85e55e16ea32b8a1e67e77f2833e610f5f3f0829278fddd969d",
+        "thumb": "a2672f206b2bd29aebc737c3a0135b694403814f241f6faca129e16fb2b7e23e"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000132",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/dead-bug.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "9d70608a50c08d95a7ca38a8957decb11500a7cfd83b2b0e832a047cb296f984",
+      "sha256": {
+        "end": "03f9864902090792301dddafc265bd199d2c986aa7ff586a9470cdb718c8ee98",
+        "start": "2991aa472136e1e25393f93f1c969915bcfa6e944b51be1321c1f9c55ce98bf4",
+        "thumb": "fb68ee1f78867ec79723ad0fa99d203b94dc8d08653fb91032b1a056333b7d94"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000055",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cross-body-hammer-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5116bae9e97555fa3b08efe45baac3693a3d2e26a068a808338856707236db59",
+      "sha256": {
+        "end": "8b418d523dda6b89e3cfa4226368ce3ba82fd59b6ffebcb52e3a62a840a51d56",
+        "start": "a290857a9d648d362cb751f23365dc8f7c250988edf61dfdee2c3b073212fdd6",
+        "thumb": "60ca542ca8cfafb335ebbdc65fe932e12851d281b51f0decd91a4cc8b7aa7f8e"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000060",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/bench-dips.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5d0692ae12981a3d819fd2ea0f89bb5d2604bd8e81b8b70606f12e236afc9bfb",
+      "sha256": {
+        "end": "57fbd76ecdb517d0d066e51960534f72bddac9007b6d6e8719fe35e0904d16e9",
+        "start": "99c5e9896346643323cdde2cf73cabb0e1cf76c2f58bd87b2c5ec6d51d26d8f0",
+        "thumb": "2c4a4e0e898f0e0fd614e85a9714d80593de770cf2a5bcb5197dc477d9cef56c"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000059",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/reverse-barbell-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "6062bfcbf4b3e6775747d2074f8ce52201b65e8583af844de0b1f5915aed23b7",
+      "sha256": {
+        "end": "64c11a9839adc563be4861d896113cf141303030235ebc05df9dde5e5e3c53b7",
+        "start": "644960bfca1b478fdb41d0d64635173d677758ec327153fa6313be6139b58212",
+        "thumb": "b150fb7b64013ec69b5b70b67b36867e485ac5cfc3cc27ccd76f97547b65fca3"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000140",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/reverse-crunch.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "ff89156d5f90fe431c6d6c8aa6036f9af598cbdbb52fd3ac8854de349e03299b",
+      "sha256": {
+        "end": "1b28434fe5307b26526d4816947bb050694a2b110aaf03c3eb99b3116c218c45",
+        "start": "0759f39dcd5331919b75fd9be648979c5caa9ede746664a82794775937456623",
+        "thumb": "b8106ff7fbd8c3fa4ce8761bc5b8e1ba41c9c502f2edce5d6042ab5c58f27936"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000103",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/thigh-abductor.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "7f5aa3673bdb02354167aada5efd301eacfdd9529de6f404ac657979dc451cf7",
+      "sha256": {
+        "end": "bbc8898adca9dbfd2c51b7d895b2629ad098948cfeba1c02d3151f4c3a74e232",
+        "start": "5af1a81749b315263d641c8d59edf155c3ce3fbc3bf9f48238913e75eee5c3bf",
+        "thumb": "362770370c7a5ff96c87c8be4abfe293253fbff49093e7dd22e9a58637914eb2"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000104",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-glute-kickback.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "740cc3ce4683e2a6ae46e7d080633f4c958ac74c0cb73744b09be8c631aaf955",
+      "sha256": {
+        "end": "135d7bd8e756df268d2de0b9ed5dbeb5d88264688f39aeb65d5246e3ed29c125",
+        "start": "b22bb08116d92bbe060914706c83ee34f3d6649189500e477c806dd78f9cd179",
+        "thumb": "76ed078f53493a3a2d05197e8fec64755cd35ab79fc8095944e3d486a132625d"
+      }
+    },
+    {
+      "exerciseId": "22222222-2222-2222-2222-222222222226",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/dips.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "9689429903ea9eab20ca98b26edbd905ef8e79cd4cb954b9d54c77f64a2b20ee",
+      "sha256": {
+        "end": "1a4534ff02b3b5462dfb6f7b1bf1996cd316e863d76200fb7c19b95f3a11dfb4",
+        "start": "00a62f629ddab8ed0c81774a554e915ce8b802a7851fa7ad6c3ec4c33de4bf4a",
+        "thumb": "04add661abb15ee1612ece914091dd39867e99b9f49d7c629ac694cca430d505"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000015",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/incline-push-up.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "71185ba1e717dcfc4a04b48732b23e35134fd27c171a75d5152df964a3c03c48",
+      "sha256": {
+        "end": "a3f7f634874aa98148f928d1585193378a470f5e6a7a41bdcc30cdacfffbda7a",
+        "start": "d060a99bd12751b40b117dd0fb198950952dd03921a5d59be594ab9220b0ecbc",
+        "thumb": "f42420cd56651053ec12d1394f108a845b83cacf7413ea0abdd0508d0461d765"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000030",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/push-ups-feet-elevated.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "cf7057dea5765571625ea94f84dab478fbac77e1d71f12a40f21a5e8f4ee920d",
+      "sha256": {
+        "end": "97b8ce8be661d7198f7a8994b148fd83b4555ece433c33df6aa8610d6760bd3d",
+        "start": "24cce52c1fa5a5d995ce6e7db2577f04f25efc9076b0fea74c924f8cccd744cc",
+        "thumb": "dad62d374b90597b288f168fe8b535641566ed3cca0df5fe289663922f77ce54"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000026",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/chin-up.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "d69dee8cc476fc87a486fe2bf34f460587236cfa23573ae9f6d12b470592772b",
+      "sha256": {
+        "end": "b4450d3f73690778828af091831760a0c71dab1e82b460cee0e53ee71caadce9",
+        "start": "d38a538a2c3bf3fa1e987af26d2612c8dce2a101f10d058eebae85ae62e8a05a",
+        "thumb": "a1c63e6e5d5f39f0ad725404e2ac1c49aa69babf6e0d068dc7c5691eb3c7ef0d"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000047",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/alternate-dumbbell-front-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "905dac859990cb132d5084a170c25588b88c5e8e7cc4c2517a0c4d1cf70be770",
+      "sha256": {
+        "end": "3cb7f503e9699d6e201bd918cbd81319c42b2a3349a423ed9269ed3ead10ea70",
+        "start": "fded53fab10a1750f8b2b1fb14e3a8aed57e4a4588ed7274130c074fb54d6bf9",
+        "thumb": "bddce2788f9691fdf22c1c27b94f7b6ef7f0766c54272b5c54c85b36fedb4b18"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000144",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/hanging-leg-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "29fce90aa94845073a86bea704cab521663db37654147d15518500e2ec6f8d13",
+      "sha256": {
+        "end": "82061f2a521ee306e4a74bd863b754c991120f86925ef8822292126b67f502e6",
+        "start": "f02a5cc09f8ec18caf42733ee76cbef568b8818573b1957e35d80718c9aa2a1c",
+        "thumb": "9ce5b6a77a5429336e8269ade6eab3d9f3cd4d5582120de49990908be3912fc8"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000142",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/lying-leg-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "0d4624cad7203781f61fb7ffaee4a26dc12659dfbbe6f6c072e03a42a5c43e89",
+      "sha256": {
+        "end": "a0164eb44c57d4ec06b10a260f0fce8c6fa520357f93634395c7a42ba4a8ed79",
+        "start": "7d974f22735582b0509ea7cbe422bd391582a6d75a8c47e17c2753b4df1d3ddf",
+        "thumb": "848758622044cd94feae3cdbdb5e76f2057cf451e975e9e305b2fe8fd505eb98"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000114",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/smith-machine-calf-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "e0a3b2f3f750b240165abba5a06b2c6b23211e8760c284118fa8aeef6f1967fb",
+      "sha256": {
+        "end": "7fff4cd6222fee177fb05d469cc0654dee53e3659e65b1c876a909d117e51233",
+        "start": "8d2e40558fd8274c02f054c94093bd6cc1c41e22af1b1d1136d381e9da5051c6",
+        "thumb": "5bab0c13cf3dd3a711e8b18341ac7ef313f276c6ad709f031672b108065645a3"
+      }
+    },
+    {
+      "exerciseId": "22222222-2222-2222-2222-222222222228",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/seated-calf-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "0c79bebb91f80086c2539800d8a250d6372ffd1c658e35ecdd2f5adffadb8535",
+      "sha256": {
+        "end": "07bb535707659490308e37d10930ded1b1f6aece83d8cf9286d24960d2a15a06",
+        "start": "400627e7e205b39988548c5a91153afa00ef74afdd059a0de93bb3767e857f7f",
+        "thumb": "c0e91a40abf97d58415066602a82f203862f1ea0d112de4343d48c7202eb491a"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000121",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/thigh-adductor.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "aab9e3bd503f01b65b53c4e4452c862ae4af869cd4d185bcdd3489ffe43699ed",
+      "sha256": {
+        "end": "8a24743a34cc4422e320d02c595cc8fc6d3701a21fee7db02a56d9c5c45d8580",
+        "start": "1899dab474d936346b26c6dc83fc18071c11c0e612b04c20057db715d165ea50",
+        "thumb": "4f0ba105b49f085965ecf1402f33c7b59c74a233306edf46042ef6be4e8f3519"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000073",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/box-squat.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5bba0c39c79c006d89980d2a74d389c80fcf2c554b1eed008b64a5f6ecbf31a2",
+      "sha256": {
+        "end": "8e8dc972a4e3e24e7c1e37a70f365fd9ba92e5a223139b4b4afdb445a33c32ab",
+        "start": "31536a44a4d1c42e1448f609b8715f2d0020a58a2e43745c096caa8654769dc6",
+        "thumb": "7adfadc8b6140df83b425896dde7d64af084581ea57ce8f8ea520398198e5e6d"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000031",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/dumbbell-flyes.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "0863ba681911a6fa61c7441f29f4dfecd904c1ddfebca3eb4e2c6e11350b6678",
+      "sha256": {
+        "end": "ef4ce93f8f75e1f26e06dd06228fb8d266be0f063a4db7b6de4c1375c3dd8e2f",
+        "start": "c5841dd18b0d951dec8a669bc7ff6ffd3d5f9c6c65dfc6f39d18acee54ff038f",
+        "thumb": "63be241e53fbc12777d782d966f371b6a35d7377b7b7d956a39e111028047ad3"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000044",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-rear-delt-fly.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "0759a8fda05c95b6ccbb7043e4296b8e8bbdaaf47347e8b02a078680169106a9",
+      "sha256": {
+        "end": "312d4c2f11169d4005a1d62a1b6cd74005b2689cbd5600b9a10fd08a7260a7d3",
+        "start": "ac3cc0b0de074510bb051e54501b3cf7d83dc737a731f0c21e0fcd1cfb127991",
+        "thumb": "3897f9c84525f96e6bfea19fd4e6d7bf6a4d08f61de0bf657dcf1519815f2b79"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000064",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/rope-overhead-triceps-extension.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "68238f1d2a06a0a96ab9d118b72be817f22d4dfe34f03f5aca8f50395cdb8b85",
+      "sha256": {
+        "end": "619d84799387e27c8672b0ba4fd348b0e86de0b288bbc11716613feb40cdd554",
+        "start": "fd8579ae35c06ce06c238153c946fd2960920a57d4585c8bcbab8b83ca996422",
+        "thumb": "a777de52efb2c8f7cf966f77fa8faecce8da0f4d8908b25cb3c9e94ceeb0abb1"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000062",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/reverse-grip-triceps-pushdown.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "6f3d9dfbe432694e7c30164a946f9d35a6916065aaf32aca72ca7144dcd694c3",
+      "sha256": {
+        "end": "31efe10fbea5a97bc8e3cf8a6c63ca90dcffafffb829af8703db33637045b115",
+        "start": "e68da46e5c082296ac0bf1592f2559bac430ee5aa9604fb474ada032d4aeff5f",
+        "thumb": "747c95a9588fac10a921fd6fd5c307984b9691f0a4f3504f044aee0a96023ae2"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000078",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/russian-twist.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5431d04ed7f2c1f54ab10ef29c4fee5d343ec1eecfba4f44e374a5a1a43785d2",
+      "sha256": {
+        "end": "4fb45ff5a0b9e08dd745f41f04a62c6ac6fe3efe136214461183ddb6ccb9c6e3",
+        "start": "5556a07ce567ff01c3b5f2e9fd56c42e653ad5927f30ca3a5a62190e4c9ba90f",
+        "thumb": "0ab20d4a10b2972da39ccf7dbb918d7952186679f1e481dd2fe5edcb75d9c214"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000057",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/incline-dumbbell-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "634b363861a3ab8e6e70904dce2edd90fbf49a17291eecde58025fdf3c4524fc",
+      "sha256": {
+        "end": "950e75323f5229de34914bdca3cb07965fc8ca185a4231c33403dd7a0beb363b",
+        "start": "419fe0a46120c98b5d5c842ec4cecaeb271532b0cb687052fefacdb7fcb56aa2",
+        "thumb": "2622a956caea535dceaaaa7e2c40855f2e2622dd555f7031b30ad84f8f6f2f50"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000054",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "d6bff43481d5591429b1695c60d59e7dbca011b95316b55e061011ae7449ef40",
+      "sha256": {
+        "end": "32448da9d31820c6d63b8995c0d676952e551b1be705f2f6940cb3c17c840a1d",
+        "start": "2afcaae36d78d699d47766efa5fad8cfc7b75b0094f22dc8245c200f351f6618",
+        "thumb": "d4a75de16edbebf41044f2b5797326ab2d5b36766b6f02952c05bf8143d678ee"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000051",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/preacher-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "57340e1e27defa4a9f5b3e2239ed5dcaf53c4c5dba1c5f1e230d262e5e304141",
+      "sha256": {
+        "end": "d80eea697fa299e4e1b3886b500212606a5ba722c3c938ae977335e8af64e55f",
+        "start": "0008c9f4bee4c3f77a8c290f3461fd8d13cf1d18945c10b3ad349a8a20ed5508",
+        "thumb": "b84aa8cc46d3559e9ef91efc5b5c537f6b44773b79e7f90af85905e851cf7c9b"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000055",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-hammer-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "131fa2cb5b7a9bf172a807c84d376f75e67978c5f2aa62a9a2fd6a4d096a6d7d",
+      "sha256": {
+        "end": "a9502d411ea90213a73a40ef354e7a3bfa76122471d153b19ff8bd1d56b34423",
+        "start": "40635390d73d83dc76b79c1fae68e3dcb9ffe09b1032b11a068298e0f9fbc0e9",
+        "thumb": "8a63adf7d7aa712ecddd883292d40e77bce4d6bd3569db7e7e37d7154daa2217"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000139",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-crunch.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "19188115884d29f5a64a32b50678a9dc1a15d0c9235d83cdb4b88564a16dd4a8",
+      "sha256": {
+        "end": "d692d06fa4743af20772dd1bcb611b6a48c7cb35d994a6c1ef2726bf07564e06",
+        "start": "26a38fd5b060bc6aef81d941893047e3cb2291cb613131e733991322d807b901",
+        "thumb": "c59ff87a5762bc0cd45fb32d4e687685100b794738be2f56c7b49f15efffe81c"
+      }
+    },
+    {
+      "exerciseId": "22222222-2222-2222-2222-222222222216",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-deadlift.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "81fbdf645a796ab3ac83a8b1dce0626d97c1f7db8ff0e74e77f656776b81cbb4",
+      "sha256": {
+        "end": "073bd3ea359faad1de442623fe2744466e6a9e012143f3168eb5054511e80ed5",
+        "start": "17ee2ab0ef3525e64f07a910c2991c3c639db0c18626b1d2f523c734b512f6d5",
+        "thumb": "a715dbcf8df07b46f6b3c7a035c46390ed5aff90eedcd0f5f43ba257275e85a4"
+      }
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000009",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/trap-bar-deadlift.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "bf773163c3ae99ce8e7c1d043761afa4c84262902ce54ee6f00c2e4003c5c414",
+      "sha256": {
+        "end": "aa2b06943b1f6449b0c2cdf41538c81f4e453565bd8faeeadf3f2ed484c7c769",
+        "start": "93225f15f1fb255109f31048425d6233febdff2eb46c91955d2f2dcc33b81a68",
+        "thumb": "f07c24194bfaba3be6a65d8cf318ebe28bb853d2a43dc88a6ff66a16ddcb7016"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000111",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/sumo-deadlift.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "250edafa5c27270efbec4832ee24482e9bc535f5984d5b5330da6c81df122acc",
+      "sha256": {
+        "end": "475bb7b8829251de3d53fdcb42eb2fe10d8a106219ed72980cdc68c97b21f123",
+        "start": "c119b3690aa2c830f4681c88d4e66b2cf33defbcb888ca60566acfc7bd43a411",
+        "thumb": "a9577724cd20beecec4cec4bd3b0d3df67200567491d1015f6267373aa16675d"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000021",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/underhand-cable-pulldown.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "ed5e9fd85fe323751c06b609cefdb3d841a429083004b866b65811ebfde8f1a1",
+      "sha256": {
+        "end": "f4dde18d1a9c4d80528fd0635bd133c180f8092cce8404893a5f65aff1df5508",
+        "start": "5f1f922c150c7b2f60c722be593a0fa9df1056926ed39d6f55ca9e2da1a466b0",
+        "thumb": "7ccf774b944fa1e0ee61b48dccd6e8c0309931ec666f339a37170ce19501d8f6"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000017",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/chest-supported-dumbbell-row.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "dd31feba8d28faeeace30b8e514911874d45fbcc860152502dcdc7ac9ae3d39f",
+      "sha256": {
+        "end": "ea70e54d72bb12869a685f5f19e6bd40ae29288bbedc52f68b345870e9020afd",
+        "start": "5d6e4d77af1b2904be8aed1aad9efce4f33f39876972f33c03ee48592c1ab515",
+        "thumb": "1ce3643a604ce89d87e3db2a89eae364f30790768503911ec5aad7f0f4f37b6d"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000112",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-pull-through.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "a2fb4bcc801932d9cba6a77feea1a949a6d4a33df9205594596f64ff77ebb58c",
+      "sha256": {
+        "end": "5ce2ebb1b6e887f2aa3159b07b381ec581f1142b82eed030735c52874092fb91",
+        "start": "16bfabdda730a5f734daaa255a24b252873582307dc1847a53fc4bb5e450bafc",
+        "thumb": "3eb36dff97e8b6a8b23e607c7a42912b0b0ade90def00ce97f86b49df3fd9039"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000023",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/straight-arm-pulldown.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "d28922d27a14f0e6f7bbae02dae63844ddcb574d5b29e66e9a32ac6f6262fff3",
+      "sha256": {
+        "end": "f3f96791cfae6dfaadc0a670e97f00346eb406afc86b7c288ba0bc4e3e3e2d59",
+        "start": "7d457549ed85b67a21f1fc3aedfbde8ba6f709b560b5f5b253a4af68ccb2c44f",
+        "thumb": "915425bc207f78e6a1b14631fcd636eb2e8726e3401754cee2c806de4b866a32"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000028",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/smith-machine-bent-over-row.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "9f89b970d9be4ebfda621921a37abf3a493bf1e3752757cf6d5552685533c0d0",
+      "sha256": {
+        "end": "716a54633df182824bb6e9a7eedd96162e30a65bb4125c1700c951a247dc98da",
+        "start": "797e1394acc4fdafb4bf37845445b5451c3b4e0ce139316521567999c840d723",
+        "thumb": "e6d779b3cfb02d8e95fbff27f87c9a66796bb525e2c5d58d44f7ce3845252196"
+      }
+    },
+    {
+      "exerciseId": "22222222-2222-2222-2222-222222222210",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/front-barbell-squat.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5aaf8e52a536c5067da0353c5b02c4d55bcb135cfed57bea4b53bdb0d3a3bb45",
+      "sha256": {
+        "end": "babca708a3e196f76578fc63b9a7f40a12c78ca2b80fd04fb5650863d8882317",
+        "start": "2436e059a6b0214fdcdf5c3b405d360a45c7a3d72ed951a0bcbebbde34dceeae",
+        "thumb": "5a09f7a1bf159f310a5f30efdbb88aa1aa59b63dfd868500f282ad31f284f7ca"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000162",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-shrug.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "27ffab473888ed59c141ff2c497cc6cc9942f34448ed88d72c7e4aad6d8b4f08",
+      "sha256": {
+        "end": "493de2add8ba4a4f5bf22d1b5589ce59e06aa4bc3902d3a931cdcd2c0b1ebbc7",
+        "start": "d8a6d4ecc4a7627a35f4d3c633c500845ffe79d324524d7046c94f8b402077e7",
+        "thumb": "a8dcb19b8ecd52a9cada923b619e61184f846d591416f86648781f2a8773bb6a"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000160",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-shrug.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5154740cdb922df0a7fb77630faf59d34b29522b9d74be0c1ad694eb07280abd",
+      "sha256": {
+        "end": "96d6b8e6729b1219774dbee3b1e5bb79d29cdfefaa312ef1d1da7b8c9553dc0e",
+        "start": "d72c491a88ccb8437815cd7097d215b2c4db177c475e134d7bb161fee4f1b7b3",
+        "thumb": "9a4c14f14debc206986b6df1250f57d8dc320c1c5e294f08bea215648ddfd1e5"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000102",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/single-leg-glute-bridge.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "23b4d0924f64c5fb72022e75c2d7e9da01e244499bb18bb54e55acaf0a4d2446",
+      "sha256": {
+        "end": "439f9f67979c5942c1e0bc31ac6823a31c9e8655fb28b632b5b38d93f6fb3cf0",
+        "start": "de2f4d81ffba978abc49a60a17bc5f24f69ddd079740c72058db56a34bf46bec",
+        "thumb": "72c27520c6d27eebcf64ff846e86a9d9c5686940a75b0b649c0d0145aa5ea2d6"
+      }
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000072",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/smith-machine-squat.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "663b9a15dbde730ac3836eb07e793555b38a1d7c6c6554882984ff34ff081130",
+      "sha256": {
+        "end": "c43272946cb93b8a2e3a747a12aa6464054430087645670746583cb509bbb247",
+        "start": "c0c4510e4b0111cf310bbd3aefa663e99deb8e82a10c2e0f598b5d4600f757e9",
+        "thumb": "50510a0c9077745bd8867f6a3c3575ce93761c524b600b73684e38a75fbaee0f"
+      }
+    },
+    {
+      "exerciseId": "7155c964-ae02-5b77-82f2-bbfe4309273e",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/bodyweight-squat.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "c6503b12232339da14111cb83ab68f644d0ad034ec1e8cf6558fc8e64771b3ad",
+      "sha256": {
+        "end": "80c234d504bf096e882e1c49a4431bc1c6e408a7b7319559ced876d809bd018c",
+        "start": "24cc7a203ded26bd2732f36450f0df63343daaccf4020902b8482b58d65b6bc7",
+        "thumb": "9c4acf58da546d0d24445d4bb661dffd7cc993ea52bf5da068f593a39b8e281c"
+      }
+    },
+    {
+      "exerciseId": "ec1b4aa7-893d-52cf-8198-32f832126ad7",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-glute-bridge.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "0a888787ab2ccab3fea40ee9e0210f558a1bb1277a5bfea9e5a6efcadde3816b",
+      "sha256": {
+        "end": "e8bfe94f722a76c72a183edaa64590dc4b5c2b1ab49bf5049163ab21584ffbd3",
+        "start": "597ed3b0d548e9c7a2723ba41b66729ad95b24ea0765fa989d62261ca9cceec7",
+        "thumb": "ef3f785ae5c1ddef66dc61cbb7376c1124f7b5fe981fab9180a9ac098a78beaf"
+      }
+    },
+    {
+      "exerciseId": "46ccf59f-2f96-5ab2-8316-f1518c2d3c0f",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/bent-over-dumbbell-row.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "31165be08162bf22e50943339874142098ed6f2e0da2982c187808e0ff6069ae",
+      "sha256": {
+        "end": "b36df4c5f554dc6a25cd860eb0cc30dce20e6517af97a1553e1ac2ee1b740ad8",
+        "start": "00d5d9651c399bb1253a7257bed3b7329f161042dfbb0ed48948781f05045a05",
+        "thumb": "86953d8de79514574430f191853fce8ee6a38f6eb7459b543e0079d4d89225bc"
+      }
+    },
+    {
+      "exerciseId": "5d61b25e-2fe1-596d-83bd-a8e73d8a5d5f",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/incline-dumbbell-flyes.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "d1fbd75d1828222bf5dd89de4cbd8305c7586f1963813368ca1ec666abf97b0c",
+      "sha256": {
+        "end": "0096d20c8bf07f2c2e25646752dfe23959d7a2069bc3c21aaee41a6ec33c1ce8",
+        "start": "a16779032b078cca93698f62be1e95594b76c8fa57b3741befa07a00f24bc315",
+        "thumb": "7eb109e09ab907961a44a3e2d43f96e3c27a1c3f62ea9cb4114a3e01d0a0a371"
+      }
+    },
+    {
+      "exerciseId": "7a06949e-01dc-5cdb-885d-b03792d58a88",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/standing-dumbbell-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "ba597a5d10e0967572fea86a5589c9cc1aa0a8e5411809ec606ae55983c1070c",
+      "sha256": {
+        "end": "f7380afb4f8faf31cb2d6b4e08a53d1de762f2e75a4916507637893a9ac07885",
+        "start": "dce26af698cfb881b675188ce2dc10c60eb8f184ea6f05663ca2361d12c6350b",
+        "thumb": "c97d9988e0b444a07201a54cbd4e80885c26350ac2685f27582ac112cf69924f"
+      }
+    },
+    {
+      "exerciseId": "65bee26a-2ba1-5873-84cf-c3ddff9a0d6e",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/upright-barbell-row.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "3a4f11e8959ae71b44b1ef0c75e8fbc79627a1f7cc2228a9a2773d8334032638",
+      "sha256": {
+        "end": "a75bccba7fde6a2eec06e7689ca346617fb95e7709acaba0fea385f41ca63b0c",
+        "start": "5fe354b8f71366dd3077648b3f0fad943baa286f9c41d07b16bc172a343535af",
+        "thumb": "50cc61050a80f3a3a94f0adf6fd08339b75e8f7af94d328aacdd3899ddba7347"
+      }
+    },
+    {
+      "exerciseId": "c8c634f2-6918-5f17-8ac2-05eeadd842dd",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/ez-bar-curl.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "3e6220a624580ff9e2ee18bbc3612779879e81c86787b9ffc320bf49701b1832",
+      "sha256": {
+        "end": "e549e3f152ed62cee6e6dab7897dee909b151cb1ecbe4c62cd4f599b318afe9b",
+        "start": "d64ff87ed67cc85f95d3c5824eb38987b5761dcd9f65a4b684d86b983e39b2db",
+        "thumb": "f23f28d98dec33c4402a599d05bf39608dbc15f87b37d61fd36d42a8a84a0321"
+      }
+    },
+    {
+      "exerciseId": "99a8e817-4f25-5319-803b-d7488c1d0fe9",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/barbell-floor-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "ba0d19cbd79475afe2d6e5b6149f425ae09a7d5012eb5bd3068e84e17017357c",
+      "sha256": {
+        "end": "128214bded0c0173a1182643ad42e6e16b7ca7c3e7a1ac2a1504a832d9dea966",
+        "start": "7f48d43e7ba6c47c4f5c2272138f5488e7b2bda3a31b8944c200af37e200ff6b",
+        "thumb": "b43bbce313676b548649e35424ca45561723f5eefa81de8529a8ef05f3fd06ae"
+      }
+    },
+    {
+      "exerciseId": "1a8f635d-1be2-53dd-8fb4-2798ef4b7d1f",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/push-ups-close-grip.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "1ffc32954450b053f5fc9b5935b351ab2d4149ecf3fda9f8f6774484a36fa198",
+      "sha256": {
+        "end": "f9a61937c2d60adb6d31229bbe7b460d5b9f144892587421b501a1e007b34bc3",
+        "start": "7775e57c98bb70eb7280d9068d3420529ffb495563ecc703d1a2e706b5bb91b4",
+        "thumb": "1fd997c0ded6924424929ce84ab772958ebedfb904d796dfaf5b998d8de31903"
+      }
+    },
+    {
+      "exerciseId": "a6ab0791-c9cf-5961-8a55-72443ca682b3",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/smith-machine-shoulder-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "805d92462e6f4c1ba78ec804386a498729b8b30e9717343d5757e396ac7e3c6e",
+      "sha256": {
+        "end": "875b7550ae721a046378c76e282f54fdad0cde09ebb44c3d9fa807592ae85906",
+        "start": "ccbf90916ccd60cb4e0d2c7235410f84121e7833dd95027299130d851a916f50",
+        "thumb": "31a50ed64cf8b48b5737218c985f7b2d66c4b0304830b10c6dee8be342e08fa4"
+      }
+    },
+    {
+      "exerciseId": "3ad22338-dde4-5875-8c8a-b05c33c563e9",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/cable-upright-row.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "9b7551b8e579c1c90323cdc56f16c72e0095c53640d1adfc64d42f2e219a51a5",
+      "sha256": {
+        "end": "a7dfac9a0f9d2c83c154e64f4c701331a5076735d98267ea3c9c9fce5f4325a2",
+        "start": "c0779f6f519e233b3ba57d12ac05bb4bb0d94eaf0bb10dcf2247326c08b02d6e",
+        "thumb": "3db991b43686e3fc71690dc0975ec913a6e5d070e8fb4badbe92d12cce06d683"
+      }
+    },
+    {
+      "exerciseId": "9f720653-ace3-5adb-8c4b-548e53ff395f",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/incline-hammer-curls.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "1492f81c3c3ef3c1e4990a9242a7513c529fc2129ac006f587586e22cfa3cd3d",
+      "sha256": {
+        "end": "f39d0ee2c6299b069949271fd6bb094a30505b99c7afae2857a59209bb4cd83f",
+        "start": "c997b62a0e52842f1c0d9077eb03144f0f272d9a10d2e74636548124f0518592",
+        "thumb": "eb69fd56c5d9a6f39d90e172af098e08dac11b90e39a21de4c4cac155d6a4c7c"
+      }
+    },
+    {
+      "exerciseId": "c11d0d00-6665-57e4-8760-e0fbd68b388f",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/captains-chair-knee-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "2199f09171ed8f5c65869afb0f57e49767782c398f8db41c5667ad1cb37c0c79",
+      "sha256": {
+        "end": "cb9c5b37d969c964d7a3cc01717bafbd644cb5906bc1efb69050e6daf3a38228",
+        "start": "722aaf1cd0c88915fe559d62c6b070aee9ef198f269178cf51af8138f4537c27",
+        "thumb": "e703eeb21a64449a6aa01c7d563eb31437a71b41826c94b93859e201bfe90fa8"
+      }
+    },
+    {
+      "exerciseId": "b461d020-a89e-58b9-89b0-73be90182e36",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/reverse-grip-bent-over-row.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "179d4da144700edfa8b692fbd349d83e35c8d3e39778649beb6007bde7fabeef",
+      "sha256": {
+        "end": "c12c80a28200d15c9b2c7cfcc7463f74608833eb0fda3994f97306ab1ba7ac23",
+        "start": "ff1609238b32da8e31164c0933cd978c2a84d642dad54c333c6b4033f609b913",
+        "thumb": "bffaf651161c68a130f5b2c9e12aa7c151e8ee2c090820269400212ad700317b"
+      }
+    },
+    {
+      "exerciseId": "a62dc30d-4ec3-5455-8a6a-1cd92d5e479f",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/rope-straight-arm-pulldown.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "f643394f4b5d4ebe4a5722e47aaa9d16fe9a2b69ebfca5d7d02fc3f4b4f8724f",
+      "sha256": {
+        "end": "7d0db601048c301f8375c17035d3a3d0c94b7cadbc1b96597b2e9a9b205f5ff6",
+        "start": "aa265ce75f28ec5a96316c937369c9de8b7c05eaa354625541a4ee19bbf2bc47",
+        "thumb": "0e9f2161b55e6a3c63d44aa690c0ea49a0c58e5b13898653c7f1428d53118bd8"
+      }
+    },
+    {
+      "exerciseId": "35fba20a-fb54-5b11-8bd3-5200755bbba9",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/standing-cable-chest-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "91235124d97e013b4e89b5d73055017597c5053fabd9964bb089a7f3dc34c3eb",
+      "sha256": {
+        "end": "664409b4e064c0d70ecfaa17ba263258029fcb601c00920d6117093703158a36",
+        "start": "5a84bc08daa98d967eacd4ae971eedb9e869e1398671f52558b531ed0a0d6829",
+        "thumb": "c0fe89fb7c36837a1e8c1a1314671f5ec0d91d5e332ce10b4edc00466e7341fc"
+      }
+    },
+    {
+      "exerciseId": "d24f68b1-38f1-5f9a-8688-3ff55388ef26",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/chest-supported-rear-delt-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "5a5146a02cec9aa94a462e7b4e177370f9e9f8208107a6e26714b13703c2b620",
+      "sha256": {
+        "end": "a8f055be5260c5db334041ebf96dfdbec922f6cf822efcd7ae1838f72e73a47d",
+        "start": "7fc22561012eef31e18c644884e90e7e49d712968e7df4cf0e2720f9c866e456",
+        "thumb": "c60f8d11dca24f36fb51805584bee8ab4f90c484043de9b182e10f450b29b936"
+      }
+    },
+    {
+      "exerciseId": "ec582848-a1e0-57f8-8416-b59957650334",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/front-plate-raise.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "b626aa74b33cbedfa64a94c828399cf31027a6112a64888bfbae0665201f1a27",
+      "sha256": {
+        "end": "83556323bc4b1dee3c42e252adda6d079f3afc3b72f6e8b713e508d5c0d9d15e",
+        "start": "0479d1b697a493034e4a6a774278cb4a85f7f4b567130b99dbdeb85c916e3990",
+        "thumb": "e8d1bb262dbf5b6fd7d043a63001996cbc0d10b00ff98791b5fa15640321bac4"
+      }
+    },
+    {
+      "exerciseId": "78393a6a-8fd7-5fc8-8ca6-8e42ca4cbdc6",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/seated-barbell-military-press.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "45ea43b216eb436f82d132f3e76f2c0c2e25c38804694dfc06e25fc6680bd05d",
+      "sha256": {
+        "end": "2b037f98ce4fde8cca27c0994cc749aaa668f7dc9f76c14f3884a0f1e823186a",
+        "start": "e259bd80717256ce92c60df6c9133eb702abea1bc0935c46041bd62a4f1aa810",
+        "thumb": "41775c5103055dcd8f34e19fb9f6d2beeccb5542d3159f173c459f26be8b5ce9"
+      }
+    },
+    {
+      "exerciseId": "d6810d06-d386-5ae5-8494-a28f83eee85a",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/glute-kickback.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "f4e7ca4bee52adeb065d91a702b3dd6cdb9635a2773764982a9d24d239e9ee82",
+      "sha256": {
+        "end": "e1ffebae7bfb835b82d9803306de1e02d9636be44c3402b636415998ef45290c",
+        "start": "e18a030ba1e3248723a27eb053ab4e58777c6fae7ba1cb0ab78821c689ad54e0",
+        "thumb": "9d6a02ab96436ea537c573d058adc1358e60d7c26ec68399862be82dfdaf542a"
+      }
+    },
+    {
+      "exerciseId": "ce1bbab7-a69e-58d3-8c85-4d8eec443928",
+      "revision": "openreps-r2",
+      "sourceUrl": "https://murillowelsi.github.io/openreps/media/male/full/mountain-climber.webp",
+      "displayMode": "two-phase",
+      "originalSha256": "7ca76fd4ba4c66955fb0b4bce56a95256af438a871694fbea9c38de9d5380325",
+      "sha256": {
+        "end": "8f9c8325f3097deb131520936c2cecb948ec2e2d8d1c6d137001b5ac8e982fd3",
+        "start": "938c0bb12b442d2bcfa2b57ddab062fb510ffb85da78cacc57d1a279baea06cf",
+        "thumb": "52bc4de3d1fea3c61cf4be408aca39b1afd3ff8e6645939817caa4a82a20d34a"
+      }
+    }
+  ],
+  "batches": [
+    {
+      "batch": "openreps-batch1-2026-12-31",
+      "ownerApprovedAt": "2026-12-31T12:45:57Z",
+      "count": 32
+    },
+    {
+      "batch": "openreps-batch2-2026-12-31",
+      "ownerApprovedAt": "2026-12-31T15:57:08Z",
+      "count": 85
     }
   ]
 }

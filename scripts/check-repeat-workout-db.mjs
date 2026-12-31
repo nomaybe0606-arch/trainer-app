@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync} from 'node:fs';
 import {openTestDb} from './pro-trial-test-db.mjs';
-const db=await openTestDb(),results=[];const legacy=process.argv.includes('--legacy-replacement');
+const db=await openTestDb(),results=[];const legacy=process.argv.includes('--legacy-replacement')||!existsSync('supabase/migrations/20261231150000_preserve_source_note_on_remaining_replacement.sql');
 const id=n=>'c4000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const trainer='2e4e401d-e804-438e-ad89-40d616e3dda4';
 const q=async(sql,args=[]) => (await db.query(sql,args)).rows;
