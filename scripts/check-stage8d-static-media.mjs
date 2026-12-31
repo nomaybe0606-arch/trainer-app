@@ -3,10 +3,14 @@ const current=JSON.parse(readFileSync('src/lib/exerciseMediaManifest.json','utf8
 assert.equal(createExerciseMediaIndex(current,approvals).size,32,'Original owner-approved set stays exactly 32');
 const sample=current[0],release=findReleaseApproval(approvals,sample),{endImage,...base}=sample;const staticReview={...base,displayMode:'static'};
 assert.equal(createExerciseMediaIndex([staticReview],approvals).size,0,'Existing two-phase approval cannot approve a static variant');
-assert.ok(mediaEntryProblems(staticReview,true,release).includes('static needs separate explicit release policy'));
+assert.ok(mediaEntryProblems(staticReview,true,release).includes('not verified or explicitly released'));
+const {end,...staticHashes}=release.sha256;const staticApproval={...release,displayMode:'static',sha256:staticHashes};
+assert.equal(createExerciseMediaIndex([staticReview],[staticApproval]).size,1,'Exact explicit static approval permits only matching static revision');
+assert.equal(createExerciseMediaIndex([staticReview],[{...staticApproval,sha256:release.sha256}]).size,0,'Static approval rejects phantom end hash');
+assert.equal(createExerciseMediaIndex([sample],[staticApproval]).size,0,'Static approval cannot authorize dynamic record');
 const reviewed={...staticReview,status:'verified',anatomicalReview:{status:'approved',reviewer:'Synthetic unit-test approval',reviewedAt:'2026-12-31T00:00:00Z'}};
 assert.equal(createExerciseMediaIndex([reviewed]).size,1,'Structurally complete one-image verified record supported');
 assert.equal(createExerciseMediaIndex([{...reviewed,endImage}]).size,0,'Static record rejects fake second phase');
 assert.equal(createExerciseMediaIndex([{...reviewed,anatomicalReview:{status:'pending'}}]).size,0,'Static review cannot bypass anatomical review');
 assert.equal(createExerciseMediaIndex([{...reviewed,displayMode:'two-phase'}]).size,0,'Dynamic record must have both phases');
-console.log('Stage 8D static media policy: 7/7 checks');
+console.log('Stage 8D static media policy: 10/10 checks');
