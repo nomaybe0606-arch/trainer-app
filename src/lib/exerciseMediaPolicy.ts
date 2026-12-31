@@ -3,14 +3,15 @@ export type ExerciseMediaStatus = 'missing' | 'draft' | 'review' | 'verified' | 
 export interface ExerciseMediaReview { status: 'pending' | 'approved' | 'rejected'; reviewer?: string; reviewedAt?: string }
 export interface ExerciseMediaEntry {
   exerciseId:string; revision:string; status:ExerciseMediaStatus;
-  thumbnail?:string; startImage?:string; endImage?:string;
+  thumbnail?:string; startImage?:string; endImage?:string; displayMode?:'two-phase'|'static';
   source:string; sourceUrl?:string|null; author:string; license:string; licenseUrl?:string|null;
   attribution?:string; anatomicalReview:ExerciseMediaReview; technicalReview:ExerciseMediaReview;
   rightsReview:ExerciseMediaReview; updatedAt:string;
 }
-export type VerifiedExerciseMedia = ExerciseMediaEntry & { status:'verified'; thumbnail:string; startImage:string; endImage:string };
+type DisplayMediaImages = { thumbnail:string; startImage:string } & ({displayMode?:'two-phase'; endImage:string}|{displayMode:'static';endImage?:never});
+export type VerifiedExerciseMedia = ExerciseMediaEntry & DisplayMediaImages & { status:'verified' };
 /** Preliminary media retain their honest review status even when a specific revision is released. */
-export type ResearchExerciseMedia = ExerciseMediaEntry & { status:'review'; thumbnail:string; startImage:string; endImage:string };
+export type ResearchExerciseMedia = ExerciseMediaEntry & DisplayMediaImages & { status:'review' };
 export type DisplayExerciseMedia = VerifiedExerciseMedia | ResearchExerciseMedia;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const revision = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -47,7 +48,9 @@ export function mediaEntryProblems(value:unknown, requireVerified=false, release
   const prefix=`/exercise-media/${m.exerciseId}/${m.revision}/`;
   if(m.thumbnail!==prefix+'thumb.webp')errors.push('thumbnail');
   if(m.startImage!==prefix+'start.webp')errors.push('startImage');
-  if(m.endImage!==prefix+'end.webp')errors.push('endImage');
+  if(m.displayMode!==undefined&&m.displayMode!=='two-phase'&&m.displayMode!=='static')errors.push('displayMode');
+  if(m.displayMode==='static'){if(m.endImage!==undefined)errors.push('static endImage');if(releasedReview)errors.push('static needs separate explicit release policy');}
+  else if(m.endImage!==prefix+'end.webp')errors.push('endImage');
   if(!nonempty(m.source)||!nonempty(m.author)||!nonempty(m.license)) errors.push('provenance');
   if(m.source!=='original'&&(!https(m.sourceUrl)||!https(m.licenseUrl)))errors.push('source/license URL');
   if(/CC[- ]?BY|attribution/i.test(m.license??'')&&!nonempty(m.attribution))errors.push('attribution');

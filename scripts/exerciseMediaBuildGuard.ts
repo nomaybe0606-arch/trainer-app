@@ -19,7 +19,9 @@ export function assertExerciseMediaAssets(manifest:unknown,base:string,approvals
     if(ids.has(m.exerciseId))throw Error('Duplicate exercise media UUID '+m.exerciseId);
     ids.add(m.exerciseId);
     if(m.status==='review'&&release)used.add(m.exerciseId);
-    for(const [part,url] of ([['thumb',m.thumbnail!],['start',m.startImage!],['end',m.endImage!]] as const)){
+    const phases = [['thumb',m.thumbnail!],['start',m.startImage!]] as const;
+    const assets = m.displayMode==='static'?phases:[...phases,['end',m.endImage!] as const];
+    for(const [part,url] of assets){
       const target=resolve(base,url.slice(1));expected.add(target);
       if(!existsSync(target))throw Error('Missing media '+url);
       const data=readFileSync(target);

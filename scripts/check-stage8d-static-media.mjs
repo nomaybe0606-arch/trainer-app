@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import{createExerciseMediaIndex,mediaEntryProblems,findReleaseApproval}from'../src/lib/exerciseMediaPolicy.ts';
+const current=JSON.parse(readFileSync('src/lib/exerciseMediaManifest.json','utf8')), approvals=JSON.parse(readFileSync('src/lib/exerciseMediaReleaseApproval.json','utf8')).entries;
+assert.equal(createExerciseMediaIndex(current,approvals).size,32,'Original owner-approved set stays exactly 32');
+const sample=current[0],release=findReleaseApproval(approvals,sample),{endImage,...base}=sample;const staticReview={...base,displayMode:'static'};
+assert.equal(createExerciseMediaIndex([staticReview],approvals).size,0,'Existing two-phase approval cannot approve a static variant');
+assert.ok(mediaEntryProblems(staticReview,true,release).includes('static needs separate explicit release policy'));
+const reviewed={...staticReview,status:'verified',anatomicalReview:{status:'approved',reviewer:'Synthetic unit-test approval',reviewedAt:'2026-12-31T00:00:00Z'}};
+assert.equal(createExerciseMediaIndex([reviewed]).size,1,'Structurally complete one-image verified record supported');
+assert.equal(createExerciseMediaIndex([{...reviewed,endImage}]).size,0,'Static record rejects fake second phase');
+assert.equal(createExerciseMediaIndex([{...reviewed,anatomicalReview:{status:'pending'}}]).size,0,'Static review cannot bypass anatomical review');
+assert.equal(createExerciseMediaIndex([{...reviewed,displayMode:'two-phase'}]).size,0,'Dynamic record must have both phases');
+console.log('Stage 8D static media policy: 7/7 checks');
