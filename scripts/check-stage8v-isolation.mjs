@@ -57,5 +57,31 @@ try {
  const policy=await q("SELECT relname,relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND relkind='r'");check(policy.every(x=>x.relrowsecurity),'All local public app tables RLS enabled');
  const cache=new QueryClient();const source=readFileSync('src/lib/hooks.ts','utf8');check(source.includes("['exercises', trainerId, 'catalog']")&&source.includes("['exercises', trainerId, 'hidden-ids']"),'Actual catalog keys scoped to account');
  cache.setQueryData(['exercises',id(1),'catalog'],['private A']);cache.setQueryData(['exercises',id(1),'hidden-ids'],[sys]);check(cache.getQueryData(['exercises',id(2),'catalog'])===undefined&&cache.getQueryData(['exercises',id(2),'hidden-ids'])===undefined,'B cannot observe A cached exercise or hidden ids');cache.clear();check(cache.getQueryData(['exercises',id(1),'catalog'])===undefined,'Identity transition clears stale cache');
+ if(process.argv.includes('--backup')){
+ const {PGlite}=await import('../output/pro-trial-runtime/node_modules/@electric-sql/pglite/dist/index.js');
+ const {randomBytes,createCipheriv,createDecipheriv,createHash}=await import('node:crypto');
+ const hash=x=>createHash('sha256').update(x).digest('hex');
+ const snapshot=async d=>{const out={};const names=(await d.query("SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND relkind='r' ORDER BY relname")).rows;
+ for(const {relname} of names)out[relname]=(await d.query('SELECT count(*)::int AS n,md5(coalesce(string_agg(md5(to_jsonb(t)::text),\'\' ORDER BY md5(to_jsonb(t)::text)),\'\')) AS digest FROM public."'+relname+'" t')).rows[0];return out};
+ const before=await snapshot(db), blob=await db.dumpDataDir('gzip'), plain=Buffer.from(await blob.arrayBuffer());
+ const key=randomBytes(32),nonce=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,nonce);
+ const encrypted=Buffer.concat([cipher.update(plain),cipher.final()]), tag=cipher.getAuthTag();
+ const decrypt=data=>{const d=createDecipheriv('aes-256-gcm',key,nonce);d.setAuthTag(tag);return Buffer.concat([d.update(data),d.final()]);};
+ const recovered=decrypt(encrypted), backupChecks=[];
+ const bcheck=(v,label)=>{assert(v,label);backupChecks.push({label,status:'PASS'})};
+ bcheck(hash(plain)===hash(recovered),'Encrypted backup verified SHA256 after authentication');const tampered=Buffer.from(encrypted);tampered[50]^=1;let rejected=false;try{decrypt(tampered)}catch{rejected=true}bcheck(rejected,'Tamper detected and restore prevented');
+ const restored=new PGlite({loadDataDir:new Blob([recovered],{type:'application/gzip'})});
+ try{await restored.waitReady;const after=await snapshot(restored);bcheck(JSON.stringify(before)===JSON.stringify(after),'All '+Object.keys(before).length+' table counts and content digests identical');
+ const joined=(await restored.query("SELECT w.id,w.notes AS wn,x.id AS xid,x.notes AS xn,s.id AS sid,s.weight,s.reps,c.id AS cid,c.notes AS cn FROM workouts w JOIN workout_exercises x ON x.workout_id=w.id JOIN workout_exercise_sets s ON s.workout_exercise_id=x.id JOIN clients c ON c.id=w.client_id WHERE w.id=$1",[id(103)])).rows[0];
+ bcheck(joined.id===id(103)&&joined.xid===id(104)&&joined.sid===id(105)&&joined.cid===id(101),'Exact workout/exercise/set/client UUIDs and relationships preserved');
+ bcheck(joined.wn==='Workout note'&&joined.xn==='Exercise note'&&joined.cn==='Private note 1'&&Number(joined.weight)===40&&joined.reps===10,'History loads repetitions and notes preserved');
+ bcheck((await restored.query("SELECT count(*)::int n FROM auth.users WHERE id=ANY($1::uuid[])",[[id(1),id(2)]])).rows[0].n===2,'Synthetic auth identities preserved (not real Auth service)');
+ await restored.exec("SELECT set_config('request.jwt.claim.sub','"+id(1)+"',false); SET ROLE authenticated;");
+ bcheck((await restored.query('SELECT count(*)::int n FROM clients WHERE id=$1',[id(101)])).rows[0].n===1,'Restored own client visible');
+ bcheck((await restored.query('SELECT count(*)::int n FROM clients WHERE id=$1',[id(201)])).rows[0].n===0,'Restored foreign client blocked');
+ bcheck((await restored.query('SELECT public.get_my_entitlement() e')).rows[0].e.source==='trial','Restored entitlement RPC works');
+ }finally{await restored.close()}
+ mkdirSync('output/stage8/8g',{recursive:true});writeFileSync('output/stage8/8g/restore-results.json',JSON.stringify({backupChecks,archiveBytes:plain.length,encryptedBytes:encrypted.length,sha256:hash(encrypted),actualProductionBackup:false,syntheticOnly:true,ephemeralKey:true},null,2));console.log('8G restore checks',backupChecks.length);key.fill(0);
+ }
  console.log('8V checks',results.length);
 } finally {mkdirSync('output/stage8/8v',{recursive:true});writeFileSync('output/stage8/8v/isolation-results.json',JSON.stringify(results,null,2));await db.close()}
