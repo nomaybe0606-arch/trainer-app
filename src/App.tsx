@@ -235,7 +235,7 @@ function AuthenticatedApp() {
       setAppMode('user');
       setUserRouteBeforeAdmin(null);
       const isRootLanding = !Capacitor.isNativePlatform() && resolvePublicRoute(window.location.pathname) === '/';
-      setScreen(isAuthenticated ? 'dashboard' : isRootLanding ? 'landing' : 'login');
+      setScreen(new URLSearchParams(window.location.search).get('password-recovery')==='1'?'reset-password':isAuthenticated ? 'dashboard' : isRootLanding ? 'landing' : 'login');
     });
 
     return unsubscribe;

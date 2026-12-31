@@ -31,8 +31,8 @@ for (const screen of ['dashboard', 'clients', 'settings', 'templates', 'login', 
   assert.equal(canRestartWebApp(screen, false, 1, false), false);
   assert.equal(canRestartWebApp(screen, false, 0, true), false);
 }
-assert.equal(passwordRecoveryRedirect('https://localhost/', true), 'https://trainer-app-umber.vercel.app/?password-recovery=1');
-assert.equal(passwordRecoveryRedirect('https://example.com/app?old=1#token', false), 'https://example.com/app?password-recovery=1');
+assert.equal(passwordRecoveryRedirect('https://localhost/', true), 'https://coachmode.ru/app?password-recovery=1');
+assert.equal(passwordRecoveryRedirect('https://example.com/app?old=1#token', false), 'https://coachmode.ru/app?password-recovery=1');
 assert.throws(() => passwordRecoveryRedirect('https://localhost/', true, 'http://example.com/'));
 
 const config = await read('capacitor.config.ts');

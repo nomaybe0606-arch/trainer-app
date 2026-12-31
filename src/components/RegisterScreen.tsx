@@ -1,9 +1,9 @@
 import BrandLogo from './BrandLogo';
 import { registrationErrorMessage } from '../lib/registrationErrors';
 import { Mail, Lock, User, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, useRef, useEffect, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
-import { registerTrainer } from '../lib/supabase';
+import { registerTrainer, resendTrainerConfirmationEmail } from '../lib/supabase';
 import { pendingReferral, rememberReferral, normalizeReferralCode } from '../lib/referralLinks';
 
 interface Props { onNavigate: (screen: Screen, data?: Record<string, string>) => void; }
@@ -20,9 +20,24 @@ export default function RegisterScreen({ onNavigate }: Props) {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const submitLock=useRef(false);
+  const resendLock=useRef(false);
+  const [resendUntil,setResendUntil]=useState(0);
+  const [clock,setClock]=useState(Date.now);
+  const [resendMessage,setResendMessage]=useState('');
+  const [resending,setResending]=useState(false);
+  useEffect(()=>{if(resendUntil<=clock)return;const timer=window.setInterval(()=>setClock(Date.now()),1000);return()=>window.clearInterval(timer);},[resendUntil,clock]);
+  const resend=async()=>{
+    if(resendLock.current||Date.now()<resendUntil)return;
+    resendLock.current=true;setResending(true);setResendMessage('');setError('');
+    try{await resendTrainerConfirmationEmail(email);const now=Date.now();setClock(now);setResendUntil(now+60_000);setResendMessage('Если подтверждение ещё требуется, письмо отправлено повторно.');}
+    catch(err){setError(registrationErrorMessage(err));}
+    finally{resendLock.current=false;setResending(false);}
+  };
 
   const handleRegister = async (e: FormEvent) => {
     e.preventDefault();
+    if(submitLock.current)return;
     setError('');
 
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !password || !confirmPassword) {
@@ -45,16 +60,16 @@ export default function RegisterScreen({ onNavigate }: Props) {
       return;
     }
 
-    setLoading(true);
+    submitLock.current=true;setLoading(true);
     try {
       const result = await registerTrainer(email, password, firstName, lastName, referralCode);
       setNeedsEmailConfirmation(result.needsEmailConfirmation);
+      if(result.needsEmailConfirmation){const now=Date.now();setClock(now);setResendUntil(now+60_000);}
       setStep('complete');
     } catch (err) {
-      console.error('Register error:', err);
       setError(registrationErrorMessage(err));
     } finally {
-      setLoading(false);
+      submitLock.current=false;setLoading(false);
     }
   };
 
@@ -65,18 +80,21 @@ export default function RegisterScreen({ onNavigate }: Props) {
           <CheckCircle2 className="w-10 h-10 text-white" />
         </div>
 
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Аккаунт создан!</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">{needsEmailConfirmation?'Проверьте почту':'Аккаунт создан!'}</h1>
         {needsEmailConfirmation ? (
           <div className="mb-8 mt-3 w-full max-w-sm rounded-2xl border border-primary-200 bg-white p-5 text-center shadow-sm">
             <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary-100">
               <Mail className="h-5 w-5 text-primary-600" />
             </div>
             <h2 className="text-lg font-extrabold text-gray-900">Проверьте почту и подтвердите email</h2>
-            <p className="mt-1 text-sm text-gray-600">Мы отправили письмо со ссылкой на</p>
+            <p className="mt-1 text-sm text-gray-600">Если адрес доступен для регистрации, письмо со ссылкой придёт на</p>
             <p className="mt-1 break-all text-sm font-semibold text-primary-700">{email.trim()}</p>
             <div className="mt-4 rounded-xl bg-primary-50 px-3 py-2.5 text-left text-xs font-semibold leading-relaxed text-primary-900">
               Перейдите по ссылке в письме, а затем вернитесь и войдите в приложение. Если письма нет, проверьте папку «Спам».
             </div>
+            {error&&<p role="alert" className="mt-3 text-xs text-red-600">{error}</p>}
+            {resendMessage&&<p role="status" className="mt-2 text-xs text-gray-600">{resendMessage}</p>}
+            <button type="button" disabled={resending||resendUntil>clock} onClick={()=>void resend()} className="btn-ghost min-h-11 mt-2 text-sm text-primary-700 disabled:opacity-50">{resending?'Отправляем…':resendUntil>clock?`Повторить через ${Math.ceil((resendUntil-clock)/1000)} с`:'Отправить ещё раз'}</button>
           </div>
         ) : (
           <p className="text-gray-600 text-center mb-8 max-w-sm">
@@ -128,7 +146,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
               <div className="relative">
                 <User className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  type="text"
+                  type="text" aria-label="Имя" autoComplete="given-name"
                   value={firstName}
                   onChange={e => setFirstName(e.target.value)}
                   placeholder="Иван"
@@ -142,7 +160,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
               <div className="relative">
                 <User className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  type="text"
+                  type="text" aria-label="Фамилия" autoComplete="family-name"
                   value={lastName}
                   onChange={e => setLastName(e.target.value)}
                   placeholder="Фамилия"
@@ -157,7 +175,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
             <div className="relative">
               <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="email"
+                type="email" aria-label="Email" autoComplete="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="your@email.com"
@@ -171,7 +189,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
             <div className="relative">
               <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="password"
+                type="password" aria-label="Пароль" autoComplete="new-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -185,7 +203,7 @@ export default function RegisterScreen({ onNavigate }: Props) {
             <div className="relative">
               <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="password"
+                type="password" aria-label="Повторите пароль" autoComplete="new-password"
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"

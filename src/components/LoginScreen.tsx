@@ -1,6 +1,6 @@
 import BrandLogo from './BrandLogo';
 import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, useRef, type FormEvent } from 'react';
 import type { Screen } from '../lib/types';
 import { signInTrainer } from '../lib/supabase';
 
@@ -13,9 +13,11 @@ export default function LoginScreen({ onNavigate }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const submitLock=useRef(false);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
+    if(submitLock.current)return;
     setError('');
 
     if (!email.trim() || !password) {
@@ -23,19 +25,18 @@ export default function LoginScreen({ onNavigate }: Props) {
       return;
     }
 
-    setLoading(true);
+    submitLock.current=true;setLoading(true);
 
     try {
       await signInTrainer(email, password, rememberMe);
       onNavigate('dashboard');
     } catch (err) {
-      console.error('Login error:', err);
       const message = err instanceof Error && err.message.toLowerCase().includes('invalid login')
         ? 'Неверный email или пароль'
         : 'Не удалось войти. Проверьте данные и подключение.';
       setError(message);
     } finally {
-      setLoading(false);
+      submitLock.current=false;setLoading(false);
     }
   };
 
@@ -59,7 +60,7 @@ export default function LoginScreen({ onNavigate }: Props) {
             <div className="relative">
               <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="email"
+                type="email" aria-label="Email" autoComplete="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="your@email.com"
@@ -73,7 +74,7 @@ export default function LoginScreen({ onNavigate }: Props) {
             <div className="relative">
               <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? 'text' : 'password'} aria-label="Пароль" autoComplete="current-password"
                 enterKeyHint="go"
                 value={password}
                 onChange={e => setPassword(e.target.value)}

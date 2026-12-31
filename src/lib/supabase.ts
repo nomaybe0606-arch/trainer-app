@@ -3,7 +3,8 @@ import { protectedFetch } from './updateSafety';
 import { normalizeReferralCode, rememberReferral } from './referralLinks';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
-import { passwordRecoveryRedirect } from './authRedirect';
+import { emailConfirmationRedirect, passwordRecoveryRedirect } from './authRedirect';
+import { RecoveryGrant } from './recoveryGrant';
 import { clearTrainerClientBrowserData } from './clientBrowserStorage';
 import {
   createStableAuthStorageController,
@@ -137,6 +138,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
+// Subscribe before initialization so a recovery-link event is not lost before App mounts.
+const recoveryGrant=new RecoveryGrant();
+supabase.auth.onAuthStateChange((event,session)=>recoveryGrant.observe(event,session?.user.id));
+
 export async function initializeTrainerSession() {
   clearLegacyTrainerStorage();
   const { data } = await supabase.auth.getSession();
@@ -160,6 +165,7 @@ export function onTrainerAuthStateChange(callback: (isAuthenticated: boolean, tr
 }
 
 export async function signInTrainer(email: string, password: string, rememberMe: boolean) {
+  recoveryGrant.clear();
   const previousTrainerId = currentTrainerSession?.trainerId;
   if (previousTrainerId) clearTrainerClientBrowserData(previousTrainerId);
 
@@ -197,10 +203,11 @@ export async function sendPasswordResetEmail(email: string) {
 
 export async function updateTrainerPassword(password: string) {
   const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData.session) throw new Error('Recovery session is missing or expired');
+  if (!sessionData.session || !recoveryGrant.permits(sessionData.session.user.id)) throw new Error('Recovery session is missing or expired');
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) { recordSafeError('Auth',error); throw error; }
+  recoveryGrant.clear();
 }
 
 export async function changeAccountPassword(password: string) {
@@ -214,6 +221,7 @@ export async function changeAccountPassword(password: string) {
 }
 
 export async function registerTrainer(email: string, password: string, firstName: string, lastName: string, referralCode = '') {
+  recoveryGrant.clear();
   clearLegacyTrainerStorage();
   clearSelectedAuthSession();
   setRememberTrainerSession(true);
@@ -236,6 +244,7 @@ export async function registerTrainer(email: string, password: string, firstName
     email: normalizedEmail,
     password,
     options: {
+      emailRedirectTo: emailConfirmationRedirect(window.location.href, Capacitor.isNativePlatform(), import.meta.env.VITE_WEB_APP_URL),
       data: {
         first_name: trimmedFirstName,
         last_name: trimmedLastName,
@@ -247,6 +256,7 @@ export async function registerTrainer(email: string, password: string, firstName
 
   if (error) { recordSafeError('Auth',error); throw error; }
 
+  if (!data.user) throw new Error('Signup acknowledgement missing');
   applyAuthSession(data.session);
   if (data.session) {
     await ensureTrainerProfile({
@@ -261,6 +271,11 @@ export async function registerTrainer(email: string, password: string, firstName
     user: data.user,
     needsEmailConfirmation: Boolean(data.user && !data.session),
   };
+}
+
+export async function resendTrainerConfirmationEmail(email:string) {
+  const {error}=await supabase.auth.resend({type:'signup',email:normalizeEmail(email),options:{emailRedirectTo:emailConfirmationRedirect(window.location.href,Capacitor.isNativePlatform(),import.meta.env.VITE_WEB_APP_URL)}});
+  if(error){recordSafeError('Auth',error);throw error;}
 }
 
 export function getTrainerSession(): TrainerSession {
