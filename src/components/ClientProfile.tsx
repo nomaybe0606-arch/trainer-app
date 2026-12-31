@@ -702,7 +702,7 @@ export default function ClientProfile({ clientId, returnTo, onNavigate }: Props)
         {workouts.length > 0 && (
           <div>
             <button type="button" onClick={() => setShowHistory(value => !value)} aria-expanded={showHistory} aria-controls="client-workout-history"
-              className="w-full mb-3 flex items-center justify-between gap-2 py-2 text-left">
+              className="w-full mb-3 flex items-center justify-between gap-2 py-2 min-h-11 text-left">
               <span className="text-xs font-semibold text-gray-900 uppercase tracking-widest">История тренировок ({historyWorkouts.length})</span>
               <span className="flex items-center gap-1 text-xs text-gray-500">{showHistory ? <>Свернуть <ChevronUp className="w-3 h-3" /></> : <>Показать <ChevronDown className="w-3 h-3" /></>}</span>
             </button>

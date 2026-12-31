@@ -247,13 +247,14 @@ const styles = await read('src/design-system.css');
 assert.match(styles, /\.cf-update-notice\[data-compact=true\] \{ position: relative;[\s\S]*?104px \+ var\(--cf-safe-bottom/,
   'Compact action stays in document flow with BottomNav/safe-area clearance');
 
-// Actual HTTP release handover and cache header contracts; no production calls.
+// Actual local HTTP release handover; legacy Vercel headers are static checks, not a claim about Timeweb.
 const buildRoot=process.env.COACHFLOW_PWA_TEST_BUILD??'dist';
 const version = JSON.parse(await read(buildRoot+'/app-version.json'));
 assert.ok(parseWebRelease(version));
 for (const invalid of [null, {}, 'html', { app: 'other', buildId: version.buildId }]) assert.equal(parseWebRelease(invalid), null);
 const config = JSON.parse(await read('vercel.json'));
-assert.deepEqual(config.rewrites, [{ source:'/(.*)',destination:'/index.html' }], 'Keep current SPA/public-route fallback without cross-origin rewrites');
+assert.deepEqual(config.rewrites.at(-1), {source:'/(.*)',destination:'/index.html'}, 'Keep SPA fallback last');
+assert(config.rewrites.every(rule=>rule.source.startsWith('/')&&rule.destination.startsWith('/')&&!rule.destination.startsWith('//')), 'Legacy Vercel routes remain same-origin; AI passthrough is permitted');
 const cacheFor = path => config.headers.filter(rule => new RegExp(`^${rule.source}$`).test(path))
   .flatMap(rule => rule.headers).filter(header => header.key === 'Cache-Control').at(-1)?.value;
 for (const path of ['/', '/index.html', '/?password-recovery=1']) assert.equal(cacheFor(path), 'public, max-age=0, must-revalidate');

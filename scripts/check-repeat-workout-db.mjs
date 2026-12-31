@@ -67,6 +67,7 @@ try{
    const row=active.workout_exercises.at(-1),sets=row.workout_exercise_sets;
    check(row.exercise_id===id(from),'Original identity '+from);
    Object.assign(sets[0],{weight,reps:10,completed:true});
+   const sourceNote='Synthetic note for '+from; row.notes=sourceNote;
    await save();
    for(const set of active.workout_exercises.at(-1).workout_exercise_sets.slice(1))
      Object.assign(set,{weight:null,reps:0,rpe:null,variation_value:null,duration_seconds:null});
@@ -74,6 +75,8 @@ try{
    await apply('replace',{measurement_version:1,exercise_id:row.id,replacement_id:id(to),expected_exercise_id:id(from),
      remaining_only:true,order:active.workout_exercises.map(r=>r.id),set_ids:sets.map(s=>s.id),completed_ids:[sets[0].id]});
    check(active.workout_exercises.at(-1).workout_exercise_sets.every(s=>!s.completed&&!s.weight&&!s.reps),'Destination has no inherited load '+to);
+   check(active.workout_exercises.find(e=>e.id===row.id).notes===sourceNote,'Completed source note preserved '+from);
+   check((active.workout_exercises.at(-1).notes??'')==='','New exercise has no copied source note '+to);
  }
  await save(true);
  const reread=await value('SELECT public.get_workout_edit_snapshot($1)',[copied.workout_id]);

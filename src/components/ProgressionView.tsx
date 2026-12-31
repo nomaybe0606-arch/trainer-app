@@ -71,6 +71,7 @@ import CatalogPickerControls, { catalogPickerCompact } from './CatalogPickerCont
 import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
 import { workoutLoadFailureMessage } from '../lib/workoutLoadRecovery';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
+import CatalogLoadNotice from './CatalogLoadNotice';
 import { partitionCompletedExerciseSets } from '../lib/exerciseReplacement';
 import { hasPendingReplacement, setReplacementPending } from '../lib/replacementRecovery';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
@@ -371,6 +372,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
     legacyExercises = [],
     loading: exerciseLibraryLoading,
     reload: reloadExercises,
+    catalogState='ready', retryCatalog,
     showExercise,
   } = useExercises();
   useEffect(() => { startReceivedAtRef.current = performance.now(); }, [startQuery.data]);
@@ -1532,7 +1534,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             muscleGroup: replacement.muscle_group,
             equipment: replacement.equipment,
             variationType,
-            notes: source.notes,
+            notes: destination?.notes ?? source.notes,
             weightUnit:source.weightUnit,measurementType:source.measurementType,lastPerformance:latestPerformance.item,
              historyState: latestPerformance.state,
           historyVariations: latestPerformance.item?.variations ?? [],
@@ -2503,7 +2505,8 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   </ExerciseMediaRow>
                 );
               }} />
-              {filteredExercises.length === 0 && (
+              <CatalogLoadNotice state={catalogState} onRetry={retryCatalog} hasResults={filteredExercises.length>0}/>
+              {catalogState==='ready' && filteredExercises.length === 0 && (
           <p className="text-sm text-gray-400">Упражнений нет</p>
               )}
               {filteredHiddenExercises.length > 0 && (
@@ -2616,6 +2619,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         <ExerciseReplacementModal
           source={replacementSource}
           candidates={replacementCandidates}
+          catalogState={catalogState} retryCatalog={retryCatalog}
           onClose={() => setReplacementExerciseId(null)}
           onSelect={chooseExerciseReplacement}
         />

@@ -48,6 +48,7 @@ import { reconcileRescheduledWorkouts } from '../lib/workoutCache';
 import TemplateHoldPreview from './TemplateHoldPreview';
 import { useTemplateHoldPreview } from '../lib/useTemplateHoldPreview';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
+import CatalogLoadNotice from './CatalogLoadNotice';
 import { replaceExercisePreservingPlan } from '../lib/exerciseReplacement';
 import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
 import { loadExerciseHistory, loadLatestExercisePerformances, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
@@ -174,7 +175,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   const activeClientId = clientId ?? (selectedClientId || undefined);
   const { client } = useClient(activeClientId ?? null);
   const { clients } = useClients();
-  const { exercises, hiddenExercises, reload: reloadExercises, hideExercise, showExercise } = useExercises();
+  const { exercises, hiddenExercises, reload: reloadExercises, hideExercise, showExercise, catalogState='ready', retryCatalog } = useExercises();
   const { favoriteIds, toggleFavorite, error: favoriteLoadError } = useFavoriteExercises();
   const isPro = hasProPersonalization(trainerId);
   const [showProNotice, setShowProNotice] = useState(false);
@@ -1307,6 +1308,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         <ExerciseReplacementModal
           source={replacementEntry.exercise}
           candidates={replacementCandidates}
+          catalogState={catalogState} retryCatalog={retryCatalog}
           onClose={() => setReplacementEntryId(null)}
           onSelect={replaceBuilderExercise}
         />
@@ -1375,7 +1377,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   </ExerciseMediaRow>
                 );
               }} />
-              {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
+              <CatalogLoadNotice state={catalogState} onRetry={retryCatalog} hasResults={filtered.length>0}/>
+              {catalogState==='ready' && filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
               {filteredHiddenExercises.length > 0 && (
                 <div className="border-t border-gray-100">
                   <button onClick={() => setShowHiddenExercises(value => !value)} className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 text-sm font-medium text-gray-600">

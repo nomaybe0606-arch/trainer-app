@@ -84,7 +84,8 @@ export const normalizeExerciseSearchText = (value: string) => value
   .replace(/ё/g, 'е')
   .replace(/[^a-zа-я0-9]+/gi, ' ')
   .trim()
-  .replace(/\s+/g, ' ');
+  .replace(/\s+/g, ' ')
+  .replace(/(^| )рдл(?= |$)/g, '$1rdl');
 
 const stemToken = (token: string) => {
   if (token.length < 4) return token;

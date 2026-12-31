@@ -6,6 +6,7 @@ import { isInverseWeightEquipment } from './progression';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { repairMojibakeRecord } from './textEncoding';
 import { hasProPersonalization } from './subscriptionConfig';
+import { catalogLoadState, retryCatalogRead } from './catalogLoadState';
 
 export const trainerProfileQueryKey = (trainerId: string) => ['trainer-profile', trainerId] as const;
 export const activeClientsQueryKey = (trainerId: string) => ['clients', trainerId, 'active'] as const;
@@ -125,7 +126,8 @@ export function useExercises() {
     queryKey: exerciseCatalogQueryKey(trainerId),
     enabled: Boolean(trainerId),
     staleTime: 30 * 60_000,
-    retry: false,
+    retry: retryCatalogRead,
+    refetchOnReconnect: true,
     queryFn: async () => {
       const exerciseRows: Exercise[] = [];
       let offset = 0;
@@ -166,7 +168,8 @@ export function useExercises() {
     queryKey: hiddenExerciseIdsQueryKey(trainerId),
     enabled: Boolean(trainerId),
     staleTime: 5 * 60_000,
-    retry: false,
+    retry: retryCatalogRead,
+    refetchOnReconnect: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('trainer_hidden_exercises')
@@ -206,6 +209,8 @@ export function useExercises() {
     hiddenExercises,
     legacyExercises,
     loading: catalogQuery.isLoading || hiddenQuery.isLoading,
+    catalogState: catalogLoadState(catalogQuery, hiddenQuery, Boolean(trainerId)),
+    retryCatalog: () => { void Promise.all([catalogQuery.refetch(), hiddenQuery.refetch()]); },
     reload: catalogQuery.refetch,
     hideExercise,
     showExercise,

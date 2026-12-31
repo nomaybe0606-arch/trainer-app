@@ -11,17 +11,21 @@ import CatalogPickerControls from './CatalogPickerControls';
 import { useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import type { Exercise } from '../lib/types';
 import BottomSheet from './BottomSheet';
+import CatalogLoadNotice from './CatalogLoadNotice';
+import type { CatalogLoadState } from '../lib/catalogLoadState';
 
 interface Props {
   source: Exercise;
   candidates: Exercise[];
+  catalogState?: CatalogLoadState;
+  retryCatalog?: () => void;
   onClose: () => void;
   onSelect: (exercise: Exercise) => void;
 }
 
 const TIER_ORDER: ExerciseSimilarityTier[] = ['direct', 'same_movement', 'close', 'fallback'];
 
-export default function ExerciseReplacementModal({ source, candidates, onClose, onSelect }: Props) {
+export default function ExerciseReplacementModal({ source, candidates, onClose, onSelect, catalogState='ready', retryCatalog }: Props) {
   const [query, setQuery] = useState('');
   const pickerViewport=useVisualViewportStyle();
   const [muscle, setMuscle] = useState('all');
@@ -52,6 +56,7 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
       </div>}><CatalogPickerFilters {...catalogFilters} />
       <select aria-label="Мышечная группа" className="input-field mt-2 text-xs py-1.5" value={muscle} onChange={event=>setMuscle(event.target.value)}><option value="all">Все мышцы</option>{muscles.map(group=><option key={group}>{group}</option>)}</select></CatalogPickerControls>
     }>
+          <CatalogLoadNotice state={catalogState} onRetry={retryCatalog} hasResults={filteredCandidates.length>0}/>
           {query.trim() ? (
             <section className="py-2">
               {recommendedSearchResults.length > 0 && (
@@ -80,7 +85,7 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
                   ))}
                 </div>
               )}
-              {manualResults.length === 0 && <p className="py-8 text-center text-sm text-gray-400">Ничего не найдено</p>}
+              {catalogState==='ready' && manualResults.length === 0 && <p className="py-8 text-center text-sm text-gray-400">Ничего не найдено</p>}
             </section>
           ) : route.length > 0 ? (
             <section className="py-2">
@@ -106,12 +111,12 @@ export default function ExerciseReplacementModal({ source, candidates, onClose, 
                 </section>
               );
             })
-          ) : (
+          ) : catalogState==='ready' ? (
             <div className="p-8 text-center">
               <p className="text-sm text-gray-500">Похожих упражнений пока не найдено.</p>
               <p className="text-xs text-gray-400 mt-1">Используйте поиск выше, чтобы выбрать вручную.</p>
             </div>
-          )}
+          ) : null}
     </BottomSheet>
   );
 }
