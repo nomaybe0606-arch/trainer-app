@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
 import {openTestDb} from './pro-trial-test-db.mjs';
-const db=await openTestDb(),results=[];
+const db=await openTestDb(),results=[];const legacy=process.argv.includes('--legacy-replacement');
 const id=n=>'c4000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const trainer='2e4e401d-e804-438e-ad89-40d616e3dda4';
 const q=async(sql,args=[]) => (await db.query(sql,args)).rows;
@@ -19,6 +19,7 @@ try{
  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon,authenticated,service_role;`);
  if(db.native)await db.exec('CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions');
  for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort()){
+  if(legacy&&name.startsWith('20261231150000'))continue;
   if(name.startsWith('20261010120000'))await db.exec(`INSERT INTO auth.users(id,email) VALUES('${trainer}','beta@coachflow.test')`);
   let sql=readFileSync('supabase/migrations/'+name,'utf8');if(!db.native)sql=sql.replace(/CREATE EXTENSION IF NOT EXISTS "pgcrypto";/g,'');
   await db.exec(sql);
@@ -76,12 +77,12 @@ try{
      remaining_only:true,order:active.workout_exercises.map(r=>r.id),set_ids:sets.map(s=>s.id),completed_ids:[sets[0].id]});
    check(active.workout_exercises.at(-1).workout_exercise_sets.every(s=>!s.completed&&!s.weight&&!s.reps),'Destination has no inherited load '+to);
    check(active.workout_exercises.find(e=>e.id===row.id).notes===sourceNote,'Completed source note preserved '+from);
-   check((active.workout_exercises.at(-1).notes??'')==='','New exercise has no copied source note '+to);
+   check((active.workout_exercises.at(-1).notes??'')===(legacy?sourceNote:''),legacy?'Legacy backend duplicates note but preserves original '+to:'New exercise has no copied source note '+to);
  }
  await save(true);
  const reread=await value('SELECT public.get_workout_edit_snapshot($1)',[copied.workout_id]);
  const facts=reread.workout_exercises.flatMap(row=>row.workout_exercise_sets.filter(s=>s.completed).map(s=>[row.exercise_id,s.weight*s.reps]));
  check(reread.status==='completed' && JSON.stringify(facts)===JSON.stringify([[id(2),400],[id(3),300]]),'A → B → A preserves both completed rows after readback');
  await admin();await db.exec('SET ROLE anon');await denied(()=>value('SELECT public.workout_repeat_contract()'),'Anonymous caller cannot access repeat contract');
-}finally{await db.close();mkdirSync('output/repeat-workouts-20261217',{recursive:true});writeFileSync('output/repeat-workouts-20261217/database.json',JSON.stringify({results,productionRequests:0},null,2));}
+}finally{await db.close();mkdirSync('output/repeat-workouts-20261217',{recursive:true});writeFileSync(legacy?'output/repeat-workouts-20261217/database-legacy.json':'output/repeat-workouts-20261217/database.json',JSON.stringify({results,productionRequests:0},null,2));}
 console.log(JSON.stringify(results,null,2));
