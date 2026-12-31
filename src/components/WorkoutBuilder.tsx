@@ -1,4 +1,3 @@
-import { ExerciseMediaRow, ExerciseMediaHeader } from './ExerciseMediaRow';
 import BuilderLoadEditor from './BuilderLoadEditor';
 import BuilderHistoryBlock from './BuilderHistoryBlock';
 import { compactPlan, compactHistory, differentPlannedSets, planningHistory, type PlanningMode } from '../lib/workoutPlanning';
@@ -11,7 +10,7 @@ import {readWorkoutEditSnapshot,resolveWorkoutPending} from '../lib/workoutServi
 import { builderDraftKey, clearBuilderDraft, loadBuilderDraft, storeBuilderDraft } from '../lib/builderDraftRecovery';
 import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
-import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Clock, Save, AlertCircle, PlusCircle, Pencil, Eye, EyeOff, ChevronDown, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, GripVertical, Trash2, Copy, Clock, Save, AlertCircle, PlusCircle, Pencil, Eye, EyeOff, ChevronDown, ChevronUp, CalendarClock, ArrowRightLeft, Link2, Unlink2, Check, Star } from 'lucide-react';
 import {
   clientWorkoutsQueryKey,
   dashboardDayWorkoutsQueryKey,
@@ -42,7 +41,6 @@ import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExerciseCatalog } from '../lib/exerciseSearch';
 import { useCatalogFilters, matchCatalogFilters, equipmentLabels } from '../lib/catalogFilters';
 import { CatalogPickerFilters, CatalogRows } from './CatalogPickerFilters';
-import CatalogPickerControls, { catalogPickerCompact } from './CatalogPickerControls';
 import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
 import { reconcileRescheduledWorkouts } from '../lib/workoutCache';
 import TemplateHoldPreview from './TemplateHoldPreview';
@@ -1268,8 +1266,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                   {selectionMode && isLogicalStart && <span className="cf-selection-indicator" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
                   {!selectionMode && <div data-drag-handle data-no-swipe className="cf-drag-handle pressable-none" aria-label="Удерживайте для перемещения"><GripVertical className="w-4 h-4 pointer-events-none" /></div>}
                 </div>
-                {!selectionMode&&<ExerciseMediaHeader exercise={entry.exercise}/>}
-                 <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
+                <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-2" aria-expanded={selectionMode ? undefined : isExp} onClick={selectionMode ? undefined : () => setExpanded(isExp ? null : entry.tempId)}>
                   <p className={`break-words text-sm font-semibold text-gray-900 ${isExp?'':'line-clamp-2'}`} title={entry.exercise.name}>{entry.exercise.name}</p>
                   {entry.exercise.catalog_meta?.hidden && <p className="text-[11px] text-gray-500">Прежняя запись. Можно оставить или выбрать уточнённый вариант через замену.</p>}
                   {(entry.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
@@ -1280,7 +1277,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 {!selectionMode&&<button type="button" className="btn-ghost min-h-11 min-w-11 shrink-0 text-primary-600" aria-label="Заменить упражнение" title="Заменить упражнение" onClick={()=>setReplacementEntryId(entry.tempId)}><ArrowRightLeft className="h-4 w-4" /></button>}
               </div>
               {isExp && (
-                <WorkoutInputFlow className="cf-workout-inputs cf-motion-reveal px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
+                <WorkoutInputFlow className="cf-workout-inputs px-3.5 pb-3.5 border-t border-gray-50 pt-3 space-y-3">
                   {activeClientId&&<BuilderHistoryBlock key={historyScope+entry.tempId} previous={previous} items={historyByExercise[historyCacheKey(entry.exercise.id)]??[]} type={entry.exercise.variation_type} loading={historyLoadingId===entry.exercise.id} error={historyErrorId===entry.exercise.id} hasMore={historyNextPage[historyCacheKey(entry.exercise.id)]!=null} onMore={()=>void fetchExerciseHistoryPage(entry.exercise.id,historyNextPage[historyCacheKey(entry.exercise.id)]??0)} onRetry={()=>void fetchExerciseHistoryPage(entry.exercise.id,0)} onApply={!entry.hasPerformedSets?()=>applyPreviousValues(entry):undefined} />}
                   <BuilderLoadEditor entry={entry} onMode={mode=>setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,planningMode:mode}:e))} onField={(field,value)=>updateEntry(entry.tempId,field as keyof WorkoutEntry,value)} onSets={sets=>{
                     markEntriesDirty();setEntries(current=>current.map(e=>e.tempId===entry.tempId?{...e,sets:sets.length,initialSets:sets,copySources:undefined,weight:sets[0]?.weight??null,reps:sets[0]?.reps??0,durationSeconds:sets[0]?.duration_seconds??null}:e));
@@ -1328,11 +1325,11 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
       {/* Exercise Picker Modal */}
       {showExPicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end cf-catalog-picker" data-compact={catalogPickerCompact(visualViewportStyle)} style={visualViewportStyle}>
-          <div className="bg-white w-full max-h-full min-h-0 rounded-t-2xl overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-100 shrink-0 bg-white cf-catalog-picker-header">
-              <div className="flex items-center justify-between mb-3 cf-catalog-picker-heading"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5" aria-label="Закрыть"><X className="w-5 h-5" /></button></div>
-              <CatalogPickerControls viewport={visualViewportStyle} hasFilters={catalogFilters.equipment!=='all'||catalogFilters.scope!=='all'||muscleFilter!=='all'||multiAdd} search={<div className="relative cf-motion-search"><Search className="cf-motion-search-icon w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>}>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
+          <div className="bg-white w-full max-h-full rounded-t-2xl overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
+              <div className="flex items-center justify-between mb-3"><h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2><button onClick={() => setShowExPicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button></div>
+              <div className="relative"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск упражнений..." className="input-field pl-9" autoFocus /></div>
               <CatalogPickerFilters {...catalogFilters} showFavorites={isPro} />
               <label className="mt-2 flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={multiAdd} onChange={event=>setMultiAdd(event.target.checked)} />Добавлять несколько</label>
               {favoriteQuickAccess.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto" aria-label="Любимые упражнения">
@@ -1343,25 +1340,23 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
               <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
                 {muscleGroups.map(g => (<button key={g} onClick={() => setMuscleFilter(g)} className={`pressable shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${muscleFilter === g ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{g === 'all' ? 'Все' : g}</button>))}
               </div>
-            </CatalogPickerControls>
             </div>
             <div ref={pickerScrollElement} onScroll={event=>{pickerScrollPosition.current=event.currentTarget.scrollTop;}} className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
               <CatalogRows exercises={filtered} query={search} renderItem={ex => {
                 const safety = exerciseSafetyById.get(ex.id);
                 return (
-                  <ExerciseMediaRow key={ex.id} exercise={ex} onSelect={()=>addExercise(ex)} actionProps={{...bindExerciseActions({
+                  <div key={ex.id} className="flex items-center border-b border-gray-50">
+                    <button type="button" aria-label={`Добавить упражнение: ${ex.name}`}
+                      {...bindExerciseActions({
                       onClick: () => addExercise(ex),
                       actions: [
                         ...(ex.is_custom && ex.trainer_id === getTrainerId() ? [{ id: 'edit', label: 'Редактировать', icon: <Pencil className="h-4 w-4" />, onSelect: () => openEditExercise(ex) }] : []),
                         { id: 'hide', label: 'Скрыть', icon: <EyeOff className="h-4 w-4" />, onSelect: () => void setExerciseHidden(ex, true) },
                         ...(ex.is_custom && ex.trainer_id === getTrainerId() ? [{ id: 'delete', label: 'Удалить', icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void archiveExercise(ex) }] : []),
                       ],
-                    }),'aria-label': `Добавить упражнение: ${ex.name}`, className: "select-none hover:bg-gray-50 data-[pressed=true]:bg-primary-50 [-webkit-touch-callout:none]"}} extra={<button type="button" data-no-hold aria-label={`${favoriteIds.has(ex.id) ? 'Убрать из любимых' : 'Добавить в любимые'}: ${ex.name}`}
-                      aria-pressed={favoriteIds.has(ex.id)} title="Любимые упражнения"
-                      onClick={event => { event.stopPropagation(); handleFavoriteClick(ex.id); }}
-                      className={`mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${favoriteIds.has(ex.id) ? 'text-amber-500' : 'text-gray-300'}`}>
-                      <Star className="h-4 w-4" fill={favoriteIds.has(ex.id) ? 'currentColor' : 'none'} />
-                    </button>}>
+                    })}
+                      className="pressable flex min-w-0 flex-1 select-none items-center gap-3 p-3.5 pr-1 text-left hover:bg-gray-50 data-[pressed=true]:bg-primary-50 [-webkit-touch-callout:none]">
+                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Dumbbell className="w-4 h-4 text-gray-400" /></div>
                     <div className="flex-1 min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5">
                         <p className="line-clamp-2 min-w-0 break-words text-sm font-medium text-gray-900">{ex.name}</p>
@@ -1372,7 +1367,14 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                       {safety && <p className={`mt-0.5 line-clamp-1 text-[10px] ${safety.severity === 'avoid' ? 'text-red-500' : 'text-amber-600'}`}>{safety.profiles.map(profile => profile.label).join(', ')}</p>}
                     </div>
                       <Plus className="h-4 w-4 shrink-0 text-primary-400" />
-                  </ExerciseMediaRow>
+                    </button>
+                    <button type="button" data-no-hold aria-label={`${favoriteIds.has(ex.id) ? 'Убрать из любимых' : 'Добавить в любимые'}: ${ex.name}`}
+                      aria-pressed={favoriteIds.has(ex.id)} title="Любимые упражнения"
+                      onClick={event => { event.stopPropagation(); handleFavoriteClick(ex.id); }}
+                      className={`mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${favoriteIds.has(ex.id) ? 'text-amber-500' : 'text-gray-300'}`}>
+                      <Star className="h-4 w-4" fill={favoriteIds.has(ex.id) ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
                 );
               }} />
               {filtered.length === 0 && <div className="p-8 text-center"><p className="text-sm text-gray-400">Ничего не найдено</p></div>}
@@ -1380,7 +1382,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 <div className="border-t border-gray-100">
                   <button onClick={() => setShowHiddenExercises(value => !value)} className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 text-sm font-medium text-gray-600">
                     <span>Скрытые упражнения ({filteredHiddenExercises.length})</span>
-                    <ChevronDown data-open={showHiddenExercises} className="h-4 w-4 cf-expansion-icon" />
+                    {showHiddenExercises ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </button>
                   {showHiddenExercises && filteredHiddenExercises.map(exercise => (
                     <button
@@ -1403,7 +1405,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 </div>
               )}
             </div>
-            <div className="p-3 border-t border-gray-100 shrink-0 bg-white cf-catalog-picker-footer">
+            <div className="p-3 border-t border-gray-100 shrink-0 bg-white">
               <button onClick={openCreateExercise} className="btn-primary w-full gap-2 text-sm"><PlusCircle className="w-4 h-4" />Создать своё упражнение</button>
             </div>
           </div>

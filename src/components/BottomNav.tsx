@@ -1,5 +1,5 @@
 import Dumbbell from './CoachModeDumbbellIcon';
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LayoutDashboard, Users, Menu, Sparkles } from 'lucide-react';
 import type { Screen } from '../lib/types';
 import { getTrainerId } from '../lib/supabase';
@@ -94,14 +94,13 @@ export default function BottomNav({ active, onNavigate,aiAvailable=false }: Prop
   }, []);
   return (
     <nav ref={navRef} className="cf-nav" data-compact={compact} aria-label="Основная навигация">
-      <div className="cf-nav-items" style={{"--cf-nav-count":Math.max(1,visibleItems.length),"--cf-nav-active":Math.max(0,visibleItems.findIndex(x=>x.screen===active)),"--cf-nav-visible":visibleItems.some(x=>x.screen===active)?1:0} as CSSProperties}>
-        <span className="cf-nav-indicator" aria-hidden="true"/>
+      <div className="cf-nav-items">
         {visibleItems.map((item, idx) => {
           const isActive = item.isHome ? active === 'dashboard' : active === item.screen;
           return (
             <button key={`${item.screen}-${idx}`} onClick={() => onNavigate(item.screen)}
               aria-current={isActive ? 'page' : undefined}
-              className={`cf-nav-button pressable-icon transition-colors ${isActive ? 'text-primary-600' : 'text-gray-500 hover:text-gray-600'}`}>
+              className={`cf-nav-button pressable-icon transition-colors ${isActive ? 'text-primary-600 bg-primary-50' : 'text-gray-500 hover:text-gray-600'}`}>
               <item.icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2} />
               <span>{item.label}</span>
             </button>

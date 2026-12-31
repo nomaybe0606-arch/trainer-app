@@ -1,5 +1,3 @@
-import { MotionNumber, MotionStatus } from './MotionFeedback';
-import { ExerciseMediaRow, ExerciseMediaHeader } from './ExerciseMediaRow';
 import { withWorkoutRequestTimeout } from '../lib/workoutRequestTimeout';
 import WorkoutSummary from './WorkoutSummary';
 import { setSummary, validResult, workoutProgress } from '../lib/activeWorkout';
@@ -14,7 +12,7 @@ import WorkoutConflictNotice from './WorkoutConflictNotice';
 import { mergeAcknowledgedWorkout, mergeOwnWorkoutReceipt } from '../lib/workoutConflicts';
 import type { WorkoutDetail } from '../lib/workoutDetail';
 import { WorkoutEditSession } from '../lib/workoutEditSession';
-import { ArrowLeft, Check, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, Search, X, Plus, Trash2, GripVertical, PlusCircle, Pencil, ChevronDown, ChevronUp, Eye, MessageSquare, ArrowRightLeft, Link2, Unlink2, Users, UserPlus } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useAndroidBack } from '../lib/useAndroidBack';
 import { supabase, ensureTrainerProfile, getTrainerId, captureTrainerIdentity, isTrainerIdentityCurrent } from '../lib/supabase';
@@ -67,7 +65,6 @@ import { assessExerciseForLimitations } from '../lib/exerciseSafety';
 import { searchExerciseCatalog } from '../lib/exerciseSearch';
 import { useCatalogFilters, matchCatalogFilters, equipmentLabels } from '../lib/catalogFilters';
 import { CatalogPickerFilters, CatalogRows } from './CatalogPickerFilters';
-import CatalogPickerControls, { catalogPickerCompact } from './CatalogPickerControls';
 import { orderExerciseCategories } from '../lib/exerciseCategoryOrder';
 import { workoutLoadFailureMessage } from '../lib/workoutLoadRecovery';
 import ExerciseReplacementModal from './ExerciseReplacementModal';
@@ -293,7 +290,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
   const [editingScope, setEditingScope] = useState('');
   // Only a detail read that matches this editor's acknowledged revision may supply facts.
   const [results, setResults] = useState<WorkoutDetail | null>(null);
-  const completionMotion=useRef<string|null>(null);
   const nextAfterSummary = useRef<{workoutId:string; clientId:string; clientName:string} | null>(null);
   const locked = status === 'completed' && editingScope !== saveScope;
   const progress = workoutProgress(exercises);
@@ -1905,7 +1901,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         const revision=await persistLatestWorkoutState(finish);reviewedAck();return revision;
       });
       if (finish && editSession.baseline?.status !== 'completed') throw new Error('Unconfirmed completion');
-      if(finish)completionMotion.current=workoutId;
       recoveryRef.current=null;setAutosaveStatus('saved');
       setRecoveryStored(saveWorkoutRecovery(trainerId,workoutId,{...currentSaveSnapshot(),dirty:false,editState:editSession.serialize()}));
       if(finish) {
@@ -2042,7 +2037,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
             <div role="status" className="text-xs truncate">
               <span data-save={loadError ? "error" : autosaveStatus} className={headerStatusClass}>{autosaveStatus === 'error'
                 ? <button className="underline" onClick={() => document.getElementById('workout-recovery')?.scrollIntoView({block:'center'})}>{headerStatusText}</button>
-                 : <MotionStatus text={headerStatusText}/>}</span>
+                : headerStatusText}</span>
             </div>
           </div>
           {!loading && !loadError && status !== 'completed' && !activeParallelGroup && (
@@ -2063,7 +2058,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
           )}
         </div>
         {!loading && !loadError && !locked && <div className="cm-progress">
-          <span>Выполнено подходов · <MotionNumber value={progress.done} minChars={String(progress.total).length}/> из <MotionNumber value={progress.total} minChars={1}/></span>
+          <span>Выполнено подходов · {progress.done} из {progress.total}</span>
           <div role="progressbar" aria-label="Подходы" aria-valuenow={progress.done} aria-valuemax={progress.total || 1}>
             <div style={{transform: `scaleX(${progress.done / (progress.total || 1)})`}} />
           </div>
@@ -2137,7 +2132,6 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       ) : locked ? (
         canShowResults && results
           ? <WorkoutSummary key={workoutId} workout={results}
-              animateCompletion={completionMotion.current===workoutId} onCompletionMotionShown={()=>{completionMotion.current=null;}}
               clientName={[client?.first_name,client?.last_name].filter(Boolean).join(' ')}
               names={new Map([...libraryExercises,...hiddenExercises].map(item=>[item.id,item.name]))}
               onEdit={()=>setEditingScope(saveScope)}
@@ -2230,11 +2224,10 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     </div>}
                     {selectionMode && (ex.continuationIndex ?? 0) === 0 && <span className="cf-selection-indicator" data-selected={selected} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>}
                   </div>
-                  {!selectionMode&&<ExerciseMediaHeader exercise={libraryExercises.find(item=>item.id===ex.exerciseId)}/>}
-                    <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-1" aria-expanded={selectionMode ? undefined : isExpanded} onClick={selectionMode ? undefined : () => setExpandedExercise(isExpanded ? null : ex.id)}>
+                  <button type="button" data-hold-source tabIndex={selectionMode ? -1 : undefined} className="pressable-none flex-1 min-w-0 text-left py-1" aria-expanded={selectionMode ? undefined : isExpanded} onClick={selectionMode ? undefined : () => setExpandedExercise(isExpanded ? null : ex.id)}>
                     <p className="text-base font-semibold text-gray-900">{ex.exerciseName}</p>
                     {(ex.continuationIndex ?? 0) > 0 && <p className="text-[10px] text-primary-500">Продолжение замены</p>}
-                    <p className="cm-phase"><MotionStatus text={state}/> · <MotionNumber value={counts.done} minChars={String(counts.total).length}/> из <MotionNumber value={counts.total} minChars={1}/></p>
+                    <p className="cm-phase">{state} · {counts.done} из {counts.total}</p>
                     {!isExpanded && <p className="cm-plan">{setSummary(ex)}</p>}
                     {isExpanded && <div className="text-xs text-gray-900">
                       {ex.historyState === 'found' ? <ExerciseVariationHistory type={ex.variationType} values={ex.historyVariations} />
@@ -2243,7 +2236,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                     {!isExpanded && ex.notes && <p className="mt-1 text-xs text-gray-500 line-clamp-1" data-no-translate>{ex.notes}</p>}
                   </button>
                 </div>
-                {isExpanded && <WorkoutInputFlow className="cf-workout-inputs cf-motion-reveal px-2 pb-2">
+                {isExpanded && <WorkoutInputFlow className="cf-workout-inputs px-2 pb-2">
                   {ex.sets.length === 0 && (
                     <div className="rounded-lg bg-gray-50 p-3 text-center">
                       <p className="text-xs text-gray-400">Подходы не заданы. Добавьте первый подход перед выполнением.</p>
@@ -2450,15 +2443,15 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
         </BottomSheet>
       )}
       {showExercisePicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end cf-catalog-picker" data-compact={catalogPickerCompact(visualViewportStyle)} style={visualViewportStyle}>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end" style={visualViewportStyle}>
           <div className="bg-white w-full max-h-full min-h-0 rounded-t-2xl overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-100 shrink-0 bg-white cf-catalog-picker-header">
-              <div className="flex items-center justify-between mb-3 cf-catalog-picker-heading">
+            <div className="p-4 border-b border-gray-100 shrink-0 bg-white">
+              <div className="flex items-center justify-between mb-3">
                 <h2 className="text-base font-bold text-gray-900">Добавить упражнение</h2>
-                <button onClick={() => setShowExercisePicker(false)} className="btn-ghost p-1.5" aria-label="Закрыть"><X className="w-5 h-5" /></button>
+                <button onClick={() => setShowExercisePicker(false)} className="btn-ghost p-1.5"><X className="w-5 h-5" /></button>
               </div>
-              <CatalogPickerControls viewport={visualViewportStyle} hasFilters={catalogFilters.equipment!=='all'||catalogFilters.scope!=='all'||muscleFilter!=='all'||multiAdd} search={<div className="relative cf-motion-search">
-                <Search className="cf-motion-search-icon w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="relative">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={exerciseSearch}
@@ -2467,7 +2460,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   className="input-field pl-9"
                   autoFocus
                 />
-              </div>}>
+              </div>
               <CatalogPickerFilters {...catalogFilters} />
               <label className="mt-2 flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={multiAdd} onChange={event=>setMultiAdd(event.target.checked)} />Добавлять несколько</label>
               <div className="flex gap-1.5 mt-2.5 overflow-x-auto scrollbar-hide">
@@ -2483,14 +2476,20 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                   </button>
                 ))}
               </div>
-            </CatalogPickerControls>
             </div>
             <div ref={pickerScrollElement} onScroll={event=>{pickerScrollPosition.current=event.currentTarget.scrollTop;}} className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-4">
               <CatalogRows exercises={filteredExercises} query={exerciseSearch} renderItem={exercise => {
                 const safety = exerciseSafetyById.get(exercise.id);
                 return (
-                  <ExerciseMediaRow key={exercise.id} exercise={exercise} onSelect={()=>addExerciseToWorkout(exercise)} actionProps={{className:"hover:bg-gray-50 data-[pressed=true]:bg-primary-50"}}>
-<div className="flex-1 min-w-0">
+                  <button
+                    key={exercise.id}
+                    onClick={() => addExerciseToWorkout(exercise)}
+                    className="pressable w-full text-left p-3.5 hover:bg-gray-50 border-b border-gray-50 flex items-center gap-3 data-[pressed=true]:bg-primary-50"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                      <Dumbbell className="w-4 h-4 text-gray-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5">
                         <p className="line-clamp-2 min-w-0 break-words text-sm font-medium text-gray-900">{exercise.name}</p>
                         {exercise.is_custom && <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">Мои</span>}
@@ -2500,7 +2499,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                       {safety && <p className={`mt-0.5 line-clamp-1 text-[10px] ${safety.severity === 'avoid' ? 'text-red-500' : 'text-amber-600'}`}>{safety.profiles.map(profile => profile.label).join(', ')}</p>}
                     </div>
                     <PlusCircle className="w-4 h-4 text-primary-400" />
-                  </ExerciseMediaRow>
+                  </button>
                 );
               }} />
               {filteredExercises.length === 0 && (
@@ -2510,7 +2509,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 <div className="border-t border-gray-100">
                   <button onClick={() => setShowHiddenExercises(value => !value)} className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 text-sm font-medium text-gray-600">
                     <span>Скрытые упражнения ({filteredHiddenExercises.length})</span>
-                    <ChevronDown data-open={showHiddenExercises} className="h-4 w-4 cf-expansion-icon" />
+                    {showHiddenExercises ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </button>
                   {showHiddenExercises && filteredHiddenExercises.map(exercise => (
                     <div key={exercise.id} className="flex items-center gap-3 border-t border-gray-50 p-3.5">
@@ -2522,7 +2521,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
                 </div>
               )}
             </div>
-            <div className="shrink-0 border-t border-gray-100 bg-white p-3 cf-catalog-picker-footer">
+            <div className="shrink-0 border-t border-gray-100 bg-white p-3">
               <button onClick={openCreateExercise} className="btn-primary w-full gap-2 text-sm">
                 <PlusCircle className="h-4 w-4" />
                 Создать своё упражнение
@@ -2600,7 +2599,7 @@ export default function ProgressionView({ workoutId, clientId, returnTo, onNavig
       )}
       {showFinishConfirm && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl p-5 max-w-sm w-full cf-motion-confirm-dialog">
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
             <h3 className="text-base font-bold text-gray-900 mb-2">Завершить тренировку?</h3>
             <p className="text-sm text-gray-500 mb-4">{progress.remaining ? 'Осталось подходов: ' + progress.remaining + '. Они будут пропущены. Сохраним только подтверждённые результаты.' : 'Все подходы выполнены.'}</p>
             <div className="flex gap-2">

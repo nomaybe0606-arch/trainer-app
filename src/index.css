@@ -4,16 +4,6 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --cf-motion-press: 85ms;
-  --cf-motion-state: 160ms;
-  --cf-motion-reveal: 210ms;
-  --cf-motion-sheet: 240ms;
-  --cf-motion-confirm: 320ms;
-  --cf-motion-ease: cubic-bezier(.2,.8,.2,1);
-  --cf-motion-exit: cubic-bezier(.4,0,1,1);
-}
-
 @keyframes subscription-price-in {
   from { opacity: 0.6; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
@@ -59,8 +49,8 @@
     user-select: none;
     -webkit-touch-callout: none;
     transition-property: scale, opacity, background-color, border-color, color, box-shadow;
-    transition-duration: var(--cf-motion-press), var(--cf-motion-press), var(--cf-motion-state), var(--cf-motion-state), var(--cf-motion-state), var(--cf-motion-state);
-    transition-timing-function: var(--cf-motion-ease);
+    transition-duration: 90ms, 90ms, 150ms, 150ms, 150ms, 150ms;
+    transition-timing-function: ease-out;
   }
 
   :where(button, a[href], [role='button'], [data-interactive-gesture], [data-drag-handle], .pressable, .pressable-icon, .pressable-none) {
@@ -88,13 +78,13 @@
   }
 
   :where(button:not(.pressable-none), .pressable)[data-pressed='true']:not(:disabled):not([aria-disabled='true']):not(:has(button[data-pressed='true'])):not(:has([data-drag-handle][data-pressed='true'])) {
-    scale: 0.98;
-    opacity: 0.94;
+    scale: 0.97;
+    opacity: 0.92;
   }
 
   .pressable-icon[data-pressed='true']:not(:disabled):not([aria-disabled='true']) {
-    scale: 0.96;
-    opacity: 0.92;
+    scale: 0.92;
+    opacity: 0.88;
   }
 
   :where(button:not(.pressable-none), .pressable, .pressable-icon) :where(input, textarea, [contenteditable='true']) {
@@ -112,7 +102,6 @@
   :where(button:not(.pressable-none), .pressable, .pressable-icon) {
     transition-duration: 0ms;
   }
-  :where(button:not(.pressable-none), .pressable, .pressable-icon)[data-pressed='true'] { scale: none !important; }
 }
 
 @layer utilities {
