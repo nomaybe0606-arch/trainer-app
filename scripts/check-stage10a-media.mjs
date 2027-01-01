@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {join} from 'node:path';
+import {createExerciseMediaIndex,findReleaseApproval,isReleaseApproval,mediaEntryProblems} from '../src/lib/exerciseMediaPolicy.ts';
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+const all=read('src/lib/exerciseMediaManifest.json'),app=read('src/lib/exerciseMediaReleaseApproval.json').entries;
+const catalog=new Set(read('scripts/fixtures/exercise-catalog-stage6c.json').filter(e=>!e.catalog_meta?.hidden).map(e=>e.id));
+const old=all.filter(e=>e.source==='OpenReps'),own=all.filter(e=>e.source!=='OpenReps'),staticOwn=own.filter(e=>e.displayMode==='static');
+const checks=[];function check(v,label){assert.ok(v,label);checks.push(label);}
+check(catalog.size===360,'360 system UUIDs');
+check(all.length===273&&app.length===273,'273 exact approvals');
+check(old.length===117&&own.length===156&&staticOwn.length===8,'117 old,156 own,8 own static');
+check(new Set(all.map(x=>x.exerciseId)).size===273&&all.every(x=>catalog.has(x.exerciseId)),'manifest is unique subset');
+check(all.every(e=>e.status==='review'&&e.anatomicalReview.status==='pending'),'all review no anatomical approval');
+check(createExerciseMediaIndex(all,app).size===273,'runtime index accepts exact rows');
+check(createExerciseMediaIndex(all,[]).size===0,'no approval no release');
+check(app.every(isReleaseApproval),'valid approval schema');
+let count=0,totalBytes=0;const actual=new Set();
+for(const e of all){const a=findReleaseApproval(app,e);check(a&&mediaEntryProblems(e,true,a).length===0,'exact authorization '+e.exerciseId);for(const [part,path] of [['thumb',e.thumbnail],['start',e.startImage],['end',e.endImage]]){ if(!path)continue;const data=readFileSync('public'+path);check(data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP'&&createHash('sha256').update(data).digest('hex')===a.sha256[part],'exact WebP '+path);count++;totalBytes+=data.length;actual.add(join('public',path));}}
+function paths(d){return readdirSync(d).flatMap(n=>{const f=join(d,n);return statSync(f).isDirectory()?paths(f):[f]})}
+check(count===809,'809 expected thumbnails and phases');check(paths('public/exercise-media').every(x=>actual.has(x))&&paths('public/exercise-media').length===count,'no extra media');
+const e=own.find(e=>e.displayMode==='two-phase'),a=findReleaseApproval(app,e);const fail=(record=e,approval=a)=>createExerciseMediaIndex([record],[approval]).size===0;
+check(fail({...e,revision:'coachmode-3d-wrong'}),'wrong revision rejected');
+check(fail({...e,exerciseId:'00000000-0000-0000-0000-000000000001'}),'wrong UUID rejected');
+check(fail({...e,sourceUrl:e.sourceUrl+'/wrong'}),'wrong source rejected');
+check(fail({...e,source:'OpenReps'}),'source swap rejected');
+check(fail({...e,license:'CC BY 4.0'}),'license swap rejected');
+check(fail({...e,author:'wrong'}),'author swap rejected');
+check(fail({...e,attribution:'wrong'}),'attribution swap rejected');
+check(fail({...e,provenance:{...e.provenance,configManifestSha256:'0'.repeat(64)}}),'config evidence mismatch rejected');
+check(fail({...e,provenance:{...e.provenance,sourceManifestSha256:'0'.repeat(64)}}),'source evidence mismatch rejected');
+check(fail(e,{...a,provenance:{...a.provenance,assetLicenseSha256:'0'.repeat(64)}}),'wrong license evidence rejected');
+check(fail(e,{...a,ownerApprovedAt:'invalid'}),'missing owner date rejected');
+check(fail(e,{...a,kind:undefined}),'own record cannot use OpenReps approval');
+check(fail({...e,anatomicalReview:{status:'approved'}}),'review cannot falsify anatomy');
+check(fail({...e,thumbnail:e.startImage}),'wrong phase path rejected');
+check(fail({...e,displayMode:'static'}),'wrong display mode rejected');
+const st=staticOwn[0],sa=findReleaseApproval(app,st);
+check(fail({...st,endImage:st.startImage},sa),'static extra phase rejected');
+check(fail(st,{...sa,sha256:{...sa.sha256,end:sa.sha256.start}}),'static extra hash rejected');
+check(fail(e,{...a,sha256:{...a.sha256,end:a.sha256.start}}),'fake duplicate phase hash rejected');
+check(createExerciseMediaIndex([e,e],[a]).size===0,'duplicate UUID rejected');
+check(createExerciseMediaIndex([e],[a,a]).size===0,'duplicate approval rejected');
+check(createExerciseMediaIndex([old[0]],[a]).size===0,'own approval cannot release OpenReps');
+console.log(JSON.stringify({checks:checks.length,passed:checks.length,totalFiles:count,totalBytes,old:117,new:156,static:10,negative:21},null,2));
