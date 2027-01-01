@@ -6,7 +6,7 @@ import Dumbbell from './CoachModeDumbbellIcon';
 import {usePublishAiContext,useAiDomainUpdates} from '../lib/aiWorkspaceContext';
 import {draftSlots} from '../lib/draftSlots';
 import DraftArchiveButton from './DraftArchiveButton';
-import {WorkoutEditSession,type WorkoutEditState} from '../lib/workoutEditSession';
+import {WorkoutEditSession,readUnresolvedWorkoutOperations,type WorkoutEditState} from '../lib/workoutEditSession';
 import {readWorkoutEditSnapshot,resolveWorkoutPending} from '../lib/workoutService';
 import { builderDraftKey, clearBuilderDraft, loadBuilderDraft, storeBuilderDraft } from '../lib/builderDraftRecovery';
 import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
@@ -32,7 +32,7 @@ import TimeWheelField from './TimeWheelField';
 import ZeroClearingNumberInput from './ZeroClearingNumberInput';
 import WorkoutInputFlow from './WorkoutInputFlow';
 import MeasurementHeading, { type MeasurementChoice } from './MeasurementHeading';
-import { measurementTypeOf, recommendedMeasurement, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
+import { formatPerformance, measurementTypeOf, recommendedMeasurement, weightUnitOf, type ExerciseMeasurement } from '../lib/exerciseMeasurements';
 import DatePickerField from './DatePickerField';
 import { useKeyboardAwareSheetScroll, useVisualViewportStyle } from '../lib/useVisualViewportStyle';
 import ExerciseComposition from './ExerciseComposition';
@@ -54,7 +54,7 @@ import PreviousWorkoutsStrip from './PreviousWorkoutsStrip';
 import { loadExerciseHistory, loadLatestExercisePerformances, type ClientExerciseHistoryItem } from '../lib/exerciseHistoryService';
 import SimilarExerciseField from './SimilarExerciseField';
 import { buildExerciseSimilarityProfile } from '../lib/exerciseSimilarity';
-import { workoutDetailQueryKey, workoutDetailQueryOptions } from '../lib/workoutDetail';
+import { workoutDetailQueryKey, workoutDetailQueryOptions, type WorkoutDetail } from '../lib/workoutDetail';
 import HoldActionMenu from './HoldActionMenu';
 import { useHoldActionMenu } from '../lib/useHoldActionMenu';
 import type { PreviousWorkoutPlan } from '../lib/previousWorkoutCopy';
@@ -64,6 +64,7 @@ import SwipeActionSurface from './SwipeActionSurface';
 import { orderCatalogForFavorites } from '../lib/personalization';
 import { hasProPersonalization } from '../lib/subscriptionConfig';
 import ProFeatureNotice from './ProFeatureNotice';
+import BottomSheet from './BottomSheet';
 
 export interface WorkoutEntry extends ExerciseMeasurement {
   measurementClearConfirmed?: boolean;
@@ -154,13 +155,18 @@ const READY_TEMPLATE_FALLBACKS: Record<string, { ids: string[]; names: string[] 
 export default function WorkoutBuilder({ clientId, workoutId, templateId, scheduledDate, scheduledTime, returnTo, initialDraft, onDraftChange, onDraftClear, onNavigate }: Props) {
   const trainerId = getTrainerId();
   const retainedDraftKey = builderDraftKey(trainerId, [clientId,workoutId,templateId,scheduledDate,scheduledTime]);
-  const [draftAtMount] = useState(() => initialDraft ?? loadBuilderDraft(retainedDraftKey));
+  const [draftAtMount] = useState(() => {
+    const retained=loadBuilderDraft(retainedDraftKey);
+    return retained?.editState&&(retained.editState.pending||retained.editState.conflict||retained.editState.journalOnly)?retained:initialDraft??retained;
+  });
   const [editSession]=useState(()=>new WorkoutEditSession(trainerId,workoutId??null,draftAtMount?.editState));
   const editRevision=useSyncExternalStore(editSession.subscribe,editSession.getSnapshot);
   const savingRef=useRef(false);
   const mountedRef=useRef(true);
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
   const [draftStored, setDraftStored] = useState(true);
+  const [serverPreview,setServerPreview]=useState<WorkoutDetail|null>(null);
+  const [recoveryError,setRecoveryError]=useState('');
   const queryClient = useQueryClient();
   const restoredDraft = useRef(Boolean(draftAtMount));
   const entriesRef = useRef<WorkoutEntry[]>(draftAtMount?.entries ?? []);
@@ -308,6 +314,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const replaceBuilderExercise = (exercise: Exercise) => {
     if (!replacementEntryId) return;
+    if(entriesRef.current.some(entry=>entry.tempId===replacementEntryId&&entry.hasPerformedSets)){alert('Есть выполненные подходы. Откройте тренировку, чтобы безопасно исправить результаты.');setReplacementEntryId(null);return;}
     catalogFilters.markRecent(exercise.id);
     setEntries(current => current.map(entry => entry.tempId === replacementEntryId
       ? (entry.exercise.catalog_meta?.hidden && !entry.hasPerformedSets ? {...replaceExercisePreservingPlan(entry, exercise),weight:null,reps:0,durationSeconds:null,initialSets:undefined,copySources:undefined} : {...replaceExercisePreservingPlan(entry, exercise),copySources:undefined,initialSets:entry.initialSets?.map(set=>({...set,variation_value:entry.exercise.variation_type===exercise.variation_type?set.variation_value:null}))})
@@ -386,7 +393,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       entries.length > 0 ||
       templateName ||
       dirty ||
-      (!clientId && selectedClientId)
+      (!clientId && selectedClientId) || editSession.pending || editSession.conflict || editSession.journalOnlyRecovery
     );
 
     if (!hasDraftContent) {
@@ -403,7 +410,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       workoutTime,
       entries,
       templateName,
-      dirty,
+      dirty:dirty||Boolean(editSession.pending||editSession.conflict||editSession.journalOnlyRecovery),
       expanded,
     };
     if (trainerId) setDraftStored(storeBuilderDraft(retainedDraftKey, draft));
@@ -568,6 +575,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
     const target = entriesRef.current.find(entry => entry.tempId === tempId);
     if (!target) return false;
     const logicalId = logicalEntryId(target);
+    if(entriesRef.current.some(entry=>logicalEntryId(entry)===logicalId&&entry.hasPerformedSets)){alert('Есть выполненные подходы. Удаление выполняется только через тренировку с отдельным подтверждением.');return false;}
     markEntriesDirty();
     setEntries(prev => dissolveSingletonGroups(prev.filter(entry => logicalEntryId(entry) !== logicalId)));
     setSelectedEntryIds(current => { const next = new Set(current); next.delete(logicalId); return next; });
@@ -729,6 +737,12 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   }, [templateId, templates, entries.length, exercises.length]);
 
   const handleBack = () => {
+    if(savingRef.current)return;
+    if(editSession.pending||editSession.conflict||editSession.journalOnlyRecovery){
+      if(!storeBuilderDraft(retainedDraftKey,draftNow())){alert('Не удалось сохранить полную локальную копию. Скачайте черновик перед выходом.');return;}
+      if(window.confirm('Исход сохранения не подтверждён. Выйти, оставив черновик и журнал на устройстве?'))onNavigate(backScreen,backScreen==='client'&&activeClientId?{clientId:activeClientId}:undefined);
+      return;
+    }
     if (dirty && !window.confirm('Выйти без сохранения тренировки? Изменения будут потеряны.')) return;
     onDraftClear?.();
 
@@ -857,6 +871,8 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
 
   const saveWorkout = async (saveTemplate = false) => {
     if (savingRef.current || entriesRef.current.length === 0) return;
+    if(editSession.conflict||editSession.journalOnlyRecovery||editSession.pending?.outcome==='unknown'){alert('Сначала подтвердите предыдущий запрос или сверяйте сохранённую версию. Черновик не будет заменён.');return;}
+    if(editSession.baseline?.status==='completed'||workoutDetailQuery.data?.status==='completed'){alert('Завершённую тренировку нельзя менять через план. Откройте «Исправить результаты».');return;}
     const saveIdentity=captureTrainerIdentity();
     if (workoutId && restoredDraft.current && !editSession.revision) {
       alert('Не удалось подтвердить исходную версию черновика. Изменения остаются на экране; перед сохранением нужно сверить их с актуальной тренировкой.');
@@ -974,34 +990,43 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
       }
     } catch (err) {
       console.error('Save error:', err);
-      alert((err as { code?: string })?.code === '23505'
+      alert(['CF_INTEGRITY_REQUIRED','PT426'].includes(String((err as {code?:string})?.code))?'Требуется совместимое обновление CoachMode и сервера. Запись заблокирована; черновик сохранён.':(err as { code?: string })?.code === '23505'
         ? 'На это время уже назначена заполненная тренировка. Обе тренировки сохранены; выберите другое время.'
         : 'Не удалось сохранить тренировку с упражнениями. Проверьте подключение и попробуйте ещё раз.');
     }
     finally { savingRef.current=false;setSaving(false); }
   };
 
-  const downloadBuilderDraft=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(draftNow(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CoachMode-builder-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const downloadBuilderDraft=()=>{const id=editSession.workoutId;let operations:ReturnType<typeof readUnresolvedWorkoutOperations>=[];try{operations=readUnresolvedWorkoutOperations(localStorage,trainerId,id);}catch{/* export in-memory draft */}const url=URL.createObjectURL(new Blob([JSON.stringify({...draftNow(),operations},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='CoachMode-builder-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const inspectBuilderServer=async()=>{
+    if(savingRef.current||!editSession.workoutId)return;savingRef.current=true;setSaving(true);setRecoveryError('');
+    try{const id=editSession.workoutId,detail=await readWorkoutEditSnapshot(id);if(detail.id!==id||detail.trainer_id!==trainerId||getTrainerId()!==trainerId)throw Error('Identity changed');setServerPreview(detail);}
+    catch{setRecoveryError('Не удалось прочитать серверную версию. Локальные данные не были заменены.');}
+    finally{savingRef.current=false;setSaving(false);}
+  };
   const reviewBuilderServer=async(retry=false,fromAi=false)=>{
-    if(fromAi&&(dirtyRef.current||editSession.pending||editSession.conflict))return;
+    if(fromAi&&(dirtyRef.current||editSession.pending||editSession.conflict||editSession.journalOnlyRecovery))return;
+    if(retry&&(!editSession.pending||editSession.conflict||editSession.journalRecoveryCount>1))return;
+    if(!retry&&(editSession.journalOnlyRecovery||editSession.pending?.outcome==='unknown')){await inspectBuilderServer();return;}
     if(savingRef.current)return;savingRef.current=true;setSaving(true);
     try{
       localStorage.setItem('coachflowBuilderDraftArchive:'+trainerId+':'+crypto.randomUUID(),JSON.stringify(draftNow()));
       const result=retry?await resolveWorkoutPending(editSession):null;
+      if(retry&&!result?.snapshot)throw Error('No confirmed receipt');
       const id=result?.workout_id??editSession.workoutId;if(!id)throw Error('Unknown workout');
       const detail=result?.snapshot??await readWorkoutEditSnapshot(id);
-      if(!detail||detail.trainer_id!==trainerId||getTrainerId()!==trainerId)throw Error('Identity changed');
+      if(!detail||detail.id!==id||detail.trainer_id!==trainerId||getTrainerId()!==trainerId)throw Error('Identity changed');
       if(fromAi&&dirtyRef.current)return;
       editSession.acceptServer(detail);
       restoredDraft.current=true;workoutUpdatedAtRef.current=detail.updated_at;
       const loaded=detail.workout_exercises.map(e=>({tempId:crypto.randomUUID(),workoutExerciseId:e.id,exercise:e.exercise!,hasPerformedSets:e.workout_exercise_sets.some(s=>s.completed),initialSets:e.workout_exercise_sets.slice().sort((a,b)=>a.set_number-b.set_number).map(s=>({weight:s.weight==null?null:Number(s.weight),reps:s.reps,duration_seconds:s.duration_seconds??null,rpe:s.rpe==null?null:Number(s.rpe),variation_value:s.variation_value})),sets:e.prescribed_sets,reps:e.prescribed_reps,rpe:e.prescribed_rpe,rest:e.rest_seconds,weight:e.prescribed_weight??null,weightUnit:weightUnitOf(e.weight_unit),measurementType:measurementTypeOf(e.measurement_type),durationSeconds:e.prescribed_duration_seconds??null,groupId:e.group_slot?.group_id??null,groupSlotId:e.group_slot_id,groupOrder:e.group_slot?.position??null,continuationIndex:e.continuation_index,roundOffset:e.round_offset}));
       entriesRef.current=loaded;setEntries(loaded);setWorkoutName(detail.name);setWorkoutDate(detail.scheduled_date??'');setWorkoutTime(detail.scheduled_time?.substring(0,5)??'');setSelectedClientId(detail.client_id);dirtyRef.current=false;setDirty(false);
-      storeBuilderDraft(retainedDraftKey,{...draftNow(),dirty:false});
-    }catch{alert('Сверка не завершена. Текущие правки остаются на экране; не закрывайте его до сохранения или скачивания копии.');}
+      storeBuilderDraft(retainedDraftKey,{...draftNow(),dirty:false});setServerPreview(null);
+    }catch{setRecoveryError('Сверка не завершена. Локальные данные не были заменены; скачайте доступную копию.');}
     finally{savingRef.current=false;setSaving(false);}
   };
 
-  useAiDomainUpdates(trainerId,async()=>{if(!workoutId||dirtyRef.current||savingRef.current||editSession.pending||editSession.conflict)return;const detail=await readWorkoutEditSnapshot(workoutId);if(detail.edit_revision!==editSession.revision)await reviewBuilderServer(false,true);});
+  useAiDomainUpdates(trainerId,async()=>{if(!workoutId||dirtyRef.current||savingRef.current||editSession.pending||editSession.conflict||editSession.journalOnlyRecovery)return;const detail=await readWorkoutEditSnapshot(workoutId);if(detail.edit_revision!==editSession.revision)await reviewBuilderServer(false,true);});
 
   const saveTemplateEntries = async (
     name: string,
@@ -1060,11 +1085,26 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
   };
 
 
+  const builderBlocked=editSession.conflict||editSession.journalOnlyRecovery||editSession.pending?.outcome==='unknown'||editSession.baseline?.status==='completed'||workoutDetailQuery.data?.status==='completed';
   return (
     <div className="cf-workout-screen min-h-screen bg-gray-50">
       <DraftArchiveButton label="Другие черновики на устройстве" prefix={retainedDraftKey+':draft:'} excludeKey={draftSlots.owned(retainedDraftKey)} revision={editRevision} />
       <DraftArchiveButton prefix={'coachflowBuilderDraftArchive:'+trainerId+':'} revision={editRevision} />
-      {(editSession.conflict||editSession.pending?.outcome)&&<aside role="alert" className="m-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><p>Сохранение не подтверждено или тренировка изменена другой сессией. {draftStored&&editSession.recoveryAvailable?'Ваш черновик остаётся на устройстве.':'Локальную копию сохранить не удалось. Не закрывайте экран.'}</p>{!editSession.conflict&&<button disabled={saving} className="btn-ghost text-xs" onClick={()=>void reviewBuilderServer(true)}>Проверить исход запроса и загрузить сохранённое</button>}<button disabled={saving} className="btn-ghost text-xs" onClick={()=>{if(window.confirm('Сохранить текущий черновик отдельно и загрузить серверную версию?'))void reviewBuilderServer();}}>Сверить и загрузить серверную версию</button></aside>}
+      {(editSession.conflict||editSession.pending?.outcome||editSession.journalOnlyRecovery)&&<aside role="alert" className="m-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
+        <p>{editSession.journalOnlyRecovery?(editSession.journalRecoveryCount>1?'Найдено несколько незавершённых запросов. Автоматический выбор запрещён.':!editSession.pending?'Найден незавершённый запрос на создание тренировки. Создавать новую до проверки нельзя. Скачайте журнал.':'Найден незавершённый запрос. Можно проверить именно его исход.'):'Сохранение не подтверждено или тренировка изменена другой сессией.'} {editSession.journalOnlyRecovery?'Полная копия правок может отсутствовать; скачайте журнал.':draftStored&&editSession.recoveryAvailable?'Доступная копия сохранена на устройстве.':'Локальную копию сохранить не удалось. Не закрывайте экран.'}</p>
+        {!editSession.conflict&&editSession.pending&&<button disabled={saving} className="btn-ghost text-xs" onClick={()=>void reviewBuilderServer(true)}>Проверить исход запроса и загрузить сохранённое</button>}
+        {editSession.workoutId&&<button disabled={saving} className="btn-ghost text-xs" onClick={()=>void inspectBuilderServer()}>Посмотреть серверную версию</button>}
+        <button className="btn-ghost text-xs" onClick={downloadBuilderDraft}>Скачать черновик и журнал</button>
+        {recoveryError&&<p role="status">{recoveryError}</p>}
+      </aside>}
+      {builderBlocked&&(editSession.baseline?.status==='completed'||workoutDetailQuery.data?.status==='completed')&&<p role="status" className="m-4 rounded-xl bg-amber-50 p-3 text-xs">Завершённую тренировку нельзя сохранять как план. Откройте «Исправить результаты».</p>}
+      {serverPreview&&<BottomSheet title="Серверная версия (только просмотр)" onClose={()=>setServerPreview(null)}>
+        <p className="mb-2 text-sm">{serverPreview.name} · {serverPreview.status==='completed'?'Завершена':serverPreview.status}</p>
+        {serverPreview.workout_exercises.map(ex=><div key={ex.id} className="border-t py-2 text-xs"><strong>{ex.exercise?.name??'Упражнение'}</strong>
+          {ex.workout_exercise_sets.map(set=><p key={set.id}>{set.set_number}. {formatPerformance(set.weight==null?null:Number(set.weight),set.reps,set.duration_seconds,ex.weight_unit,ex.measurement_type)} · {set.completed?'Выполнен':'Не выполнен'}</p>)}{ex.notes&&<p>{ex.notes}</p>}</div>)}
+        {!serverPreview.workout_exercises.length&&<p className="text-xs">Упражнений нет.</p>}
+        {!editSession.journalOnlyRecovery&&editSession.pending?.outcome!=='unknown'&&<button disabled={saving} className="btn-secondary mt-3 w-full" onClick={()=>{if(window.confirm('Сохранить текущий черновик отдельно и загрузить серверную версию?'))void reviewBuilderServer();}}>Сверить и загрузить серверную версию</button>}
+      </BottomSheet>}
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100">
         <div className="px-4 py-4 flex items-center gap-3">
           {showBackButton && (
@@ -1082,7 +1122,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
                 setShowSaveAsTemplate(true);
               }
             }}
-            disabled={saving || entries.length === 0}
+            disabled={saving || entries.length === 0 || builderBlocked}
             className="btn-primary gap-1.5 text-sm px-3 py-2 shrink-0"
           >
             {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
@@ -1091,6 +1131,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
         </div>
       </div>
 
+      <fieldset disabled={builderBlocked} className="border-0 p-0 m-0 min-w-0">
       <div className="px-4 pt-4">
         <input
           type="text"
@@ -1657,6 +1698,7 @@ export default function WorkoutBuilder({ clientId, workoutId, templateId, schedu
           </div>
         </div>
       )}
+      </fieldset>
     </div>
   );
 }

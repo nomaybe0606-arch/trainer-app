@@ -1,0 +1,120 @@
+
+// Stage 11A: real workoutService and WorkoutEditSession; fake in-browser versioned RPC, no network.
+// This model is evidence of client behavior under specified server outputs, NOT proof of PostgreSQL behavior.
+const receipts=new Map();
+const fail=(code,status,message)=>({data:null,error:{code,message},status});
+const success=data=>({data,error:null,status:200});
+const nextRevision=w=>String(Number(w.edit_revision)+1);
+let injectedFault=null,networkBlocked=false,serverVersion=1;
+audit.serverVersion=v=>{serverVersion=v;};
+audit.fault=(f)=>{injectedFault=f;};
+audit.blockNetwork=(state)=>{networkBlocked=state;};
+audit.rpcLog=[];
+audit.rpc=(name,p={})=>({abortSignal:async(signal)=>{
+  if(name==='workout_save_integrity_contract'){
+    if(networkBlocked)return fail('CF_NETWORK',0,'Injected offline capability read');
+    return serverVersion===1?success(1):fail('PGRST202',404,'Missing new save integrity contract');
+  }
+  if(name==='workout_measurement_contract')return success(44);
+  if(name==='workout_repeat_contract')return success(1);
+  if(name==='begin_workouts'){return success({server_now:new Date().toISOString(),trial_ends_at:null,completion_deadlines:{}});}
+  if(name==='get_workout_edit_snapshot'){if(networkBlocked)return fail('CF_NETWORK',0,'Injected network remains offline');return success(clone(db.get(p.p_workout_id)));}
+  if(name!=='mutate_workout_atomic')throw Error('Unhandled fixture RPC '+name);
+  const c=p.p_command,wid=p.p_workout_id,oid=p.p_operation_id,expected=p.p_expected_revision,pl=clone(p.p_payload);
+  const log={c,oid,expected,payload:pl,phase:'received'};audit.rpcLog.push(log);
+  if(networkBlocked){log.phase='network-blocked';return fail('CF_NETWORK',0,'Injected offline');}
+  const fault=injectedFault&&injectedFault.command===c?injectedFault:null;
+  if(fault&&fault.when==='before'){
+    if(!fault.persist)injectedFault=null;log.phase='rejected-before';return fail(fault.code??'CF_NETWORK',fault.status??0,'Injected rejection before commit');
+  }
+  if(receipts.has(oid)){
+    const r=receipts.get(oid);
+    if(JSON.stringify(r.p)!==JSON.stringify(p))return fail('PT409',409,'nonce mismatch');
+    log.phase='replayed';
+    return success({...clone(r.receipt),replayed:true,snapshot:clone(db.get(wid))});
+  }
+  if(serverVersion===1&&pl.save_integrity_version!=='1'){log.phase='protocol-rejected';return fail('PT426',426,'Update required');}
+  const w=db.get(wid); if(!w||w.edit_revision!==expected){log.phase='conflict';return fail('PT409',409,'revision conflict');}
+  const ex=w.workout_exercises.find(e=>e.id===pl.exercise_id);
+  let result={};
+  if(c==='patch_set'){
+    const s=ex?.workout_exercise_sets.find(s=>s.id===pl.set_id);if(!s)return fail('42501',403,'missing set');s[pl.field]=pl.value;
+  }else if(c==='patch_note'){
+    if(!ex)return fail('42501',403,'missing row');ex.notes=pl.notes;
+  }else if(c==='snapshot'){
+    const all=w.workout_exercises.flatMap(x=>x.workout_exercise_sets),m=new Map(all.map(x=>[x.id,x]));
+    if(pl.sets.length!==all.length||pl.sets.some(s=>!m.has(s.id)))return fail('PT409',409,'snapshot set shape changed');
+    for(const s of pl.sets)Object.assign(m.get(s.id),s);
+    for(const n of pl.notes){const x=w.workout_exercises.find(x=>x.id===n.id);if(!x)return fail('PT409',409,'note id mismatch');x.notes=n.notes;}
+    if(pl.finish){w.status='completed';w.completed_at=new Date().toISOString();}
+  }else if(c==='append_exercise'){
+    const id=crypto.randomUUID(),exercise=library.find(e=>e.id===pl.exercise_id);
+    const row={id,exercise_id:exercise.id,exercise,workout_id:wid,order_index:w.workout_exercises.length,notes:'',rest_seconds:pl.rest??90,group_slot_id:null,group_slot:null,continuation_index:0,round_offset:0,weight_unit:pl.weight_unit??'kg',measurement_type:pl.measurement_type??'reps',prescribed_sets:pl.sets??3,prescribed_reps:pl.reps??10,prescribed_rpe:pl.rpe??null,workout_exercise_sets:Array.from({length:pl.sets??3},(_,k)=>({id:crypto.randomUUID(),workout_exercise_id:id,set_number:k+1,weight:0,reps:pl.reps??10,duration_seconds:null,rpe:pl.rpe??null,variation_value:null,completed:false}))};
+    w.workout_exercises.push(row);result.exercise_id=id;
+  }else if(c==='replace'){
+    if(!ex||ex.exercise_id!==pl.expected_exercise_id)return fail('PT409',409,'identity mismatch');
+    const exercise=library.find(e=>e.id===pl.replacement_id),completed=ex.workout_exercise_sets.filter(s=>s.completed);
+    const values=pl.replacement_values??[];const moving=ex.workout_exercise_sets.filter(s=>!s.completed);if(serverVersion===1&&(values.length!==moving.length||new Set(values.map(v=>v.id)).size!==moving.length||values.some(v=>!moving.some(s=>s.id===v.id))))return fail('23514',400,'Invalid replacement values');
+    if(pl.remaining_only&&completed.length){
+       const id=crypto.randomUUID(),dest={...clone(ex),id,notes:'',exercise_id:exercise.id,exercise,workout_exercise_sets:ex.workout_exercise_sets.filter(s=>!s.completed).map((s,k)=>({...s,workout_exercise_id:id,set_number:k+1}))};
+       ex.workout_exercise_sets=completed;
+       ex.prescribed_sets=completed.length;
+       dest.prescribed_sets=dest.workout_exercise_sets.length;
+       if(ex.group_slot_id){dest.continuation_index=(ex.continuation_index??0)+1;dest.round_offset=(ex.round_offset??0)+completed.length;}
+       w.workout_exercises.splice(w.workout_exercises.indexOf(ex)+1,0,dest);w.workout_exercises.forEach((v,k)=>v.order_index=k);
+       for(const set of dest.workout_exercise_sets){const v=values.find(v=>v.id===set.id);if(v)Object.assign(set,v);}
+       result.exercise_id=id;
+    }else{
+       if(completed.length)return fail('PT409',409,'performed sets protected');
+       ex.exercise_id=exercise.id;ex.exercise=exercise;for(const set of ex.workout_exercise_sets){const v=values.find(v=>v.id===set.id);if(v)Object.assign(set,v);}result.exercise_id=ex.id;
+    }
+  }else if(c==='append_set'){
+    if(!ex)return fail('42501',403,'missing exercise');
+    const s={id:crypto.randomUUID(),workout_exercise_id:ex.id,set_number:ex.workout_exercise_sets.length+1,weight:0,reps:10,duration_seconds:null,rpe:null,variation_value:null,completed:false};ex.workout_exercise_sets.push(s);result.set=clone(s);
+  }else if(c==='delete_set'||c==='delete_history_set'){
+    if(!ex)return fail('42501',403,'missing exercise');const target=ex.workout_exercise_sets.find(s=>s.id===pl.set_id);if(!target)return fail('PT409',409,'missing set');
+    if(c==='delete_set'&&target.completed)return fail('23514',400,'performed set');
+    if(c==='delete_history_set'&&(!pl.confirm_history||JSON.stringify([...pl.expected_set_ids].sort())!==JSON.stringify(ex.workout_exercise_sets.map(s=>s.id).sort())||JSON.stringify([...pl.expected_completed_ids].sort())!==JSON.stringify(ex.workout_exercise_sets.filter(s=>s.completed).map(s=>s.id).sort())))return fail('PT409',409,'stale review');
+    ex.workout_exercise_sets=ex.workout_exercise_sets.filter(s=>s.id!==pl.set_id);ex.workout_exercise_sets.forEach((s,k)=>s.set_number=k+1);
+  }else if(c==='delete_exercise'||c==='delete_history_exercise'){
+    if(!ex)return fail('42501',403,'missing exercise');const rows=w.workout_exercises.filter(row=>ex.group_slot_id?row.group_slot_id===ex.group_slot_id:row.id===ex.id);
+    const ids=rows.map(e=>e.id).sort(),all=rows.flatMap(e=>e.workout_exercise_sets),done=all.filter(s=>s.completed).map(s=>s.id).sort();
+    if(JSON.stringify([...pl.exercise_ids].sort())!==JSON.stringify(ids))return fail('PT409',409,'stale logical row IDs');
+    if(c==='delete_exercise'&&done.length)return fail('23514',400,'performed sets');
+    if(c==='delete_history_exercise'&&(!pl.confirm_history||JSON.stringify([...pl.expected_set_ids].sort())!==JSON.stringify(all.map(s=>s.id).sort())||JSON.stringify([...pl.expected_completed_ids].sort())!==JSON.stringify(done)))return fail('PT409',409,'stale review');
+    w.workout_exercises=w.workout_exercises.filter(e=>!ids.includes(e.id));w.workout_exercises.forEach((e,i)=>e.order_index=i);
+  }else if(c==='reorder'){
+    w.workout_exercises=pl.ids.map((id,k)=>({...w.workout_exercises.find(e=>e.id===id),order_index:k}));
+  }else return fail('23514',400,'unsupported fixture operation '+c);
+  w.edit_revision=nextRevision(w);log.phase='committed';log.applied=w.edit_revision;
+  const receipt={workout_id:wid,operation_id:oid,applied_revision:w.edit_revision,replayed:false,result,snapshot:clone(w)};
+  receipts.set(oid,{p:clone(p),receipt:clone(receipt)});
+  if(fault&&fault.when==='after'){
+    if(!fault.persist)injectedFault=null;
+    if(fault.blockAfter)networkBlocked=true;
+    log.phase='committed-response-lost';
+    return fail(fault.code??'CF_NETWORK',fault.status??0,'Injected lost reply after commit');
+  }
+  return success(receipt);
+}});
+const oldReset=audit.reset;
+audit.reset=async(mode,options={})=>{
+  receipts.clear();audit.rpcLog.length=0;injectedFault=null;networkBlocked=false;serverVersion=1;
+  await oldReset(mode,options);
+};
+audit.setServer=(w)=>{db.set(w.id,clone(w));};
+audit.serverUpdate=(fnText)=>{throw Error('Use explicit server setters');};
+audit.remoteEdit=(value)=>{const w=db.get('a');w.workout_exercises[0].workout_exercise_sets[0].weight=value;w.edit_revision=nextRevision(w);};
+audit.localSlots=()=>Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(k=>k?.startsWith('coachflowWorkoutRecovery:fixture:a:')).map(k=>({key:k,value:JSON.parse(localStorage.getItem(k))}));
+audit.localDirty=()=>audit.localSlots().filter(x=>x.value.dirty&&!x.value.supersededBy);
+audit.clearSafety=()=>pwaSaveSafety.acknowledgeUnsaved();
+audit.seedOldJournal=async(commit=true)=>{
+ const w=db.get('a'),operation={workoutId:'a',expectedRevision:w.edit_revision,operationId:crypto.randomUUID(),command:'append_exercise',payload:{measurement_version:1,exercise_id:'B',sets:1,reps:10,rest:90},outcome:'unknown'};
+ if(commit){serverVersion=0;const reply=await audit.rpc('mutate_workout_atomic',{p_workout_id:'a',p_expected_revision:operation.expectedRevision,p_operation_id:operation.operationId,p_command:operation.command,p_payload:operation.payload}).abortSignal(new AbortController().signal);if(reply.error)throw Error(reply.error.message);serverVersion=1;}
+ localStorage.setItem('coachflowWorkoutOperation:v42:fixture:'+operation.operationId,JSON.stringify({version:42,trainerId:'fixture',operation}));return operation;
+};
+
+
+audit.reopenExistingBuilder=()=>{generation++;root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});root.render(<FixtureMedia><QueryClientProvider client={cache}><div className='cf-app'><WorkoutBuilder key={generation} workoutId='a' clientId='client-a' onNavigate={(screen,args)=>calls.push({navigate:screen,args})}/></div></QueryClientProvider></FixtureMedia>);};
+
+audit.reopenNewBuilderWithOrphan=()=>{const operation={workoutId:null,expectedRevision:null,operationId:crypto.randomUUID(),command:'plan',payload:{measurement_version:1,client_id:'client-a',name:'Earlier unknown create',entries:[]},outcome:'unknown'};localStorage.setItem('coachflowWorkoutOperation:v42:fixture:'+operation.operationId,JSON.stringify({version:42,trainerId:'fixture',operation}));generation++;root.unmount();cache?.clear();root=createRoot(document.getElementById('root'));cache=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});const draft={selectedClientId:'client-a',workoutName:'New unrelated plan',workoutDate:'',workoutTime:'',entries:[{tempId:'new-entry',exercise:library[0],sets:3,reps:10,rpe:null,rest:90,weight:0}],templateName:'',dirty:false,expanded:null};root.render(<FixtureMedia><QueryClientProvider client={cache}><div className='cf-app'><WorkoutBuilder key={generation} initialDraft={draft} onNavigate={(screen,args)=>calls.push({navigate:screen,args})}/></div></QueryClientProvider></FixtureMedia>);};

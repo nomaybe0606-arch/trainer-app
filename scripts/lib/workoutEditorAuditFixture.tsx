@@ -17,28 +17,31 @@ const historyItem = (client, exercise) => audit.ux ? audit.ux.history(exercise)[
 const waitGate = async key => {const gate = gates.get(key); if(gate){gates.delete(key);await gate.promise;}};
 const locate = id => [...db.values()].flatMap(w=>w.workout_exercises).flatMap(e=>e.workout_exercise_sets).find(s=>s.id===id);
 const fetchWorkout = async id => {if(audit.rejectRead){audit.rejectRead=false;throw Error('Injected read failure');}const snapshot=window.auditPgUrl?await backend("/workout?id="+id):clone(db.get(id));calls.push({read:id});await waitGate('read');return snapshot;};
+// Historical UI fixture: nominal receipt shape only. 11B atomicity, nonce replay and database semantics are tested in the dedicated save-integrity suites.
+const acknowledge=(workout,session)=>{workout.edit_revision=String(Number(workout.edit_revision)+1);const snapshot=clone(workout);session?.acceptServer(snapshot);return {snapshot};};
 const service = {
  beginWorkouts: async()=>{calls.push({begin:true});return {server_now:new Date().toISOString(),completion_deadlines:{}};},
  updateWorkoutSetValue:async(id,field,value)=>{calls.push({write:id,field,value});await waitGate('write');if(audit.rejectWrite){audit.rejectWrite=false;throw Error('Injected write failure');}await backend('/write',{id,field,value});Object.assign(locate(id),{[field]:value});},
- replaceWorkoutExercise:async(id,exerciseId,snapshot)=>{const ex=[...db.values()].flatMap(w=>w.workout_exercises).find(e=>e.id===id);if(snapshot.exerciseId!==ex.exercise_id)throw Error('Changed identity');const exercise=library.find(e=>e.id===exerciseId),clear=exercise.variation_type!==ex.exercise.variation_type;if(clear&&audit.rejectWrite){audit.rejectWrite=false;throw Object.assign(Error('Injected atomic reset failure'),{code:'PT409',status:409});}await backend('/replace',{id,exercise,clear});ex.exercise_id=exerciseId;ex.exercise=exercise;if(clear)ex.workout_exercise_sets.forEach(s=>{s.variation_value=null;});if(audit.commitThenReject){audit.commitThenReject=false;if(audit.rejectReadAfterCommit){audit.rejectReadAfterCommit=false;audit.rejectRead=true;}throw Error('Injected response lost after commit');}},
+ replaceWorkoutExercise:async(id,exerciseId,snapshot,session)=>{const workout=[...db.values()].find(w=>w.workout_exercises.some(e=>e.id===id));const ex=workout.workout_exercises.find(e=>e.id===id);if(snapshot.exerciseId!==ex.exercise_id)throw Error('Changed identity');const exercise=library.find(e=>e.id===exerciseId),clear=exercise.variation_type!==ex.exercise.variation_type;if(clear&&audit.rejectWrite){audit.rejectWrite=false;throw Object.assign(Error('Injected atomic reset failure'),{code:'PT409',status:409});}await backend('/replace',{id,exercise,clear});ex.exercise_id=exerciseId;ex.exercise=exercise;if(clear)ex.workout_exercise_sets.forEach(s=>{s.variation_value=null;});for(const set of ex.workout_exercise_sets){const value=snapshot.replacementValues?.find(v=>v.id===set.id);if(value)Object.assign(set,value);}if(audit.commitThenReject){audit.commitThenReject=false;if(audit.rejectReadAfterCommit){audit.rejectReadAfterCommit=false;audit.rejectRead=true;}throw Error('Injected response lost after commit');}acknowledge(workout,session);return id;},
  addWorkoutSet:async(id,n)=>{
    const ex=db.get('a').workout_exercises.find(e=>e.id===id);
    const set={id:crypto.randomUUID(),workout_exercise_id:id,set_number:n,reps:0,weight:0,completed:false,variation_value:null,rpe:null};
    ex.workout_exercise_sets.push(set);return set;
  },
- deleteWorkoutSet:async(id,exId)=>{
+ deleteWorkoutSet:async(id,exId,_remaining,session)=>{
    const ex=db.get('a').workout_exercises.find(e=>e.id===exId);
-   ex.workout_exercise_sets=ex.workout_exercise_sets.filter(s=>s.id!==id).map((s,i)=>({...s,set_number:i+1}));
+   ex.workout_exercise_sets=ex.workout_exercise_sets.filter(s=>s.id!==id).map((s,i)=>({...s,set_number:i+1}));return acknowledge(db.get('a'),session);
  },
- replaceRemainingWorkoutExerciseSets:async(id,exerciseId,order,expected)=>{
+ deleteWorkoutExercise:async(id,ids,session)=>{const w=db.get('a');w.workout_exercises=w.workout_exercises.filter(e=>!(ids??[id]).includes(e.id));w.workout_exercises.forEach((e,i)=>e.order_index=i);return acknowledge(w,session);},
+ replaceRemainingWorkoutExerciseSets:async(id,exerciseId,order,expected,session)=>{
    const workout=db.get('a'),index=order.indexOf(id),ex=workout.workout_exercises[index];
    if(window.auditPgUrl||ex.exercise_id!==expected.exerciseId)throw Error('Invalid split fixture');
-   const next={...ex,id:crypto.randomUUID(),exercise_id:exerciseId,exercise:library.find(row=>row.id===exerciseId)};
+   const next={...ex,id:crypto.randomUUID(),exercise_id:exerciseId,exercise:library.find(row=>row.id===exerciseId),notes:''};
    next.workout_exercise_sets=ex.workout_exercise_sets.filter(row=>!row.completed).map((row,i)=>({...row,set_number:i+1,workout_exercise_id:next.id}));
    ex.workout_exercise_sets=ex.workout_exercise_sets.filter(row=>row.completed);
    workout.workout_exercises.splice(index+1,0,next);
    workout.workout_exercises.forEach((row,i)=>row.order_index=i);
-   return next.id;
+   for(const set of next.workout_exercise_sets){const value=expected.replacementValues?.find(v=>v.id===set.id);if(value)Object.assign(set,value);}acknowledge(workout,session);return next.id;
  },
  saveWorkoutSets:async sets=>{for(const set of sets){for(const field of ['weight','reps','rpe','variation_value','completed'])await backend('/write',{id:set.id,field,value:set[field]});Object.assign(locate(set.id),set);}},
  finishWorkout:async id=>{db.get(id).status='completed';await backend('/finish',{id});},

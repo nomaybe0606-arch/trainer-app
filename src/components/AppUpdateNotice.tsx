@@ -78,8 +78,11 @@ export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, o
   const unsaved = saves.failed > 0 || (saves.dirty > 0 && screen !== 'progression');
   const collapsed = release !== null && deferredBuildId === release;
   if (Capacitor.isNativePlatform() || screen === 'progression' || screen === 'workout-builder' || (!release && !unsaved)) return null;
-  const isSafe = () => !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen(), pwaSaveSafety.getSnapshot())
-    && navigator.onLine && !hasRetainedWorkoutRecovery(window.localStorage);
+  const isSafe = () => {
+    try { return !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen(), pwaSaveSafety.getSnapshot())
+      && navigator.onLine && !hasRetainedWorkoutRecovery(window.localStorage); }
+    catch { return false; } // Storage may be unavailable; never reload without a reliable recovery check.
+  };
   const safe = isSafe() && getUpdateSafety().operations === 0 && !getUpdateSafety().blocked && !getUpdateSafety().locked;
   const apply = () => {
     if (!acquireUpdateLock(isSafe)) {

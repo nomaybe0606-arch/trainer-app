@@ -6,7 +6,7 @@ export function mergeAcknowledgedWorkout(base:WorkoutDetail|null,local:WorkoutSa
  const result=serverWorkoutSnapshot(server);if(!base)return result;
  const old=serverWorkoutSnapshot(base);
  result.exercises=result.exercises.map(remote=>{
-  const prior=old.exercises.find(e=>e.id===remote.id),draft=local.exercises.find(e=>e.id===remote.id);if(!prior||!draft)return remote;
+  const prior=old.exercises.find(e=>e.id===remote.id),draft=local.exercises.find(e=>e.id===remote.id);if(!prior||!draft||prior.exerciseId!==remote.exerciseId||draft.exerciseId!==remote.exerciseId)return remote;
   return{...remote,notes:draft.notes!==prior.notes?draft.notes:remote.notes,sets:remote.sets.map(saved=>{
    const before=prior.sets.find(s=>s.id===saved.id),edited=draft.sets.find(s=>s.id===saved.id);if(!before||!edited)return saved;
    const next={...saved};for(const field of fields){
@@ -40,20 +40,47 @@ export function mergeOwnWorkoutReceipt(local: WorkoutSaveSnapshot, server: Worko
 }
 
 export function sameWorkoutStructure(local:WorkoutSaveSnapshot,server:WorkoutDetail){
- const remote=serverWorkoutSnapshot(server),shape=(s:WorkoutSaveSnapshot)=>JSON.stringify(s.exercises.map(e=>[e.id,e.exerciseId,measurementTypeOf(e.measurementType),e.groupId??null,e.groupSlotId??null,e.sets.map(x=>x.id).sort()]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
- return local.clientId===remote.clientId&&shape(local)===shape(remote);
+ const remote=serverWorkoutSnapshot(server),shape=(s:WorkoutSaveSnapshot)=>JSON.stringify([
+  s.clientId,s.name,s.status,s.scheduledDate,s.scheduledTime?.substring(0,5)||null,
+  s.exercises.map(e=>[e.id,e.exerciseId,measurementTypeOf(e.measurementType),weightUnitOf(e.weightUnit),e.groupId??null,e.groupSlotId??null,e.groupOrder??null,e.continuationIndex??0,e.roundOffset??0,e.restSeconds??90,e.sets.map(x=>[x.id,x.set_number])])
+ ]);
+ return shape(local)===shape(remote);
 }
 export function workoutConflictDifferences(local:WorkoutSaveSnapshot,server:WorkoutDetail){
- const remote=serverWorkoutSnapshot(server),out:{label:string;local:string;server:string}[]=[];const label={weight:'Вес, кг (канонический)',reps:'Повторения',duration_seconds:'Время, сек',rpe:'RPE',variation_value:'Хват / постановка',completed:'Отметка подхода'};
- for(const exercise of local.exercises){const saved=remote.exercises.find(e=>e.id===exercise.id),name=server.workout_exercises.find(e=>e.id===exercise.id)?.exercise?.name??'Упражнение';
-  if(!saved){out.push({label:name,local:'Есть в черновике',server:'Отсутствует'});continue;}
-  if(weightUnitOf(exercise.weightUnit)!==weightUnitOf(saved.weightUnit))out.push({label:name+' · единица веса',local:weightUnitOf(exercise.weightUnit),server:weightUnitOf(saved.weightUnit)});
-  if(measurementTypeOf(exercise.measurementType)!==measurementTypeOf(saved.measurementType))out.push({label:name+' · измерение',local:measurementTypeOf(exercise.measurementType),server:measurementTypeOf(saved.measurementType)});
-  if(exercise.notes!==saved.notes)out.push({label:name+' · комментарий',local:exercise.notes,server:saved.notes});
-  for(const set of exercise.sets){const s=saved.sets.find(x=>x.id===set.id);if(!s){out.push({label:name+' · подход '+set.set_number,local:'Есть в черновике',server:'Отсутствует'});continue;}
-   for(const field of fields)if(JSON.stringify(set[field])!==JSON.stringify(s[field]))out.push({label:name+' · подход '+set.set_number+' · '+label[field],local:formatConflictValue(field,set[field]),server:formatConflictValue(field,s[field])});
+ const remote=serverWorkoutSnapshot(server),out:{label:string;local:string;server:string}[]=[];
+ const label={weight:'Вес, кг (канонический)',reps:'Повторения',duration_seconds:'Время, сек',rpe:'RPE',variation_value:'Хват / постановка',completed:'Отметка подхода'};
+ const text=(value:unknown)=>value==null||value===''?'—':String(value);
+ const diff=(label:string,a:unknown,b:unknown)=>{if((a??null)!==(b??null))out.push({label,local:text(a),server:text(b)});};
+ diff('Название тренировки',local.name,remote.name);diff('Статус',local.status,remote.status);
+ diff('Дата',local.scheduledDate,remote.scheduledDate);diff('Время',local.scheduledTime?.substring(0,5)||null,remote.scheduledTime?.substring(0,5)||null);
+ if(local.clientId!==remote.clientId)out.push({label:'Клиент тренировки',local:'Клиент черновика',server:'Другой клиент'});
+ const exerciseIds=new Set([...local.exercises.map(e=>e.id),...remote.exercises.map(e=>e.id)]);
+ for(const id of exerciseIds){
+  const exercise=local.exercises.find(e=>e.id===id),saved=remote.exercises.find(e=>e.id===id);
+  const remoteName=server.workout_exercises.find(e=>e.id===id)?.exercise?.name||saved?.exerciseId||'Упражнение';
+  const localName=exercise?.exerciseName||(exercise?.exerciseId===saved?.exerciseId?remoteName:exercise?.exerciseId)||'Упражнение';
+  const name=exercise?localName:remoteName;
+  if(!exercise||!saved){out.push({label:name,local:exercise?'Есть в черновике':'Отсутствует',server:saved?'Есть в сохранённой версии':'Отсутствует'});continue;}
+  if(exercise.exerciseId!==saved.exerciseId)out.push({label:'Упражнение изменено',local:localName,server:remoteName});
+  diff(name+' · порядок',local.exercises.indexOf(exercise)+1,remote.exercises.indexOf(saved)+1);
+  diff(name+' · группа',exercise.groupId??null,saved.groupId??null);
+  diff(name+' · позиция в группе',exercise.groupOrder??null,saved.groupOrder??null);
+  diff(name+' · слот группы',exercise.groupSlotId??null,saved.groupSlotId??null);
+  diff(name+' · продолжение',exercise.continuationIndex??0,saved.continuationIndex??0);
+  diff(name+' · смещение подходов',exercise.roundOffset??0,saved.roundOffset??0);
+  diff(name+' · отдых, сек',exercise.restSeconds??90,saved.restSeconds??90);
+  diff(name+' · единица веса',weightUnitOf(exercise.weightUnit),weightUnitOf(saved.weightUnit));
+  diff(name+' · измерение',measurementTypeOf(exercise.measurementType),measurementTypeOf(saved.measurementType));
+  diff(name+' · комментарий',exercise.notes??'',saved.notes??'');
+  const setIds=new Set([...exercise.sets.map(x=>x.id),...saved.sets.map(x=>x.id)]);
+  for(const setId of setIds){
+   const set=exercise.sets.find(x=>x.id===setId),s=saved.sets.find(x=>x.id===setId),number=set?.set_number??s?.set_number??'—';
+   if(!set||!s){out.push({label:name+' · подход '+number,local:set?'Есть в черновике':'Отсутствует',server:s?'Есть в сохранённой версии':'Отсутствует'});continue;}
+   diff(name+' · номер подхода',set.set_number,s.set_number);
+   for(const field of fields)if((set[field]??null)!==(s[field]??null))out.push({label:name+' · подход '+set.set_number+' · '+label[field],local:formatConflictValue(field,set[field]),server:formatConflictValue(field,s[field])});
   }
- }return out;
+ }
+ return out;
 }
 
 function formatConflictValue(field: typeof fields[number], value: unknown) {

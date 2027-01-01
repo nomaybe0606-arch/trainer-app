@@ -46,11 +46,20 @@ export function protectedFetch(fetcher: typeof fetch): typeof fetch {
   };
 }
 export function hasRetainedWorkoutRecovery(storage: Storage) {
-  for (let i=0;i<storage.length;i++) {
+  try { for (let i=0;i<storage.length;i++) {
     const key=storage.key(i);
+    if (key?.startsWith('coachflowWorkoutOperation:v42:')) {
+      // A journal can survive a quota failure or interrupted local confirmation
+      // even when the complete recovery snapshot is absent. Never reload blindly.
+      try {
+        const journal=JSON.parse(storage.getItem(key)??'null');
+        if (!journal?.operation || journal.operation.outcome!=='rejected' || journal.receipt) return true;
+      } catch { return true; }
+      continue;
+    }
     if (!key?.startsWith('coachflowWorkoutRecovery:') && !key?.startsWith('coachflowBuilderDraft:v1:') && !key?.startsWith('coachflowWorkoutAction:')) continue;
     try { const value=JSON.parse(storage.getItem(key)??'null');if(!value?.supersededBy&&(value?.dirty||value?.draft?.dirty||value?.pending||value?.conflict))return true; }
     catch { return true; } // Malformed retained data requires review before a reload.
   }
-  return false;
+  return false; } catch { return true; }
 }

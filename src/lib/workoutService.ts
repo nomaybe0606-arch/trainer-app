@@ -12,6 +12,14 @@ export interface WorkoutPlanInput {workoutId?:string;expectedUpdatedAt?:string|n
 export interface WorkoutSetInput {id:string;weight:number|null;reps:number;duration_seconds?:number|null;rpe:number|null;variation_value:ExerciseVariationValue|null;completed:boolean}
 export interface WorkoutSetRecord extends WorkoutSetInput {set_number:number}
 export type WorkoutSetMutableField='weight'|'reps'|'duration_seconds'|'rpe'|'variation_value'|'completed';
+/** Current persistence contract. A failed/missing handshake never permits a legacy write. */
+export async function requireWorkoutSaveIntegrityContract(){
+ const identity=captureTrainerIdentity();
+ const {data,error,status}=await withWorkoutRequestTimeout(signal=>supabase.rpc('workout_save_integrity_contract').abortSignal(signal));
+ if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
+ if(error&&error.code!=='PGRST202')throw new WorkoutWriteError(error.message,error.code||'CF_NETWORK',status);
+ if(error||data!==1)throw new WorkoutWriteError('Требуется обновление сервера для безопасного сохранения тренировок. Черновик сохранён, изменение не отправлено.','CF_INTEGRITY_REQUIRED',426);
+}
 export async function requireMeasurementContract(){
  const identity=captureTrainerIdentity();
  const{data,error}=await withWorkoutRequestTimeout(signal=>supabase.rpc('workout_measurement_contract').abortSignal(signal));
@@ -29,11 +37,15 @@ export async function beginWorkouts(workoutIds:string[]):Promise<WorkoutStartRes
   const{data,error}=await supabase.from('workouts').select('id').eq('trainer_id',trainerId).in('id',unique);if(error)throw error;
   if(trainerId!==getTrainerId()||data?.length!==unique.length)throw Error('Workout unavailable');return{server_now:null,trial_ends_at:null,completion_deadlines:{}};
  }
+ await requireWorkoutSaveIntegrityContract();
  const{data,error}=await withWorkoutRequestTimeout(signal=>supabase.rpc('begin_workouts',{p_workout_ids:workoutIds}).abortSignal(signal));if(error)throw error;return data as WorkoutStartResult;
 }
 function transportFor(session:WorkoutEditSession){
  const identity=captureTrainerIdentity();if(identity.trainerId!==session.trainerId)throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
  return async(operation:WorkoutWriteOperation):Promise<WorkoutWriteReceipt>=>{
+  if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
+  // Check inside the serialized transport, including exact retries: no old-server fallback.
+  await requireWorkoutSaveIntegrityContract();
   if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Trainer session changed','CF_IDENTITY',401);
   const{data,error,status}=await withWorkoutRequestTimeout(signal=>supabase.rpc('mutate_workout_atomic',{p_workout_id:operation.workoutId,p_expected_revision:operation.expectedRevision,p_operation_id:operation.operationId,p_command:operation.command,p_payload:operation.payload}).abortSignal(signal));
    if(!isTrainerIdentityCurrent(identity))throw new WorkoutWriteError('Session changed after request; confirm original operation','CF_OUTCOME_UNKNOWN');
@@ -58,7 +70,7 @@ function retainedAction(action:string,id:string|null){
  context.retain=state=>{try{if(state.pending||state.conflict)localStorage.setItem(key,JSON.stringify(state));else localStorage.removeItem(key);return true;}catch{return false;}};
  return context;
 }
-function write(session:WorkoutEditSession,command:string,payload:Record<string,unknown>){return session.execute(command,{measurement_version:1,...payload},transportFor(session)).catch(error=>{recordSafeError('WorkoutEditor',error);throw error;});}
+function write(session:WorkoutEditSession,command:string,payload:Record<string,unknown>){return session.execute(command,{measurement_version:1,...payload,save_integrity_version:'1'},transportFor(session)).catch(error=>{recordSafeError('WorkoutEditor',error);throw error;});}
 export function resolveWorkoutPending(session:WorkoutEditSession){return session.retryPending(transportFor(session)).catch(error=>{recordSafeError('WorkoutEditor',error);throw error;});}
 async function scheduleTarget(session:WorkoutEditSession,clientId:string,date:string|null,time:string|null){
  if(!date||!time)return{};const identity=captureTrainerIdentity();
@@ -73,7 +85,7 @@ export async function saveWorkoutPlan(input:WorkoutPlanInput){
   if(error||data!==1)throw new WorkoutWriteError('Для сохранения индивидуального плана требуется обновление сервера M48. Черновик сохранён.','CF_M48_REQUIRED');
  }
  if(input.entries.some(e=>e.weightUnit==='lb'||e.measurementType==='time'||!!e.initialSets?.length))await requireMeasurementContract();
- await ensureTrainerProfile();const session=required(input.editSession);await session.drain().catch(()=>undefined);
+ const session=required(input.editSession);await requireWorkoutSaveIntegrityContract();await ensureTrainerProfile();await session.drain().catch(()=>undefined);
  const time=input.scheduledTime?input.scheduledTime.substring(0,5)+':00':null;
  const r=await write(session,'plan',{...workoutPlanPayload(input),...(session.workoutId?await scheduleTarget(session,input.clientId,input.scheduledDate,time):{})});return r.workout_id;
 }
@@ -85,17 +97,29 @@ export async function updateWorkoutSetValue(setId:string,field:WorkoutSetMutable
 }
 export async function updateWorkoutExerciseNote(exerciseId:string,notes:string,session:WorkoutEditSession){return write(session,'patch_note',{exercise_id:exerciseId,notes,measurement_version:1});}
 export async function addWorkoutSet(workoutExerciseId:string,_setNumber:number,_nextSetCount?:number,session?:WorkoutEditSession){const r=await write(required(session),'append_set',{exercise_id:workoutExerciseId});return r.result.set as unknown as WorkoutSetRecord;}
-export async function deleteWorkoutSet(setId:string,workoutExerciseId:string,_remainingSetIds:string[],session?:WorkoutEditSession){await write(required(session),'delete_set',{exercise_id:workoutExerciseId,set_id:setId});}
+export interface HistoryRemovalConfirmation { expectedSetIds:string[];expectedCompletedIds:string[] }
+export async function deleteWorkoutSet(setId:string,workoutExerciseId:string,_remainingSetIds:string[],session?:WorkoutEditSession,confirmation?:HistoryRemovalConfirmation){
+ return confirmation?write(required(session),'delete_history_set',{exercise_id:workoutExerciseId,set_id:setId,expected_set_ids:confirmation.expectedSetIds,expected_completed_ids:confirmation.expectedCompletedIds,confirm_history:true})
+ :write(required(session),'delete_set',{exercise_id:workoutExerciseId,set_id:setId});
+}
 export async function reorderWorkoutExercises(workoutExerciseIds:string[],session?:WorkoutEditSession){await write(required(session),'reorder',{ids:workoutExerciseIds});}
-interface ReplacementSnapshot {exerciseId:string;setIds:string[];completedSetIds:string[]}
-async function replaceExerciseAtomic(exerciseId:string,replacementId:string,snapshot:ReplacementSnapshot,remainingOnly:boolean,order:string[],session?:WorkoutEditSession){const r=await write(required(session),'replace',{exercise_id:exerciseId,replacement_id:replacementId,expected_exercise_id:snapshot.exerciseId,remaining_only:remainingOnly,order,set_ids:snapshot.setIds,completed_ids:snapshot.completedSetIds});return r.result.exercise_id as string;}
+export type ReplacementValue=Omit<WorkoutSetInput,'completed'>;
+interface ReplacementSnapshot {exerciseId:string;setIds:string[];completedSetIds:string[];replacementValues:ReplacementValue[]}
+async function replaceExerciseAtomic(exerciseId:string,replacementId:string,snapshot:ReplacementSnapshot,remainingOnly:boolean,order:string[],session?:WorkoutEditSession){
+ const s=required(session),completed=new Set(snapshot.completedSetIds),moved=snapshot.setIds.filter(id=>!completed.has(id)),values=snapshot.replacementValues;
+ if((remainingOnly?completed.size===0||moved.length===0:completed.size>0)||!values||values.length!==moved.length||new Set(values.map(v=>v.id)).size!==moved.length||values.some(v=>!moved.includes(v.id)))throw new WorkoutWriteError('Нужно подтвердить точный список невыполненных подходов для замены.','CF_REPLACEMENT_SCOPE',412);
+ const r=await write(s,'replace',{exercise_id:exerciseId,replacement_id:replacementId,expected_exercise_id:snapshot.exerciseId,remaining_only:remainingOnly,order,set_ids:snapshot.setIds,completed_ids:snapshot.completedSetIds,replacement_values:values.map(v=>({...v,duration_seconds:v.duration_seconds??null}))});return r.result.exercise_id as string;
+}
 export function replaceWorkoutExercise(id:string,replacement:string,snapshot:ReplacementSnapshot,session?:WorkoutEditSession){return replaceExerciseAtomic(id,replacement,snapshot,false,[],session);}
 export function replaceRemainingWorkoutExerciseSets(id:string,replacement:string,order:string[],snapshot:ReplacementSnapshot,session?:WorkoutEditSession){return replaceExerciseAtomic(id,replacement,snapshot,true,order,session);}
 export async function addWorkoutExerciseToPlan(workoutId:string,exerciseId:string,_orderIndex:number,defaults:ExerciseMeasurement&{sets:number;reps:number;rpe:number|null;rest:number;weight?:number|null}={sets:3,reps:10,rpe:null,rest:90},session?:WorkoutEditSession){
  if(defaults.measurementType==='time'||defaults.weightUnit==='lb')await requireMeasurementContract();
  const s=required(session);if(s.workoutId!==workoutId)throw Error('Workout identity changed');const r=await write(s,'append_exercise',{exercise_id:exerciseId,...defaults,weight_unit:weightUnitOf(defaults.weightUnit),measurement_type:measurementTypeOf(defaults.measurementType),duration_seconds:defaults.durationSeconds??null});const ex=r.snapshot!.workout_exercises.find(e=>e.id===r.result.exercise_id)!;return{...ex,sets:ex.workout_exercise_sets.map(set=>({...set,weight:set.weight==null?null:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe),variation_value:set.variation_value as ExerciseVariationValue|null}))};
 }
-export async function deleteWorkoutExercise(id:string,_remaining:string[],session?:WorkoutEditSession){await write(required(session),'delete_exercise',{exercise_id:id});}
+export async function deleteWorkoutExercise(id:string,logicalRowIds:string[],session?:WorkoutEditSession,confirmation?:HistoryRemovalConfirmation){
+ return confirmation?write(required(session),'delete_history_exercise',{exercise_id:id,exercise_ids:logicalRowIds,expected_set_ids:confirmation.expectedSetIds,expected_completed_ids:confirmation.expectedCompletedIds,confirm_history:true})
+ :write(required(session),'delete_exercise',{exercise_id:id,exercise_ids:logicalRowIds});
+}
 export async function finishWorkout(workoutId:string,session?:WorkoutEditSession){const s=required(session);await s.drain().catch(()=>undefined);if(s.workoutId!==workoutId||!s.baseline)throw Error('Workout baseline missing');return saveWorkoutSnapshot(s.baseline.workout_exercises.flatMap(e=>e.workout_exercise_sets).map(set=>({...set,weight:set.weight==null?null:Number(set.weight),rpe:set.rpe==null?null:Number(set.rpe)})) as WorkoutSetInput[],s.baseline.workout_exercises.map(e=>({id:e.id,notes:e.notes??''})),true,s);}
 export async function rescheduleWorkout(workoutId:string,date:string,time?:string|null,metadata?:{name?:string},session?:WorkoutEditSession){
  const s=await actionSession(workoutId,session);await s.drain().catch(()=>undefined);const normalized=time===undefined?s.baseline?.scheduled_time??null:time?time.substring(0,5)+':00':null;

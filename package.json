@@ -27,6 +27,7 @@
     "check:exercise-history": "node --experimental-strip-types scripts/check-exercise-history.mjs",
     "check:workout-editor": "node scripts/check-workout-editor-audit.mjs && node --experimental-strip-types scripts/check-workout-editor-history-audit.mjs && node scripts/check-workout-replacement-service.mjs && node scripts/check-variation-picker-visual.mjs",
     "check:workout-editor-db": "node scripts/run-workout-editor-db.mjs",
+    "check:save-integrity": "node --experimental-strip-types scripts/check-stage11b-save-integrity-session.mjs && node scripts/check-stage11b-save-integrity-db.mjs && node scripts/build-workout-save-integrity-ui.mjs && node scripts/check-workout-save-integrity-ui.mjs && node scripts/check-stage11b-save-integrity-e2e.mjs",
     "check:workout-state": "node --experimental-strip-types scripts/check-workout-state.mjs",
     "check:parallel-workouts": "node --experimental-strip-types scripts/check-parallel-workout-groups.mjs",
     "check:production-usage-fixes": "node --experimental-strip-types scripts/check-production-usage-fixes.mjs",
