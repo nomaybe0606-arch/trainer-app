@@ -5109,6 +5109,1300 @@
         "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
       },
       "ownerApprovedAt": "2027-01-01T11:48:55Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000003",
+      "revision": "coachmode-3d-10b1-hammer-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "58932bc55304ea9ed972d76a065abffb8b79dee2157390b53759c6cebcdfdb7b",
+        "start": "493bb3da2f9cbb2e91ce0775323adc35178dc03620807dfe21e0234263460b0d",
+        "end": "4d78cd6ad6bc9f69358204a0c425f0129d389344a81e56e9309138f505c88ec3"
+      },
+      "originalSha256": "3d3c4f313bb6cb33412d8f6f4193a9803cf61dd200be9c07cd509dd4ee9e84db",
+      "provenance": {
+        "sourceManifestSha256": "3d3c4f313bb6cb33412d8f6f4193a9803cf61dd200be9c07cd509dd4ee9e84db",
+        "configManifestSha256": "f8bd4a9b106e5dbedc5446fafcbaf0e4c26189dbefb6cd63aaa59f965095db6e",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000083",
+      "revision": "coachmode-3d-10b1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "08fdf8245a59fbf5e0963aeb8d27c6104144f22d9af802fe16397c6f252d3f8f",
+        "start": "6526ee1e72071fdab7dc536861467cf422be210f44feb88c18d99d3541733bd2",
+        "end": "2c79614f6cb4fd86bd185dde29deafff4110913c5820ca21430165bc65adbd50"
+      },
+      "originalSha256": "6155a49938d628885d23c52b6aefa39fc9cca5be29b46d0d93922c9954578ae5",
+      "provenance": {
+        "sourceManifestSha256": "6155a49938d628885d23c52b6aefa39fc9cca5be29b46d0d93922c9954578ae5",
+        "configManifestSha256": "5856c808b0315a3e138c1b853c6638925a784e26c9bedabbea4f54b863d65a86",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000042",
+      "revision": "coachmode-3d-10b1-r3",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "c30106a606bacc8368a479a1ef1bcf0292c53dfd985a6a096f96912af600de93",
+        "start": "6b571f2105f72acc24c80b822a3a8f05f811820a95f4dd0c8cfecc1992068bed",
+        "end": "658cff0aeebb363d14c772a3c81d7ca9966a4e94dde1c487bd5eb1db1f11a6d6"
+      },
+      "originalSha256": "6155a49938d628885d23c52b6aefa39fc9cca5be29b46d0d93922c9954578ae5",
+      "provenance": {
+        "sourceManifestSha256": "6155a49938d628885d23c52b6aefa39fc9cca5be29b46d0d93922c9954578ae5",
+        "configManifestSha256": "5856c808b0315a3e138c1b853c6638925a784e26c9bedabbea4f54b863d65a86",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000108",
+      "revision": "coachmode-3d-10b1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "a3f647efb170f83dd6ecb90f446c679e3ff9a4e0e4e5eca368269d68d98c6a53",
+        "start": "5c41f1c9b510915f34cbac8a986700644277afbd0a3f8a9d4a34a158da02ad5b",
+        "end": "e9515fac9dc5ba47172e9cb57c4476613a96492bc2c4baecda7d85ef09703085"
+      },
+      "originalSha256": "446ffce5202c5d7351ac11a682087749eac2b310ad7b6261e79a3f44995dd70e",
+      "provenance": {
+        "sourceManifestSha256": "446ffce5202c5d7351ac11a682087749eac2b310ad7b6261e79a3f44995dd70e",
+        "configManifestSha256": "775608e7ef08528019f87988bf4cc6d0dc3b9c955ea0aac6e7f6c94110245866",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "66c8dcfd-eaef-5f34-89ee-bcf2a02a8570",
+      "revision": "coachmode-3d-10b1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "4c3b3c7c5b6a3cf75ccc5d24d21cb96e098b6cfeb77f7f1c77ad1642e4d8a577",
+        "start": "232b9b1bf2ce43f0cd5b4697e61b28e114f6e4bbbed2a26ddd93cd419d78ad2f",
+        "end": "0d2037d3ec7b360ad74d20f78fd30c99436a14724092dd9202fc8f189eed117d"
+      },
+      "originalSha256": "446ffce5202c5d7351ac11a682087749eac2b310ad7b6261e79a3f44995dd70e",
+      "provenance": {
+        "sourceManifestSha256": "446ffce5202c5d7351ac11a682087749eac2b310ad7b6261e79a3f44995dd70e",
+        "configManifestSha256": "775608e7ef08528019f87988bf4cc6d0dc3b9c955ea0aac6e7f6c94110245866",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000002",
+      "revision": "coachmode-3d-10b2-lever-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "0b499042198d9f2985ac12cb2867bf0f79e80ec2759ddf9ac94179b6a6c8b61f",
+        "start": "a89161b15d3e79b1fac488f5ee6089e0df71f51ec105a74ad889f46525b64bdd",
+        "end": "a06fe3c1c95f9db0fe1fc98d8ba1bbf304bb99b828848a98e037fcd20b08fd91"
+      },
+      "originalSha256": "206034850c47f65a20d89cdccf0aec89a0a499f9d9a179fb2e84b1f750cb061b",
+      "provenance": {
+        "sourceManifestSha256": "206034850c47f65a20d89cdccf0aec89a0a499f9d9a179fb2e84b1f750cb061b",
+        "configManifestSha256": "97173b617a09f056691a23f52b71907c684d16c6862ce686768d649c2c880e81",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000099",
+      "revision": "coachmode-3d-10b2-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "9e30e0e933ea3b7f277857b6de6ca3aa5519f88cd70b4c87487db2b969dd343d",
+        "start": "ae4be8e811222cc23d93998c9b50941fe419e6f5736ccb5a9c1428ea4f139580",
+        "end": "cce0333e03633e3f8cff06a97d38774db3bd3a35fe7b2b9b549099032fd49e28"
+      },
+      "originalSha256": "a3b668dedf8e921826da1f7ac28655a175bfe7cbdcf479320cb3c87f814ba795",
+      "provenance": {
+        "sourceManifestSha256": "a3b668dedf8e921826da1f7ac28655a175bfe7cbdcf479320cb3c87f814ba795",
+        "configManifestSha256": "a455fe63661953a51cd418ae7f713114182642ab5f40352ddf75b82caa5f883f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000100",
+      "revision": "coachmode-3d-10b2-lever-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "a203be01178354feb706d044e9c635e199920375b132dc037d68ba1ef7edd5e6",
+        "start": "747fcf451a1d16ff7c5666a1781052f7fe265298efc822636d4585a02ac7ee55",
+        "end": "20d6537f6c016c96930ca0f0039aaeab4f9b325822242aa9d43bb7dfeffb7068"
+      },
+      "originalSha256": "206034850c47f65a20d89cdccf0aec89a0a499f9d9a179fb2e84b1f750cb061b",
+      "provenance": {
+        "sourceManifestSha256": "206034850c47f65a20d89cdccf0aec89a0a499f9d9a179fb2e84b1f750cb061b",
+        "configManifestSha256": "97173b617a09f056691a23f52b71907c684d16c6862ce686768d649c2c880e81",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000016",
+      "revision": "coachmode-3d-10b2-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "9e657f4f2c450f6d76e4f15c291d3d13705b3a0025fb95874ce8b9d79090ce68",
+        "start": "e448492c04648e431027d6bf81aa2595208d260931d23ab55e734ed203d71192",
+        "end": "663211868be0ce0b3f4b7ddb497a55c6487bbc9d8ecfa52d98cf641b8fef0967"
+      },
+      "originalSha256": "a3b668dedf8e921826da1f7ac28655a175bfe7cbdcf479320cb3c87f814ba795",
+      "provenance": {
+        "sourceManifestSha256": "a3b668dedf8e921826da1f7ac28655a175bfe7cbdcf479320cb3c87f814ba795",
+        "configManifestSha256": "a455fe63661953a51cd418ae7f713114182642ab5f40352ddf75b82caa5f883f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "58bce8a0-d602-5182-8ae9-9a7e9c791838",
+      "revision": "coachmode-3d-10b2-lever-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "2e98414a58769a9b16a62ce95a224e608e6db49893208ebfdbe526bae75c7af2",
+        "start": "c17530d10534aa4ddd3ff375675e5b1ce92f233a32b3aa398489ceb65c75ddcc",
+        "end": "9f5df2509f24ee8af66b6f04ac2b32e7fb1f44473d9a2392912ccc8c492ae981"
+      },
+      "originalSha256": "206034850c47f65a20d89cdccf0aec89a0a499f9d9a179fb2e84b1f750cb061b",
+      "provenance": {
+        "sourceManifestSha256": "206034850c47f65a20d89cdccf0aec89a0a499f9d9a179fb2e84b1f750cb061b",
+        "configManifestSha256": "97173b617a09f056691a23f52b71907c684d16c6862ce686768d649c2c880e81",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "87d57dc5-aeda-5e0e-854c-ee7274aec42f",
+      "revision": "coachmode-3d-10b2-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 base assets; original scene",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0. Предварительная иллюстрация.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "cbb4616c579e20bd71a23d432ec3296eb8654947ccaa5ebcc8d29602b63650cd",
+        "start": "1867f0b6e7967c8188f44cdd34c851955875f20125e7f8ab8edf1edc0b65ccea",
+        "end": "91f401eea26ca36394fcd5149db9e42ce3b835d1f5f4977d65a997d2afc66f6b"
+      },
+      "originalSha256": "e511b17b19c8343f5e8a45aa1089b7757f07a1080b6306324a66fc3a77374aa5",
+      "provenance": {
+        "sourceManifestSha256": "e511b17b19c8343f5e8a45aa1089b7757f07a1080b6306324a66fc3a77374aa5",
+        "configManifestSha256": "0f0d39d0e58217afe67ea9ff317d81990aae9f67813bb6bc011f8c9fb036922f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000025",
+      "revision": "coachmode-3d-10b3-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "6df0d8a9d9d8e3ed73ff24b50ffa041d467c372b2100cd69163b346551a13d74",
+        "start": "b1b27dd5292501f69677550710a18c288e89db825ea2c60482ba058a6e426487",
+        "end": "0653f4d6bd615c2086e7970f534077c0711047e727d2f75030c4bb484beb8a2c"
+      },
+      "originalSha256": "b38b9f126adbeae09dc53b980457549987df05879b05d79ff038e9b51b658319",
+      "provenance": {
+        "sourceManifestSha256": "b38b9f126adbeae09dc53b980457549987df05879b05d79ff038e9b51b658319",
+        "configManifestSha256": "aa1390853ad7b0e76de514fa5746146582ed9e2e312da7e1858d425d582279ab",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000063",
+      "revision": "coachmode-3d-10b3-cable-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "44774003aaa8f727b4c698387f3e4d41d697e6fb1fbdfe46b12e864a2bbf25f0",
+        "start": "210c98f8b61c8266a25143ffc22b3a5a332e76729bc462d70f83a861c15d9f5a",
+        "end": "acccb3226087a824c6b3b79a5e56cfc3dd28cb251a2dba21f71c07c2f5944f11"
+      },
+      "originalSha256": "ee799bbbb11e22e28f08185bca90519651cc07bb1252784ed14faa3e228b0b10",
+      "provenance": {
+        "sourceManifestSha256": "ee799bbbb11e22e28f08185bca90519651cc07bb1252784ed14faa3e228b0b10",
+        "configManifestSha256": "c931aa08254622cc94d2fec9f084717743cb71ac720368736b43f8be49dabdde",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000010",
+      "revision": "coachmode-3d-10b3-kettlebell-v2-i1-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "e5ee42720db70bd6c97dfdd29cbb0f5daeeff056e31581cdb63df3948665ef92",
+        "start": "833ff5299b667fc58b9299e151582556b3d534239329e2eba293247f2d9b992a",
+        "end": "039b05b7e01ca4ced0d0caa6684fd661ae66868de71020626350da0cedd4326c"
+      },
+      "originalSha256": "d48a9fba33ecfac11521279ad94a220c4dfab19016a72aeca6a81eab7001e6a8",
+      "provenance": {
+        "sourceManifestSha256": "d48a9fba33ecfac11521279ad94a220c4dfab19016a72aeca6a81eab7001e6a8",
+        "configManifestSha256": "fd777c1ead84b97bb35a74d87088c82d4409810376dd77ee9f14de802472cb62",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000126",
+      "revision": "coachmode-3d-10b3-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "2eb932fdb82573bb541c7bf89ef2abff79809732539c4cacf9c3a3f1f44572bb",
+        "start": "f808be98daa825c80ee268f9e2a91e7cb26f4b616c7b874bd1629ffc0fdd9768",
+        "end": "7f98d0f00d9b30161cbbf86cd75bf5a043054240a58d57127ea98dd34cba7dfd"
+      },
+      "originalSha256": "b38b9f126adbeae09dc53b980457549987df05879b05d79ff038e9b51b658319",
+      "provenance": {
+        "sourceManifestSha256": "b38b9f126adbeae09dc53b980457549987df05879b05d79ff038e9b51b658319",
+        "configManifestSha256": "aa1390853ad7b0e76de514fa5746146582ed9e2e312da7e1858d425d582279ab",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "0454796d-2787-5793-846a-715dda09b591",
+      "revision": "coachmode-3d-10b3-kettlebell-v2-i1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "1d2ce24eddfa7c96d1952080427590edff38a017aedfaf1332f0b6ca433c82df",
+        "start": "ca15bb40f87aa0993d3b37a5d163b56ce9c86f83aad803cf6efbe45184565351",
+        "end": "dca918e8c22d68253aead86a2123e3f67aa9b8fe871decccbde329b3e02adf51"
+      },
+      "originalSha256": "d48a9fba33ecfac11521279ad94a220c4dfab19016a72aeca6a81eab7001e6a8",
+      "provenance": {
+        "sourceManifestSha256": "d48a9fba33ecfac11521279ad94a220c4dfab19016a72aeca6a81eab7001e6a8",
+        "configManifestSha256": "fd777c1ead84b97bb35a74d87088c82d4409810376dd77ee9f14de802472cb62",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "f957e210-6010-50f1-86ef-88454697b440",
+      "revision": "coachmode-3d-10b3-kettlebell-v2-i1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "7c42f4a7be7df0f59807450274509b45ddfe93f460857e897ac992650fed3311",
+        "start": "47f2198bec816be8c6f27bac783eb4b1e9cfbf271ba94421ed626e6b4ff695b6",
+        "end": "b8522b123cb583b4929d577c91af97c28df8468c55720090661d1e421f1abb80"
+      },
+      "originalSha256": "d48a9fba33ecfac11521279ad94a220c4dfab19016a72aeca6a81eab7001e6a8",
+      "provenance": {
+        "sourceManifestSha256": "d48a9fba33ecfac11521279ad94a220c4dfab19016a72aeca6a81eab7001e6a8",
+        "configManifestSha256": "fd777c1ead84b97bb35a74d87088c82d4409810376dd77ee9f14de802472cb62",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000043",
+      "revision": "coachmode-3d-10b4-trx-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "b8bf82f4942b78eb7fe57c8d1612d0561613f35b8ecc47f54ed7532bdeba4f85",
+        "start": "b0eaabf36f3cb133c28256af842d370b1abc0990c0f41ecee8acf34825561356",
+        "end": "ff0be79eb485326da778c9dca9a08c5ca11160bb4eaac2210493b6fc262542f0"
+      },
+      "originalSha256": "21129e19a578c8b414e2af6dfcaf76e1fb1f01c881f3886b38d31c213a76c2b4",
+      "provenance": {
+        "sourceManifestSha256": "21129e19a578c8b414e2af6dfcaf76e1fb1f01c881f3886b38d31c213a76c2b4",
+        "configManifestSha256": "0b8acc571d25b8becc736295122af0a2b64df1b3767f7ebb53bf269da8e187a0",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000004",
+      "revision": "coachmode-3d-10b4-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "d8132f9c74b534aff8f09be40fc5b102a9d09bbc69c749b3e4eca0e1766d20d1",
+        "start": "73abcccaa9578d02ba190c79b6dceb1c051fc370f3f48043561071ff446cdbd1",
+        "end": "1423e02ed8be2e451a8b1283445ca4e3392b841114f199970e324e48586cccf3"
+      },
+      "originalSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+      "provenance": {
+        "sourceManifestSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+        "configManifestSha256": "7925d4ec03f1aee45d9de8136687b7cbcc2459835c35453f105b93cf9e4fb0cc",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000023",
+      "revision": "coachmode-3d-10b4-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "76234e9f06c6c5a76622f32e7bee9150eb5f254b60484f13c5547ef20e592c87",
+        "start": "f7d0f10c4c119c4ef62954efb5713c7c83358e578d7b2e5fc9a08e3fdbbeba6a",
+        "end": "1677f30096df5c758cca2d801ed68b9bd16262ecd939b94f8e7f25c23ecb42d4"
+      },
+      "originalSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+      "provenance": {
+        "sourceManifestSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+        "configManifestSha256": "7925d4ec03f1aee45d9de8136687b7cbcc2459835c35453f105b93cf9e4fb0cc",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000017",
+      "revision": "coachmode-3d-10b4-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "075167e80fe7370e7a091a85fe005251d948e08839a253ce6f223a9eda5f19b5",
+        "start": "2c6dde550c2e8c53da850a5d822c34e687a681b1f1cdf18bb9c7ebcd8336b4c6",
+        "end": "fa06093712c680afc0c205d54fbafc9aa9fbd25e2419fbb019beadc7520a7678"
+      },
+      "originalSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+      "provenance": {
+        "sourceManifestSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+        "configManifestSha256": "7925d4ec03f1aee45d9de8136687b7cbcc2459835c35453f105b93cf9e4fb0cc",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "6c9f96b3-1763-5781-8b7d-285aebfb8e03",
+      "revision": "coachmode-3d-10b4-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "c9c27b34092fd433bbd7fdc1fffd51788898e12cf67aefb80e0acf6d48cae8e6",
+        "start": "ccb46fb2c237c69df30efae8f7ac91d2c24781ed927140ffc344a764a19590d1",
+        "end": "d06152b39bfb9e2b61d4d9017ee75c1beae867d0e249be5e3b3bc26b5c432d23"
+      },
+      "originalSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+      "provenance": {
+        "sourceManifestSha256": "b58c97a36bd3f6c4ae427fe689480d51956989f706c3499613676dd50d7c9dc6",
+        "configManifestSha256": "7925d4ec03f1aee45d9de8136687b7cbcc2459835c35453f105b93cf9e4fb0cc",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "c79c6b9b-b3f3-54bd-8893-4de3a827b1b6",
+      "revision": "coachmode-3d-10b4-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "be56ca3a6bd881f22f0c2779860202935be4a8cf1763927b9322596030aacce8",
+        "start": "5fc5434985f249e8ab9abb7226a3762ac1ecb434f3b31f88526bc852f1a3b81a",
+        "end": "4b4cd2f681f8d55e596f11e8248980f40714e7de079328002c7e5e42b0622f6c"
+      },
+      "originalSha256": "8001f2e4c7b6fd29e1a5cdda690e1684bfc53d88970c0ad6cb74cd4a8e8d5df5",
+      "provenance": {
+        "sourceManifestSha256": "8001f2e4c7b6fd29e1a5cdda690e1684bfc53d88970c0ad6cb74cd4a8e8d5df5",
+        "configManifestSha256": "956a3934eacd6bfae16ea855e1327f2df049cb04d2dd6ee0acb082aaafcf1d40",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000021",
+      "revision": "coachmode-3d-10b5-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "static",
+      "sha256": {
+        "thumb": "1153a22bba03a0204e023ab20490011d9894b9529bfd0df7810390db8ab6fc30",
+        "start": "573c64a5ff9bef44778d7f89ae6d481fbc8c50f6b31f8d64943fe58751646717"
+      },
+      "originalSha256": "36776e84747cb8786518f4dea239a6d1bf69fa443a7ad12598a5c1de05c1b449",
+      "provenance": {
+        "sourceManifestSha256": "36776e84747cb8786518f4dea239a6d1bf69fa443a7ad12598a5c1de05c1b449",
+        "configManifestSha256": "967fcd0eeeecd5904bbd38d4cc35df1965e324d7bee4b35be391f8be7c6db819",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000109",
+      "revision": "coachmode-3d-10b5-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "638c170217dc5800fd5e4fd89adf7b705761de39f23bc287b16774b8c18d6abe",
+        "start": "7fb0c335dec009eb130abd9a191c7f66c3c558ae9b1ebab7d3d8ada6befe6a00",
+        "end": "9b5eb7cfe2d21377cad4c6ee44999bbe37bc9d1adcd32ba2ecf71ce852d27dfe"
+      },
+      "originalSha256": "acb4c9588087db69ae283e75903a073bc727a277b7e9f69ddefe535a44c47b85",
+      "provenance": {
+        "sourceManifestSha256": "acb4c9588087db69ae283e75903a073bc727a277b7e9f69ddefe535a44c47b85",
+        "configManifestSha256": "712a657c6805a947c28b8e7afe02526cf4432493e26722b4e5dede80f91b96a6",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000005",
+      "revision": "coachmode-3d-10b5-bench-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "dbdf791f3714b664629982e49ff930de733cd9c4e9a4764a822e7844605a504f",
+        "start": "70492a5616aa7c3748aa87fb3da7378ee2a732c64a58dc5032e339f4d8f841bd",
+        "end": "f22134a1ef4cee1ca4560ea36ad8fa72d574268d91e9eff696bab144afc5bf49"
+      },
+      "originalSha256": "07509b39d910ef4d2dc476dc6ffea2fb8229879bd53c818519469dd66a0cd7f9",
+      "provenance": {
+        "sourceManifestSha256": "07509b39d910ef4d2dc476dc6ffea2fb8229879bd53c818519469dd66a0cd7f9",
+        "configManifestSha256": "40130dd7cbe3f32c622b7e1f68c5545f2c91e8a820c72a4ec73e1ff0378ede4f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000008",
+      "revision": "coachmode-3d-10b5-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "731a042278be16e8b2fc97983705295fbee6eb9d67c2d29af2c3e3007113fadb",
+        "start": "c1378fb041f6657c67c14a143b3fa67f4ffc570d4715d2dca1902a411af26d7c",
+        "end": "abb74134e7f74053a8ddda4c7fea0211158bfbfad25424736d517e2b89ecbf2f"
+      },
+      "originalSha256": "acb4c9588087db69ae283e75903a073bc727a277b7e9f69ddefe535a44c47b85",
+      "provenance": {
+        "sourceManifestSha256": "acb4c9588087db69ae283e75903a073bc727a277b7e9f69ddefe535a44c47b85",
+        "configManifestSha256": "712a657c6805a947c28b8e7afe02526cf4432493e26722b4e5dede80f91b96a6",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000013",
+      "revision": "coachmode-3d-10b5-prone-v2-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0 research 3D scene. Not an anatomy instruction.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "61d3445772360cd3fbd360fda442627437f3184f74df19300e1783c0f9bcaff9",
+        "start": "30b027efb43327184b84aa35b74b27e016d928970e5e308053523a7f169ada11",
+        "end": "9dbc1c77a56072a7d8423b720a4e24f2a80788dbe1f058fde64a870df24e44a7"
+      },
+      "originalSha256": "0ee15b2943710f95362a71af7ff566e869c73caac478c77287108af3b9300c0f",
+      "provenance": {
+        "sourceManifestSha256": "0ee15b2943710f95362a71af7ff566e869c73caac478c77287108af3b9300c0f",
+        "configManifestSha256": "65a68bd0115df3e301a7ba5fbae0a21e35efe0bc13bb41a40e1799a8b3639276",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "70d432fe-bf62-5e5c-8f4c-79c00d5d6752",
+      "revision": "coachmode-3d-10b5-bench-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "747a226c5f72e7ec782fb87db4fba9ec8eaaadfc71e12effa6c798f2b900b708",
+        "start": "349edf5cb876bad6f1516390868e2ac896f5d478220752286e32a1f9df751980",
+        "end": "4fd0ab2f3a5bebbbcc40fe3829fa050190a4e8a913c25313d33414b1e815ce30"
+      },
+      "originalSha256": "07509b39d910ef4d2dc476dc6ffea2fb8229879bd53c818519469dd66a0cd7f9",
+      "provenance": {
+        "sourceManifestSha256": "07509b39d910ef4d2dc476dc6ffea2fb8229879bd53c818519469dd66a0cd7f9",
+        "configManifestSha256": "40130dd7cbe3f32c622b7e1f68c5545f2c91e8a820c72a4ec73e1ff0378ede4f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "a9002700-faf4-5e49-89ac-9ac15bf8fb04",
+      "revision": "coachmode-3d-10b5-bench-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "b00ebf5a09ffc6a5e54eda7c2cbca24892136b667e40068180b663950f1ef922",
+        "start": "40b29acac7570bcc2a418decaff85b99fcc97999c6a07ff3e0d3dfac8866c8fa",
+        "end": "970be9c6c6682184a7262f9d2a916b5173a73e346fede550193788652aef9509"
+      },
+      "originalSha256": "07509b39d910ef4d2dc476dc6ffea2fb8229879bd53c818519469dd66a0cd7f9",
+      "provenance": {
+        "sourceManifestSha256": "07509b39d910ef4d2dc476dc6ffea2fb8229879bd53c818519469dd66a0cd7f9",
+        "configManifestSha256": "40130dd7cbe3f32c622b7e1f68c5545f2c91e8a820c72a4ec73e1ff0378ede4f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000153",
+      "revision": "coachmode-3d-10b6-cardio-r3",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0. Preliminary illustration; anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "478752d0bc12963b4f2013445fc92155bdacc3c46892bfa19eeb1db9bb9cae88",
+        "start": "f25ad7142f97e67c3af3890475c9798a4daab660745bc8c7001d6ebf14e2824a",
+        "end": "0bcf9e73cafb47f956193d1aecad0aeadd51244c1f0ed60ea756b35e3b0d82d3"
+      },
+      "originalSha256": "fb3208a04fc633471788e51b06da18759b3addbcdc43ae0b40e0bf172b00165c",
+      "provenance": {
+        "sourceManifestSha256": "fb3208a04fc633471788e51b06da18759b3addbcdc43ae0b40e0bf172b00165c",
+        "configManifestSha256": "ffb09caf8b1d7b72a83f4ec03f6bc546f6b19fea593768f1ceb1930d75035f1e",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z",
+      "author": "CoachMode / MakeHuman Community base assets"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000069",
+      "revision": "coachmode-3d-10b6-hangs-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция. Static pose authorized by owner; exercise tracking unchanged.",
+      "displayMode": "static",
+      "sha256": {
+        "thumb": "b833d40bb325388132b0d8897291d6d3d6d42dd45b2f71757388bf81aaccb271",
+        "start": "10a1c4c3d71ed4b33d51609153204bb3c1c788f2fcea4023e71762112a69cbb5"
+      },
+      "originalSha256": "ad49addbf49814c6278b216e8e299afffa8466abb41b753ddef33d22d37b411d",
+      "provenance": {
+        "sourceManifestSha256": "ad49addbf49814c6278b216e8e299afffa8466abb41b753ddef33d22d37b411d",
+        "configManifestSha256": "fb40c5a5dfa797c76cccdc31cff4225924e90d10f9c20c2bd97eddb146b6bdc0",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000120",
+      "revision": "coachmode-3d-10b6-fixed-anchor-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "51626ed22f4e4af467744b21ba6fc0c8b2971a6b817f76e58ff374d2d75341be",
+        "start": "924c697aa57fea03b5e5e368ac1f8c8b12189bed80db842e6a12c76beb1292ef",
+        "end": "87ff63212136a897159d32dd2c24f41723bb5633fd5597cd8c75091eda1cf2d0"
+      },
+      "originalSha256": "16888a3a6b3ece987497a94dac01573603f3dfcee26455a84afe2eec9bde371a",
+      "provenance": {
+        "sourceManifestSha256": "16888a3a6b3ece987497a94dac01573603f3dfcee26455a84afe2eec9bde371a",
+        "configManifestSha256": "38d3148824ac7d60e00158f39ccee7b09ab59aea36c0f48199c3b8fa4497d399",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000029",
+      "revision": "coachmode-3d-10b6-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "93fcca5c489be4a1a212dfba11f98f001e28815b5866fd988aab1c6fc52b8bff",
+        "start": "d832615a4280c7d9c29095bb7330fb6d8bdd322d4f6e1b7a4c5bab6d8506b953",
+        "end": "30f121fe85daa66f8021a5d129518a475f0812b9849b2cbbb91feeb68984356e"
+      },
+      "originalSha256": "eb6e2bee57d357778536ad274148b0f9e77b5ace451f380d1f2c6ee1a444ce3c",
+      "provenance": {
+        "sourceManifestSha256": "eb6e2bee57d357778536ad274148b0f9e77b5ace451f380d1f2c6ee1a444ce3c",
+        "configManifestSha256": "2dc7f8b98e4e4550a6f44d434d07e0741e105f0b8651dc33b55adee82f9bf9f9",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000027",
+      "revision": "coachmode-3d-10b6-fixed-anchor-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "c1768bf28e6abe87b17cac5be7d0c70ece16a41d736d41b53d921d0c96438631",
+        "start": "f6f7d368962a6396f9bf01d76654f85dc3747e5f46d772cb6e7046c46e5e622c",
+        "end": "a9710e68f1319edea4d892be864160dfef1884bb90909fb3b23f410a8d8fc849"
+      },
+      "originalSha256": "16888a3a6b3ece987497a94dac01573603f3dfcee26455a84afe2eec9bde371a",
+      "provenance": {
+        "sourceManifestSha256": "16888a3a6b3ece987497a94dac01573603f3dfcee26455a84afe2eec9bde371a",
+        "configManifestSha256": "38d3148824ac7d60e00158f39ccee7b09ab59aea36c0f48199c3b8fa4497d399",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "cd03f1bb-2ffb-54cb-8fd1-4e21ee685057",
+      "revision": "coachmode-3d-10b6-cardio-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0. Preliminary illustration; anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "54539fe1d56d4e7f436feea6b0c80125cfff5d0416510a58ff8fe2b9e00c480c",
+        "start": "b96768371bedbdf433ca63f063f8c818cf08e02fecc7e5fa85f7872cb326180b",
+        "end": "2ab5c4845063a14752603bc5e48057311c9976b95709c33fffc57f1d0873ef84"
+      },
+      "originalSha256": "fb3208a04fc633471788e51b06da18759b3addbcdc43ae0b40e0bf172b00165c",
+      "provenance": {
+        "sourceManifestSha256": "fb3208a04fc633471788e51b06da18759b3addbcdc43ae0b40e0bf172b00165c",
+        "configManifestSha256": "ffb09caf8b1d7b72a83f4ec03f6bc546f6b19fea593768f1ceb1930d75035f1e",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z",
+      "author": "CoachMode / MakeHuman Community base assets"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000093",
+      "revision": "coachmode-3d-10c1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "f163dc6ee68589e549d0d3d2ff726ff4fac2932f634dff644be49bacbf1bcd22",
+        "start": "8092e24506473d703fbdb628698e6e6bdae6633d4448304926e4220fc07b779d",
+        "end": "139cb7bf0a38638254e7c096dd4c0b944d62907dc223aae36aa6d6c70594552b"
+      },
+      "originalSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+      "provenance": {
+        "sourceManifestSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+        "configManifestSha256": "e873834df4958e48bd79d939ce30db1d637e6c246c42ba08cd7a98e263412648",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000078",
+      "revision": "coachmode-3d-10c1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "8f28dc07446eabbd6b0edb0619b8712e8e7371dd539f4a06597185eceb9dd4be",
+        "start": "2c40af31e3e8ab4299e2e57229fce7569a0c258dc171c463f9d8026f1f7dd220",
+        "end": "36b0ced433f3348fa2f44ce3a567101511ce13e20508683c45ca3b4e58513518"
+      },
+      "originalSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+      "provenance": {
+        "sourceManifestSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+        "configManifestSha256": "e873834df4958e48bd79d939ce30db1d637e6c246c42ba08cd7a98e263412648",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "33333333-3333-4333-8333-000000000020",
+      "revision": "coachmode-3d-10c1-pulldown-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "a8e81e7a937b5b0b9edd1759de6dd7570ba79788998778f4b8be6eae4d87f37c",
+        "start": "a63fc1617738b7ee4435d1ea1ec38ad02dc75151b352040907cc7aa53570e394",
+        "end": "6b7bd27dac79ae65f093e2293d587901289658e431c2a5731d8de1a127dab3ed"
+      },
+      "originalSha256": "8199ec7cc5a931375d6dc148054ba6314d69afed4dd1452ca260d857d9ee62c0",
+      "provenance": {
+        "sourceManifestSha256": "8199ec7cc5a931375d6dc148054ba6314d69afed4dd1452ca260d857d9ee62c0",
+        "configManifestSha256": "82082756b7e7e6bbf4873f22aa5f7be91be4d44199b36cb37a57a407fbbf3d87",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000036",
+      "revision": "coachmode-3d-10c1-pulldown-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "61db38ef22f98a0a4f8e0f6bbb4bda0dcb7743430bd8aac6b51727124e2e0fd1",
+        "start": "2388abc00dda89a296b277dc4347ad9518532ad6f173d54458a977271431a8fa",
+        "end": "424d4c5de23da07c16fa0384f2c3e7586774fc10ff12a33e3a194a0e7b0c9786"
+      },
+      "originalSha256": "8199ec7cc5a931375d6dc148054ba6314d69afed4dd1452ca260d857d9ee62c0",
+      "provenance": {
+        "sourceManifestSha256": "8199ec7cc5a931375d6dc148054ba6314d69afed4dd1452ca260d857d9ee62c0",
+        "configManifestSha256": "82082756b7e7e6bbf4873f22aa5f7be91be4d44199b36cb37a57a407fbbf3d87",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "af36784a-d6f8-5092-84c7-ea26c4c1f8ca",
+      "revision": "coachmode-3d-10c1-pushdown-r3",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0. Preliminary illustration; anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "46a44444084c158dd7dc4bc4e5bb322ca1cc175e0cce259baa4922b13b5b2498",
+        "start": "c509fff590cc055035d5db19d253e3de9a6f4c70ceb0fd11bbc6ebf4ddfbe93d",
+        "end": "0996ce2cc1eabaa9fd90697c84d92abc51869f9148730f9323c7eab3c6e704fe"
+      },
+      "originalSha256": "f37631588764daeeb1c32af029946f9b7664d466b2c6e0c6ad15dc95d0a98db1",
+      "provenance": {
+        "sourceManifestSha256": "f37631588764daeeb1c32af029946f9b7664d466b2c6e0c6ad15dc95d0a98db1",
+        "configManifestSha256": "6b32a4bcb56d0d07f12309ac62d0d57de3c55c2afbfbf4e98d4e7cb021a400de",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z",
+      "author": "CoachMode / MakeHuman Community base assets"
+    },
+    {
+      "exerciseId": "851947d2-c51c-5775-8463-c203b9156c9d",
+      "revision": "coachmode-3d-10c1-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "41885b30d8b14131c6cbcbadd24ba15adaca0405c67a59fff6475febe3983b10",
+        "start": "d496a2915c25ea9b3bb17f576dacfd8b35cd2060546ba177419ad4107b391bee",
+        "end": "1b5a65c03eed8854badfc1297b9a3f67abd61f8c4a0ac3b27257d5a145e83b40"
+      },
+      "originalSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+      "provenance": {
+        "sourceManifestSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+        "configManifestSha256": "e873834df4958e48bd79d939ce30db1d637e6c246c42ba08cd7a98e263412648",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "d8945801-d49b-58c2-8f16-d25ca56159d8",
+      "revision": "coachmode-3d-10c1-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "bd18b6571781ca5251b58c0a6f24e601b192fefdf796648e2873db0ec608e940",
+        "start": "e88c5aa08d163b7b619e6c49e21e080664c8f2d00efda34cfbe549a46d65aee0",
+        "end": "545b15220bc2db13a3e0d1f309ac894bb046b6e8de84f974e521304fefb5d93f"
+      },
+      "originalSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+      "provenance": {
+        "sourceManifestSha256": "6cc330c03c84f8c9b94fc5276037fca1bc20c21b1b9c237a52280bc388c83af9",
+        "configManifestSha256": "e873834df4958e48bd79d939ce30db1d637e6c246c42ba08cd7a98e263412648",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000093",
+      "revision": "coachmode-3d-10c2-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "e717cc6b94fb6cef43b3dbcd09e08ebb234ac5171f2ba7f98897a4277d0ea604",
+        "start": "9c571d43955036214d7f270289bd3f16eda4464b61eeafbc65bccbeb8a25d983",
+        "end": "27fbc72448aa61a81ab467dbff2471118022c294b5f232a712aa6b2eb92faed8"
+      },
+      "originalSha256": "9c866d4dc6d0b0262b4b0895a06927be3272866c42adee7d11256fc5ff8f9e83",
+      "provenance": {
+        "sourceManifestSha256": "9c866d4dc6d0b0262b4b0895a06927be3272866c42adee7d11256fc5ff8f9e83",
+        "configManifestSha256": "97e07ce3fca5cf34788e1be7420281256a39334e7794914abc3e1c4d1c4c7fe0",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000014",
+      "revision": "coachmode-3d-10c2-lowerband-r3",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "34116912b333dd45a2c71250ba57216ea5b280da332793d0e0f32be2373ac95f",
+        "start": "95a1f3b28f5193a5556f09a8e2a9cbc082293d54e5177c0d5b57b8e6c0c8ec58",
+        "end": "1df7c33dcb775e44486d5703c9b9c17cb73bab0114db3abe96fc4a9dc02352c8"
+      },
+      "originalSha256": "a56de58fe13e408985fba0c09bc3abaf3a9ae13cf6cdb626dc7641eb9dbebdcc",
+      "provenance": {
+        "sourceManifestSha256": "a56de58fe13e408985fba0c09bc3abaf3a9ae13cf6cdb626dc7641eb9dbebdcc",
+        "configManifestSha256": "c4a48c9c824f1d4d5d5bea2f005da006749a5a3cc376a09aa368aad7d6f08b1f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000092",
+      "revision": "coachmode-3d-10c2-r1",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode · исследовательская 3D-сцена, базовый меш MPFB CC0. Не анатомическая инструкция.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "28ef648e99e47fe22498c7fd7cebd462224b880aa6dc68f0fc3c6822d3253695",
+        "start": "4e2dadae081403635fab6d5c441adb6081249b5a232e4c7cdfd69efaa3142d66",
+        "end": "9096495050d1ca4fbd364a65963599786b38c574500a96630f9f5f6be3695763"
+      },
+      "originalSha256": "9c866d4dc6d0b0262b4b0895a06927be3272866c42adee7d11256fc5ff8f9e83",
+      "provenance": {
+        "sourceManifestSha256": "9c866d4dc6d0b0262b4b0895a06927be3272866c42adee7d11256fc5ff8f9e83",
+        "configManifestSha256": "97e07ce3fca5cf34788e1be7420281256a39334e7794914abc3e1c4d1c4c7fe0",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000044",
+      "revision": "coachmode-3d-10c2-upper-band-r3",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0. Preliminary illustration; anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "2afb315415e8242cbb250f2698cd1c9eb2a517af169bbce64a07960eb3cb86d5",
+        "start": "c12056ef2e6301d55a46748882b68baf1f6e38ec22d2129c4142a16a0371959c",
+        "end": "6439dddd2dd926efc5c9ea089841a05ada54df1f373e484a924abe17387fb059"
+      },
+      "originalSha256": "0319acc3f70520a4e67637eb2472a676f19b8c9fbae139afde66bff4aec09bfb",
+      "provenance": {
+        "sourceManifestSha256": "0319acc3f70520a4e67637eb2472a676f19b8c9fbae139afde66bff4aec09bfb",
+        "configManifestSha256": "f65a32cb5b5fa16f5e92d75fb903a6d363404c461104cd36c21290eab4df5d9a",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z",
+      "author": "CoachMode / MakeHuman Community base assets"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000042",
+      "revision": "coachmode-3d-10c2-upper-band-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0. Preliminary illustration; anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "0ed1592199abe4524055236e93cfeacbfbb562fe06195480670f185a2aee9795",
+        "start": "98f8ae6997456b1f606494f25f11753031f42687b2067ae6b48fca1dc5d4a813",
+        "end": "54fba44ca19a677ca07aad69fd28cd72e70cdaca7f2341af2e1d836b3ad2611d"
+      },
+      "originalSha256": "0319acc3f70520a4e67637eb2472a676f19b8c9fbae139afde66bff4aec09bfb",
+      "provenance": {
+        "sourceManifestSha256": "0319acc3f70520a4e67637eb2472a676f19b8c9fbae139afde66bff4aec09bfb",
+        "configManifestSha256": "f65a32cb5b5fa16f5e92d75fb903a6d363404c461104cd36c21290eab4df5d9a",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z",
+      "author": "CoachMode / MakeHuman Community base assets"
+    },
+    {
+      "exerciseId": "32b9bd55-d87b-544e-8302-97acd5f3e5ba",
+      "revision": "coachmode-3d-10c2-lowerband-r3",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "6bb4e4416a739d8ee53e0981f09a37a5960617ed0cc2ec3811e6e700d575186a",
+        "start": "b6f414b044580667b362d6a7dc4087463beaad27cc52a26dcfb5b98d6b932e5f",
+        "end": "61e1611ce1762b94872a7860966638985439424f15e22851ed2003c14411a726"
+      },
+      "originalSha256": "a56de58fe13e408985fba0c09bc3abaf3a9ae13cf6cdb626dc7641eb9dbebdcc",
+      "provenance": {
+        "sourceManifestSha256": "a56de58fe13e408985fba0c09bc3abaf3a9ae13cf6cdb626dc7641eb9dbebdcc",
+        "configManifestSha256": "c4a48c9c824f1d4d5d5bea2f005da006749a5a3cc376a09aa368aad7d6f08b1f",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000085",
+      "revision": "coachmode-3d-10c3-r3",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Original CoachMode technical research scene. Not anatomical guarantee.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "3498bc0a151b2a9ba64bed53f97e09e6c0dc3ed0a3c3c948cd83ebf3a1db4c6a",
+        "start": "7549b7b7b1e23565ec978487bc0fe0c2bc3bf64f27c67a3d7fdc5b2ac05cb9f3",
+        "end": "593031a101a22ef33904d0858f7d5e85956fd6d0d801d24611c83624a7d41c49"
+      },
+      "originalSha256": "3c4a9205462b1c35cdc02739374aa87cefc895fcf34b64991fe6d36125ab50f8",
+      "provenance": {
+        "sourceManifestSha256": "3c4a9205462b1c35cdc02739374aa87cefc895fcf34b64991fe6d36125ab50f8",
+        "configManifestSha256": "293d48d8d0241509fa1c646a0bff19cc005bb2e1e5e5219705602b15994ed4e2",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000088",
+      "revision": "coachmode-3d-10c3-kb-rack-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "85c53677246582dc7963526a796b80e973d7c8a3fb768e5a08c3cba831c6e19c",
+        "start": "bd918e85aa991f6bc3c9a383b0836828c91eb177b48592060a0d511cfd8076a3",
+        "end": "b8d1ce6c962e5709cd8977f412fdadac585c05fc62f707144072a54ce6bce576"
+      },
+      "originalSha256": "a0d8fdf186356dd31ba0b834e796185df6ac3ec159800f843e816bdf8a67cbb0",
+      "provenance": {
+        "sourceManifestSha256": "a0d8fdf186356dd31ba0b834e796185df6ac3ec159800f843e816bdf8a67cbb0",
+        "configManifestSha256": "dcabf53520a3fee460f48d0cb4687ccbfa96c636276fe6028182c03b4846c75d",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000053",
+      "revision": "coachmode-3d-10c3-kb-overhead-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode / MPFB CC0. Preliminary illustration; anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "9a20f524d547d668b6ee7197fbdb7e7c31b83f152b2b1b337786d7c143d47e9a",
+        "start": "8266d28c36d81a6580003ba93b7697af91f9f38a61a780e149563f79077ba4b7",
+        "end": "a31f0f6058242b169d29d10413785b1f1c611fd02b436e92f7053355b1ab3972"
+      },
+      "originalSha256": "8bbfbecd2b902986a02ac860ba5a51984258b5895247f02d8ea4b32dd8d180fd",
+      "provenance": {
+        "sourceManifestSha256": "8bbfbecd2b902986a02ac860ba5a51984258b5895247f02d8ea4b32dd8d180fd",
+        "configManifestSha256": "1577c32c5ada5889ccdae7708256f2bd6135e2f64f728494a20bf87abad48d41",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z",
+      "author": "CoachMode / MakeHuman Community base assets"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000077",
+      "revision": "coachmode-3d-10c3-kb-rack-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "9407c584eb1d290e0eef19b5c1f554963a226b5f8dac32242f21ae244ab6b49e",
+        "start": "e526e5d46d3a8e5d856100853ae5b5795781b44339b28ef51071f3a86a75dd49",
+        "end": "438ddd4ffc3a2a3d89d0257348a90c71a58059d0fe35e4250a76bfb156836d9c"
+      },
+      "originalSha256": "a0d8fdf186356dd31ba0b834e796185df6ac3ec159800f843e816bdf8a67cbb0",
+      "provenance": {
+        "sourceManifestSha256": "a0d8fdf186356dd31ba0b834e796185df6ac3ec159800f843e816bdf8a67cbb0",
+        "configManifestSha256": "dcabf53520a3fee460f48d0cb4687ccbfa96c636276fe6028182c03b4846c75d",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
+    },
+    {
+      "exerciseId": "44444444-4444-4444-8444-000000000087",
+      "revision": "coachmode-3d-10c3-kb-rack-r2",
+      "kind": "coachmode-original",
+      "sourceUrl": "https://github.com/makehumancommunity/mpfb2/tree/113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+      "source": "CoachMode original scenes / MPFB CC0 base",
+      "author": "CoachMode / MakeHuman Community base assets",
+      "license": "CC0 1.0 (base assets); original scene rendered for CoachMode",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CoachMode original research scene, MPFB CC0 base. Anatomical review pending.",
+      "displayMode": "two-phase",
+      "sha256": {
+        "thumb": "e0c553dad83509fc1704d3c700f4cd27ba878d666fa6428fc78fbcc152b7460a",
+        "start": "f2a6c02879dbf7ffdb591e7e70f390174bc325233ae71673dc07fd75ee1638b3",
+        "end": "78a78ae21370e90eb46e7cf58aea95da0ab91f3b8327d6581bc568b6250fc5f4"
+      },
+      "originalSha256": "a0d8fdf186356dd31ba0b834e796185df6ac3ec159800f843e816bdf8a67cbb0",
+      "provenance": {
+        "sourceManifestSha256": "a0d8fdf186356dd31ba0b834e796185df6ac3ec159800f843e816bdf8a67cbb0",
+        "configManifestSha256": "dcabf53520a3fee460f48d0cb4687ccbfa96c636276fe6028182c03b4846c75d",
+        "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
+      },
+      "ownerApprovedAt": "2027-01-01T16:30:16Z"
     }
   ],
   "batches": [
@@ -5131,6 +6425,20 @@
       "assetLicenseSource": "https://github.com/makehumancommunity/mpfb2/blob/113dd36d0fc07068651ce4a9b12e9afd437e0f8e/LICENSE.ASSETS.md",
       "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226",
       "count": 156
+    },
+    {
+      "batch": "coachmode-stage10bc-2027-01-01",
+      "ownerApprovedAt": "2027-01-01T16:30:16Z",
+      "candidateIndexSha256": "4cc2a5dc5d17011e6ebfcb93fcd17c4331854e29a2344f4eadc79d0a3ee3c1ee",
+      "assetLicenseSource": "https://github.com/makehumancommunity/mpfb2/blob/113dd36d0fc07068651ce4a9b12e9afd437e0f8e/LICENSE.ASSETS.md",
+      "assetLicenseSha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226",
+      "count": 54,
+      "staticOwnerAuthorization": {
+        "exerciseId": "44444444-4444-4444-8444-000000000069",
+        "revision": "coachmode-3d-10b6-hangs-r1",
+        "displayMode": "static",
+        "trackingUnchanged": true
+      }
     }
   ]
 }
