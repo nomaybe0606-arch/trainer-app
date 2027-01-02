@@ -1,26 +1,19 @@
 import { recordSafeError } from '../lib/diagnostics';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useIsMutating } from '@tanstack/react-query';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
-import { canRestartWebApp, fetchWebRelease, restartWebApp } from '../lib/webAppUpdate';
+import { canRestartWebApp, fetchWebRelease, restartWebApp, formIsOpen } from '../lib/webAppUpdate';
 import { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, inspectRetainedWorkoutRecovery, downloadRetainedWorkoutRecovery } from '../lib/updateSafety';
-import { useTrialBusy } from '../lib/trialActivity';
+import { useTrialBusy, getTrialBusy } from '../lib/trialActivity';
 import { pwaSaveSafety } from '../lib/pwaSaveSafety';
 
 interface Props { screen: string; hasDraft?: boolean; trainerId?: string; onOpenWorkout?: (workoutId: string) => void }
-
-const formIsOpen = () => {
-  const visible = (element: Element) => element.getClientRects().length > 0;
-  const dialog = [...document.querySelectorAll('[role="dialog"], .cf-sheet, .fixed.inset-0')].some(visible);
-  const editing = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]), textarea')]
-    .some(field => visible(field) && !field.readOnly && !field.disabled && Boolean(field.value));
-  return dialog || editing;
-};
 
 export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, onOpenWorkout }: Props) {
   const [release, setRelease] = useState<string | null>(null);
   const [deferredBuildId, setDeferredBuildId] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const queryClient = useQueryClient();
   const mutations = useIsMutating();
   const busy = useTrialBusy();
   useSyncExternalStore(subscribeUpdateSafety, getUpdateSafetyRevision);
@@ -93,7 +86,7 @@ export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, o
   const recovery = () => { try { return inspectRetainedWorkoutRecovery(window.localStorage); } catch { return 'unreadable' as const; } };
   const retained = recovery();
   const isSafe = (preserveRecovery = false) => {
-    try { const state = recovery(); return !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen(), pwaSaveSafety.getSnapshot())
+    try { const state = recovery(); return !busy && !getTrialBusy() && canRestartWebApp(screen, hasDraft, Math.max(mutations, queryClient.isMutating()), formIsOpen(), pwaSaveSafety.getSnapshot())
       && navigator.onLine && (state === 'none' || (preserveRecovery && state === 'retained')); }
     catch { return false; }
   };
@@ -130,7 +123,7 @@ export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, o
         ? 'Повторите сохранение. Структурные изменения нужно проверить в тренировке — автоматически они не повторяются.'
         : safe && !blocked ? 'Применится после перезапуска интерфейса.' : (safeRecovery || retained === 'unreadable') ? recoveryMessage : 'Завершите сохранение, закройте формы и проверьте подключение.'}</p></div>
     {release &&
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       {safeRecovery ? <button className="btn-primary text-xs" onClick={() => apply(true)}>Обновить, сохранив черновики</button> : <button className="btn-primary text-xs" onClick={() => apply()} disabled={!safe}>Обновить</button>}
       {trainerId && retained !== 'none' && <button className="btn-ghost text-xs" onClick={exportRecovery}>Скачать черновики</button>}
       <button className="btn-ghost text-xs" onClick={() => setDeferredBuildId(release)} disabled={getUpdateSafety().locked}>Позже</button>

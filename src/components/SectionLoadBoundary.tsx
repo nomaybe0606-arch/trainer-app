@@ -3,10 +3,11 @@ import { recordSafeError } from '../lib/diagnostics';
 import { startupStage } from '../lib/startupStage';
 import { acquireUpdateLock, releaseUpdateLock, inspectRetainedWorkoutRecovery, downloadRetainedWorkoutRecovery } from '../lib/updateSafety';
 import { pwaSaveSafety } from '../lib/pwaSaveSafety';
-import { restartWebApp } from '../lib/webAppUpdate';
+import { restartWebApp, canRestartWebApp, formIsOpen } from '../lib/webAppUpdate';
 import { Capacitor } from '@capacitor/core';
+import { getTrialBusy } from '../lib/trialActivity';
 
-export default class SectionLoadBoundary extends Component<{ children: ReactNode; hasDraft?: boolean; trainerId?: string }, { failed: boolean; blocked: boolean }> {
+export default class SectionLoadBoundary extends Component<{ children: ReactNode; screen: string; getMutationCount: () => number; hasDraft?: boolean; trainerId?: string }, { failed: boolean; blocked: boolean }> {
   state = { failed: false, blocked: false };
   static getDerivedStateFromError() { return { failed: true, blocked: false }; }
   componentDidCatch(error: Error) { recordSafeError('Startup', error); startupStage('ошибка открытия раздела'); }
@@ -14,7 +15,7 @@ export default class SectionLoadBoundary extends Component<{ children: ReactNode
   private restart = (preserveRecovery: boolean) => {
     const safe = () => {
       const saves = pwaSaveSafety.getSnapshot(), retained = this.recovery();
-      return !this.props.hasDraft && !saves.pending && !saves.failed && !saves.dirty && navigator.onLine
+      return !getTrialBusy() && canRestartWebApp(this.props.screen, Boolean(this.props.hasDraft), this.props.getMutationCount(), formIsOpen(), saves) && navigator.onLine
         && (retained === 'none' || (preserveRecovery && !Capacitor.isNativePlatform() && retained === 'retained'));
     };
     if (!acquireUpdateLock(safe)) { this.setState({ blocked: true }); return; }
@@ -25,7 +26,7 @@ export default class SectionLoadBoundary extends Component<{ children: ReactNode
     if (!this.state.failed) return this.props.children;
     const retained = this.recovery();
     const saves = pwaSaveSafety.getSnapshot();
-    const liveDraft = this.props.hasDraft || saves.pending || saves.failed || saves.dirty;
+    const liveDraft = this.props.hasDraft || saves.pending || saves.failed || saves.dirty || this.props.getMutationCount() > 0 || getTrialBusy() || formIsOpen();
     const webRecovery = !Capacitor.isNativePlatform() && retained === 'retained' && !liveDraft;
     return <div role="alert" className="mx-auto max-w-lg space-y-3 p-6 text-gray-900">
       <p>Раздел не загрузился. Возможно, вышла новая версия. Данные аккаунта не удалены.</p>

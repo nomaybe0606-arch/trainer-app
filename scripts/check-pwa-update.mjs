@@ -143,7 +143,7 @@ const storage = { get length(){return storageValues.size},key:i=>[...storageValu
 const guardedReload = callback => { assert.equal(getUpdateSafety().locked,true);callback();releaseUpdateLock(); };
 const guard = { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, hasRetainedWorkoutRecovery, inspectRetainedWorkoutRecovery, downloadRetainedWorkoutRecovery };
 const clickUpdate = () => runInNewContext(ts.transpileModule(apply + '\napply();',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText, {
-  ...guard, busy:false, canRestartWebApp, restartWebApp:()=>guardedReload(()=>{reloads++;}), screen: 'clients', hasDraft: false, mutations: 0, formIsOpen: () => false,
+  ...guard, busy:false, getTrialBusy:()=>false, queryClient:{isMutating:()=>0}, canRestartWebApp, restartWebApp:()=>guardedReload(()=>{reloads++;}), screen: 'clients', hasDraft: false, mutations: 0, formIsOpen: () => false,
   pwaSaveSafety: registry, navigator: { onLine: online }, setBlocked: () => { blocked++; },
   window: { localStorage:storage,location: { reload: () => guardedReload(()=>{reloads++;}) } },
 });
@@ -161,7 +161,7 @@ for (const [draft, mutations, form] of [[true, 0, false], [false, 1, false], [fa
 // Render the real component with a minimal hook/JSX harness. Exercise the actual
 // Later and compact Update handlers, polling, and lifecycle callbacks.
 const hookState = [], effects = [], listeners = new Map();
-let hookIndex = 0, mounted = false, poll, clock = 100_000, noticeReloads = 0;
+let hookIndex = 0, mounted = false, poll, clock = 100_000, noticeReloads = 0, queryMutations = 0;
 let nextRelease = { app: 'coachflow', buildId: 'notice-release-one' };
 const jsx = (type, props) => ({ type, props });
 const hooks = {
@@ -175,13 +175,13 @@ const hooks = {
 };
 const modules = {
   react: hooks, 'react/jsx-runtime': { jsx, jsxs: jsx },
-  '@tanstack/react-query': { useIsMutating: () => 0 },
+  '@tanstack/react-query': { useIsMutating: () => 0, useQueryClient:()=>({isMutating:()=>queryMutations}) },
   '@capacitor/core': { Capacitor: { isNativePlatform: () => false } },
-  '../lib/webAppUpdate': { canRestartWebApp, fetchWebRelease, restartWebApp:()=>guardedReload(()=>{noticeReloads++;}) },
+  '../lib/webAppUpdate': { canRestartWebApp, fetchWebRelease, formIsOpen:()=>false, restartWebApp:()=>guardedReload(()=>{noticeReloads++;}) },
   '../lib/diagnostics': { recordSafeError:()=>{} },
   '../lib/pwaSaveSafety': { pwaSaveSafety: registry },
   '../lib/updateSafety': guard,
-  '../lib/trialActivity': { useTrialBusy:()=>false },
+  '../lib/trialActivity': { useTrialBusy:()=>false, getTrialBusy:()=>false },
 };
 const exports = {};
 runInNewContext(ts.transpileModule(notice.replace('import.meta.env.PROD', 'true'), {
@@ -247,7 +247,7 @@ assert.ok(button(renderNotice(), 'Позже'));
 // normal and stale click paths remain guarded, and storage is byte-identical.
 const rawDraft=JSON.stringify({dirty:true,exercises:[{weight:88}]});
 storageValues.set('coachflowWorkoutRecovery:trainer:workout',rawDraft);
-let preserve=button(renderNotice(),'Обновить, сохранив черновики');assert.ok(preserve&&!preserve.props.disabled);
+let preserve=button(renderNotice(),'Обновить, сохранив черновики');assert.ok(preserve&&!preserve.props.disabled);queryMutations=1;preserve.props.onClick();assert.equal(noticeReloads,2,'A stale recovery button cannot race a new React Query mutation');queryMutations=0;
 const hold=deferred(), pending=sets.enqueue('preserve-race',()=>hold.promise);
 preserve.props.onClick();assert.equal(noticeReloads,2,'A stale recovery button cannot race an in-flight write');
 hold.resolve();await pending;

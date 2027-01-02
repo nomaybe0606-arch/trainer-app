@@ -35,3 +35,11 @@ export function freshWebAppUrl(current: string, marker: string) {
 export function restartWebApp() {
   window.location.replace(freshWebAppUrl(window.location.href, `${Date.now()}-${Math.random().toString(36).slice(2,8)}`));
 }
+/** Live DOM condition shared by the notice and emergency section recovery. */
+export const formIsOpen = () => {
+  const visible = (element: Element) => element.getClientRects().length > 0;
+  const dialog = [...document.querySelectorAll('[role="dialog"], .cf-sheet, .fixed.inset-0')].some(visible);
+  const editing = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]), textarea')]
+    .some(field => visible(field) && !field.readOnly && !field.disabled && Boolean(field.value));
+  return dialog || editing;
+};

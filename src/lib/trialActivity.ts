@@ -9,6 +9,7 @@ export function useTrialActivity(busy: boolean) {
     return () => { if (blockers.delete(id)) emit(); };
   }, [id, busy]);
 }
+export const getTrialBusy = () => blockers.size > 0;
 export function useTrialBusy() {
-  return useSyncExternalStore(fn => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => blockers.size > 0);
+  return useSyncExternalStore(fn => { listeners.add(fn); return () => { listeners.delete(fn); }; }, getTrialBusy);
 }

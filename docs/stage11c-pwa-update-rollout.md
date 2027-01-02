@@ -14,3 +14,4 @@
 
 ## Release gate
 Сначала убедиться что main от 84fcd43 (без других пользовательских изменений). Только frontend; не запускать M52, не менять Supabase/RLS/SMTP/регистрацию. После Timeweb проверить build ID, manifest, все предыдущие asset SHA/Content-Type, новую публичную оболочку, реальные данные только read-only. Проверка iPhone — новый открытый документ и следующая смена версии без очистки данных.
+Astra gate P1 closed: shared live formIsOpen + canRestartWebApp + actual QueryClient.isMutating + busy for both update paths; stale-render mutation and form race tested. Exact patch export via git --output (full-index binary), UTF-8 strict and tree equality verified.
