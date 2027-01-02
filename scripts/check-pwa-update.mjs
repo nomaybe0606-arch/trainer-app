@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, hasRetainedWorkoutRecovery } from '../src/lib/updateSafety.ts';
+import { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, hasRetainedWorkoutRecovery, inspectRetainedWorkoutRecovery, downloadRetainedWorkoutRecovery } from '../src/lib/updateSafety.ts';
 import { SaveSafetyRegistry, PwaTrackedSaveQueue } from '../src/lib/pwaSaveSafety.ts';
 import { canRestartWebApp, fetchWebRelease, parseWebRelease } from '../src/lib/webAppUpdate.ts';
 
@@ -136,14 +136,14 @@ assert.equal(allowed(), false); registry.acknowledgeUnsaved(); assert.equal(allo
 
 // Run the actual Update click handler with a stale render followed by a new save.
 const notice = await read('src/components/AppUpdateNotice.tsx');
-const apply = notice.slice(notice.indexOf('const isSafe ='), notice.indexOf('const unsavedWorkout'));
+const apply = notice.slice(notice.indexOf('const recovery ='), notice.indexOf('const unsavedWorkout'));
 let reloads = 0, blocked = 0, online = true;
 const storageValues = new Map();
 const storage = { get length(){return storageValues.size},key:i=>[...storageValues.keys()][i]??null,getItem:k=>storageValues.get(k)??null };
 const guardedReload = callback => { assert.equal(getUpdateSafety().locked,true);callback();releaseUpdateLock(); };
-const guard = { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, hasRetainedWorkoutRecovery };
-const clickUpdate = () => runInNewContext(apply + '\napply();', {
-  ...guard, busy:false, canRestartWebApp, screen: 'clients', hasDraft: false, mutations: 0, formIsOpen: () => false,
+const guard = { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, hasRetainedWorkoutRecovery, inspectRetainedWorkoutRecovery, downloadRetainedWorkoutRecovery };
+const clickUpdate = () => runInNewContext(ts.transpileModule(apply + '\napply();',{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText, {
+  ...guard, busy:false, canRestartWebApp, restartWebApp:()=>guardedReload(()=>{reloads++;}), screen: 'clients', hasDraft: false, mutations: 0, formIsOpen: () => false,
   pwaSaveSafety: registry, navigator: { onLine: online }, setBlocked: () => { blocked++; },
   window: { localStorage:storage,location: { reload: () => guardedReload(()=>{reloads++;}) } },
 });
@@ -177,7 +177,8 @@ const modules = {
   react: hooks, 'react/jsx-runtime': { jsx, jsxs: jsx },
   '@tanstack/react-query': { useIsMutating: () => 0 },
   '@capacitor/core': { Capacitor: { isNativePlatform: () => false } },
-  '../lib/webAppUpdate': { canRestartWebApp, fetchWebRelease },
+  '../lib/webAppUpdate': { canRestartWebApp, fetchWebRelease, restartWebApp:()=>guardedReload(()=>{noticeReloads++;}) },
+  '../lib/diagnostics': { recordSafeError:()=>{} },
   '../lib/pwaSaveSafety': { pwaSaveSafety: registry },
   '../lib/updateSafety': guard,
   '../lib/trialActivity': { useTrialBusy:()=>false },
@@ -242,6 +243,19 @@ nextRelease = { app: 'coachflow', buildId: 'notice-release-two' };
 clock += 300_000; poll(); await tick();
 assert.equal(renderNotice().props['data-compact'], undefined, 'A different build shows the full notice');
 assert.ok(button(renderNotice(), 'Позже'));
+// A durable draft is not in-flight memory. Explicit preserving navigation is safe;
+// normal and stale click paths remain guarded, and storage is byte-identical.
+const rawDraft=JSON.stringify({dirty:true,exercises:[{weight:88}]});
+storageValues.set('coachflowWorkoutRecovery:trainer:workout',rawDraft);
+let preserve=button(renderNotice(),'Обновить, сохранив черновики');assert.ok(preserve&&!preserve.props.disabled);
+const hold=deferred(), pending=sets.enqueue('preserve-race',()=>hold.promise);
+preserve.props.onClick();assert.equal(noticeReloads,2,'A stale recovery button cannot race an in-flight write');
+hold.resolve();await pending;
+preserve=button(renderNotice(),'Обновить, сохранив черновики');preserve.props.onClick();
+assert.equal(noticeReloads,3);assert.equal(storageValues.get('coachflowWorkoutRecovery:trainer:workout'),rawDraft);
+assert.equal(button(renderNotice('clients',true),'Обновить, сохранив черновики'),undefined,'Live builder state cannot be reloaded');
+storageValues.set('coachflowWorkoutOperation:v42:trainer:bad','{broken');assert.equal(button(renderNotice(),'Обновить, сохранив черновики'),undefined,'Malformed recovery blocks navigation');
+assert.equal(button(renderNotice(),'Обновить').props.disabled,true);storageValues.clear();
 for (const cleanup of cleanups) cleanup?.();
 const styles = await read('src/design-system.css');
 assert.match(styles, /\.cf-update-notice\[data-compact=true\] \{ position: relative;[\s\S]*?104px \+ var\(--cf-safe-bottom/,

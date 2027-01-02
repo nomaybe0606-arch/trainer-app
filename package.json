@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "dev:host": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && node scripts/retain-web-release.mjs",
+    "build:local": "vite build",
     "db:bundle": "node scripts/generate-migration-bundle.mjs",
     "db:rehearsal-bundles": "node scripts/generate-hosted-rehearsal-bundles.mjs",
     "db:phase1c-bundle": "node scripts/generate-phase1c-rehearsal-bundle.mjs",
@@ -38,7 +39,7 @@
     "check:domain": "npm run check:exercise-search && npm run check:exercise-similarity && npm run check:exercise-library && npm run check:exercise-history && npm run check:workout-state",
     "ios:sync": "cap sync ios",
     "icons:generate": "node scripts/generate-app-icons.mjs",
-    "android:sync": "npm run build && cap sync android",
+    "android:sync": "npm run build:local && cap sync android",
     "android:open": "cap open android",
     "android:debug": "npm run android:sync && node scripts/build-android-debug.mjs",
     "check:android-pwa": "node --experimental-strip-types scripts/check-android-pwa.mjs",

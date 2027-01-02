@@ -45,21 +45,44 @@ export function protectedFetch(fetcher: typeof fetch): typeof fetch {
     } catch (error) { finish(); throw error; }
   };
 }
-export function hasRetainedWorkoutRecovery(storage: Storage) {
-  try { for (let i=0;i<storage.length;i++) {
-    const key=storage.key(i);
-    if (key?.startsWith('coachflowWorkoutOperation:v42:')) {
-      // A journal can survive a quota failure or interrupted local confirmation
-      // even when the complete recovery snapshot is absent. Never reload blindly.
-      try {
-        const journal=JSON.parse(storage.getItem(key)??'null');
-        if (!journal?.operation || journal.operation.outcome!=='rejected' || journal.receipt) return true;
-      } catch { return true; }
-      continue;
+const recoveryKey = (key: string) => key.startsWith('coachflowWorkoutRecovery:') || key.startsWith('coachflowBuilderDraft:v1:') || key.startsWith('coachflowWorkoutAction:') || key.startsWith('coachflowWorkoutOperation:v42:');
+export type RetainedRecoveryState = 'none' | 'retained' | 'unreadable';
+/** Inspect only recovery records, never auth. The exact strings stay in localStorage. */
+export function inspectRetainedWorkoutRecovery(storage: Storage): RetainedRecoveryState {
+  try {
+    let retained = false;
+    for (let i=0;i<storage.length;i++) {
+      const key=storage.key(i);
+      if (!key || !recoveryKey(key)) continue;
+      const raw=storage.getItem(key);
+      if (raw===null) return 'unreadable';
+      const value=JSON.parse(raw);
+      if (!value || typeof value!=='object' || Array.isArray(value)) return 'unreadable';
+      if (key.startsWith('coachflowWorkoutOperation:v42:')) {
+        if (!value.operation || typeof value.operation!=='object') return 'unreadable';
+        if (value.operation.outcome!=='rejected' || value.receipt) retained=true;
+      } else if (!value.supersededBy&&(value.dirty||value.draft?.dirty||value.pending||value.conflict)) retained=true;
+      if (storage.getItem(key)!==raw) return 'unreadable';
     }
-    if (!key?.startsWith('coachflowWorkoutRecovery:') && !key?.startsWith('coachflowBuilderDraft:v1:') && !key?.startsWith('coachflowWorkoutAction:')) continue;
-    try { const value=JSON.parse(storage.getItem(key)??'null');if(!value?.supersededBy&&(value?.dirty||value?.draft?.dirty||value?.pending||value?.conflict))return true; }
-    catch { return true; } // Malformed retained data requires review before a reload.
-  }
-  return false; } catch { return true; }
+    return retained?'retained':'none';
+  } catch { return 'unreadable'; }
+}
+export function hasRetainedWorkoutRecovery(storage: Storage) {
+  return inspectRetainedWorkoutRecovery(storage)!=='none';
+}
+/** An explicit local download only; no payload logging, upload, deletion or rewriting. */
+export function downloadRetainedWorkoutRecovery(storage: Storage, trainerId: string): boolean {
+  try {
+    if (!trainerId) return false;
+    const records: Record<string,string> = Object.create(null);
+    for(let i=0;i<storage.length;i++) {
+      const key=storage.key(i); if(!key||!recoveryKey(key)||!['coachflowWorkoutRecovery:','coachflowBuilderDraft:v1:','coachflowWorkoutAction:','coachflowWorkoutOperation:v42:'].some(prefix=>key.startsWith(prefix+trainerId+':')))continue;
+      const value=storage.getItem(key); if(value!==null)records[key]=value;
+    }
+    if (!Object.keys(records).length)return false;
+    const url=URL.createObjectURL(new Blob([JSON.stringify({format:'coachmode-recovery-export-v1',records},null,2)],{type:'application/json'}));
+    const link=document.createElement('a'); link.href=url; link.download='CoachMode-черновики.json'; document.body.append(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
+    return true;
+  } catch { return false; }
 }

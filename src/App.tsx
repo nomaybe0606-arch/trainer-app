@@ -435,11 +435,11 @@ function AuthenticatedApp() {
   const trialBlocked = Object.values(workoutDrafts).some(draft => draft.dirty || draft.entries.length > 0)
     || Object.values(tabMemory).some(route => route.screen === 'progression'
       && queryClient.getQueryData<WorkoutDetail>(workoutDetailQueryKey(activeTrainerId,route.data.workoutId ?? ''))?.status !== 'completed');
-  if (screen === 'landing') return <><SectionLoadBoundary><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense></SectionLoadBoundary><AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} /></>;
+  if (screen === 'landing') return <><SectionLoadBoundary key={screen} hasDraft={hasDraft || showPrivacy} trainerId={activeTrainerId}><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense></SectionLoadBoundary><AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} /></>;
 
   return (
     <div key={activeTrainerId || 'anonymous'} className="cf-app">
-      <SectionLoadBoundary><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense></SectionLoadBoundary>
+      <SectionLoadBoundary key={screen} hasDraft={hasDraft || showPrivacy} trainerId={activeTrainerId}><Suspense fallback={<div className="p-6 text-sm text-gray-600">Загружаем раздел…</div>}>{renderScreen()}</Suspense></SectionLoadBoundary>
       {showPrivacy && <PrivacyOverlay origin={screen} onClose={() => setShowPrivacy(false)} />}
       <AppUpdateNotice trainerId={activeTrainerId} onOpenWorkout={workoutId => navigate('progression', { workoutId, clientId: '' })} screen={showPrivacy ? 'privacy' : screen} hasDraft={hasDraft || showPrivacy} /><NativeOtaNotice screen={screen} hasDraft={trialBlocked || showPrivacy} />
       <TrialNotice trainerId={activeTrainerId} blocked={showPrivacy || trialBlocked || appMode === 'admin' || !['dashboard','clients','settings','subscription'].includes(screen)} />

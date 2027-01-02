@@ -25,3 +25,13 @@ export function canRestartWebApp(screen: string, hasDraft: boolean, mutationCoun
   return !hasDraft && mutationCount === 0 && !formOpen && !saves.pending && !saves.failed && !saves.dirty
     && ['dashboard', 'clients', 'settings', 'templates', 'landing', 'public', 'privacy', 'login'].includes(screen);
 }
+
+/** A fresh same-origin navigation, rather than a potentially cached iOS reload. */
+export function freshWebAppUrl(current: string, marker: string) {
+  const url = new URL(current);
+  url.searchParams.set('cm_update', marker);
+  return url.href;
+}
+export function restartWebApp() {
+  window.location.replace(freshWebAppUrl(window.location.href, `${Date.now()}-${Math.random().toString(36).slice(2,8)}`));
+}

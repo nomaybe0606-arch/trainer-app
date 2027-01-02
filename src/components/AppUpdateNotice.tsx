@@ -2,8 +2,8 @@ import { recordSafeError } from '../lib/diagnostics';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
-import { canRestartWebApp, fetchWebRelease } from '../lib/webAppUpdate';
-import { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, hasRetainedWorkoutRecovery } from '../lib/updateSafety';
+import { canRestartWebApp, fetchWebRelease, restartWebApp } from '../lib/webAppUpdate';
+import { acquireUpdateLock, releaseUpdateLock, getUpdateSafety, getUpdateSafetyRevision, subscribeUpdateSafety, inspectRetainedWorkoutRecovery, downloadRetainedWorkoutRecovery } from '../lib/updateSafety';
 import { useTrialBusy } from '../lib/trialActivity';
 import { pwaSaveSafety } from '../lib/pwaSaveSafety';
 
@@ -74,43 +74,65 @@ export default function AppUpdateNotice({ screen, hasDraft = false, trainerId, o
     };
   }, []);
 
+  // DOM forms can close without changing App props. Only re-render when guard state changes.
+  const [, setFormOpen] = useState(false);
+  useEffect(() => {
+    if (!release || Capacitor.isNativePlatform()) return;
+    let previous = formIsOpen();
+    const checkForm = () => { const next=formIsOpen(); if (next!==previous) { previous=next; setFormOpen(next); } };
+    const events = ['input','change','focusin','focusout'];
+    events.forEach(event => document.addEventListener(event,checkForm));
+    const observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(checkForm) : null;
+    observer?.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled','readonly','class','style']});
+    return () => { observer?.disconnect(); events.forEach(event=>document.removeEventListener(event,checkForm)); };
+  }, [release]);
   useEffect(() => { setBlocked(false); }, [screen, hasDraft, mutations]);
   const unsaved = saves.failed > 0 || (saves.dirty > 0 && screen !== 'progression');
   const collapsed = release !== null && deferredBuildId === release;
   if (Capacitor.isNativePlatform() || screen === 'progression' || screen === 'workout-builder' || (!release && !unsaved)) return null;
-  const isSafe = () => {
-    try { return !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen(), pwaSaveSafety.getSnapshot())
-      && navigator.onLine && !hasRetainedWorkoutRecovery(window.localStorage); }
-    catch { return false; } // Storage may be unavailable; never reload without a reliable recovery check.
+  const recovery = () => { try { return inspectRetainedWorkoutRecovery(window.localStorage); } catch { return 'unreadable' as const; } };
+  const retained = recovery();
+  const isSafe = (preserveRecovery = false) => {
+    try { const state = recovery(); return !busy && canRestartWebApp(screen, hasDraft, mutations, formIsOpen(), pwaSaveSafety.getSnapshot())
+      && navigator.onLine && (state === 'none' || (preserveRecovery && state === 'retained')); }
+    catch { return false; }
   };
-  const safe = isSafe() && getUpdateSafety().operations === 0 && !getUpdateSafety().blocked && !getUpdateSafety().locked;
-  const apply = () => {
-    if (!acquireUpdateLock(isSafe)) {
-      setBlocked(true);
-      return;
-    }
-    // Explicit user action only. No storage clearing, SW activation, or auto reload.
-    try { window.location.reload(); }
+  const idle = getUpdateSafety().operations === 0 && !getUpdateSafety().blocked && !getUpdateSafety().locked;
+  const safe = isSafe() && idle;
+  const safeRecovery = retained === 'retained' && isSafe(true) && idle;
+  const apply = (preserveRecovery = false) => {
+    if (!acquireUpdateLock(() => isSafe(preserveRecovery))) { setBlocked(true); return; }
+    // Explicit, same-origin navigation; never clear or rewrite recovery storage.
+    try { restartWebApp(); }
     catch { releaseUpdateLock(); setBlocked(true); }
   };
+  const exportRecovery = () => {
+    try { if (!trainerId || !downloadRetainedWorkoutRecovery(window.localStorage, trainerId)) setBlocked(true); } catch { setBlocked(true); }
+  };
+  const recoveryMessage = retained === 'unreadable' ? 'Не удалось прочитать локальный черновик. Скачайте его, прежде чем решать вопрос с обновлением.'
+    : retained === 'retained' ? 'На устройстве есть сохранённые черновики. При обновлении они останутся на этом устройстве.' : null;
   const unsavedWorkout = trainerId ? pwaSaveSafety.unsavedWorkoutIds(trainerId)[0] : undefined;
   if (unsaved) return <aside className="cf-update-notice" data-compact="true" role="status" aria-live="polite">
     <p>Есть тренировки с несохранёнными изменениями. Вернитесь к тренировке, чтобы сохранить их.</p>
+    {trainerId && retained !== 'none' && <button className="btn-ghost text-xs" onClick={exportRecovery}>Скачать черновики</button>}
     {unsavedWorkout && onOpenWorkout && <button type="button" className="btn-secondary text-xs" onClick={() => onOpenWorkout(unsavedWorkout)}>Открыть тренировку</button>}
   </aside>;
   if (collapsed && !unsaved) return <aside className="cf-update-notice" data-compact="true" role="status" aria-live="polite">
-    <button className="btn-ghost text-xs" onClick={apply} disabled={!safe}
-      aria-describedby={!safe || blocked ? 'cf-update-blocked' : undefined}>Обновление доступно · Обновить</button>
-    {(!safe || blocked) && <p id="cf-update-blocked">Сохраните изменения, закройте формы и проверьте подключение.</p>}
+    {safeRecovery ? <button className="btn-primary text-xs" onClick={() => apply(true)}>Обновить, сохранив черновики</button> : <button className="btn-ghost text-xs" onClick={() => apply()} disabled={!safe}
+      aria-describedby={!safe || blocked ? 'cf-update-blocked' : undefined}>Обновление доступно · Обновить</button>}
+    {recoveryMessage && <p>{recoveryMessage}</p>}
+    {trainerId && retained !== 'none' && <button className="btn-ghost text-xs" onClick={exportRecovery}>Скачать черновики</button>}
+    {(!safe && !safeRecovery || blocked) && <p id="cf-update-blocked">Сохраните изменения, закройте формы и проверьте подключение.</p>}
   </aside>;
   return <aside className="cf-update-notice" role="status" aria-live="polite">
     <div><strong>{unsaved ? 'Есть несохранённые изменения' : 'Доступно обновление CoachMode'}</strong>
       <p>{saves.pending ? 'Дождитесь завершения сохранения. Обновление пока недоступно.' : unsaved
         ? 'Повторите сохранение. Структурные изменения нужно проверить в тренировке — автоматически они не повторяются.'
-        : safe && !blocked ? 'Применится после перезапуска интерфейса.' : 'Сохраните изменения, закройте формы и проверьте подключение.'}</p></div>
+        : safe && !blocked ? 'Применится после перезапуска интерфейса.' : (safeRecovery || retained === 'unreadable') ? recoveryMessage : 'Завершите сохранение, закройте формы и проверьте подключение.'}</p></div>
     {release &&
     <div className="flex gap-2">
-      <button className="btn-primary text-xs" onClick={apply} disabled={!safe}>Обновить</button>
+      {safeRecovery ? <button className="btn-primary text-xs" onClick={() => apply(true)}>Обновить, сохранив черновики</button> : <button className="btn-primary text-xs" onClick={() => apply()} disabled={!safe}>Обновить</button>}
+      {trainerId && retained !== 'none' && <button className="btn-ghost text-xs" onClick={exportRecovery}>Скачать черновики</button>}
       <button className="btn-ghost text-xs" onClick={() => setDeferredBuildId(release)} disabled={getUpdateSafety().locked}>Позже</button>
     </div>}
   </aside>;
